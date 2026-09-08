@@ -1,5 +1,6 @@
 from validador_numero import operador_es_invalido
 from suma import sumar
+from resta import restar
 from multiplicacion import multiplicar
 from division import dividir
 
@@ -35,6 +36,8 @@ if operador == "+":
 elif operador == "-":
     print("Estoy restando")
     #Crear archivo para crear la rama y la función que realice la resta, importarla e invocarla acá
+    resultado = restar(operando1, operando2)
+    print("El resultado de la resta es: " + str(resultado))
 elif operador == "*":
     print("Estoy multiplicando")
     #Crear archivo para crear la rama y la función que realice la multiplicación, importarla e invocarla acá

@@ -1,2 +1,2 @@
-def resta(operando1, operando2):
+def restar(operando1, operando2):
     return operando1 - operando2
