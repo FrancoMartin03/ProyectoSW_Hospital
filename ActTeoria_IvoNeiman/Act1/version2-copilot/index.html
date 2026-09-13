@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Recetario estático con recetas saladas y dulces.">
+  <title>Sabores de casa | Recetario</title>
+  <link rel="stylesheet" href="estilosIA.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-content">
+      <a class="brand" href="#inicio">Sabores de casa</a>
+      <nav aria-label="Navegación principal">
+        <a href="#recetas">Recetas</a>
+        <a href="#contacto">Contacto</a>
+        <a href="#mantenimiento">Quién mantiene el sitio</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="inicio">
+    <section class="hero" aria-labelledby="hero-title">
+      <p class="eyebrow">Recetario familiar</p>
+      <h1 id="hero-title">Ideas ricas para compartir</h1>
+      <p>Elegí una categoría y encontrá tu próxima receta favorita.</p>
+      <a class="button" href="#recetas">Explorar recetas</a>
+    </section>
+
+    <section id="recetas" class="recipes-section" aria-labelledby="recipes-title">
+      <div class="section-heading">
+        <p class="eyebrow">Catálogo</p>
+        <h2 id="recipes-title">Recetas para cada momento</h2>
+      </div>
+
+      <input class="category-input" type="radio" name="categoria" id="salado" checked>
+      <input class="category-input" type="radio" name="categoria" id="dulce">
+      <div class="category-selector" aria-label="Elegir categoría">
+        <label for="salado">Salado</label>
+        <label for="dulce">Dulce</label>
+      </div>
+
+      <div class="catalog">
+        <div class="recipe-group savory-recipes" aria-label="Recetas saladas">
+          <article class="recipe-card">
+            <img src="imagenes/empanadas.png" alt="Empanadas caseras doradas">
+            <div class="card-content">
+              <p class="card-category">Salado</p>
+              <h3>Empanadas caseras</h3>
+              <p>Relleno sabroso y una masa dorada para compartir.</p>
+              <a class="pdf-link" href="recetarios/empanadas.pdf" download>Descargar receta PDF <span aria-hidden="true">→</span></a>
+            </div>
+          </article>
+          <article class="recipe-card">
+            <img src="imagenes/pasta.png" alt="Pasta cremosa con hierbas">
+            <div class="card-content">
+              <p class="card-category">Salado</p>
+              <h3>Pasta cremosa</h3>
+              <p>Una preparación simple, reconfortante y llena de sabor.</p>
+              <a class="pdf-link" href="recetarios/pasta.pdf" download>Descargar receta PDF <span aria-hidden="true">→</span></a>
+            </div>
+          </article>
+          <article class="recipe-card">
+            <img src="imagenes/tarta.png" alt="Tarta de verduras recién horneada">
+            <div class="card-content">
+              <p class="card-category">Salado</p>
+              <h3>Tarta de verduras</h3>
+              <p>Verduras de estación en una tarta liviana y crocante.</p>
+              <a class="pdf-link" href="recetarios/tarta.pdf" download>Descargar receta PDF <span aria-hidden="true">→</span></a>
+            </div>
+          </article>
+        </div>
+
+        <div class="recipe-group sweet-recipes" aria-label="Recetas dulces">
+          <article class="recipe-card">
+            <img src="imagenes/brownies.png" alt="Brownies de chocolate con nueces">
+            <div class="card-content">
+              <p class="card-category">Dulce</p>
+              <h3>Brownies de chocolate</h3>
+              <p>Textura húmeda, chocolate intenso y nueces crocantes.</p>
+              <a class="pdf-link" href="recetarios/brownies.pdf" download>Descargar receta PDF <span aria-hidden="true">→</span></a>
+            </div>
+          </article>
+          <article class="recipe-card">
+            <img src="imagenes/torta.png" alt="Torta de vainilla decorada">
+            <div class="card-content">
+              <p class="card-category">Dulce</p>
+              <h3>Torta de vainilla</h3>
+              <p>Un clásico esponjoso para acompañar la merienda.</p>
+              <a class="pdf-link" href="recetarios/torta.pdf" download>Descargar receta PDF <span aria-hidden="true">→</span></a>
+            </div>
+          </article>
+          <article class="recipe-card">
+            <img src="imagenes/galletitas.png" alt="Galletitas con chips de chocolate">
+            <div class="card-content">
+              <p class="card-category">Dulce</p>
+              <h3>Galletitas con chips</h3>
+              <p>Crujientes por fuera y tiernas por dentro.</p>
+              <a class="pdf-link" href="recetarios/galletitas.pdf" download>Descargar receta PDF <span aria-hidden="true">→</span></a>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="contacto" class="info-section" aria-labelledby="contact-title">
+      <div>
+        <p class="eyebrow">Estamos para ayudarte</p>
+        <h2 id="contact-title">Contacto</h2>
+        <p>¿Tenés una receta para compartir? Escribinos y formará parte de nuestra próxima selección.</p>
+      </div>
+      <form class="contact-form" action="#" method="post">
+        <label for="nombre">Nombre</label>
+        <input type="text" id="nombre" name="nombre" required>
+        <label for="email">Correo electrónico</label>
+        <input type="email" id="email" name="email" required>
+        <label for="mensaje">Mensaje</label>
+        <textarea id="mensaje" name="mensaje" rows="4" required></textarea>
+        <button class="button" type="submit">Enviar mensaje</button>
+      </form>
+    </section>
+
+    <section id="mantenimiento" class="maintainer-section" aria-labelledby="maintainer-title">
+      <p class="eyebrow">Detrás del recetario</p>
+      <h2 id="maintainer-title">Quién mantiene el sitio</h2>
+      <p>Este sitio es mantenido por Ivo Neiman, con el objetivo de reunir recetas claras, simples y caseras en un solo lugar.</p>
+    </section>
+  </main>
+
+  <footer>
+    <p>© 2026 Sabores de casa · Hecho con dedicación.</p>
+  </footer>
+</body>
+</html>

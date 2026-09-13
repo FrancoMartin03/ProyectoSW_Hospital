@@ -1,0 +1,38 @@
+<!doctype hmtl>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8" />
+    <title>{% block title %} Mi Aplicación {% endblock %}</title>
+    <meta name="viewpoer" content="width=device-width, initial-scale=1.0" />
+    {% block head %}
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css')}}"/>
+
+    {% endblock %}
+</head>
+
+<body>
+    <header>
+      {% block header %}
+      <h1>Aplicación Grupo 19</h1>
+      {% endblock %}
+    </header>
+
+    <nav>
+      {% block nav %}
+      <!-- Menú de Navegación -->
+      {% endblock %}
+    </nav>
+
+    <main>
+      {% block content %}
+     <!-- Contenido Principal -->
+      {% endblock %}
+    </main>
+
+    <footer>
+        {% block footer %} &copy; {{current_year}} Aplicación Grupo 19 {% endblock %}
+    </footer>
+</body>
+</html>
