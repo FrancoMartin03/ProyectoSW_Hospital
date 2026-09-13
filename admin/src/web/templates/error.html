@@ -1,0 +1,16 @@
+{% extends "layout.html" %}
+
+{% block title %} Error {{ error.code }} | Aplicación Grupo 19 {% endblock %}
+
+{% block content %}
+<div class="error-container">
+    <h1>Error {{ error.code }}</h1>
+    <p>{{ error.message }}</p>
+    <p>{{ error.description }}</p>
+    <a href="{{ url_for('home') }}" class="btn btn-primary">Volver al inicio</a>
+</div>
+{% endblock %}
+
+{% block head %}
+    {{super()}}
+{% endblock %}    
