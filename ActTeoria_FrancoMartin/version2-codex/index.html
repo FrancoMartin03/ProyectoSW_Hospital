@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Reseñas y reglamentos de juegos de mesa de la ludoteca.">
+  <title>Ludoteca en Mesa | Reseñas de juegos</title>
+  <link rel="stylesheet" href="estilosAI.css">
+</head>
+<body>
+  <header class="encabezado">
+    <a class="marca" href="#inicio">Ludoteca <span>en Mesa</span></a>
+    <nav aria-label="Navegación principal"><a href="#inicio">Inicio</a><a href="#estrategia">Estrategia</a><a href="#cartas">Cartas</a><a href="#familiares">Familiares</a><a href="#contacto">Contacto</a></nav>
+    <p class="autor">Mantiene: <strong>Franco Martin</strong></p>
+  </header>
+  <main>
+    <section id="inicio" class="inicio panel" aria-labelledby="titulo-inicio">
+      <p class="ceja">Una mesa, muchas historias</p><h1 id="titulo-inicio">Bienvenido a nuestra ludoteca</h1>
+      <p>Encontrá reseñas breves para elegir tu próxima partida. Explorá el catálogo por categoría y descargá el reglamento cuando quieras jugar.</p><a class="boton" href="#estrategia">Explorar el catálogo</a>
+    </section>
+    <section id="estrategia" class="catalogo panel" aria-labelledby="titulo-estrategia">
+      <div class="titulo-seccion"><p class="ceja">Pensar antes de jugar</p><h2 id="titulo-estrategia">Estrategia</h2></div><div class="juegos">
+      <article class="juego"><img src="imagenes/catan.png" alt="Portada del juego Catan"><div class="contenido-juego"><h3>Catan</h3><p>Negociá recursos, construí caminos y expandí tus asentamientos en una isla distinta en cada partida.</p><a href="reglamentos/catan.pdf" download>Reglamento</a></div></article>
+      <article class="juego"><img src="imagenes/carcassonne.png" alt="Portada del juego Carcassonne"><div class="contenido-juego"><h3>Carcassonne</h3><p>Armá el paisaje loseta a loseta y ubicá tus seguidores con precisión para dominar el territorio.</p><a href="reglamentos/carcassonne.pdf" download>Reglamento</a></div></article>
+      </div>
+    </section>
+    <section id="cartas" class="catalogo panel" aria-labelledby="titulo-cartas">
+      <div class="titulo-seccion"><p class="ceja">Partidas rápidas</p><h2 id="titulo-cartas">Cartas</h2></div><div class="juegos">
+      <article class="juego"><img src="imagenes/exploding-kittens.png" alt="Portada del juego Exploding Kittens"><div class="contenido-juego"><h3>Exploding Kittens</h3><p>Robá cartas, usá tus recursos y evitá el gatito explosivo en un duelo de suerte y decisiones inesperadas.</p><a href="reglamentos/exploding-kittens.pdf" download>Reglamento</a></div></article>
+      <article class="juego"><img src="imagenes/uno.png" alt="Portada del juego UNO"><div class="contenido-juego"><h3>UNO</h3><p>Combiná colores y números, sorprendé a tus rivales y quedate sin cartas antes que nadie.</p><a href="reglamentos/uno.pdf" download>Reglamento</a></div></article>
+      </div>
+    </section>
+    <section id="familiares" class="catalogo panel" aria-labelledby="titulo-familiares">
+      <div class="titulo-seccion"><p class="ceja">Para compartir</p><h2 id="titulo-familiares">Familiares</h2></div><div class="juegos">
+      <article class="juego"><img src="imagenes/dixit.png" alt="Portada del juego Dixit"><div class="contenido-juego"><h3>Dixit</h3><p>Contá una historia a partir de una ilustración y descubrí quién entiende mejor tus pistas.</p><a href="reglamentos/dixit.pdf" download>Reglamento</a></div></article>
+      <article class="juego"><img src="imagenes/ticket-to-ride.png" alt="Portada del juego Ticket to Ride"><div class="contenido-juego"><h3>Ticket to Ride</h3><p>Reuní cartas de vagón y conectá ciudades antes de que las mejores rutas desaparezcan del mapa.</p><a href="reglamentos/ticket-to-ride.pdf" download>Reglamento</a></div></article>
+      </div>
+    </section>
+    <section id="contacto" class="contacto panel" aria-labelledby="titulo-contacto">
+      <div class="titulo-seccion"><p class="ceja">Hablemos de juegos</p><h2 id="titulo-contacto">Información de contacto</h2></div>
+      <form action="#contacto" method="post"><label for="nombre">Nombre</label><input id="nombre" name="nombre" type="text" required><label for="correo">Correo electrónico</label><input id="correo" name="correo" type="email" required><label for="mensaje">Mensaje</label><textarea id="mensaje" name="mensaje" rows="5" required></textarea><button type="submit">Enviar mensaje</button></form>
+    </section>
+  </main>
+  <footer>© 2026 Ludoteca en Mesa · Sitio mantenido por Franco Martin</footer>
+</body>
+</html>
