@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Contacto | Instituto de Lenguas</title>
+    <link rel="stylesheet" href="estilosIA.css">
+</head>
+<body>
+    <header>
+        <nav class="barra" aria-label="Principal">
+            <p class="barra-titulo">Instituto de Lenguas</p>
+            <a href="contacto.html" aria-current="page">Contacto</a>
+            <a href="acerca.html">Quién mantiene el sitio</a>
+            <a href="index.html">Catálogo de cursos</a>
+        </nav>
+    </header>
+    <main>
+        <h1>Contacto</h1>
+        <p>Completá el formulario. Los datos no se envían a un servidor.</p>
+        <form action="#" method="get">
+            <label for="nombre">Nombre</label>
+            <input type="text" id="nombre" name="nombre" autocomplete="given-name">
+
+            <label for="apellido">Apellido</label>
+            <input type="text" id="apellido" name="apellido" autocomplete="family-name">
+
+            <label for="dni">DNI</label>
+            <input type="text" id="dni" name="dni" inputmode="numeric">
+
+            <label for="nacimiento">Fecha de nacimiento</label>
+            <input type="date" id="nacimiento" name="nacimiento">
+
+            <label for="mail">Mail</label>
+            <input type="email" id="mail" name="mail" autocomplete="email">
+
+            <button type="submit">Enviar</button>
+        </form>
+    </main>
+    <footer>
+        <p>Instituto de Lenguas</p>
+    </footer>
+</body>
+</html>
