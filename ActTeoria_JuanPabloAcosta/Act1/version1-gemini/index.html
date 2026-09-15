@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mesa & Estrategia - Reseñas de Juegos de Mesa</title>
+    <link rel="stylesheet" href="estilosIA.css">
+    <!-- Google Fonts para una tipografía moderna -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+    <!-- Barra de Navegación -->
+    <header class="site-header">
+        <div class="nav-container">
+            <h1 class="logo">🎲 Mesa & Estrategia</h1>
+            <nav class="navbar">
+                <ul>
+                    <li><a href="#catalogo">Catálogo</a></li>
+                    <li><a href="#nosotros">Quiénes Somos</a></li>
+                    <li><a href="#contacto">Contacto</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Contenido Principal -->
+    <main class="main-content">
+        
+        <!-- Sección Catálogo con Pestañas Estáticas (CSS Puro) -->
+        <section id="catalogo" class="catalog-section">
+            <div class="section-header">
+                <h2>Catálogo de Reseñas</h2>
+                <p>Selecciona una categoría para ver los juegos correspondientes en la zona central.</p>
+            </div>
+
+            <!-- Inputs de Radio Ocultos para el funcionamiento estático por pestañas -->
+            <input type="radio" name="slider-categoria" id="cat-estrategia" checked class="tab-radio">
+            <input type="radio" name="slider-categoria" id="cat-cartas" class="tab-radio">
+            <input type="radio" name="slider-categoria" id="cat-familiares" class="tab-radio">
+
+            <!-- Botones / Pestañas de Selección -->
+            <div class="category-tabs">
+                <label for="cat-estrategia" class="tab-btn">Estrategia</label>
+                <label for="cat-cartas" class="tab-btn">Cartas</label>
+                <label for="cat-familiares" class="tab-btn">Familiares</label>
+            </div>
+
+            <!-- Zona Central de Contenido Dinámico (Estático con CSS) -->
+            <div class="catalog-display-area">
+
+                <!-- Contenido Categoría: Estrategia -->
+                <div class="category-content" id="content-estrategia">
+                    <h3 class="category-active-title">Categoría Seleccionada: Estrategia</h3>
+                    <div class="cards-grid">
+                        <article class="game-card">
+                            <div class="card-image-container">
+                                <img src="imagenes/ajedrez.png" alt="Ajedrez">
+                            </div>
+                            <div class="card-body">
+                                <h4>Ajedrez</h4>
+                                <p class="game-desc">El clásico juego milenario de táctica, sacrificio y guerra mental para dos jugadores.</p>
+                                <div class="card-actions">
+                                    <a href="reglamentos/ajedrez.pdf" class="btn-download" target="_blank">Reglamento (PDF)</a>
+                                </div>
+                            </div>
+                        </article>
+                        <article class="game-card">
+                            <div class="card-image-container">
+                                <img src="imagenes/catan.png" alt="Catán">
+                            </div>
+                            <div class="card-body">
+                                <h4>Catán</h4>
+                                <p class="game-desc">Comercia, construye y coloniza la isla de Catán en este referente moderno de la estrategia.</p>
+                                <div class="card-actions">
+                                    <a href="reglamentos/catan.pdf" class="btn-download" target="_blank">Reglamento (PDF)</a>
+                                </div>
+                            </div>
+                        </article>
+                    </div>
+                </div>
+
+                <!-- Contenido Categoría: Cartas -->
+                <div class="category-content" id="content-cartas">
+                    <h3 class="category-active-title">Categoría Seleccionada: Cartas</h3>
+                    <div class="cards-grid">
+                        <article class="game-card">
+                            <div class="card-image-container">
+                                <img src="imagenes/truco.png" alt="Truco Argentino">
+                            </div>
+                            <div class="card-body">
+                                <h4>Truco Argentino</h4>
+                                <p class="game-desc">Astucia, mentiras y envido en el juego de naipes más tradicional de la región.</p>
+                                <div class="card-actions">
+                                    <a href="reglamentos/truco.pdf" class="btn-download" target="_blank">Reglamento (PDF)</a>
+                                </div>
+                            </div>
+                        </article>
+                        <article class="game-card">
+                            <div class="card-image-container">
+                                <img src="imagenes/uno.png" alt="UNO">
+                            </div>
+                            <div class="card-body">
+                                <h4>UNO</h4>
+                                <p class="game-desc">Un dinámico y divertido juego de cartas clásico basado en colores y números con comodines.</p>
+                                <div class="card-actions">
+                                    <a href="reglamentos/uno.pdf" class="btn-download" target="_blank">Reglamento (PDF)</a>
+                                </div>
+                            </div>
+                        </article>
+                    </div>
+                </div>
+
+                <!-- Contenido Categoría: Familiares -->
+                <div class="category-content" id="content-familiares">
+                    <h3 class="category-active-title">Categoría Seleccionada: Familiares</h3>
+                    <div class="cards-grid">
+                        <article class="game-card">
+                            <div class="card-image-container">
+                                <img src="imagenes/carcassonne.png" alt="Carcassonne">
+                            </div>
+                            <div class="card-body">
+                                <h4>Carcassonne</h4>
+                                <p class="game-desc">Coloca losetas para construir ciudades, caminos y monasterios medievales en familia.</p>
+                                <div class="card-actions">
+                                    <a href="reglamentos/carcassonne.pdf" class="btn-download" target="_blank">Reglamento (PDF)</a>
+                                </div>
+                            </div>
+                        </article>
+                        <article class="game-card">
+                            <div class="card-image-container">
+                                <img src="imagenes/tictactoe.png" alt="Ta-Te-Ti Moderno">
+                            </div>
+                            <div class="card-body">
+                                <h4>Ta-Te-Ti (Tres en Línea)</h4>
+                                <p class="game-desc">Un juego rápido y accesible para todas las edades donde la línea recta es la victoria.</p>
+                                <div class="card-actions">
+                                    <a href="reglamentos/tictactoe.pdf" class="btn-download" target="_blank">Reglamento (PDF)</a>
+                                </div>
+                            </div>
+                        </article>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- Sección Quiénes Somos -->
+        <section id="nosotros" class="about-section">
+            <div class="about-container">
+                <h2>Quiénes Somos</h2>
+                <p>Somos un grupo apasionado de entusiastas y analistas de juegos de mesa independientes. Nuestra misión es promover la cultura lúdica, ofrecer reseñas honestas y detalladas, y facilitar el acceso a los reglamentos y comunidades que disfrutan de compartir una mesa entre amigos y familia.</p>
+            </div>
+        </section>
+
+        <!-- Sección Contacto -->
+        <section id="contacto" class="contact-section">
+            <div class="contact-container">
+                <h2>Contacto</h2>
+                <p>¿Tenés alguna recomendación, consulta o querés que reseñemos tu juego? Envianos un mensaje.</p>
+                <form class="contact-form" action="#" method="POST">
+                    <div class="form-group">
+                        <label for="nombre">Nombre</label>
+                        <input type="text" id="nombre" name="nombre" required placeholder="Tu nombre">
+                    </div>
+                    <div class="form-group">
+                        <label for="email">Correo Electrónico</label>
+                        <input type="email" id="email" name="email" required placeholder="tu@correo.com">
+                    </div>
+                    <div class="form-group">
+                        <label for="mensaje">Mensaje</label>
+                        <textarea id="mensaje" name="mensaje" rows="4" required placeholder="Escribe tu mensaje aquí..."></textarea>
+                    </div>
+                    <button type="submit" class="btn-submit">Enviar Mensaje</button>
+                </form>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Pie de página -->
+    <footer class="site-footer">
+        <p>&copy; 2026 Mesa & Estrategia. Todos los derechos reservados.</p>
+    </footer>
+
+</body>
+</html>
