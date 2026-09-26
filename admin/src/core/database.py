@@ -12,8 +12,11 @@ class BaseModel(DeclarativeBase):
     __abstract__ = True
 
 def reset_db():
-    """acá podemos ir importando los modelos que vayamos creando para que se registren en la base de datos 
-    y le ponemos este comentario #noqa: F401 para que no haya errores de importación no utilizados."""
     """Reset the database by dropping all tables and recreating them."""
-    db.drop_all()
-    db.create_all()
+    # Usamos el contexto de Flask actual para crear las tablas con SQLAlchemy
+    from src.web import create_app
+    app = create_app()
+    with app.app_context():
+        # Con la extensión lite, creamos las tablas vinculadas a la base de datos configurada
+        BaseModel.metadata.drop_all(db.engines["default"])
+        BaseModel.metadata.create_all(db.engines["default"])
