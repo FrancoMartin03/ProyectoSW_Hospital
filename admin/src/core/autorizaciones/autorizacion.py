@@ -1,0 +1,11 @@
+from sqlalchemy import String, Table, Column, ForeignKey, Boolean, DateTime, func
+from datetime import datetime
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+from src.core.database import BaseModel
+
+class Autorizacion(BaseModel):
+    __tablename__ = 'autorizacion'
+
+    autorizacion_id: Mapped[int] = mapped_column(primary_key=True)
+    resultado: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    fechahora: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=func.now())

@@ -14,7 +14,21 @@ class BaseModel(DeclarativeBase):
 def reset_db():
     """Aca poner las tablas que vamos creando, para que se registren y se sepa que existen
     asi no hay errores al ejecutar el reset_db()"""
-    from src.core.users.user import Usuario #noqa:F401
+    from src.core.users.user import Usuario 
+    from src.core.users.rol import Rol
+    from src.core.users.permiso import Permiso
+    from src.core.sectores.sector import Sector
+    from src.core.pedidos.pedido import Pedido
+    from src.core.cuotas.cuota import Cuota
+    from src.core.autorizaciones.autorizacion import Autorizacion
+    from src.core.entregas.entrega import Entrega
+    from src.core.personas.persona import Persona
+    from src.core.personas.tipoPersona import TipoPersona
+    from src.core.solicitudes.solicitudComida import SolicitudComida
+    from src.core.solicitudes.menu import Menu
+    from src.core.solicitudes.tipoMenu import TipoMenu
+    #falta agregar relaciones
+
     """Reset the database by dropping all tables and recreating them."""
     # Usamos el contexto de Flask actual para crear las tablas con SQLAlchemy
     from src.web import create_app

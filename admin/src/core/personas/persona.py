@@ -1,0 +1,13 @@
+from sqlalchemy import String, Table, Column, ForeignKey, Boolean, DateTime, func
+from datetime import datetime
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+from src.core.database import BaseModel
+
+class Persona(BaseModel):
+    __tablename__ = 'persona'
+
+    dni: Mapped[str] = mapped_column(String(20), primary_key=True) # El DNI es la clave primaria aquí
+    nombreCompleto: Mapped[str] = mapped_column(String(100), nullable=False)
+    activo: Mapped[bool] = mapped_column(Boolean, default=True)
+    fechaCreacion: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=func.now())
+    ultimaModificacion: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=func.now(), onupdate=func.now())

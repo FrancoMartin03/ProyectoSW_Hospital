@@ -23,8 +23,8 @@ SECRET_KEY=clave_secreta
 
 //abrir la terminal interactiva
 - poetry run flask --app main shell
-//escribir esos comandos 
+
+// escribir esos comandos 
 - from src.core.database import reset_db
-- from src.core.users.user import Usuario
 - reset_db()
 - exit()
