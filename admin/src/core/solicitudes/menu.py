@@ -6,4 +6,6 @@ class Menu(BaseModel):
     __tablename__ = 'menu'
 
     menu_id: Mapped[int] = mapped_column(primary_key=True)
-    tipoComida: Mapped[str] = mapped_column(String(50), nullable=False)
+    tipoMenu_id: Mapped[int] = mapped_column(ForeignKey('tipo_menu.tipo_menu_id'), nullable=False)
+    tipoMenu: Mapped["TipoMenu"] = relationship("TipoMenu", back_populates="menus")
+    solicitudes: Mapped[list["SolicitudComida"]] = relationship("SolicitudComida", back_populates="menu")

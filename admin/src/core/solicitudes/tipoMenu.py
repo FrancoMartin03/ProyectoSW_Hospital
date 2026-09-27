@@ -7,3 +7,4 @@ class TipoMenu(BaseModel):
 
     tipo_menu_id: Mapped[int] = mapped_column(primary_key=True)
     tipo: Mapped[str] = mapped_column(String(50), nullable=False)
+    menus: Mapped[list["Menu"]] = relationship("Menu", back_populates="tipoMenu")

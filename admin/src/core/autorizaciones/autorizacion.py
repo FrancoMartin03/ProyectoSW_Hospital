@@ -9,3 +9,9 @@ class Autorizacion(BaseModel):
     autorizacion_id: Mapped[int] = mapped_column(primary_key=True)
     resultado: Mapped[bool] = mapped_column(Boolean, nullable=False)
     fechahora: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=func.now())
+    solicitud_id: Mapped[int] = mapped_column(ForeignKey('solicitud_comida.solicitud_id'), nullable=False)
+    solicitud: Mapped["SolicitudComida"] = relationship("SolicitudComida", back_populates="autorizaciones")
+    usuario_id: Mapped[int] = mapped_column(ForeignKey('usuario.user_id'), nullable=False)
+    usuario: Mapped["Usuario"] = relationship("Usuario", back_populates="autorizaciones")
+    entregas: Mapped[list["Entrega"]] = relationship("Entrega", back_populates="autorizacion")
+    
