@@ -7,4 +7,5 @@ class TipoPersona(BaseModel):
 
     tipo_persona_id: Mapped[int] = mapped_column(primary_key=True)
     TipoPersona: Mapped[str] = mapped_column(String(50), nullable=False)
+    
     personas: Mapped[list["Persona"]] = relationship("Persona", back_populates="tipo")

@@ -16,6 +16,7 @@ class Rol(BaseModel):
 
     rol_id: Mapped[int] = mapped_column(primary_key=True)
     nombre: Mapped[str] = mapped_column(String(50), unique=True, nullable=False)
+    
     usuarios: Mapped[list["Usuario"]] = relationship("Usuario", back_populates="rol")
     permisos: Mapped[list["Permiso"]] = relationship("Permiso", secondary=rol_permiso, back_populates="roles")
 

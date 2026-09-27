@@ -8,4 +8,5 @@ class Permiso(BaseModel):
 
     permiso_id: Mapped[int] = mapped_column(primary_key=True)
     nombrePermiso: Mapped[str] = mapped_column(String(50), unique=True, nullable=False)
+    
     roles: Mapped[list["Rol"]] = relationship("Rol", secondary=rol_permiso, back_populates="permisos")
