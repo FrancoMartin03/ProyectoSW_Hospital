@@ -1,4 +1,4 @@
-from sqlalchemy import String, Table, Column, ForeignKey, Boolean, DateTime, func
+from sqlalchemy import String, ForeignKey, Boolean, DateTime, func
 from datetime import datetime
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from src.core.database import BaseModel
@@ -13,10 +13,8 @@ class Persona(BaseModel):
     ultimaModificacion: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=func.now(), onupdate=func.now())
     tipo_id: Mapped[int] = mapped_column(ForeignKey('tipo_persona.tipo_persona_id'), nullable=False)
     sector_id: Mapped[int | None] = mapped_column(ForeignKey('sector.sector_id'), nullable=True)
-    usuario_id: Mapped[int] = mapped_column(ForeignKey('usuario.user_id'), nullable=False)
 
     solicitudes: Mapped[list["SolicitudComida"]] = relationship("SolicitudComida", back_populates="persona")
     tipo: Mapped["TipoPersona"] = relationship("TipoPersona", back_populates="personas")
     sector: Mapped['Sector | None'] = relationship("Sector", back_populates="personas")
-    usuario: Mapped["Usuario"] = relationship("Usuario", back_populates="personas")
     entregas: Mapped[list["Entrega"]] = relationship("Entrega", back_populates="persona")
