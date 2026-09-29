@@ -1,12 +1,15 @@
-from sqlalchemy import String, Table, Column, ForeignKey
+from sqlalchemy import String, Table, Column, ForeignKey, Enum
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from src.core.database import BaseModel
+from src.core.enums.solicitud_enum import CondicionSolicitud
 
 class SolicitudComida(BaseModel):
     __tablename__ = 'solicitud_comida'
 
     solicitud_id: Mapped[int] = mapped_column(primary_key=True)
-    condicion: Mapped[str] = mapped_column(String(100), nullable=False)
+
+    condicion: Mapped[CondicionSolicitud] = mapped_column(Enum(CondicionSolicitud), nullable=False,default=CondicionSolicitud.REGULAR)
+
     pedido_id: Mapped[int] = mapped_column(ForeignKey('pedido.pedido_id'), nullable=False)
     persona_dni: Mapped[str] = mapped_column(String(20), ForeignKey('persona.dni'), nullable=False)
     menu_id: Mapped[int] = mapped_column(ForeignKey('menu.menu_id'), nullable=False)

@@ -1,7 +1,8 @@
 from datetime import date, datetime
-from sqlalchemy import Date, DateTime, ForeignKey, String, UniqueConstraint, func
+from sqlalchemy import Date, DateTime, ForeignKey, String, UniqueConstraint, func, Enum
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from src.core.database import BaseModel
+from src.core.enums.pedido_enum import EstadoPedido
 
 class Pedido(BaseModel):
     __tablename__ = 'pedido'
@@ -14,7 +15,9 @@ class Pedido(BaseModel):
     Fecha: Mapped[date] = mapped_column(Date, nullable=False)
     usuario_id: Mapped[int] = mapped_column(ForeignKey('usuario.user_id'), nullable=False)
     sector_id: Mapped[int] = mapped_column(ForeignKey('sector.sector_id'), nullable=False)
-    estado: Mapped[str] = mapped_column(String(50), nullable=False)
+
+    estado: Mapped[EstadoPedido] = mapped_column(Enum(EstadoPedido), nullable=False, default=EstadoPedido.CONFIRMADO)
+
     fechaCreacion: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=func.now())
     ultimaModificacion: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=func.now(), onupdate=func.now())
 

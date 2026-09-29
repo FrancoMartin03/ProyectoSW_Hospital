@@ -1,7 +1,7 @@
 from sqlalchemy import String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from src.core.database import BaseModel
-from src.core.users.rol import rol_permiso
+from code.admin.src.core.modelos.users.rol import rol_permiso
 
 class Permiso(BaseModel):
     __tablename__ = 'permiso'
