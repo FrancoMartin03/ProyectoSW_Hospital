@@ -13,4 +13,5 @@ class Cuota(BaseModel):
     fechaCreacion: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=func.now())
     ultimaModificacion: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=func.now(), onupdate=func.now())
     sector_id: Mapped[int] = mapped_column(ForeignKey('sector.sector_id'), nullable=False)
+    
     sector: Mapped["Sector"] = relationship("Sector", back_populates="cuotas")
