@@ -1,13 +1,17 @@
-from datetime import datetime
-from sqlalchemy import Date, String, func, ForeignKey
+from datetime import date, datetime
+from sqlalchemy import Date, DateTime, ForeignKey, String, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from src.core.database import BaseModel
 
 class Pedido(BaseModel):
     __tablename__ = 'pedido'
 
+    __table_args__ = (
+        UniqueConstraint("sector_id", "Fecha"),
+    )
+
     pedido_id: Mapped[int] = mapped_column(primary_key=True)
-    Fecha: Mapped[Date] = mapped_column(Date, nullable=False)
+    Fecha: Mapped[date] = mapped_column(Date, nullable=False)
     usuario_id: Mapped[int] = mapped_column(ForeignKey('usuario.user_id'), nullable=False)
     sector_id: Mapped[int] = mapped_column(ForeignKey('sector.sector_id'), nullable=False)
     estado: Mapped[str] = mapped_column(String(50), nullable=False)
