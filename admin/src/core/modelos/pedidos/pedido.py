@@ -8,7 +8,7 @@ class Pedido(BaseModel):
     __tablename__ = 'pedido'
 
     __table_args__ = (
-        UniqueConstraint("sector_id", "Fecha"),
+        UniqueConstraint("sector_id", "Fecha"), 
     )
 
     pedido_id: Mapped[int] = mapped_column(primary_key=True)
