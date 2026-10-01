@@ -7,21 +7,19 @@ class Config:
 	SESSION_TYPE = 'filesystem'
 	
 class DevelopmentConfig(Config):
-    DEBUG = True
-
-    DB_USER = os.environ.get('DB_USER', 'admin')
-    DB_PASSWORD = os.environ.get('DB_PASSWORD', 'admin')
-    DB_HOST = os.environ.get('DB_HOST', 'localhost')
-    DB_PORT = os.environ.get('DB_PORT', '5432')
-    DB_NAME = os.environ.get('DB_NAME', 'mydatabase')
-
-    SQLALCHEMY_DATABASE_URI = (
-        f'postgresql+psycopg://{DB_USER}:{DB_PASSWORD}'
-        f'@{DB_HOST}:{DB_PORT}/{DB_NAME}'
-    )
-
+	TESTING = True #O debug? ES TRUE PQ ESTOY EN MODO DESARROLLO
+	DB_USER = os.environ.get('DB_USER', 'admin')
+	DB_PASSWORD = os.environ.get('DB_PASSWORD', 'admin')
+	DB_HOST = os.environ.get('DB_HOST', 'localhost')
+	DB_PORT = os.environ.get('DB_PORT', '5432')
+	DB_NAME = os.environ.get('DB_NAME', 'mydatabase')
+	SQLALCHEMY_ENGINES = {
+		'default': f'postgresql+psycopg://{DB_USER}:{DB_PASSWORD}@{DB_HOST}:{DB_PORT}/{DB_NAME}'
+	}
 class ProductionConfig(Config):
-    SQLALCHEMY_DATABASE_URI = os.environ.get('DATABASE_URL')
+	SQLALCHEMY_ENGINES = {
+		'default': os.environ.get('DATABASE_URL')
+	}
 	
 class TestingConfig(Config):
 	TESTING = True
