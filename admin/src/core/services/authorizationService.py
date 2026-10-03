@@ -1,9 +1,12 @@
+from select import select
+
 from core.enums.pedido_enum import EstadoPedido
 from core.modelos.pedidos.pedido import Pedido
 from core.modelos.solicitudes.solicitudComida import SolicitudComida
 from core.modelos.autorizaciones.autorizacion import Autorizacion
 from core.database import db
 from datetime import datetime
+from flask import jsonify, request, Blueprint, render_template, redirect, url_for, session, flash
 
 
 class AuthorizactionService:
@@ -27,18 +30,21 @@ class AuthorizactionService:
         #              "solicitud_id": 2, "autorizada": False},
         #              "solicitud_id": 3, "autorizada": True})
 
-        #Buscamos el pedido
-        pedido = db.session.get(Pedido, request_id)
+        #Buscamos el pedido usando ORM, y consultamos si está confirmado, si no devuelve None y tiramos error
+        consulta = (
+            select(Pedido)
+            .where(Pedido.pedido_id == request_id) and Pedido.estado == EstadoPedido.CONFIRMADO
+        )
+        pedido = db.session.scalar(consulta) #Acá estoy usando el ORM y el controlador lo vamos a usar para saber quien está logueado.
         if pedido is None:
-            raise ValueError(f"No se encontró la solicitud con ID {request_id}")
-
-        #Solo autorizamos pedidos confirmados
-        if pedido.estado != EstadoPedido.CONFIRMADO:
-            raise ValueError(f"El pedido ya fue autorizado o rechazado, no está confirmado")
+            raise ValueError(f"No se encontró el pedido con ID {request_id} o no está en estado CONFIRMADO")
 
         #Obtenemos todas las solicitudes del pedido 
-        # Esto está bien hacerlo acá y así?
-        solicitudes = SolicitudComida.query.filter_by(pedido_id=request_id).all()
+        consulta_solicitudes = (
+            select(SolicitudComida)
+            .where(SolicitudComida.pedido_id == request_id)
+        )
+        solicitudes = db.session.scalars(consulta_solicitudes).all()
 
         #Armamos un diccionaro (map) de todas las solicitudes que tengan el mismo ID de pedido
         #para encontrarlas rápido por ID.
@@ -81,7 +87,7 @@ class AuthorizactionService:
             solicitud = solicitudes_por_id[solicitud_id] # obtenemos la solicitud correspondiente al id de la decision
 
             #esta validacion tambien evita autorizar solicitudes de otro pedido
-            if solicitud is None:
+            if solicitud is None: #Podria ser none si el id de la solicitud no existe o no pertenece al pedido que estamos autorizando
                 db.session.rollback()  # Rollback en caso de error
                 raise ValueError(f"No se encontró la solicitud con ID {solicitud_id} para el pedido {request_id}")
 
@@ -89,7 +95,8 @@ class AuthorizactionService:
                 solicitud.autorizacion_id = autorizacion.autorizacion_id #esto es para vincular la solicitud con la autorización que acabamos de crear
                 cantidad_autorizadas += 1
             else:
-                solicitud.autorizacion_id = None  # No vinculamos la solicitud con la autorización si no está autorizada    
+                solicitud.autorizacion_id = None  # No vinculamos la solicitud con la autorización si no está autorizada.
+                # Esto representa (0,1) de la relación SolicitudComida -> Autorizacion. 
 
         #determiar resultado global
         if cantidad_autorizadas > 0:
