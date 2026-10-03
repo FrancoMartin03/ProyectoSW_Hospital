@@ -9,20 +9,12 @@ from datetime import datetime
 class AuthorizactionService:
 
     @staticmethod
-    def get_requests():
-        "Obtiene todas las solicitudes de autorización de pedidos."
+    def get_paginated_requests(page=1, per_page=25, filters=None):
+        "Lista pedidos pendientes, autorizados o rechazados"
 
     @staticmethod
-    def get_request_by_id(request_id: int):
-        "Obtiene una solicitud de autorización específica por su ID."
-        pedido = db.session.get(Pedido, request_id)
-
-        # esto lo tiene que manejar el controller para devolver un 404
-        if pedido is None:
-            raise ValueError(f"No se encontró la solicitud con ID {request_id}") 
-
-        return pedido
-    
+    def get_request_detail(request_id: int):
+        "Obtiene un pedido con sus solicitudes y datos de autorización"
 
     @staticmethod
     def authorize_request(request_id: int, user_id: int, decisions: dict):
@@ -117,11 +109,11 @@ class AuthorizactionService:
         return autorizacion
 
     
-            
-
 
     @staticmethod
     def reject_request(request_id: int, user_id: int):
-        "Rechaza una solicitud de autorización específica."
+        "Rechaza completamnete un pedido"
+
+
 
     
