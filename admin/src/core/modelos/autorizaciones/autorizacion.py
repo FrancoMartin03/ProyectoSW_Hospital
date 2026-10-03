@@ -15,4 +15,4 @@ class Autorizacion(BaseModel):
     solicitud: Mapped["SolicitudComida"] = relationship("SolicitudComida", back_populates="autorizaciones")
     usuario: Mapped["Usuario"] = relationship("Usuario", back_populates="autorizaciones")
     entregas: Mapped[list["Entrega"]] = relationship("Entrega", back_populates="autorizacion")
-    
+    pedidos: Mapped["Pedido"] = relationship("Pedido", back_populates="autorizacion")

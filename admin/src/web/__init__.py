@@ -3,6 +3,7 @@ from flask import render_template
 from .config import config
 from src.web.handlers import error
 from src.core import database
+from src.web.controllers.authorizationController import authorizations_bp
 
 def create_app(env="development", static_folder="../../static"):
     app = Flask(__name__, static_folder=static_folder)
@@ -12,7 +13,10 @@ def create_app(env="development", static_folder="../../static"):
     database.init_app(app)
     @app.route('/')
     def home():
-        return render_template('home.html')
+        return render_template('authorization.html')
+
+
+
 
     app.register_error_handler(404, error.error_404)
     app.register_error_handler(401, error.error_401)
@@ -22,5 +26,7 @@ def create_app(env="development", static_folder="../../static"):
     def reset_db():
         database.reset_db()
         print("Se reinicio la base de datos")
-    
+
+    app.register_blueprint(authorizations_bp)
+
     return app

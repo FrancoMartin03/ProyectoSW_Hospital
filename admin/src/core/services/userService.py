@@ -1,5 +1,5 @@
 from src.core.database import db
-from src.core.modelos.users import Usuario  
+from src.core.modelos.users.user import Usuario
 from werkzeug.security import generate_password_hash
 from sqlalchemy import or_
 
