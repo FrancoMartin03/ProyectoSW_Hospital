@@ -1,13 +1,13 @@
 from core.database import db
 from datetime import date
 from sqlalchemy import select
+from core.enums.pedido_enum import EstadoPedido
 from core.modelos.autorizaciones.autorizacion import Autorizacion
 from core.modelos.solicitudes.solicitudComida import SolicitudComida
 from core.modelos.pedidos.pedido import Pedido
 from core.modelos.entregas.entrega import Entrega
 from core.modelos.solicitudes.menu import Menu
 from core.modelos.solicitudes.tipoMenu import TipoMenu
-from sqlalchemy.exc import SQLAlchemyError
 
 
 class DeliveryService:
@@ -20,6 +20,7 @@ class DeliveryService:
     def register_deliveries(user_id,personas):
         entregas = []
         validaciones = []
+        solicitudes_procesadas = set()
 
         try:
             for persona in personas:
@@ -32,8 +33,13 @@ class DeliveryService:
                 if solicitud is None:
                     raise MealNotAuthorizedError(dni)
 
+                if solicitud.solicitud_id in solicitudes_procesadas:
+                    raise MealAlreadyDeliveredError(dni)
+
                 if solicitud.estado:
                     raise MealAlreadyDeliveredError(dni)
+
+                solicitudes_procesadas.add(solicitud.solicitud_id)
 
                 validaciones.append({
                     "dni": dni,
@@ -44,12 +50,12 @@ class DeliveryService:
                 solicitud = v["solicitud"]
 
                 entrega = Entrega(
-                    autorizacion_id = solicitud,
+                    autorizacion_id = solicitud.autorizacion_id,
                     usuario_id = user_id,
                     persona_dni = v["dni"]
                 )
                 db.session.add(entrega)
-                solicitud.estado = True # Mal, ver + tarde
+                solicitud.estado = True
                 entregas.append(entrega)
 
             db.session.commit()
@@ -64,7 +70,7 @@ class DeliveryService:
         """Validar SolicitudComida autorizada para X persona"""
         stmt= (
              select(SolicitudComida)
-             .join(Autorizacion, SolicitudComida.solicitud_id == Autorizacion.solicitud_id)
+             .join(SolicitudComida.autorizacion)
              .join(SolicitudComida.pedido)
              .join(SolicitudComida.menu)
              .join(SolicitudComida.tipoMenu)
@@ -73,30 +79,11 @@ class DeliveryService:
                  SolicitudComida.persona_dni == dni,
                  TipoMenu.tipo == tipoMenu,
                  Menu.tipoComida == tipoComida,
-                 Pedido.estado.AUTORIZADO,
+                 Pedido.estado == EstadoPedido.AUTORIZADO,
                  Pedido.Fecha == date.today(),
              )
          )
         return db.session.scalar(stmt)
-
-    @staticmethod
-    def is_delivered(dni,tipoComida,tipoMenu) -> bool:
-        """Verificar si una comida fue entregada"""
-        stmt = (
-            select(SolicitudComida.solicitud_id)
-            .join(SolicitudComida.pedido)
-            .join(SolicitudComida.menu)
-            .join(SolicitudComida.tipoMenu)
-            .where(
-                   SolicitudComida.persona_dni == dni,
-                   SolicitudComida.estado.is_(True),
-                   TipoMenu.tipo == tipoMenu,
-                   Menu.tipoComida == tipoComida,
-                   Pedido.Fecha == date.today(),
-                   )
-        )
-
-        return db.session.scalar(stmt) is not None
     
     @staticmethod
     def get_delivery_by_id(delivery_id):

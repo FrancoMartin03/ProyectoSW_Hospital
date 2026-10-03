@@ -23,7 +23,7 @@ def register_delivery():
 
     data = request.json
 
-    personas = data.get["personas"]
+    personas = data.get("personas")
     if not isinstance(personas, list) or (len(personas) == 0 ):
         return jsonify({"error":"Se debe indicar al menos 1 persona"}), 400
     
@@ -31,12 +31,12 @@ def register_delivery():
         DeliveryService.register_deliveries(user_id,personas)
 
     except MealNotAuthorizedError as error:
-        return
+        return jsonify({"error": f"{error.dni} no tiene autorización vigente para esa comida"}), 400
 
     except MealAlreadyDeliveredError as error:
-        return
+        return jsonify({"error": f"La comida de {error.dni} ya fue entregada o está duplicada"}), 409
 
-    return jsonify({"Entregas registradas existosamente"}),200
+    return jsonify({"mensaje":"Entregas registradas existosamente"}),201
 
 @delivery_bp.route('/<int:delivery_id>', methods=['GET'])
 def get_delivery(delivery_id):
