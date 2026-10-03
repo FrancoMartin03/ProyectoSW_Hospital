@@ -7,8 +7,8 @@ class SolicitudComida(BaseModel):
     __tablename__ = 'solicitud_comida'
 
     solicitud_id: Mapped[int] = mapped_column(primary_key=True)
-
     condicion: Mapped[CondicionSolicitud] = mapped_column(Enum(CondicionSolicitud), nullable=False,default=CondicionSolicitud.REGULAR)
+    estado: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)  # True si está autorizada, False si está pendiente o rechazada
 
     pedido_id: Mapped[int] = mapped_column(ForeignKey('pedido.pedido_id'), nullable=False)
     persona_dni: Mapped[str] = mapped_column(String(20), ForeignKey('persona.dni'), nullable=False)
