@@ -15,3 +15,7 @@ class MealsService:
     @staticmethod
     def get_delivered_meals():
         """Obtengo meals entregadas"""
+
+    @staticmethod
+    def check_auth(solicitud_id):
+        """Chequeo que una meal esté autorizada"""
