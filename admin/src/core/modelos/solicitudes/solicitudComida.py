@@ -7,6 +7,7 @@ from core.modelos.solicitudes.menu import Menu
 from core.modelos.solicitudes.tipoMenu import TipoMenu
 from src.core.database import BaseModel
 from src.core.enums.solicitud_enum import CondicionSolicitud
+from flask import Boolean
 
 class SolicitudComida(BaseModel):
     __tablename__ = 'solicitud_comida'
