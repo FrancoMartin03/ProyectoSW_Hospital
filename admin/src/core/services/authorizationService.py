@@ -9,7 +9,7 @@ from datetime import datetime
 from flask import jsonify, request, Blueprint, render_template, redirect, url_for, session, flash
 
 
-class AuthorizactionService:
+class AuthorizationService:
 
     @staticmethod
     def get_paginated_requests(page=1, per_page=25, filters=None):
@@ -68,12 +68,13 @@ class AuthorizactionService:
 
         #Creamos la autorización gral del pedido
         autorizacion = Autorizacion(
-            pedido_id = pedido.pedido_id,
-            usuario_id=user_id,
-            fechaHora=datetime.now()
+            resultado=False,  # Inicialmente asumimos que no hay autorizaciones
+            fechahora=datetime.now(),
+            solicitud_id=None,  # No vinculamos a una solicitud específica
+            usuario_id=user_id
         )
 
-        db.session.add(autorizacion)
+        db.session.add(autorizacion) # No hacemos commit 
         db.session.flush()  # Esto es para obtener el ID de la autorización antes de hacer commit
         # flush sirve para simular un commit y asi poder obtener un id de la autorización antes de hacer commit, para poder usarlo en las solicitudes
 
@@ -109,13 +110,19 @@ class AuthorizactionService:
         #tratamos de guardar todo junto
         try:
             db.session.add(solicitud)
+            db.session.commit() # Guardamos los cambios en la base de datos
         except Exception:
             db.session.rollback()  # Rollback en caso de error
             raise
 
-        return autorizacion
-
-    
+        authorization_dto = {
+            "resultado": "Autorizado" if autorizacion.resultado else "Rechazado",
+            "fechahora": autorizacion.fechahora.strftime("%Y-%m-%d %H:%M"),
+            "nombre_usuario": f"{autorizacion.usuario.nombre} {autorizacion.usuario.apellido}",  # Aquí deberías obtener el nombre del usuario a partir del user_id
+            "pedido_id": pedido.pedido_id
+        }
+        
+        return authorization_dto
 
     @staticmethod
     def reject_request(request_id: int, user_id: int):
