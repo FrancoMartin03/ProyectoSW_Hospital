@@ -14,9 +14,10 @@ class SolicitudComida(BaseModel):
     persona_dni: Mapped[str] = mapped_column(String(20), ForeignKey('persona.dni'), nullable=False)
     menu_id: Mapped[int] = mapped_column(ForeignKey('menu.menu_id'), nullable=False)
     tipoMenu_id: Mapped[int] = mapped_column(ForeignKey('tipo_menu.tipo_menu_id'), nullable=False)
+    autorizacion_id: Mapped[int] = mapped_column(ForeignKey('autorizacion.autorizacion_id'), nullable=False) # Puede ser nullable porque puede estar pendiente de autorización, pero si se autoriza, debe tener un valor.
 
 
-    autorizaciones: Mapped[list["Autorizacion"]] = relationship("Autorizacion", back_populates="solicitud")
+    autorizaciones: Mapped["Autorizacion"] = relationship("Autorizacion", back_populates="solicitud")
     pedido: Mapped["Pedido"] = relationship("Pedido", back_populates="solicitudes")
     persona: Mapped["Persona"] = relationship("Persona", back_populates="solicitudes")
     menu: Mapped["Menu"] = relationship("Menu", back_populates="solicitudes")
