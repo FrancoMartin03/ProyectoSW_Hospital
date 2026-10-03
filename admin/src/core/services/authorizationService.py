@@ -16,4 +16,4 @@ class AuthorizactionService:
     def reject_request(request_id: int, user_id: int):
         "Rechaza una solicitud de autorización específica."
 
-        
+    
