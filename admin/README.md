@@ -39,3 +39,12 @@ from src.web.handlers.permisos import permission_required
 @permission_required('tipo_de_permiso') 
 
 # ver ejemplo en userController.py
+
+---------------------------------------------------
+### para arrancar el proyecto
+
+## activar el entorno virtual
+.\.venv\Scripts\Activate
+
+## ejecutar la linea desde el directorio admin
+flask --app "src.web:create_app" run
