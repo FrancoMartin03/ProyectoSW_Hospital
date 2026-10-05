@@ -1,6 +1,6 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash, session, jsonify
-from core.services.deliveryService import (DeliveryService, MealAlreadyDeliveredError, MealNotAuthorizedError)
-from core.services.userService import UserService
+from src.core.services.deliveryService import (DeliveryService, MealAlreadyDeliveredError, MealNotAuthorizedError)
+from src.core.services.userService import UserService
 
 
 delivery_bp = Blueprint('deliveries', __name__, url_prefix='/api/deliveries')
