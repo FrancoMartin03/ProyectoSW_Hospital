@@ -67,7 +67,12 @@
                         </div>
                         <div>
                             <label for="tipo-menu" class="block text-xs text-slate-400 mb-2">Tipo de menú</label>
-                            <input id="tipo-menu" required placeholder="Ej. Regular" class="w-full bg-[#172824] border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder:text-slate-600">
+                            <select id="tipo-menu" required class="w-full bg-[#172824] border border-white/10 rounded-lg px-3 py-2 text-sm text-white">
+                                <option value="" selected disabled>Seleccionar menú</option>
+                                <option value="General">General</option>
+                                <option value="Vegetariano">Vegetariano</option>
+                                <option value="Celiaco">Celíaco</option>
+                            </select>
                         </div>
                         <div class="flex items-end">
                             <button type="submit" class="w-full bg-teal-300 hover:bg-teal-200 text-[#10211e] font-semibold rounded-lg px-4 py-2">Agregar</button>

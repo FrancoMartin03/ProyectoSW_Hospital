@@ -2,6 +2,8 @@ from src.core.database import db
 from datetime import date
 from sqlalchemy import select
 from src.core.enums.pedido_enum import EstadoPedido
+from src.core.enums.tipoMenu_enum import TipoMenuEnum
+from src.core.enums.tipoComida_enum import TipoComida
 from src.core.modelos.autorizaciones.autorizacion import Autorizacion
 from src.core.modelos.solicitudes.solicitudComida import SolicitudComida
 from src.core.modelos.pedidos.pedido import Pedido
@@ -25,8 +27,11 @@ class DeliveryService:
         try:
             for persona in personas:
                 dni = persona.get("dni")
-                tipoComida = persona.get("tipoComida")
-                tipoMenu = persona.get("tipoMenu")
+                try:
+                    tipoComida = TipoComida(persona.get("tipoComida"))
+                    tipoMenu = TipoMenuEnum(persona.get("tipoMenu"))
+                except (ValueError, TypeError):
+                    raise InvalidMealTypeError(dni)
 
                 solicitud = DeliveryService.validate_meal(dni,tipoComida,tipoMenu)
 
@@ -97,5 +102,9 @@ class MealNotAuthorizedError(Exception):
 
 #Comida ya entregada
 class MealAlreadyDeliveredError(Exception):
+    def __init__(self, dni):
+        self.dni = dni
+
+class InvalidMealTypeError(Exception):
     def __init__(self, dni):
         self.dni = dni

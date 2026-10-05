@@ -1,7 +1,5 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash, session, jsonify
-from src.core.services.deliveryService import (DeliveryService, MealAlreadyDeliveredError, MealNotAuthorizedError)
-from src.core.services.userService import UserService
-
+from src.core.services.deliveryService import (DeliveryService, MealAlreadyDeliveredError, MealNotAuthorizedError,InvalidMealTypeError)
 
 delivery_bp = Blueprint('deliveries', __name__, url_prefix='/api/deliveries')
 
@@ -33,6 +31,9 @@ def register_delivery():
 
     except MealAlreadyDeliveredError as error:
         return jsonify({"error": f"La comida de {error.dni} ya fue entregada o está duplicada"}), 409
+
+    except InvalidMealTypeError as error:
+        return jsonify({"error": f"Tipo de comida o menú inválido para {error.dni}"}), 400
 
     return jsonify({"mensaje":"Entregas registradas existosamente"}),201
 
