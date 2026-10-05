@@ -3,7 +3,7 @@ from src.core.database import db
 from src.core.modelos.cuotas.cuota import Cuota
 from src.core.modelos.sectores.sector import Sector
 from src.core.enums.tipoComida_enum import TipoComida
-
+from src.core.DTOs.quota_dto import QuotaDTO
 
 class QuotaService:
 
@@ -40,14 +40,15 @@ class QuotaService:
         #7. Ejecuta la consulta y devuelve los resultados.
         cuotas = db.session.scalars(consulta).all()
         
-        return cuotas, total
+        return [QuotaDTO.from_entity(c) for c in cuotas], total
 
 
 
     @staticmethod
     def get_quota_by_id(quota_id):
         """Devuelve un cupo por su id, o None si no existe."""
-        return db.session.get(Cuota, quota_id)
+        cuota = db.session.get(Cuota, quota_id)
+        return QuotaDTO.from_entity(cuota) if cuota else None
 
     @staticmethod
     def create_quota(data):
@@ -84,13 +85,13 @@ class QuotaService:
         cuota = Cuota(sector_id=sector_id, tipoComida=tipo_comida, cupo_maximo=cantidad)
         db.session.add(cuota)
         db.session.commit()
-        return cuota
+        return QuotaDTO.from_entity(cuota)
     
     @staticmethod
     def update_quota(quota_id, data):
         """Modifica un cupo con las mismas validaciones que el alta."""
         # 1. saca los datos del JSON que mandó el cliente
-        cuota = QuotaService.get_quota_by_id(quota_id)
+        cuota = db.session.get(Cuota, quota_id)
         sector_id = data.get('sector_id')
         tipo_comida = data.get('tipo_comida')
         cantidad = data.get('cantidad')
@@ -129,4 +130,4 @@ class QuotaService:
         cuota.cupo_maximo = cantidad
         
         db.session.commit()
-        return cuota
+        return QuotaDTO.from_entity(cuota)
