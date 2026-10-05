@@ -4,6 +4,7 @@ from .config import config
 from src.web.handlers import error
 from src.core import database
 from src.web.controllers.authorizationController import authorizations_bp
+from src.web.controllers.quotaController import quotas_bp
 
 def create_app(env="development", static_folder="../../static"):
     app = Flask(__name__, static_folder=static_folder)
@@ -28,5 +29,6 @@ def create_app(env="development", static_folder="../../static"):
         print("Se reinicio la base de datos")
 
     app.register_blueprint(authorizations_bp)
+    app.register_blueprint(quotas_bp)
 
     return app
