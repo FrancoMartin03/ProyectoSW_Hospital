@@ -14,120 +14,188 @@ class AuthorizationService:
     @staticmethod
     def get_paginated_requests(page=1, per_page=25, filters=None):
         "Lista pedidos pendientes, autorizados o rechazados"
+        consulta = (
+            select(Pedido)
+        )
+
 
     @staticmethod
     def get_request_detail(request_id: int):
         "Obtiene un pedido con sus solicitudes y datos de autorización"
+        pedido = db.session.scalar(
+            select(Pedido)
+            .where(Pedido.pedido_id == request_id)
+        )
+        return pedido
 
     @staticmethod
-    def authorize_request(request_id: int, user_id: int, decisions: dict):
-        "Recibe un listado de solicitudes nominadas indicando cuáles quedan autorizadas y cuáles no"
-        # Una llamada sería: 
-        # AuthorizationService.authorize_request(
-        #   request_id=1, -> Qué pedido estoy autorizando
-        #   user_id=1, -> Qué usuario del ServicioAlimentación está autorizando
-        #   decisions={"solicitud_id": 1, "autorizada": True, -> Qué solicitudes de comida dentro del pedido están autorizadas  
-        #              "solicitud_id": 2, "autorizada": False},
-        #              "solicitud_id": 3, "autorizada": True})
+    def authorize_request(request_id: int, user_id: int, decisions: list[dict[int | bool]]):
+        """        
+        Autoriza nominadamente las solicitudes de un pedido.
+        """
+        # Validamos que el pedido exista y esté en estado CONFIRMADO
+        pedido = AuthorizationService.get_request_detail(request_id)        
+        AuthorizationService.validate_request_status(pedido)
 
-        #Buscamos el pedido usando ORM, y consultamos si está confirmado, si no devuelve None y tiramos error
-        consulta = (
-            select(Pedido)
-            .where(Pedido.pedido_id == request_id) and Pedido.estado == EstadoPedido.CONFIRMADO
+        # Validamos que las decisiones coincidan con las solicitudes del pedido
+        solicitudes = AuthorizationService.get_request_solicitudes(request_id)
+        AuthorizationService.validate_decisions(solicitudes, decisions)
+
+        #creamos una autorización que vamos a asignar a cada solicitud autorizada.
+        #Verificar si esto corresponde, ya que serán muchas solicitudes asociadas a la misma autorización
+        #Y si se rechaza una solicitud, no tendrá autorización asociada.
+        autorizacion = Autorizacion(
+            resultado=True,
+            fechahora=datetime.now(),
+            usuario_id=user_id,
+            pedido_id=request_id
         )
-        pedido = db.session.scalar(consulta) #Acá estoy usando el ORM y el controlador lo vamos a usar para saber quien está logueado.
-        if pedido is None:
-            raise ValueError(f"No se encontró el pedido con ID {request_id} o no está en estado CONFIRMADO")
 
-        #Obtenemos todas las solicitudes del pedido 
-        consulta_solicitudes = (
+        # Aplicamos las decisiones a las solicitudes (Asociaomos o no la solicitud a la autorización creada)
+        autorizadas = AuthorizationService.apply_decisions(solicitudes, decisions, autorizacion)
+
+        # Actualizamos el estado del pedido y de la autorización según las solicitudes autorizadas
+        AuthorizationService.update_request(pedido,autorizacion,autorizadas)
+
+
+        try:
+            db.session.add(autorizacion) # hacemos un add de la autorización para que se guarde en la base de datos
+            db.session.commit() # hacemos commit de la transacción para que se guarden los cambios en la base de datos
+        except Exception as e:
+            db.session.rollback()
+            raise e
+
+        return AuthorizationService.build_authorization_dto(autorizacion, pedido, autorizadas, solicitudes)
+
+
+    # Queremos que sea igual al autorizado, pero con estado rechazado, porque nos importa el historial.
+    # Y un pedido rechazado, podría tener tranquilamente solicitudes autorizadas, pero el pedido en sí no se autoriza por X razón
+    # Y para poder rechazar el pedido manualmente completo, sin importar las solicitudes, usamos este método.
+    @staticmethod
+    def reject_request(request_id: int, user_id: int, decisions: list[dict[int | bool]]):
+        # Validamos que el pedido exista y esté en estado CONFIRMADO
+        pedido = AuthorizationService.get_request_detail(request_id)        
+        AuthorizationService.validate_request_status(pedido)
+
+        # Validamos que las decisiones coincidan con las solicitudes del pedido
+        solicitudes = AuthorizationService.get_request_solicitudes(request_id)
+        AuthorizationService.validate_decisions(solicitudes, decisions)
+
+        #creamos una autorización que vamos a asignar a cada solicitud autorizada.
+        #Verificar si esto corresponde, ya que serán muchas solicitudes asociadas a la misma autorización
+        #Y si se rechaza una solicitud, no tendrá autorización asociada.
+        autorizacion = Autorizacion(
+            resultado=False,
+            fechahora=datetime.now(),
+            usuario_id=user_id,
+            pedido_id=request_id
+        )
+
+        # Aplicamos las decisiones a las solicitudes (Asociaomos o no la solicitud a la autorización creada)
+        autorizadas = AuthorizationService.apply_decisions(solicitudes, decisions, autorizacion)
+
+        # Actualizamos el estado del pedido y de la autorización según las solicitudes autorizadas
+        AuthorizationService.update_request(pedido,autorizacion,autorizadas)
+
+        try:
+            db.session.add(autorizacion) # hacemos un add de la autorización para que se guarde en la base de datos
+            db.session.commit() # hacemos commit de la transacción para que se guarden los cambios en la base de datos
+        except Exception as e:
+            db.session.rollback()
+            raise e
+
+        return AuthorizationService.build_authorization_dto(autorizacion, pedido, autorizadas, solicitudes)
+
+
+    ################################ Métodos complementarios ################################
+    @staticmethod
+    def validate_request_status(pedido: Pedido):
+        if pedido is None:
+            raise ValueError("Pedido no encontrado")
+        if pedido.estado != EstadoPedido.CONFIRMADO:
+            raise ValueError("El pedido no está en estado CONFIRMADO")
+
+    @staticmethod
+    def get_request_solicitudes(request_id: int):
+        "Obtiene las solicitudes de un pedido"
+        solicitudes = db.session.scalars(
             select(SolicitudComida)
             .where(SolicitudComida.pedido_id == request_id)
-        )
-        solicitudes = db.session.scalars(consulta_solicitudes).all()
-
-        #Armamos un diccionaro (map) de todas las solicitudes que tengan el mismo ID de pedido
-        #para encontrarlas rápido por ID.
-        solicitudes_por_id = {
-            solicitud.solicitud_id: solicitud #esto es como hacer un map de solicitud_id a solicitud, para poder acceder rápidamente a la solicitud correspondiente 
-            for solicitud in solicitudes # en lenguaje natural significa "para cada solicitud en la lista de solicitudes, crea una entrada en el diccionario donde la clave es el ID de la solicitud y el valor es la propia solicitud"
-        }
-
-        #Los ids recibidos en decisions deberían tener el mismo tamaño que
-        #los ids de las solicitudes del pedido, para asegurarnos de que 
-        # se haya tomado una decisión para cada solicitud.
-        ids_recibidos = {
-            decision["solicitud_id"] #para cada decisión en la lista de decisiones, obtenemos el ID de la solicitud correspondiente
-            for decision in decisions #las decisions las manda el controller, que las recibe del front
-        }
-
-        #Verificamos que los ids del pedido coincidan con la cantidad de solicitudes recibidas, para asegurarnos de que se haya tomado una decisión para cada solicitud.
-        ids_del_pedido = set(solicitudes_por_id.keys()) 
-        if ids_recibidos != ids_del_pedido: 
-            raise ValueError("Debe indicarse una decisión para cada solicitud del pedido")
-
-        #Creamos la autorización gral del pedido
-        autorizacion = Autorizacion(
-            resultado=False,  # Inicialmente asumimos que no hay autorizaciones
-            fechahora=datetime.now(),
-            solicitud_id=None,  # No vinculamos a una solicitud específica
-            usuario_id=user_id
-        )
-
-        db.session.add(autorizacion) # No hacemos commit 
-        db.session.flush()  # Esto es para obtener el ID de la autorización antes de hacer commit
-        # flush sirve para simular un commit y asi poder obtener un id de la autorización antes de hacer commit, para poder usarlo en las solicitudes
-
-        cantidad_autorizadas = 0
-
-        #Vamos a procesar cada decision nominadamente
-        for decision in decisions:
-            solicitud_id = decision["solicitud_id"] # esto es el id de la solicitud que estamos procesando
-            esta_autorizada = decision["autorizada"] # esto es un booleano que indica si la solicitud está autorizada o no
-
-            solicitud = solicitudes_por_id[solicitud_id] # obtenemos la solicitud correspondiente al id de la decision
-
-            #esta validacion tambien evita autorizar solicitudes de otro pedido
-            if solicitud is None: #Podria ser none si el id de la solicitud no existe o no pertenece al pedido que estamos autorizando
-                db.session.rollback()  # Rollback en caso de error
-                raise ValueError(f"No se encontró la solicitud con ID {solicitud_id} para el pedido {request_id}")
-
-            if esta_autorizada:
-                solicitud.autorizacion_id = autorizacion.autorizacion_id #esto es para vincular la solicitud con la autorización que acabamos de crear
-                cantidad_autorizadas += 1
-            else:
-                solicitud.autorizacion_id = None  # No vinculamos la solicitud con la autorización si no está autorizada.
-                # Esto representa (0,1) de la relación SolicitudComida -> Autorizacion. 
-
-        #determiar resultado global
-        if cantidad_autorizadas > 0:
-            autorizacion.resultado = True
-            pedido.estado = EstadoPedido.AUTORIZADO
-        else:
-            autorizacion.resultado = False
-            pedido.estado = EstadoPedido.RECHAZADO
-            
-        #tratamos de guardar todo junto
-        try:
-            db.session.add(solicitud)
-            db.session.commit() # Guardamos los cambios en la base de datos
-        except Exception:
-            db.session.rollback()  # Rollback en caso de error
-            raise
-
-        authorization_dto = {
-            "resultado": "Autorizado" if autorizacion.resultado else "Rechazado",
-            "fechahora": autorizacion.fechahora.strftime("%Y-%m-%d %H:%M"),
-            "nombre_usuario": f"{autorizacion.usuario.nombre} {autorizacion.usuario.apellido}",  # Aquí deberías obtener el nombre del usuario a partir del user_id
-            "pedido_id": pedido.pedido_id
-        }
-        
-        return authorization_dto
+        ).all()
+        return solicitudes
 
     @staticmethod
-    def reject_request(request_id: int, user_id: int):
-        "Rechaza completamnete un pedido"
+    def validate_decisions(solicitudes: list[SolicitudComida], decisions: list[dict[int | bool]]):
+
+        # solo pueden autorizarse solicitudes que pertenezcan al pedido
+        ids_del_pedido = {
+            solicitud.solicitud_id
+            for solicitud in solicitudes
+        }
+
+        for decision in decisions:
+            if decision["solicitud_id"] not in ids_del_pedido:
+                raise ValueError(f"La solicitud {decision['solicitud_id']} no pertenece al pedido")
+
+        #Si termina el for sin levantar error, entonces son todas válidas. No necesito retornar nada.
+
+    #conviene pasar los parámetros con el tipo especificado, o no? Yo diría que sí, para que quede más claro qué se espera de cada parámetro.
+
+    @staticmethod
+    def apply_decisions(solicitudes, decisions, autorizacion):
+        solicitudes_por_id = {
+            solicitud.solicitud_id: solicitud 
+            for solicitud in solicitudes
+        }
+
+        autorizadas = []
 
 
+        for decision in decisions:
+            #para cada decision, obtengo el id de la solicitud correspondiente y actualizo su estado
+            solicitud = solicitudes_por_id[decision["solicitud_id"]] #solicitud es un objeto de tipo SolicitudComida
+            if decision["autorizada"]:
+                solicitud.autorizacion = autorizacion #si la solicitud es autorizada, le asigno la autorizacion creada anteriormente
+                autorizadas.append(solicitud)#y agrego la solicitud a la lista de autorizadas que vamos a devolver
+            else:
+                solicitud.autorizacion = None #si la solicitud no es autorizada, le asigno None a la autorizacion por la cardinalidad (0,1)
 
-    
+        return autorizadas
+
+    @staticmethod
+    def update_request(pedido: Pedido, autorizacion: Autorizacion, autorizadas: list[SolicitudComida]):
+        #la autorización se pasa por referencia, por eso no hace falta retornarla.
+        if len(autorizadas) > 0:
+            pedido.estado = EstadoPedido.AUTORIZADO
+            autorizacion.resultado = True
+        else:
+            pedido.estado = EstadoPedido.RECHAZADO
+            autorizacion.resultado = False
+
+    @staticmethod
+    def build_authorization_dto(autorizacion: Autorizacion, pedido: Pedido, autorizadas: list[SolicitudComida], solicitudes: list[SolicitudComida]):
+        "Construye un DTO con la información de la autorización y las solicitudes autorizadas"
+        from src.core.DTOs.authorization_dto import AutorizacionDTO, SolicitudDetalladaDTO
+
+        dto = AutorizacionDTO()
+        dto.resultado = "Autorizado" if autorizacion.resultado else "Rechazado"
+        dto.fechahora = autorizacion.fechahora.strftime("%Y-%m-%d %H:%M:%S")
+        dto.nombre_usuario = autorizacion.usuario.nombre
+        dto.pedido_id = pedido.pedido_id
+        dto.estado_pedido = pedido.estado.value
+        dto.total_solicitudes = len(solicitudes)
+        dto.total_autorizadas = len(autorizadas)
+        dto.solicitudes_autorizadas = [
+            SolicitudDetalladaDTO(
+                solicitud_id=solicitud.solicitud_id,
+                persona_dni=solicitud.persona.dni,
+                persona_nombre=solicitud.persona.nombre,
+                menu_nombre=solicitud.menu.nombre,
+                tipo_menu_nombre=solicitud.tipoMenu.nombre,
+                condicion=solicitud.condicion.value,
+                autorizada=True
+            )
+            for solicitud in autorizadas
+        ]
+
+        return dto

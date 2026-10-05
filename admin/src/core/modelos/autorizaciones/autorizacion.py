@@ -1,6 +1,10 @@
 from sqlalchemy import String, Table, Column, ForeignKey, Boolean, DateTime, func
 from datetime import datetime
 from sqlalchemy.orm import Mapped, mapped_column, relationship
+from core.modelos.entregas.entrega import Entrega
+from core.modelos.pedidos.pedido import Pedido
+from core.modelos.solicitudes.solicitudComida import SolicitudComida
+from core.modelos.users.user import Usuario
 from src.core.database import BaseModel
 
 class Autorizacion(BaseModel):
@@ -9,10 +13,11 @@ class Autorizacion(BaseModel):
     autorizacion_id: Mapped[int] = mapped_column(primary_key=True)
     resultado: Mapped[bool] = mapped_column(Boolean, nullable=False)
     fechahora: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=func.now())
-    solicitud_id: Mapped[int] = mapped_column(ForeignKey('solicitud_comida.solicitud_id'), nullable=False)
     usuario_id: Mapped[int] = mapped_column(ForeignKey('usuario.user_id'), nullable=False)
+    pedido_id: Mapped[int] = mapped_column(ForeignKey('pedido.pedido_id'), nullable=False, unique=True)
 
-    solicitud: Mapped["SolicitudComida"] = relationship("SolicitudComida", back_populates="autorizaciones")
+
+    solicitudes: Mapped[list["SolicitudComida"]] = relationship("SolicitudComida", back_populates="autorizacion")
     usuario: Mapped["Usuario"] = relationship("Usuario", back_populates="autorizaciones")
     entregas: Mapped[list["Entrega"]] = relationship("Entrega", back_populates="autorizacion")
-    pedidos: Mapped["Pedido"] = relationship("Pedido", back_populates="autorizacion")
+    pedido: Mapped["Pedido"] = relationship("Pedido", back_populates="autorizacion") # Esto es 1 a 1

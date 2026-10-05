@@ -1,5 +1,5 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash, session, jsonify
-from core.services.deliveryService import DeliveryService
+from core.services.deliveryService import (DeliveryService, MealAlreadyDeliveredError, MealNotAuthorizedError)
 from core.services.userService import UserService
 
 
@@ -19,35 +19,24 @@ def register_delivery():
     if user_id is None:
         return jsonify({"error":"No autenticado"}), 401
 
-    usuario = UserService.get_user_by_id(user_id)
-
-    if usuario is None:
-        return jsonify({"error": "Usuario no válido"}), 401
-
-    if usuario.rol.nombre != "Sector Comedor":
-        return jsonify({"error": "No posee el rol requerido"}), 403
+    usuario = UserService.get_user_by_id(user_id) #Usuario que efectúa la entrega
 
     data = request.json
-    if not isinstance(data,dict):
-        return jsonify({"error":"El cuerpo debe ser un JSON válido"}), 400
 
-    personas = data.get["personas"]
+    personas = data.get("personas")
     if not isinstance(personas, list) or (len(personas) == 0 ):
         return jsonify({"error":"Se debe indicar al menos 1 persona"}), 400
-
-    
     
     try:
-        for persona_dni in personas:
-            tipoComida = data.get["tipoComida"]
-            tipoMenu = data.get["tipo"]
-            autorizacion = DeliveryService.validate_meal(persona_dni,tipoComida,tipoMenu)
-            if autorizacion
-            new_delivery = DeliveryService.register_delivery(autorizacion)
-        
-        return jsonify(new_delivery), 201
-    except ValueError as e:
+        DeliveryService.register_deliveries(user_id,personas)
 
+    except MealNotAuthorizedError as error:
+        return jsonify({"error": f"{error.dni} no tiene autorización vigente para esa comida"}), 400
+
+    except MealAlreadyDeliveredError as error:
+        return jsonify({"error": f"La comida de {error.dni} ya fue entregada o está duplicada"}), 409
+
+    return jsonify({"mensaje":"Entregas registradas existosamente"}),201
 
 @delivery_bp.route('/<int:delivery_id>', methods=['GET'])
 def get_delivery(delivery_id):

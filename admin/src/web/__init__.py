@@ -14,7 +14,7 @@ def create_app(env="development", static_folder="../../static"):
     database.init_app(app)
     @app.route('/')
     def home():
-        return render_template('authorization.html')
+        return render_template('/authorizations/authorization.html')
 
 
 
