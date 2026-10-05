@@ -5,6 +5,7 @@ from web.handlers import error
 from src.core import database
 from web.controllers.authorizationController import authorizations_bp
 from web.controllers.quotaController import quotas_bp
+from web.controllers.deliveryController import delivery_bp
 
 def create_app(env="development", static_folder="../../static"):
     app = Flask(__name__, static_folder=static_folder)
@@ -16,6 +17,10 @@ def create_app(env="development", static_folder="../../static"):
     @app.route('/')
     def home():
         return render_template('/authorizations/authorization.html')
+
+    @app.route('/deliveries')
+    def deliveries_page():
+        return render_template('deliveries/delivery.html')
 
 
 
@@ -31,5 +36,6 @@ def create_app(env="development", static_folder="../../static"):
 
     app.register_blueprint(authorizations_bp)
     app.register_blueprint(quotas_bp)
+    app.register_blueprint(delivery_bp)
 
     return app

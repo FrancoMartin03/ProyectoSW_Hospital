@@ -19,8 +19,6 @@ def register_delivery():
     if user_id is None:
         return jsonify({"error":"No autenticado"}), 401
 
-    usuario = UserService.get_user_by_id(user_id) #Usuario que efectúa la entrega
-
     data = request.json
 
     personas = data.get("personas")
