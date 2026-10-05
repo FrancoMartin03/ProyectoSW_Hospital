@@ -1,5 +1,5 @@
 from flask import Blueprint, jsonify, render_template, request, redirect, url_for, flash, session
-from core.services.authorizationService import AuthorizationService
+from src.core.services.authorizationService import AuthorizationService
 from src.core.services import userService
 
 

@@ -1,10 +1,10 @@
-from select import select
+from sqlalchemy import select
 
-from core.enums.pedido_enum import EstadoPedido
-from core.modelos.pedidos.pedido import Pedido
-from core.modelos.solicitudes.solicitudComida import SolicitudComida
-from core.modelos.autorizaciones.autorizacion import Autorizacion
-from core.database import db
+from src.core.enums.pedido_enum import EstadoPedido
+from src.core.modelos.pedidos.pedido import Pedido
+from src.core.modelos.solicitudes.solicitudComida import SolicitudComida
+from src.core.modelos.autorizaciones.autorizacion import Autorizacion
+from src.core.database import db
 from datetime import datetime
 from flask import jsonify, request, Blueprint, render_template, redirect, url_for, session, flash
 
