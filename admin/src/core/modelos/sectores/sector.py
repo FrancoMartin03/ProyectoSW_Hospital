@@ -7,7 +7,7 @@ class Sector(BaseModel):
     __tablename__ = 'sector'
 
     sector_id: Mapped[int] = mapped_column(primary_key=True)
-    nombre: Mapped[str] = mapped_column(String(100), nullable=False)
+    nombre: Mapped[str] = mapped_column(String(100), unique=True, nullable=False)
     descripcion: Mapped[str] = mapped_column(String(255), nullable=True)
     activo: Mapped[bool] = mapped_column(Boolean, default=True)
     fechaCreacion: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=func.now())

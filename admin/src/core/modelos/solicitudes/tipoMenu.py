@@ -9,3 +9,5 @@ class TipoMenu(BaseModel):
     tipo: Mapped[str] = mapped_column(String(50), nullable=False)
     
     menus: Mapped[list["Menu"]] = relationship("Menu", back_populates="tipoMenu")
+    personas: Mapped[list["Persona"]] = relationship("Persona", back_populates="tipoMenu")
+    solicitudes: Mapped[list["SolicitudComida"]] = relationship("SolicitudComida", back_populates="tipoMenu")
