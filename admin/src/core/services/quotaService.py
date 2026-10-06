@@ -20,7 +20,7 @@ class QuotaService:
 
         sector = filters.get('sector_id')
        
-        #1.1. Valida que el sector del usuario sea el mismo que el filtro.
+        #1.1 Si es jefe, solo ve su sector.
         if sector_usuario is not None:
             if sector and sector_usuario != sector:
                 raise ForbiddenSectorError(sector)
