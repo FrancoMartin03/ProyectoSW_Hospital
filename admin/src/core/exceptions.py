@@ -1,0 +1,3 @@
+class ForbiddenSectorError(Exception):
+    """Excepción para cuando un usuario intenta acceder a un sector que no le pertenece."""
+    

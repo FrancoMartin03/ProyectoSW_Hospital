@@ -4,20 +4,29 @@ from src.core.modelos.cuotas.cuota import Cuota
 from src.core.modelos.sectores.sector import Sector
 from src.core.enums.tipoComida_enum import TipoComida
 from src.core.DTOs.quota_dto import QuotaDTO
+from src.core.exceptions import ForbiddenSectorError
 
 class QuotaService:
 
     @staticmethod
-    def get_paginated_quotas(page=1, per_page=25, filters=None):
+    def get_paginated_quotas(page=1, per_page=25, filters=None, sector_usuario=None):
         """Lista los cupos con filtros por sector y tipo de comida, ordenados por sector."""
         if filters is None:
             filters = {}
-       
+
+        
         #1. Consulta por todos los cupos.
         consulta = select(Cuota)    
 
-        #2. Filtra por sector si es que hay filtro. 
         sector = filters.get('sector_id')
+       
+        #1.1. Valida que el sector del usuario sea el mismo que el filtro.
+        if sector_usuario is not None:
+            if sector and sector_usuario != sector:
+                raise ForbiddenSectorError(sector)
+            sector = sector_usuario
+        
+        #2. Filtra por sector si es que hay filtro.   
         if sector:
             consulta = consulta.where(Cuota.sector_id == sector)
 
@@ -45,10 +54,17 @@ class QuotaService:
 
 
     @staticmethod
-    def get_quota_by_id(quota_id):
-        """Devuelve un cupo por su id, o None si no existe."""
+    def get_quota_by_id(quota_id, sector_usuario=None):
+        """Devuelve un cupo por su id, None si no existe, ForbiddenSectorError si el cupo es de otro sector."""
         cuota = db.session.get(Cuota, quota_id)
-        return QuotaDTO.from_entity(cuota) if cuota else None
+       
+        if cuota is None:
+            return None
+        
+        if sector_usuario is not None and cuota.sector_id != sector_usuario:
+            raise ForbiddenSectorError(cuota.sector_id)
+        
+        return QuotaDTO.from_entity(cuota)
 
     @staticmethod
     def create_quota(data):
@@ -131,3 +147,4 @@ class QuotaService:
         
         db.session.commit()
         return QuotaDTO.from_entity(cuota)
+
