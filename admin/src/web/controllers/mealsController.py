@@ -11,3 +11,4 @@ def index():
 @meals_bp.route('/<int:person_id>',methods=['GET'])
 def by_person(person_id):
     """Listar meals autorizadas para person_id"""
+

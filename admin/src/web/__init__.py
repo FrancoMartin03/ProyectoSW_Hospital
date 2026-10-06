@@ -11,7 +11,7 @@ def create_app(env="development", static_folder="../../static"):
     app = Flask(__name__, static_folder=static_folder)
     app.config.from_object(config[env])
     print(f"Configuración cargada: {env}")
-
+    
     database.init_app(app)
     database.load_models()
     @app.route('/')
