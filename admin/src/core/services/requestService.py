@@ -1,3 +1,4 @@
+
 from src.core.database import db
 from src.core.modelos.pedidos.pedido import Pedido
 from src.core.modelos.solicitudes.solicitudComida import SolicitudComida
@@ -5,13 +6,13 @@ from src.core.modelos.solicitudes.menu import Menu
 from src.core.modelos.solicitudes.tipoMenu import TipoMenu
 from src.core.DTOs.pedido_dto import PedidoDTO
 from src.core.modelos.pedidos.pedido import EstadoPedido
-from src.core.exceptions import ForbiddenSectorError
+from src.core.exceptions import AlreadyAuthorizedError, ForbiddenSectorError
 from src.core.enums.tipoComida_enum import TipoComida as TipoComidaEnum
 from src.core.enums.tipoMenu_enum import TipoMenuEnum
 from datetime import date
 
 
-from sqlalchemy import select
+from sqlalchemy import select, true
 from sqlalchemy.sql import func
 
 class RequestService:
@@ -87,10 +88,17 @@ class RequestService:
 
 
     @staticmethod
-    def get_request_by_id(request_id):
+    def get_request_by_id(request_id, sector_usuario):
         """Devuelve un pedido por su id, o None si no existe."""
         pedido = db.session.get(Pedido, request_id)
-        return PedidoDTO.from_entity(pedido) if pedido else None
+        
+        if pedido is None:
+            return None
+       
+        if sector_usuario != pedido.sector_id:
+            raise ForbiddenSectorError("No tiene permisos para acceder a este pedido")
+        
+        return PedidoDTO.from_entity(pedido)
         
 
 
@@ -115,5 +123,23 @@ class RequestService:
 
 
     @staticmethod
-    def delete_request(request_id):
+    def delete_request(request_id, sector_usuario):
         """Elimina un pedido existente."""   
+        pedido = db.session.get(Pedido, request_id)
+        
+        if pedido is None:
+            return None
+        
+        if sector_usuario != pedido.sector_id:
+            raise ForbiddenSectorError("No tiene permisos para acceder a este pedido")
+        
+        if pedido.estado != EstadoPedido.CONFIRMADO:
+            raise AlreadyAuthorizedError("El pedido ya fue autorizado o rechazado")
+        
+        for solicitud in pedido.solicitudes:
+            db.session.delete(solicitud)
+            
+        db.session.delete(pedido)
+        db.session.commit()
+        
+        return True
