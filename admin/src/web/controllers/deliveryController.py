@@ -1,11 +1,17 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash, session, jsonify
 from src.core.services.deliveryService import (DeliveryService, MealAlreadyDeliveredError, MealNotAuthorizedError,InvalidMealTypeError)
+from src.core.DTOs.delivery_dto import RegistrarEntregasDTO, PersonaEntregaDTO
 
 delivery_bp = Blueprint('deliveries', __name__, url_prefix='/api/deliveries')
 
 @delivery_bp.route('/', methods=['GET'])
 def list_deliveries():
     """Listar las entregas con filtros y paginación (máximo 25 por pág.)"""
+    user_id = session["user_id"]
+    if user_id is None:
+        return jsonify({"error":"No autenticado"}), 401
+
+    
 
 @delivery_bp.route('/', methods=['POST'])
 def register_delivery():
@@ -23,9 +29,16 @@ def register_delivery():
     if not isinstance(personas, list) or (len(personas) == 0 ):
         return jsonify({"error":"Se debe indicar al menos 1 persona"}), 400
     
-    try:
-        DeliveryService.register_deliveries(user_id,personas)
+    try: 
+        lista_personas_dto = [PersonaEntregaDTO(**p) for p in personas]
 
+        registro_dto = RegistrarEntregasDTO(personas=lista_personas_dto)
+
+        DeliveryService.register_deliveries(user_id,registro_dto)
+
+    except TypeError as e:
+        return jsonify({"error":"Formato de datos de persona inválido","detalles": str(e)}), 400
+    
     except MealNotAuthorizedError as error:
         return jsonify({"error": f"{error.dni} no tiene autorización vigente para esa comida"}), 400
 

@@ -19,17 +19,17 @@ class DeliveryService:
         """Obtiene deliveries aplicando filtros combinados y paginación máx 25"""
 
     @staticmethod
-    def register_deliveries(user_id,personas):
+    def register_deliveries(user_id,registro_dto):
         entregas = []
         validaciones = []
         solicitudes_procesadas = set()
 
         try:
-            for persona in personas:
+            for persona in registro_dto.personas:
                 dni = persona.get("dni")
                 try:
-                    tipoComida = TipoComida(persona.get("tipoComida"))
-                    tipoMenu = TipoMenuEnum(persona.get("tipoMenu"))
+                    tipoComida = TipoComida(persona.tipoComida)
+                    tipoMenu = TipoMenuEnum(persona.tipoMenu)
                 except (ValueError, TypeError):
                     raise InvalidMealTypeError(dni)
 
