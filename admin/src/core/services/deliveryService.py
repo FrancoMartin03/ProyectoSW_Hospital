@@ -1,3 +1,4 @@
+from core.modelos.personas.persona import Persona
 from src.core.database import db
 from datetime import date
 from sqlalchemy import select
@@ -17,6 +18,13 @@ class DeliveryService:
     @staticmethod
     def get_paginated_deliveries(page=1, per_page=25, filters=None):
         """Obtiene deliveries aplicando filtros combinados y paginación máx 25"""
+        stmt = (
+            select(SolicitudComida)
+            .join(SolicitudComida.autorizacion)
+            .join(Entrega, Entrega.autorizacion_id == SolicitudComida.autorizacion_id)
+            .join(Persona, Entrega.persona_dni == Persona.dni )
+
+        )
 
     @staticmethod
     def register_deliveries(user_id,registro_dto):
@@ -26,7 +34,7 @@ class DeliveryService:
 
         try:
             for persona in registro_dto.personas:
-                dni = persona.get("dni")
+                dni = persona.dni
                 try:
                     tipoComida = TipoComida(persona.tipoComida)
                     tipoMenu = TipoMenuEnum(persona.tipoMenu)
@@ -95,16 +103,17 @@ class DeliveryService:
         """Obtener entrega por id"""
         return db.session.get(Entrega,delivery_id)
 
-#Comida no autorizada
+# Comida no autorizada
 class MealNotAuthorizedError(Exception):
     def __init__(self, dni):
         self.dni = dni
 
-#Comida ya entregada
+# Comida ya entregada
 class MealAlreadyDeliveredError(Exception):
     def __init__(self, dni):
         self.dni = dni
 
+# Tipo de comida inválido
 class InvalidMealTypeError(Exception):
     def __init__(self, dni):
         self.dni = dni
