@@ -33,7 +33,7 @@ def reset_db():
     load_models()
     """Reset the database by dropping all tables and recreating them."""
     # Usamos el contexto de Flask actual para crear las tablas con SQLAlchemy
-    from web import create_app
+    from src.web import create_app
     app = create_app()
     with app.app_context():
         # Con la extensión lite, creamos las tablas vinculadas a la base de datos configurada

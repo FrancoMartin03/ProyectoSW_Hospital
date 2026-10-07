@@ -11,9 +11,29 @@ def list_deliveries():
     if user_id is None:
         return jsonify({"error":"No autenticado"}), 401
 
+    page = request.args.get('page', 1, type=int)
+    per_page = 25
+    
     try:
-        
-    except 
+        filters = {
+            "fecha_desde": request.args.get("fecha_desde", ""),
+            "fecha_hasta": request.args.get("fecha_hasta", ""),
+            "tipo_comida": request.args.get("tipo_comida", ""),
+            "tipo_menu": request.args.get("tipo_menu", ""),
+        }
+
+        resultado = DeliveryService.get_paginated_deliveries(
+            page=page, per_page=per_page, filters=filters
+        )
+    except Exception as e:
+        return jsonify({"error": str(e)}), 400
+
+    return render_template(
+        "deliveries/delivery.html",
+        entregas=resultado["deliveries"],
+        pagination=resultado["pagination"],
+        filters=filters,
+    )
 
     
 

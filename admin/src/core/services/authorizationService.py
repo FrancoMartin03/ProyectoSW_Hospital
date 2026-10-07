@@ -15,6 +15,7 @@ from src.core.modelos.solicitudes.tipoMenu import TipoMenu
 
 
 class AuthorizationService:
+
     @staticmethod
     def get_paginated_requests(page=1, per_page=25, filters=None):
         """Devuelve pedidos paginados y aplica los filtros recibidos."""
