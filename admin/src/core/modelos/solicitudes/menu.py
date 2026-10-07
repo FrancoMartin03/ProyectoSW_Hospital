@@ -12,3 +12,6 @@ class Menu(BaseModel):
     
     tipoMenu: Mapped["TipoMenu"] = relationship("TipoMenu", back_populates="menus")
     solicitudes: Mapped[list["SolicitudComida"]] = relationship("SolicitudComida", back_populates="menu")
+
+    usuario_id: Mapped[int] = mapped_column(ForeignKey('usuario.user_id'), nullable=False)
+    usuario: Mapped["Usuario"] = relationship("Usuario", back_populates="menus")

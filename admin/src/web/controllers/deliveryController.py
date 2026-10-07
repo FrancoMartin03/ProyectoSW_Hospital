@@ -11,10 +11,6 @@ def list_deliveries():
     if user_id is None:
         return jsonify({"error":"No autenticado"}), 401
 
-    try:
-        
-    except 
-
     
 
 @delivery_bp.route('/', methods=['POST'])
