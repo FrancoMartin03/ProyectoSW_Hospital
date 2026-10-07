@@ -1,22 +1,25 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash, session
-from src.core.services import userService
-from src.core.services import summaryService
+from src.core.services.userService import UserService
+from src.core.services.summaryService import SummaryService
+from src.core.services.sectorService import SectorService
 from src.web.handlers.permisos import permission_required
 
 
 summary_bp = Blueprint('summary', __name__, url_prefix='/api/summaries')
 
 @summary_bp.route('/requests', methods=['GET'])
-@permission_required('view_requests_summary') #decorador para verificar permisos
+@permission_required('ver_resumen_pedidos') #decorador para verificar permisos
 def list_requests():
     """obtener el resumen de pedidos de solicitudes de comida"""
     agrupamiento = request.args.get('agrupamiento') 
+    sectores= SectorService.get_sectors() #para que se pueda hacer un select de sectores
+    #tipo_menu=Menu.get_tipo_menu() para poder hacer select y enviar como filtro
     
     usuario_id = session.get('user_id')
 
-    usuario=userService.get_user_by_id(usuario_id)
+    usuario=UserService.get_user_by_id(usuario_id)
     
-    if usuario.rol.nombre == "Jefe de Servicio": # verificación para restriccion de sector
+    if usuario.role_name == "Jefe de Servicio": # verificación para restriccion de sector
         sector=usuario.sector_id
     else:
         sector= request.args.get('sector')
@@ -31,12 +34,12 @@ def list_requests():
         "tipo_menu": request.args.get('tipo_menu'),
     }
 
-    result = summaryService.get_requests_summary(agrupamiento=agrupamiento, filters=filters)
+    result = SummaryService.get_requests_summary(agrupamiento=agrupamiento, filters=filters)
 
-    #return render_template
+    return render_template('summary/resumen_pedidos.html',result=result,filters=filters, agrupamiento=agrupamiento, usuario=usuario, sectores=sectores)# acá agregaría tipo menu
 
 @summary_bp.route('/authorizations', methods=['GET'])
-@permission_required('view_authorizations_summary')
+@permission_required('ver_resumen_autorizaciones')
 def list_authorizations():
     """obtener el resumen de autorizaciones"""
     agrupamiento = request.args.get('agrupamiento')
@@ -50,12 +53,12 @@ def list_authorizations():
         "tipo_menu": request.args.get('tipo_menu'),
     }
 
-    result = summaryService.get_authorizations_summary(agrupamiento=agrupamiento, filters=filters)
+    result = SummaryService.get_authorizations_summary(agrupamiento=agrupamiento, filters=filters)
 
    # return render_template
 
 @summary_bp.route('/deliveries', methods=['GET'])
-@permission_required('view_deliveries_summary')
+@permission_required('ver_resumen_entregas')
 def list_deliveries():
     """obtener el resumen de entregas"""
     agrupamiento = request.args.get('agrupamiento')
@@ -69,7 +72,7 @@ def list_deliveries():
         "tipo_menu": request.args.get('tipo_menu'),
     }
 
-    result = summaryService.get_deliveries_summary(agrupamiento=agrupamiento, filters=filters)
+    result = SummaryService.get_deliveries_summary(agrupamiento=agrupamiento, filters=filters)
 
     #return render_template
 

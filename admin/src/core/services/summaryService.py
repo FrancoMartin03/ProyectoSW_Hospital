@@ -18,9 +18,9 @@ class SummaryService:
             "sector": Pedido.sector_id,
             "tipo_comida": Menu.tipoComida,
             "tipo_menu": SolicitudComida.tipoMenu_id,
-            "dia": func.date_trunc('day',Autorizacion.fechahora),
-            "mes": func.date_trunc('month',Autorizacion.fechahora),
-            "semana": func.date_trunc('week',Autorizacion.fechahora),
+            "dia": func.date_trunc('day',Pedido.Fecha),
+            "mes": func.date_trunc('month',Pedido.Fecha),
+            "semana": func.date_trunc('week',Pedido.Fecha),
         }
         #si no se agrupo por nada, pongo que se agrupe por sector por defecto
         columna_agrupamiento = mapa_agrupamiento.get(agrupamiento,Pedido.sector_id)
