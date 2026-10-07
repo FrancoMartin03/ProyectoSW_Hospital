@@ -205,9 +205,9 @@
                                px-3 py-2 text-sm text-white"
                     >
                         <option value="">Todos</option>
-                        <option value="CONFIRMADO">Pendientes</option>
-                        <option value="AUTORIZADO">Autorizados</option>
-                        <option value="RECHAZADO">Rechazados</option>
+                        <option value="CONFIRMADO" {% if filters.estado == 'CONFIRMADO' %}selected{% endif %}>Pendientes</option>
+                        <option value="AUTORIZADO" {% if filters.estado == 'AUTORIZADO' %}selected{% endif %}>Autorizados</option>
+                        <option value="RECHAZADO" {% if filters.estado == 'RECHAZADO' %}selected{% endif %}>Rechazados</option>
                     </select>
                 </div>
 
@@ -259,7 +259,7 @@
                         <tr class="border-b border-white/5 hover:bg-white/[0.03]">
 
                             <td class="px-5 py-4 text-slate-300">
-                                {{ pedido.fecha }}
+                                {{ pedido.Fecha }}
                             </td>
 
                             <td class="px-5 py-4 text-white">
@@ -276,14 +276,14 @@
 
                             <td class="px-5 py-4">
 
-                                {% if pedido.estado == "CONFIRMADO" %}
+                                {% if pedido.estado.name == "CONFIRMADO" %}
 
                                     <span class="bg-amber-400/10 text-amber-300
                                                  px-3 py-1 rounded-full text-xs">
                                         Pendiente
                                     </span>
 
-                                {% elif pedido.estado == "AUTORIZADO" %}
+                                {% elif pedido.estado.name == "AUTORIZADO" %}
 
                                     <span class="bg-emerald-400/10 text-emerald-300
                                                  px-3 py-1 rounded-full text-xs">

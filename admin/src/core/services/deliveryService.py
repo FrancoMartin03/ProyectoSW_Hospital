@@ -1,4 +1,4 @@
-from core.modelos.personas.persona import Persona
+from src.core.modelos.personas.persona import Persona
 from src.core.database import db
 from datetime import date
 from sqlalchemy import select
