@@ -1,12 +1,17 @@
+import os
+import shutil
 from flask import Flask
-from flask import render_template, redirect, url_for
+from flask_session import Session
+from flask import render_template, redirect, url_for, session
 from .config import config
 from .handlers import error
 from src.core import database
+from src.core.database import db, init_app as init_db
 from src.web.controllers.authorizationController import authorizations_bp
 from src.web.controllers.quotaController import quotas_bp
 from src.web.controllers.deliveryController import delivery_bp
 from src.web.controllers.requestController import requests_bp
+
 
 # Inicializar la extensión de FlaskSession
 server_session = Session()
@@ -48,6 +53,10 @@ def create_app(env_name='development'):
     @app.route('/deliveries')
     def deliveries_page():
         return render_template('deliveries/delivery.html')
+
+    @app.route('/login')
+    def login_page():
+        return render_template('auth/login.html')
 
 
     # importacion y registro de todos los blueprints
