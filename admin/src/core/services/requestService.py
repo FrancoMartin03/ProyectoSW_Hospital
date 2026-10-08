@@ -311,20 +311,54 @@ class RequestService:
 
 
     @staticmethod
-    def update_request(request_id, data):
+    def update_request(request_id, data, sector_usuario ):
         """Actualiza un pedido existente."""
-        pedido = Pedido.query.get(request_id)
         
-        if pedido is None:
-            raise ValueError("El pedido no existe")
+        pedido = db.session.get(Pedido, request_id)
 
-        if pedido.estado != EstadoPedido.CONFIRMADO:
-            raise ValueError("El pedido no puede ser modificado porque no está confirmado.")
+        if pedido is None:
+            return None
         
-        id = data.get('id')
-        fecha = data.get('fecha')
-        usuario_id = data.get('usuario_id')
-        sector_id = data.get('sector_id')
+        if sector_usuario != pedido.sector_id:
+            raise ForbiddenSectorError("No tiene permisos para acceder a este pedido")
+        
+        if pedido.estado != EstadoPedido.CONFIRMADO:
+            raise AlreadyAuthorizedError("El pedido ya fue autorizado o rechazado")
+
+        detalle = data.get('detalle')
+
+        if not detalle:
+            raise ValueError("El detalle de comida es requerido.")
+
+        todos_los_dnis = RequestService._validar_detalle(detalle)
+        personas_validadas = RequestService._validar_personas(todos_los_dnis, sector_usuario)
+        menus = RequestService._buscar_menus(detalle, personas_validadas)
+        condiciones = RequestService._calcular_condiciones(detalle, sector_usuario)
+
+        for solicitud in pedido.solicitudes:
+            db.session.delete(solicitud)
+        
+        db.session.flush()
+
+        for item in detalle:
+            tipo_comida = item.get('tipoComida')
+            for dni in item.get('personas'):
+                persona = personas_validadas[dni]
+                solicitud = SolicitudComida(
+                    pedido = pedido,
+                    persona_dni = dni,
+                    menu_id = menus[(persona.tipoMenu_id, tipo_comida)].menu_id,
+                    tipoMenu_id = persona.tipoMenu_id,
+                    condicion = condiciones[(tipo_comida, dni)]
+                )
+                db.session.add(solicitud)
+
+        pedido.ultimaModificacion = func.now()
+        db.session.commit()
+
+        return PedidoDTO.from_entity(pedido)
+        
+        
         
 
        

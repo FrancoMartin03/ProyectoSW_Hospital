@@ -49,13 +49,21 @@ def get_request(request_id):
 def update_request(request_id):
     "Modifica un pedido existente."
     sector_usuario = session.get('sector_id')
+    if sector_usuario is None:
+        return jsonify({'error': 'No se ha iniciado sesión'}), 401
+    data = request.get_json()
+    if not data:
+        return jsonify({'error': 'Faltan datos del pedido.'}), 400
     try:
-        pedido = RequestService.get_request_by_id(request_id, sector_usuario)
+        pedido = RequestService.update_request(request_id, data, sector_usuario)
     except ForbiddenSectorError as e:
         return jsonify({'error': str(e)}), 403
+    except AlreadyAuthorizedError as e:
+        return jsonify({'error': str(e)}), 409
+    except ValueError as e:
+        return jsonify({'error': str(e)}), 400
     if pedido is None:
         return jsonify({'error': 'Pedido no encontrado'}), 404
-    data = request.get_json()
 
     return jsonify(pedido), 200
 
