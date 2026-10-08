@@ -1,10 +1,9 @@
 import math
 
-from src.core.modelos.personas.persona import Persona
 from src.core.database import db
 from datetime import date
-from sqlalchemy import select
-from src.core.modelos.users.user import Usuario
+from sqlalchemy import func, select
+from sqlalchemy.orm import joinedload
 from src.core.enums.pedido_enum import EstadoPedido
 from src.core.enums.tipoMenu_enum import TipoMenuEnum
 from src.core.enums.tipoComida_enum import TipoComida
@@ -14,63 +13,70 @@ from src.core.modelos.pedidos.pedido import Pedido
 from src.core.modelos.entregas.entrega import Entrega
 from src.core.modelos.solicitudes.menu import Menu
 from src.core.modelos.solicitudes.tipoMenu import TipoMenu
-from src.core.DTOs.delivery_dto import EntregaRegistradaDTO
+from src.core.DTOs.delivery_dto import EntregaListadoDTO
+from src.core.modelos.sectores.sector import Sector
 
 
 class DeliveryService:
 
     @staticmethod
     def get_paginated_deliveries(page=1, per_page=25, filters=None):
-        """Obtiene deliveries aplicando filtros combinados y paginación máx 25"""
-        entregas = (
-            select(SolicitudComida)
-            .join(SolicitudComida.autorizacion)
-            .join(Autorizacion.usuario)
-            .join(SolicitudComida.pedido)
-            .join(Entrega, Entrega.autorizacion_id == SolicitudComida.autorizacion_id)
-            .join(SolicitudComida.persona)
-            .join(SolicitudComida.menu)
-            .where(
-                SolicitudComida.estado.is_(True),
-            )
+        """Obtiene las entregas registradas con filtros y paginación."""
+        filters = filters or {}
+        if page < 1 or per_page < 1:
+            raise ValueError("La página y el tamaño de página deben ser mayores que cero.")
+
+        stmt = (
+            select(Entrega)
+            .join(Entrega.autorizacion)
+            .join(Autorizacion.pedido)
+            .join(Pedido.sector)
         )
 
-        if filters is None:
-            filters = {}
+        fecha_desde = filters.get("fecha_desde")
+        fecha_hasta = filters.get("fecha_hasta")
+        try:
+            if fecha_desde:
+                stmt = stmt.where(Pedido.Fecha >= date.fromisoformat(fecha_desde))
+            if fecha_hasta:
+                stmt = stmt.where(Pedido.Fecha <= date.fromisoformat(fecha_hasta))
+        except ValueError as error:
+            raise ValueError("Las fechas deben tener el formato AAAA-MM-DD.") from error
 
-        #Filtros por query: fecha, sector, tipo de comida; paginación.
-        if filters.get("fecha_desde"):
-            fecha_desde = filters["fecha_desde"]
-            entregas = entregas.where(Pedido.Fecha >= fecha_desde)
-
-        if filters.get("fecha_hasta"):
-            fecha_hasta = filters["fecha_hasta"]
-            entregas = entregas.where(Pedido.Fecha <= fecha_hasta)
+        if fecha_desde and fecha_hasta and fecha_desde > fecha_hasta:
+            raise ValueError("La fecha inicial no puede ser posterior a la fecha final.")
 
         if filters.get("sector"):
-            sector = filters["sector"]
-            entregas = entregas.where(Persona.sector == sector)
+            stmt = stmt.where(Sector.nombre.ilike(f"%{filters['sector']}%"))
 
-        if filters.get("tipo_comida"):
-            tipo_comida = filters["tipo_comida"]
-            entregas = entregas.where(Menu.tipoComida == tipo_comida)
+        total = db.session.scalar(
+            select(func.count()).select_from(stmt.order_by(None).subquery())
+        ) or 0
+        items = db.session.scalars(
+            stmt.options(
+                joinedload(Entrega.persona),
+                joinedload(Entrega.usuario),
+                joinedload(Entrega.autorizacion)
+                .joinedload(Autorizacion.pedido)
+                .joinedload(Pedido.sector),
+            )
+            .order_by(Entrega.fechahora.desc(), Entrega.entrega_id.desc())
+            .offset((page - 1) * per_page)
+            .limit(per_page)
+        ).all()
 
-        #Paginación
-        total = db.session.scalar(select(db.func.count()).select_from(entregas.subquery())) or 0
-        offset_val = (page - 1) * per_page
-
-        entregas_paginadas = entregas.offset(offset_val).limit(per_page)
-        items = db.session.scalars(entregas_paginadas).all()
-
-        entregas_dto = [EntregaRegistradaDTO(
-            usuario_dni=e.autorizacion.usuario.dni,
-            responsable_dni=e.persona.dni,
-            persona_dni=e.solicitudComida.persona_dni,
-            tipo_comida=e.solicitudComida.menu.tipoComida,
-            tipo_menu=e.solicitudComida.tipoMenu.tipo,
-            fechahora=e.fechaHora,
-            sector=e.solicitudComida.persona.sector.nombre if e.solicitudComida.persona.sector else None,
-            ) for e in items]
+        entregas_dto = [
+            EntregaListadoDTO(
+                entrega_id=entrega.entrega_id,
+                persona_dni=entrega.persona.dni,
+                persona_nombre=entrega.persona.nombreCompleto,
+                usuario_nombre=entrega.usuario.nombreCompleto,
+                fecha_pedido=entrega.autorizacion.pedido.Fecha.isoformat(),
+                fechahora=entrega.fechahora.isoformat(),
+                sector=entrega.autorizacion.pedido.sector.nombre,
+            )
+            for entrega in items
+        ]
         total_pages = math.ceil(total / per_page) if total > 0 else 1
         
         return {

@@ -158,7 +158,7 @@
             result.className = 'rounded-lg border border-white/10 bg-[#172824] p-4 text-sm text-slate-400 min-h-32 whitespace-pre-wrap';
             result.textContent = 'Enviando solicitud…';
             try {
-                const response = await fetch('/api/deliveries/', {
+                const response = await fetch("{{ url_for('deliveries.register_delivery') }}", {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ personas: people })
