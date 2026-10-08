@@ -55,4 +55,9 @@ def create_app(env_name='development'):
     # blueprint de autorizaciones
     app.register_blueprint(authorizations_bp)
 
+    from src.web.controllers.summaryController import summary_bp         #blueprint de resumenes
+    app.register_blueprint(summary_bp)
+    from src.web.controllers.sectorController import sector_bp           #blueprint de sectores
+    app.register_blueprint(sector_bp)
+    
     return app
