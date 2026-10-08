@@ -59,11 +59,15 @@ class UserResponseDTO:
     habilitado: bool
     role_name: str
     sector_id: Optional[int] = None
+    sector_name: Optional[str] = None
     fechaCreacion: Optional[str] = None
 
     @staticmethod
     def from_entity(user) -> 'UserResponseDTO':
         role_name_val = user.rol.nombre if hasattr(user, 'rol') and user.rol else None
+
+        # obtengo el nombre del sector
+        sector_name_val = user.sector.nombre if hasattr(user, 'sector') and user.sector else None
         return UserResponseDTO(
             id=user.user_id,
             email=user.email,
@@ -73,5 +77,6 @@ class UserResponseDTO:
             habilitado=user.habilitado,
             role_name=role_name_val,
             sector_id=getattr(user, 'sector_id', None),
+            sector_name=sector_name_val,
             fechaCreacion=user.fechaCreacion.isoformat() if hasattr(user, 'fechaCreacion') and user.fechaCreacion else None
         )

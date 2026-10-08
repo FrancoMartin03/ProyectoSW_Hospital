@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+
+{% block title %}Resumen de Pedidos - Servicio de Alimentación{% endblock %}
+
+{% block header_title %}Resumen de Pedidos{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+
+    <!-- SELECTOR DE VISTAS / AGRUPAMIENTO -->
+    <div class="d-flex flex-wrap gap-2 mb-4">
+        <a href="{{ url_for('summary.list_requests', agrupamiento='sector') }}" 
+           class="btn btn-sm {% if not agrupamiento or agrupamiento == 'sector' %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+           <i class="bi bi-building me-1"></i> Por sector
+        </a>
+        <a href="{{ url_for('summary.list_requests', agrupamiento='dia') }}" 
+           class="btn btn-sm {% if agrupamiento == 'dia' %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+           <i class="bi bi-calendar-day me-1"></i> Vista diaria
+        </a>
+        <a href="{{ url_for('summary.list_requests', agrupamiento='semana') }}" 
+           class="btn btn-sm {% if agrupamiento == 'semana' %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+           <i class="bi bi-calendar-week me-1"></i> Vista semanal
+        </a>
+        <a href="{{ url_for('summary.list_requests', agrupamiento='mes') }}" 
+           class="btn btn-sm {% if agrupamiento == 'mes' %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+           <i class="bi bi-calendar-month me-1"></i> Vista mensual
+        </a>
+        <a href="{{ url_for('summary.list_requests', agrupamiento='tipo_comida') }}" 
+           class="btn btn-sm {% if agrupamiento == 'tipo_comida' %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+           <i class="bi bi-egg-fried me-1"></i> Por tipo de comida
+        </a>
+        <a href="{{ url_for('summary.list_requests', agrupamiento='tipo_menu') }}" 
+           class="btn btn-sm {% if agrupamiento == 'tipo_menu' %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+           <i class="bi bi-card-checklist me-1"></i> Por tipo de menú
+        </a>
+    </div>
+
+    <!-- TARJETA DE FILTROS -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <form method="GET" action="{{ url_for('summary.list_requests') }}" class="row g-3 align-items-end">
+                {# Mantiene el agrupamiento seleccionado al filtrar #}
+                {% if agrupamiento %}
+                    <input type="hidden" name="agrupamiento" value="{{ agrupamiento }}">
+                {% endif %}
+
+                <div class="col-12 col-sm-6 col-md-4 col-lg-2">
+                    <label for="fecha_desde" class="form-label small">Desde</label>
+                    <input type="date" id="fecha_desde" name="fecha_desde" class="form-control form-control-sm" value="{{ filters.fecha_desde or '' }}">
+                </div>
+
+                <div class="col-12 col-sm-6 col-md-4 col-lg-2">
+                    <label for="fecha_hasta" class="form-label small">Hasta</label>
+                    <input type="date" id="fecha_hasta" name="fecha_hasta" class="form-control form-control-sm" value="{{ filters.fecha_hasta or '' }}">
+                </div>
+
+                <div class="col-12 col-sm-6 col-md-4 col-lg-2">
+                    <label for="sector" class="form-label small">Sector</label>
+                    <select id="sector" name="sector" class="form-select form-select-sm">
+                        <option value="">Todos</option>
+                        {% for s in sectores %}
+                            <option value="{{ s.id }}" {% if filters.sector|string == s.id|string %}selected{% endif %}>
+                                {{ s.nombre }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-12 col-sm-6 col-md-4 col-lg-2">
+                    <label for="tipo_comida" class="form-label small">Tipo comida</label>
+                    <select id="tipo_comida" name="tipo_comida" class="form-select form-select-sm">
+                        <option value="">Todas</option>
+                        <option value="almuerzo" {{ 'selected' if filters.tipo_comida == 'almuerzo' else '' }}>Almuerzo</option>
+                        <option value="cena" {{ 'selected' if filters.tipo_comida == 'cena' else '' }}>Cena</option>
+                        <option value="desayuno" {{ 'selected' if filters.tipo_comida == 'desayuno' else '' }}>Desayuno</option>
+                    </select>
+                </div>
+
+                <div class="col-12 col-sm-6 col-md-4 col-lg-2">
+                    <label for="tipo_menu" class="form-label small">Tipo Menú (ID)</label>
+                    <input type="text" id="tipo_menu" name="tipo_menu" class="form-control form-control-sm" placeholder="ID menú" value="{{ filters.tipo_menu or '' }}">
+                </div>
+
+                <div class="col-12 col-sm-6 col-md-4 col-lg-2">
+                    <label for="estado" class="form-label small">Estado</label>
+                    <select id="estado" name="estado" class="form-select form-select-sm">
+                        <option value="">Todos</option>
+                        <option value="1" {{ 'selected' if filters.estado == '1' else '' }}>Autorizada / Activa</option>
+                        <option value="0" {{ 'selected' if filters.estado == '0' else '' }}>Pendiente / Inactiva</option>
+                    </select>
+                </div>
+
+                <div class="col-12 col-lg-auto ms-lg-auto d-flex gap-2">
+                    <button type="submit" class="btn btn-primary btn-sm px-4">
+                        <i class="bi bi-funnel-fill me-1"></i> Filtrar
+                    </button>
+                    <a href="{{ url_for('summary.list_requests', agrupamiento=agrupamiento) }}" class="btn btn-outline-secondary btn-sm" title="Limpiar filtros">
+                        <i class="bi bi-arrow-counterclockwise"></i>
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- TARJETA DE TABLA CON RESULTADOS AGRUPADOS -->
+    <div class="card shadow-sm">
+        <div class="card-header border-0 pb-0 d-flex justify-content-between align-items-center">
+            <h5 class="fw-semibold text-white m-0">Consolidado de Pedidos</h5>
+            {% if result %}
+                <span class="badge" style="background-color: rgba(59, 244, 199, 0.15); color: var(--accent-mint);">
+                    {{ result|length }} registros
+                </span>
+            {% endif %}
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th scope="col">
+                                {% if agrupamiento == 'dia' %}
+                                    <i class="bi bi-calendar-day me-1"></i> Día
+                                {% elif agrupamiento == 'semana' %}
+                                    <i class="bi bi-calendar-week me-1"></i> Semana de inicio
+                                {% elif agrupamiento == 'mes' %}
+                                    <i class="bi bi-calendar-month me-1"></i> Mes
+                                {% elif agrupamiento == 'tipo_comida' %}
+                                    <i class="bi bi-egg-fried me-1"></i> Tipo de comida
+                                {% elif agrupamiento == 'tipo_menu' %}
+                                    <i class="bi bi-card-checklist me-1"></i> Tipo de menú
+                                {% else %}
+                                    <i class="bi bi-building me-1"></i> Sector
+                                {% endif %}
+                            </th>
+                            <th scope="col" class="text-end">
+                                <i class="bi bi-hash me-1"></i> Total de solicitudes
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if result and result|length > 0 %}
+                            {% for row in result %}
+                                <tr>
+                                    <td>
+                                        {% if agrupamiento in ['dia', 'semana', 'mes'] and row.grupo %}
+                                            {{ row.grupo.strftime('%d/%m/%Y') if row.grupo.strftime is defined else row.grupo }}
+                                        {% else %}
+                                            {{ row.grupo if row.grupo is not none else 'Sin especificar' }}
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-end fw-bold" style="color: var(--accent-mint); font-size: 1.05rem;">
+                                        {{ row.total_solicitudes }}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr>
+                                <td colspan="2" class="text-center py-5 text-muted">
+                                    <i class="bi bi-inbox fs-2 d-block mb-2 text-secondary"></i>
+                                    No hay pedidos para mostrar.
+                                </td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+</div>
+{% endblock %}
