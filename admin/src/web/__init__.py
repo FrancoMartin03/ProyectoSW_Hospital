@@ -44,11 +44,12 @@ def create_app(env_name='development'):
             return redirect(url_for('auth.login_form'))
         return render_template('home.html')
 
-
     # importacion y registro de todos los blueprints
-    from src.web.controllers.authController import auth_bp              #blueprint de logueo
+    from web.controllers.authController import auth_bp              
+    #blueprint de logueo
     app.register_blueprint(auth_bp)
-    from src.web.controllers.userController import personnel_bp         #blueprint de usuarios
+    from web.controllers.userController import personnel_bp         
+    #blueprint de usuarios
     app.register_blueprint(personnel_bp)
-    
+
     return app
