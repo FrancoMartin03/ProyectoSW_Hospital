@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+import datetime
 
 @dataclass
 class PersonaEntregaDTO:
@@ -9,3 +10,14 @@ class PersonaEntregaDTO:
 @dataclass
 class RegistrarEntregasDTO:
     personas: list[PersonaEntregaDTO]
+
+@dataclass
+class EntregaRegistradaDTO:
+     usuario_dni: str #DNI de usuario que registró la entrega
+     responsable_dni: str #DNI del responsable de retiro de la comida
+     persona_dni: str #DNI de la persona que solicitó/le peretenece la comida
+     tipo_comida: str
+     tipo_menu: str
+     fechahora: datetime
+     sector: str
+     
