@@ -5,3 +5,6 @@ class ForbiddenSectorError(Exception):
 
 class AlreadyAuthorizedError(Exception):
     """Excepción para cuando un pedido no se puede modificar porque ya fue autorizado o rechazado."""
+
+class DuplicatedRequestError(Exception):
+    """Excepción para cuando un pedido no se puede crear porque ya existe otro para el mismo sector y fecha."""
