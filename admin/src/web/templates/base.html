@@ -180,17 +180,7 @@
                     </li>
                     <li class="nav-item">
                         <a href="#" class="nav-link">
-                            <i class="bi bi-building me-2"></i> Gestion de Sectores
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a href="#" class="nav-link">
-                            <i class="bi bi-building me-2"></i> Gestion de Personal
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a href="#" class="nav-link">
-                            <i class="bi bi-person-badge me-2"></i> Gestión de Autorizaciones
+                            <i class="bi bi-building me-2"></i> Sectores o Servicios
                         </a>
                     </li>
                     <li class="nav-item">
@@ -201,6 +191,11 @@
                     <li class="nav-item">
                         <a href="#" class="nav-link">
                             <i class="bi bi-journal-text me-2"></i> Gestion de Menú
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{{ url_for('summary.list_requests') }}" class="nav-link {% if request.endpoint == 'summary.list_requests' %}active{% endif %}">
+                            <i class="bi bi-clipboard-check me-2"></i> Resumenes
                         </a>
                     </li>
 

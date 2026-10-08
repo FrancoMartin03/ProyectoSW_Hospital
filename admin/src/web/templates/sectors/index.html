@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+
+{% block title %}Sectores y Servicios - Servicio de Alimentación{% endblock %}
+
+{% block header_title %}Sectores y Servicios{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+
+    <!-- BARRA SUPERIOR DE ACCIONES Y FILTRO -->
+    <div class="card shadow-sm mb-4 border-0" style="background-color: #2b3035; color: #ffffff;">
+        <div class="card-body py-3">
+            <div class="row g-3 align-items-center justify-content-between">
+                
+                <!-- Filtro de Estado -->
+                <div class="col-12 col-md-auto">
+                    <form method="GET" action="{{ url_for('sector.index') }}" class="d-flex align-items-center gap-2">
+                        <label for="estado" class="form-label small mb-0 text-nowrap text-white">
+                            <i class="bi bi-funnel me-1"></i> Estado:
+                        </label>
+                        <select id="estado" name="estado" class="form-select form-select-sm bg-dark text-white border-secondary" onchange="this.form.submit()" style="min-width: 170px;">
+                            <option value="activo" {% if estado_actual == 'activo' %}selected{% endif %}>Activos</option>
+                            <option value="todos" {% if estado_actual == 'todos' %}selected{% endif %}>Todos (incluye inactivos)</option>
+                        </select>
+                        <noscript>
+                            <button type="submit" class="btn btn-primary btn-sm">Filtrar</button>
+                        </noscript>
+                    </form>
+                </div>
+
+                <!-- Botón Nuevo Sector -->
+                <div class="col-12 col-md-auto text-end">
+                    <a href="#" class="btn btn-primary btn-sm">
+                        <i class="bi bi-plus-lg me-1"></i> Nuevo Sector
+                    </a>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- TABLA DE SECTORES (ESTILO DE LA IMAGEN) -->
+    <div class="card shadow-sm border-0" style="background-color: #24282d;">
+        <div class="card-header border-bottom border-secondary pb-3 d-flex justify-content-between align-items-center" style="background-color: #2b3035;">
+            <h5 class="fw-semibold text-white m-0">Listado de Sectores</h5>
+            {% if sectores %}
+                <span class="badge" style="background-color: rgba(31, 224, 174, 0.15); color: #1fe0ae; border: 1px solid rgba(31, 224, 174, 0.3);">
+                    {{ sectores|length }} sector(es)
+                </span>
+            {% endif %}
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table align-middle mb-0" style="--bs-table-bg: transparent; border-collapse: separate; border-spacing: 0;">
+                    <!-- ENCABEZADO: Verde petróleo oscuro con texto verde menta -->
+                    <thead style="background-color: #08231e; border-bottom: 2px solid #0f4337;">
+                        <tr>
+                            <th scope="col" class="py-3 ps-4 text-uppercase fw-bold" style="color: #1fe0ae; font-size: 0.85rem; letter-spacing: 0.5px; width: 100px;">ID</th>
+                            <th scope="col" class="py-3 text-uppercase fw-bold" style="color: #1fe0ae; font-size: 0.85rem; letter-spacing: 0.5px;">NOMBRE</th>
+                            <th scope="col" class="py-3 text-uppercase fw-bold" style="color: #1fe0ae; font-size: 0.85rem; letter-spacing: 0.5px;">DESCRIPCIÓN</th>
+                            <th scope="col" class="py-3 text-center text-uppercase fw-bold" style="color: #1fe0ae; font-size: 0.85rem; letter-spacing: 0.5px; width: 140px;">ESTADO</th>
+                            <th scope="col" class="py-3 text-end pe-4 text-uppercase fw-bold" style="color: #1fe0ae; font-size: 0.85rem; letter-spacing: 0.5px; width: 140px;">Detalle</th>
+                        </tr>
+                    </thead>
+                    <!-- CUERPO: Filas en gris oscuro con texto blanco -->
+                    <tbody style="background-color: #23272d;">
+                        {% if sectores and sectores|length > 0 %}
+                            {% for sector in sectores %}
+                                <tr style="border-bottom: 1px solid #2f353d;">
+                                    <!-- ID -->
+                                    <td class="ps-4 fw-bold text-white">#{{ sector.sector_id }}</td>
+
+                                    <!-- NOMBRE -->
+                                    <td class="fw-bold text-white">
+                                        <i class="bi bi-building me-2" style="color: #1fe0ae;"></i>
+                                        {{ sector.nombre }}
+                                    </td>
+
+                                    <!-- DESCRIPCIÓN -->
+                                    <td class="text-white-50" style="font-size: 0.9rem;">
+                                        {{ sector.descripcion if sector.descripcion else '-' }}
+                                    </td>
+
+                                    <!-- ESTADO (Badge cápsula con borde) -->
+                                    <td class="text-center">
+                                        {% if sector.activo %}
+                                            <span class="badge rounded-pill fw-normal px-3 py-1" style="background-color: rgba(31, 224, 174, 0.08); color: #1fe0ae; border: 1px solid #1fe0ae; font-size: 0.8rem;">
+                                                Activo
+                                            </span>
+                                        {% else %}
+                                            <span class="badge rounded-pill fw-normal px-3 py-1" style="background-color: rgba(220, 53, 69, 0.08); color: #ff6b6b; border: 1px solid #ff6b6b; font-size: 0.8rem;">
+                                                Inactivo
+                                            </span>
+                                        {% endif %}
+                                    </td>
+
+                                    <!-- ACCIONE (Boton de detalle) -->
+                                    <td class="text-end pe-4">
+                                        <div class="d-inline-flex align-items-center rounded p-1" style="border: 1px solid #3e444e; background-color: #1d2126;">
+                                            <!-- 1. Ver Detalle -->
+                                            <a href="{{ url_for('sector.get_sector', sector_id=sector.sector_id) }}" 
+                                               class="btn btn-sm border-0 p-1 px-2 text-decoration-none" 
+                                               style="color: #1fe0ae;" 
+                                               title="Ver detalle del sector">
+                                                <i class="bi bi-eye"></i>
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr>
+                                <td colspan="5" class="text-center py-5 text-white-50">
+                                    <i class="bi bi-building-slash fs-2 d-block mb-2 text-secondary"></i>
+                                    No se encontraron sectores para mostrar.
+                                </td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+</div>
+{% endblock %}
