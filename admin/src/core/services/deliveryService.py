@@ -23,8 +23,11 @@ class DeliveryService:
             .join(SolicitudComida.autorizacion)
             .join(Entrega, Entrega.autorizacion_id == SolicitudComida.autorizacion_id)
             .join(Persona, Entrega.persona_dni == Persona.dni )
-
+            .where(
+                SolicitudComida.estado.is_(True),
+            )
         )
+        return db.session.scalars(stmt).all()
 
     @staticmethod
     def register_deliveries(user_id,registro_dto):

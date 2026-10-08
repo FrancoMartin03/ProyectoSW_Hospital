@@ -1,17 +1,9 @@
+from flask import Flask, redirect, url_for, session, render_template
+from flask_session import Session
+from src.core.database import db, init_app as init_db
+from src.web.config import config  
 import os
 import shutil
-from flask import Flask
-from flask_session import Session
-from flask import render_template, redirect, url_for, session
-from .config import config
-from .handlers import error
-from src.core import database
-from src.core.database import db, init_app as init_db
-from src.web.controllers.authorizationController import authorizations_bp
-from src.web.controllers.quotaController import quotas_bp
-from src.web.controllers.deliveryController import delivery_bp
-from src.web.controllers.requestController import requests_bp
-
 
 # Inicializar la extensión de FlaskSession
 server_session = Session()
@@ -48,31 +40,16 @@ def create_app(env_name='development'):
         
     @app.route('/')
     def home():
-        return redirect(url_for('authorizations.list_authorizations'))
-
-    @app.route('/deliveries')
-    def deliveries_page():
-        return render_template('deliveries/delivery.html')
-
-    @app.route('/login')
-    def login_page():
-        return render_template('auth/login.html')
-
+        if 'user_id' not in session:                            #si no esta logueado, redirige al formulario de login
+            return redirect(url_for('auth.login_form'))
+        return render_template('home.html')
 
     # importacion y registro de todos los blueprints
-    from web.controllers.authController import auth_bp              #blueprint de logueo
+    from web.controllers.authController import auth_bp              
+    #blueprint de logueo
     app.register_blueprint(auth_bp)
-    from web.controllers.userController import personnel_bp         #blueprint de usuarios
+    from web.controllers.userController import personnel_bp         
+    #blueprint de usuarios
     app.register_blueprint(personnel_bp)
-    
-    @app.cli.command('reset-db')
-    def reset_db():
-        database.reset_db()
-        print("Se reinicio la base de datos")
-
-    app.register_blueprint(authorizations_bp)
-    app.register_blueprint(quotas_bp)
-    app.register_blueprint(delivery_bp)
-    app.register_blueprint(requests_bp)
 
     return app
