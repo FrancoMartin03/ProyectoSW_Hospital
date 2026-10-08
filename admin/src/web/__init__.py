@@ -9,7 +9,9 @@ import shutil
 server_session = Session()
 
 def create_app(env_name='development'):
-    app = Flask(__name__)
+    app = Flask(__name__, static_folder=os.path.abspath(
+        os.path.join(os.path.dirname(__file__), "..", "..", "static")
+    ),)
     
     # Cargar la configuración según el entorno
     app.config.from_object(config[env_name])
