@@ -1,10 +1,27 @@
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, jsonify, request, render_template, redirect, url_for, session
 from src.core.services.quotaService import QuotaService
+from src.core.services.sectorService import SectorService
+from src.core.enums.tipoComida_enum import TipoComida
 from src.core.exceptions import ForbiddenSectorError
 
 
 
 quotas_bp = Blueprint('quotas', __name__, url_prefix='/api/quotas')
+quotas_view_bp = Blueprint('quotas_view', __name__, url_prefix='/cupos')
+
+
+@quotas_view_bp.route('/', methods=['GET'])
+def index():
+    "Muestra la pantalla de gestión de cupos, que consume la API de cupos."
+    if 'user_id' not in session:
+        return redirect(url_for('auth.login_form'))
+
+    sectores = [
+        {'id': s.sector_id, 'nombre': s.nombre, 'activo': s.activo}
+        for s in SectorService.get_sectors()
+    ]
+    tipos_comida = [t.value for t in TipoComida]
+    return render_template('quotas/index.html', sectores=sectores, tipos_comida=tipos_comida)
 
 
 

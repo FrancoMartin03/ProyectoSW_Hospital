@@ -1,0 +1,261 @@
+{% extends "base.html" %}
+
+{% block title %}Cupos - Servicio de Alimentación{% endblock %}
+
+{% block header_title %}Cupos por Sector{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+
+    <!-- MENSAJES DE LA API -->
+    <div id="alerta" class="alert d-none shadow-sm border-0" role="alert"></div>
+
+    <!-- FILTROS Y BOTÓN DE ALTA -->
+    <div class="card shadow-sm mb-4 border-0" style="background-color: #2b3035; color: #ffffff;">
+        <div class="card-body py-3">
+            <form id="form-filtros" class="row g-3 align-items-end">
+                <div class="col-12 col-md-4">
+                    <label for="filtro-sector" class="form-label small mb-1 text-white">
+                        <i class="bi bi-funnel me-1"></i> Sector
+                    </label>
+                    <select id="filtro-sector" class="form-select form-select-sm bg-dark text-white border-secondary">
+                        <option value="">Todos</option>
+                        {% for s in sectores %}
+                            <option value="{{ s.id }}">{{ s.nombre }}{% if not s.activo %} (inactivo){% endif %}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-12 col-md-3">
+                    <label for="filtro-comida" class="form-label small mb-1 text-white">Tipo de comida</label>
+                    <select id="filtro-comida" class="form-select form-select-sm bg-dark text-white border-secondary">
+                        <option value="">Todas</option>
+                        {% for t in tipos_comida %}
+                            <option value="{{ t }}">{{ t }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-12 col-md-auto">
+                    <button type="submit" class="btn btn-sm btn-outline-light">
+                        <i class="bi bi-search me-1"></i> Filtrar
+                    </button>
+                </div>
+                <div class="col-12 col-md text-md-end">
+                    <button type="button" id="btn-nuevo" class="btn btn-sm fw-semibold" style="background-color: #1fe0ae; color: #08231e;">
+                        <i class="bi bi-plus-lg me-1"></i> Nuevo cupo
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- TABLA DE CUPOS -->
+    <div class="card shadow-sm border-0" style="background-color: #24282d;">
+        <div class="card-header border-bottom border-secondary pb-3 d-flex justify-content-between align-items-center" style="background-color: #2b3035;">
+            <h5 class="fw-semibold text-white m-0">Listado de Cupos</h5>
+            <span id="badge-total" class="badge" style="background-color: rgba(31, 224, 174, 0.15); color: #1fe0ae; border: 1px solid rgba(31, 224, 174, 0.3);"></span>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table align-middle mb-0" style="--bs-table-bg: transparent;">
+                    <thead style="background-color: #08231e; border-bottom: 2px solid #0f4337;">
+                        <tr>
+                            <th scope="col" class="py-3 ps-4 text-uppercase fw-bold" style="color: #1fe0ae; font-size: 0.85rem;">Sector</th>
+                            <th scope="col" class="py-3 text-uppercase fw-bold" style="color: #1fe0ae; font-size: 0.85rem;">Comida</th>
+                            <th scope="col" class="py-3 text-center text-uppercase fw-bold" style="color: #1fe0ae; font-size: 0.85rem;">Cupo</th>
+                            <th scope="col" class="py-3 text-uppercase fw-bold" style="color: #1fe0ae; font-size: 0.85rem;">Última modificación</th>
+                            <th scope="col" class="py-3 text-end pe-4 text-uppercase fw-bold" style="color: #1fe0ae; font-size: 0.85rem;">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabla-cupos" style="background-color: #23272d;"></tbody>
+                </table>
+            </div>
+        </div>
+        <div class="card-footer d-flex justify-content-between align-items-center border-secondary" style="background-color: #2b3035;">
+            <button type="button" id="btn-anterior" class="btn btn-sm btn-outline-light">
+                <i class="bi bi-chevron-left"></i> Anterior
+            </button>
+            <span id="texto-pagina" class="small text-white-50"></span>
+            <button type="button" id="btn-siguiente" class="btn btn-sm btn-outline-light">
+                Siguiente <i class="bi bi-chevron-right"></i>
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL DE ALTA / EDICIÓN -->
+<div class="modal fade" id="modal-cupo" tabindex="-1" aria-labelledby="modal-cupo-titulo" aria-hidden="true">
+    <div class="modal-dialog">
+        <form id="form-cupo" class="modal-content text-white" style="background-color: #2b3035;" novalidate>
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title" id="modal-cupo-titulo">Nuevo cupo</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <div id="error-modal" class="alert alert-danger d-none py-2"></div>
+                <input type="hidden" id="cupo-id">
+                <div class="mb-3">
+                    <label for="cupo-sector" class="form-label">Sector</label>
+                    <select id="cupo-sector" class="form-select bg-dark text-white border-secondary" required>
+                        <option value="">Seleccioná un sector</option>
+                        {% for s in sectores if s.activo %}
+                            <option value="{{ s.id }}">{{ s.nombre }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label for="cupo-comida" class="form-label">Tipo de comida</label>
+                    <select id="cupo-comida" class="form-select bg-dark text-white border-secondary" required>
+                        <option value="">Seleccioná una comida</option>
+                        {% for t in tipos_comida %}
+                            <option value="{{ t }}">{{ t }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="mb-1">
+                    <label for="cupo-cantidad" class="form-label">Cantidad de comensales</label>
+                    <input type="number" id="cupo-cantidad" class="form-control bg-dark text-white border-secondary" min="1" step="1" required>
+                </div>
+            </div>
+            <div class="modal-footer border-secondary">
+                <button type="button" class="btn btn-outline-light" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn fw-semibold" style="background-color: #1fe0ae; color: #08231e;">Guardar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    const API_CUPOS = "{{ url_for('quotas.list_quotas') }}";
+    const POR_PAGINA = 25;
+    const SECTORES = {{ sectores | tojson }};
+    const nombreSector = id => (SECTORES.find(s => s.id === id) || {}).nombre || `#${id}`;
+
+    let paginaActual = 1;
+    let modal;
+
+    function mostrarAlerta(texto, tipo) {
+        const alerta = document.getElementById('alerta');
+        alerta.className = `alert alert-${tipo} shadow-sm border-0`;
+        alerta.textContent = texto;
+    }
+
+    function celda(texto, clases = '') {
+        const td = document.createElement('td');
+        td.className = clases;
+        td.textContent = texto;
+        return td;
+    }
+
+    async function cargarCupos(pagina = 1) {
+        const params = new URLSearchParams({ page: pagina });
+        const sector = document.getElementById('filtro-sector').value;
+        const comida = document.getElementById('filtro-comida').value;
+        if (sector) params.append('sector_id', sector);
+        if (comida) params.append('tipo_comida', comida);
+
+        const respuesta = await fetch(`${API_CUPOS}?${params}`);
+        const datos = await respuesta.json();
+        if (!respuesta.ok) {
+            mostrarAlerta(datos.error || 'No se pudieron cargar los cupos.', 'danger');
+            return;
+        }
+
+        paginaActual = datos.page;
+        const tbody = document.getElementById('tabla-cupos');
+        tbody.innerHTML = '';
+
+        if (datos.items.length === 0) {
+            const tr = document.createElement('tr');
+            const td = celda('No se encontraron cupos para mostrar.', 'text-center py-5 text-white-50');
+            td.colSpan = 5;
+            tr.appendChild(td);
+            tbody.appendChild(tr);
+        }
+
+        for (const cupo of datos.items) {
+            const tr = document.createElement('tr');
+            tr.style.borderBottom = '1px solid #2f353d';
+            tr.appendChild(celda(nombreSector(cupo.sector_id), 'ps-4 fw-bold text-white'));
+            tr.appendChild(celda(cupo.tipoComida, 'text-white'));
+            tr.appendChild(celda(cupo.cupo_maximo, 'text-center fw-bold text-white'));
+            tr.appendChild(celda(new Date(cupo.ultimaModificacion).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short', hour12: false }), 'text-white-50 small'));
+
+            const acciones = celda('', 'text-end pe-4');
+            const botonEditar = document.createElement('button');
+            botonEditar.type = 'button';
+            botonEditar.className = 'btn btn-sm border-0 p-1 px-2';
+            botonEditar.style.color = '#1fe0ae';
+            botonEditar.title = 'Editar cupo';
+            botonEditar.innerHTML = '<i class="bi bi-pencil"></i>';
+            botonEditar.addEventListener('click', () => abrirModal(cupo));
+            acciones.appendChild(botonEditar);
+            tr.appendChild(acciones);
+
+            tbody.appendChild(tr);
+        }
+
+        const totalPaginas = Math.max(1, Math.ceil(datos.total / POR_PAGINA));
+        document.getElementById('badge-total').textContent = `${datos.total} cupo(s)`;
+        document.getElementById('texto-pagina').textContent = `Página ${paginaActual} de ${totalPaginas}`;
+        document.getElementById('btn-anterior').disabled = paginaActual <= 1;
+        document.getElementById('btn-siguiente').disabled = paginaActual >= totalPaginas;
+    }
+
+    function abrirModal(cupo = null) {
+        document.getElementById('error-modal').classList.add('d-none');
+        document.getElementById('modal-cupo-titulo').textContent = cupo ? 'Editar cupo' : 'Nuevo cupo';
+        document.getElementById('cupo-id').value = cupo ? cupo.id : '';
+        document.getElementById('cupo-sector').value = cupo ? cupo.sector_id : '';
+        document.getElementById('cupo-comida').value = cupo ? cupo.tipoComida : '';
+        document.getElementById('cupo-cantidad').value = cupo ? cupo.cupo_maximo : '';
+        modal.show();
+    }
+
+    async function guardarCupo(evento) {
+        evento.preventDefault();
+        const errorModal = document.getElementById('error-modal');
+        const id = document.getElementById('cupo-id').value;
+        const datos = {
+            sector_id: parseInt(document.getElementById('cupo-sector').value),
+            tipo_comida: document.getElementById('cupo-comida').value,
+            cantidad: parseInt(document.getElementById('cupo-cantidad').value),
+        };
+
+        if (!datos.sector_id || !datos.tipo_comida || !(datos.cantidad > 0)) {
+            errorModal.textContent = 'Completá el sector, la comida y una cantidad mayor a 0.';
+            errorModal.classList.remove('d-none');
+            return;
+        }
+
+        const respuesta = await fetch(id ? `${API_CUPOS}${id}` : API_CUPOS, {
+            method: id ? 'PUT' : 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(datos),
+        });
+        const resultado = await respuesta.json();
+
+        if (!respuesta.ok) {
+            errorModal.textContent = resultado.error || 'No se pudo guardar el cupo.';
+            errorModal.classList.remove('d-none');
+            return;
+        }
+
+        modal.hide();
+        mostrarAlerta(id ? 'Cupo actualizado.' : 'Cupo creado.', 'success');
+        cargarCupos(paginaActual);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        modal = new bootstrap.Modal(document.getElementById('modal-cupo'));
+        document.getElementById('btn-nuevo').addEventListener('click', () => abrirModal());
+        document.getElementById('form-cupo').addEventListener('submit', guardarCupo);
+        document.getElementById('form-filtros').addEventListener('submit', evento => {
+            evento.preventDefault();
+            cargarCupos(1);
+        });
+        document.getElementById('btn-anterior').addEventListener('click', () => cargarCupos(paginaActual - 1));
+        document.getElementById('btn-siguiente').addEventListener('click', () => cargarCupos(paginaActual + 1));
+        cargarCupos(1);
+    });
+</script>
+{% endblock %}
