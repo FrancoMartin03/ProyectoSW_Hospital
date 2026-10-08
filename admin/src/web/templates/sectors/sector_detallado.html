@@ -26,7 +26,7 @@
                         </div>
                         <div>
                             <h4 class="fw-bold text-white mb-0">{{ sector.nombre }}</h4>
-                            <span class="text-muted small">Identificador del sistema: #{{ sector.sector_id }}</span>
+                            <span class="text-white small">Identificador del sistema: #{{ sector.sector_id }}</span>
                         </div>
                     </div>
 
@@ -48,7 +48,7 @@
                     <div class="row g-4">
                         <!-- Descripción -->
                         <div class="col-12">
-                            <span class="text-muted small text-uppercase fw-semibold d-block mb-1">Descripción del sector</span>
+                            <span class="text-white small text-uppercase fw-semibold d-block mb-1">Descripción del sector</span>
                             <div class="p-3 rounded" style="background-color: rgba(255, 255, 255, 0.02); border: 1px solid var(--border-color);">
                                 <p class="text-light mb-0">
                                     {{ sector.descripcion if sector.descripcion else 'Sin descripción registrada para este sector.' }}
@@ -58,7 +58,7 @@
 
                         <!-- Regla de negocio / Trazabilidad -->
                         <div class="col-12">
-                            <span class="text-muted small text-uppercase fw-semibold d-block mb-1">Trazabilidad y Estado Operativo</span>
+                            <span class="text-white small text-uppercase fw-semibold d-block mb-1">Trazabilidad y Estado Operativo</span>
                             {% if sector.activo %}
                                 <div class="alert alert-dark d-flex align-items-center gap-2 mb-0" style="background-color: rgba(59, 244, 199, 0.05); border: 1px solid rgba(59, 244, 199, 0.2); color: #d1fae5;">
                                     <i class="bi bi-info-circle-fill text-success fs-5"></i>
@@ -97,17 +97,17 @@
                 <div class="card-body border-top" style="border-color: var(--border-color) !important;">
                     <ul class="list-unstyled mb-0 d-flex flex-column gap-3 small">
                         <li class="d-flex justify-content-between">
-                            <span class="text-muted">Código de registro:</span>
+                            <span class="text-white">Código de registro:</span>
                             <span class="text-white fw-bold">SEC-{{ sector.sector_id }}</span>
                         </li>
                         <li class="d-flex justify-content-between">
-                            <span class="text-muted">Disponibilidad en formularios:</span>
+                            <span class="text-white">Disponibilidad en formularios:</span>
                             <span class="{{ 'text-success' if sector.activo else 'text-danger' }} fw-semibold">
                                 {{ 'Disponible' if sector.activo else 'Bloqueado' }}
                             </span>
                         </li>
                         <li class="d-flex justify-content-between">
-                            <span class="text-muted">Acceso:</span>
+                            <span class="text-white">Acceso:</span>
                             <span class="text-white">Alimentación / Comedor</span>
                         </li>
                     </ul>

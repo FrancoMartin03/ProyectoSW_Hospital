@@ -175,22 +175,32 @@
                     <h6 class="sidebar-heading px-3 mt-4 mb-1">Módulos</h6>
                     <li class="nav-item">
                         <a href="{{ url_for('personnel.index') }}" class="nav-link {% if request.endpoint and 'users' in request.endpoint %}active{% endif %}">
-                             <i class="bi bi-people me-2"></i> Gestión de Usuarios
+                             <i class="bi bi-people me-2"></i> Usuarios
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a href="#" class="nav-link">
+                        <a href="{{ url_for('sector.index') }}" class="nav-link {% if request.endpoint and 'sector.' in request.endpoint %}active{% endif %}">
                             <i class="bi bi-building me-2"></i> Sectores o Servicios
                         </a>
                     </li>
                     <li class="nav-item">
                         <a href="#" class="nav-link">
-                            <i class="bi bi-person-badge me-2"></i> Gestión de Pedidos/Entregas
+                            <i class="bi bi-building me-2"></i> Personal
                         </a>
                     </li>
                     <li class="nav-item">
                         <a href="#" class="nav-link">
-                            <i class="bi bi-journal-text me-2"></i> Gestion de Menú
+                            <i class="bi bi-person-badge me-2"></i> Autorizaciones
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="#" class="nav-link">
+                            <i class="bi bi-person-badge me-2"></i> Pedidos/Entregas
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="#" class="nav-link">
+                            <i class="bi bi-journal-text me-2"></i> Menús
                         </a>
                     </li>
                     <li class="nav-item">
