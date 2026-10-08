@@ -78,6 +78,90 @@ SET usuario_id = EXCLUDED.usuario_id,
     estado = EXCLUDED.estado,
     "ultimaModificacion" = CURRENT_TIMESTAMP;
 
+-- Crea personas y menús demo para que cada pedido tenga solicitudes consultables.
+-- Se reutilizan los tipos de menú y de persona ya cargados en la base de datos.
+INSERT INTO persona
+    (dni, "nombreCompleto", activo, "fechaCreacion", "ultimaModificacion",
+     tipo_id, sector_id, "tipoMenu_id")
+SELECT
+    'DEMO-PERSONA-' || s.sector_id || '-' || numero,
+    'Persona demo ' || numero || ' - ' || s.nombre,
+    TRUE,
+    CURRENT_TIMESTAMP,
+    CURRENT_TIMESTAMP,
+    (SELECT MIN(tipo_persona_id) FROM tipo_persona),
+    s.sector_id,
+    tm.tipo_menu_id
+FROM sector AS s
+CROSS JOIN generate_series(1, 3) AS personas(numero)
+JOIN tipo_menu AS tm ON tm.tipo::text = CASE numero
+    WHEN 1 THEN 'GENERAL'
+    WHEN 2 THEN 'VEGETARIANO'
+    ELSE 'CELIACO'
+END
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM persona AS p
+    WHERE p.dni = 'DEMO-PERSONA-' || s.sector_id || '-' || numero
+);
+
+INSERT INTO menu
+    ("tipoMenu_id", "tipoComida", usuario_id)
+SELECT
+    tm.tipo_menu_id,
+    comida.tipo_comida::tipocomida,
+    u.user_id
+FROM usuario AS u
+CROSS JOIN sector AS s
+CROSS JOIN (
+    VALUES
+        ('GENERAL', 'DESAYUNO'),
+        ('VEGETARIANO', 'ALMUERZO'),
+        ('CELIACO', 'CENA')
+) AS comida(tipo_menu, tipo_comida)
+JOIN tipo_menu AS tm ON tm.tipo::text = comida.tipo_menu
+WHERE u."nombreUsuario" LIKE 'demo_sector_%'
+  AND u.sector_id = s.sector_id
+  AND NOT EXISTS (
+    SELECT 1
+    FROM menu AS m
+    WHERE m.usuario_id = u.user_id
+      AND m."tipoMenu_id" = tm.tipo_menu_id
+      AND m."tipoComida"::text = comida.tipo_comida
+);
+
+-- Vincula tres solicitudes a cada pedido demo y evita duplicarlas al ejecutar el script.
+INSERT INTO solicitud_comida
+    (pedido_id, persona_dni, menu_id, "tipoMenu_id", autorizacion_id,
+     condicion, estado)
+SELECT
+    p.pedido_id,
+    persona.dni,
+    menu.menu_id,
+    menu."tipoMenu_id",
+    NULL,
+    'REGULAR'::condicionsolicitud,
+    FALSE
+FROM pedido AS p
+JOIN sector AS s ON s.sector_id = p.sector_id
+JOIN usuario AS u ON u.user_id = p.usuario_id
+CROSS JOIN generate_series(1, 3) AS persona_numero(numero)
+JOIN persona
+    ON persona.sector_id = p.sector_id
+   AND persona.dni = 'DEMO-PERSONA-' || p.sector_id || '-' || persona_numero.numero
+JOIN menu
+    ON menu.usuario_id = p.usuario_id
+   AND menu."tipoMenu_id" = persona."tipoMenu_id"
+WHERE s.nombre IN ('Administración', 'Cocina', 'Logística', 'Mantenimiento', 'Recepción')
+  AND p."Fecha" BETWEEN CURRENT_DATE + 1 AND CURRENT_DATE + 10
+  AND NOT EXISTS (
+      SELECT 1
+      FROM solicitud_comida AS solicitud_existente
+      WHERE solicitud_existente.pedido_id = p.pedido_id
+        AND solicitud_existente.persona_dni = persona.dni
+        AND solicitud_existente."tipoMenu_id" = menu."tipoMenu_id"
+  );
+
 COMMIT;
 
 -- Comprueba los pedidos de ejemplo:
@@ -88,3 +172,14 @@ JOIN usuario AS u ON u.user_id = p.usuario_id
 WHERE s.nombre IN ('Administración', 'Cocina', 'Logística', 'Mantenimiento', 'Recepción')
   AND p."Fecha" BETWEEN CURRENT_DATE + 1 AND CURRENT_DATE + 10
 ORDER BY p."Fecha", s.nombre;
+
+-- Comprueba también cuántas solicitudes tiene cada pedido demo:
+SELECT
+    p.pedido_id,
+    p."Fecha",
+    COUNT(sc.solicitud_id) AS total_solicitudes
+FROM pedido AS p
+LEFT JOIN solicitud_comida AS sc ON sc.pedido_id = p.pedido_id
+WHERE p."Fecha" BETWEEN CURRENT_DATE + 1 AND CURRENT_DATE + 10
+GROUP BY p.pedido_id, p."Fecha"
+ORDER BY p."Fecha", p.pedido_id;

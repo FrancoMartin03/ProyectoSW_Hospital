@@ -128,7 +128,7 @@
 
             <div class="text-right">
                 <p class="text-sm text-white">
-                    {{ session.get("user_email", "Usuario") }}
+                    {{ session.get("email", "Usuario") }}
                 </p>
 
                 <p class="text-xs text-teal-100/50">
@@ -145,7 +145,7 @@
             <form
                 method="GET"
                 action="{{ url_for('authorizations.list_authorizations') }}"
-                class="grid grid-cols-1 md:grid-cols-5 gap-4"
+                class="grid grid-cols-1 md:grid-cols-4 xl:grid-cols-7 gap-4"
             >
 
                 <div>
@@ -156,7 +156,7 @@
                     <input
                         type="date"
                         name="fecha_desde"
-                        value="{{ request.args.get('fecha_desde', '') }}"
+                        value="{{ filters.fecha_desde }}"
                         class="w-full bg-[#172824] border border-white/10 rounded-lg
                                px-3 py-2 text-sm text-white"
                     >
@@ -171,7 +171,7 @@
                     <input
                         type="date"
                         name="fecha_hasta"
-                        value="{{ request.args.get('fecha_hasta', '') }}"
+                        value="{{ filters.fecha_hasta }}"
                         class="w-full bg-[#172824] border border-white/10 rounded-lg
                                px-3 py-2 text-sm text-white"
                     >
@@ -187,7 +187,7 @@
                         type="text"
                         name="sector"
                         placeholder="Ej. Guardia"
-                        value="{{ request.args.get('sector', '') }}"
+                        value="{{ filters.sector }}"
                         class="w-full bg-[#172824] border border-white/10 rounded-lg
                                px-3 py-2 text-sm text-white"
                     >
@@ -208,6 +208,64 @@
                         <option value="CONFIRMADO" {% if filters.estado == 'CONFIRMADO' %}selected{% endif %}>Pendientes</option>
                         <option value="AUTORIZADO" {% if filters.estado == 'AUTORIZADO' %}selected{% endif %}>Autorizados</option>
                         <option value="RECHAZADO" {% if filters.estado == 'RECHAZADO' %}selected{% endif %}>Rechazados</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-xs text-slate-400 mb-2">
+                        Tipo de comida
+                    </label>
+
+                    <select
+                        name="tipo_comida"
+                        class="w-full bg-[#172824] border border-white/10 rounded-lg
+                            px-3 py-2 text-sm text-white"
+                    >
+                        <option value="">Todas</option>
+                        <option value="DESAYUNO" {% if filters.tipo_comida == "DESAYUNO" %}selected{% endif %}>
+                            Desayuno
+                        </option>
+                        <option value="ALMUERZO"
+                            {% if filters.tipo_comida == "ALMUERZO" %}selected{% endif %}>
+                            Almuerzo
+                        </option>
+                        <option value="MERIENDA"
+                            {% if filters.tipo_comida == "MERIENDA" %}selected{% endif %}>
+                            Merienda
+                        </option>
+                        <option value="CENA"
+                            {% if filters.tipo_comida == "CENA" %}selected{% endif %}>
+                            Cena
+                        </option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-xs text-slate-400 mb-2">
+                        Tipo de menú
+                    </label>
+
+                    <select
+                        name="tipo_menu"
+                        class="w-full bg-[#172824] border border-white/10 rounded-lg
+                            px-3 py-2 text-sm text-white"
+                    >
+                        <option value="">Todos</option>
+
+                        <option value="General"
+                            {% if filters.tipo_menu == "General" %}selected{% endif %}>
+                            General
+                        </option>
+
+                        <option value="Vegetariano"
+                            {% if filters.tipo_menu == "Vegetariano" %}selected{% endif %}>
+                            Vegetariano
+                        </option>
+
+                        <option value="Celíaco"
+                            {% if filters.tipo_menu == "Celíaco" %}selected{% endif %}>
+                            Celíaco
+                        </option>
                     </select>
                 </div>
 
@@ -304,15 +362,16 @@
 
                             <td class="px-5 py-4 text-right">
 
-                                <a
-                                    href="{{ url_for(
-                                        'authorizations.get_authorization_detail',
-                                        request_id=pedido.pedido_id
-                                    ) }}"
+                                <button
+                                    type="button"
+                                    data-detail-url="{{ url_for('authorizations.get_authorization_detail', request_id=pedido.pedido_id) }}"
+                                    data-authorize-url="{{ url_for('authorizations.authorize_request', request_id=pedido.pedido_id) }}"
+                                    data-reject-url="{{ url_for('authorizations.reject_request', request_id=pedido.pedido_id) }}"
+                                    onclick="abrirPedido(this)"
                                     class="text-teal-300 hover:text-teal-200 font-medium"
                                 >
                                     Revisar
-                                </a>
+                                </button>
 
                             </td>
 
@@ -341,6 +400,184 @@
     </main>
 
 </div>
+
+<!-- DETALLE Y ACCIONES DE AUTORIZACIÓN -->
+<div
+    id="authorization-modal"
+    class="hidden fixed inset-0 z-50 bg-black/60 p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="authorization-modal-title"
+>
+    <div class="mx-auto mt-10 max-w-3xl rounded-2xl border border-white/10 bg-[#10211e] p-6 shadow-xl">
+        <div class="flex items-start justify-between gap-4 border-b border-white/10 pb-4">
+            <div>
+                <h3 id="authorization-modal-title" class="text-xl font-semibold text-white">Detalle del pedido</h3>
+                <p id="authorization-modal-summary" class="mt-1 text-sm text-slate-400">Cargando...</p>
+            </div>
+            <button id="close-authorization-modal" type="button" class="text-2xl leading-none text-slate-400 hover:text-white" aria-label="Cerrar detalle">&times;</button>
+        </div>
+
+        <div id="authorization-feedback" class="hidden mt-4 rounded-lg p-3 text-sm" role="status"></div>
+
+        <div class="mt-5 overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead class="border-b border-white/10 text-left text-slate-500">
+                    <tr>
+                        <th class="px-3 py-3">Persona</th>
+                        <th class="px-3 py-3">DNI</th>
+                        <th class="px-3 py-3">Comida</th>
+                        <th class="px-3 py-3">Menú</th>
+                        <th class="px-3 py-3">Autorizar</th>
+                    </tr>
+                </thead>
+                <tbody id="authorization-requests"></tbody>
+            </table>
+        </div>
+
+        <div class="mt-6 flex flex-wrap justify-end gap-3">
+            <button id="reject-request" type="button" class="rounded-lg bg-red-400/10 px-4 py-2 font-semibold text-red-300 hover:bg-red-400/20">Rechazar todas</button>
+            <button id="authorize-request" type="button" class="rounded-lg bg-teal-300 px-4 py-2 font-semibold text-[#10211e] hover:bg-teal-200">Guardar decisiones</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const authorizationModal = document.getElementById("authorization-modal");
+    const authorizationRequests = document.getElementById("authorization-requests");
+    const authorizationFeedback = document.getElementById("authorization-feedback");
+    const authorizationSummary = document.getElementById("authorization-modal-summary");
+    const authorizeButton = document.getElementById("authorize-request");
+    const rejectButton = document.getElementById("reject-request");
+    let currentAuthorization = null;
+
+    function showAuthorizationFeedback(message, isError = false) {
+        authorizationFeedback.textContent = message;
+        authorizationFeedback.className = `mt-4 rounded-lg p-3 text-sm ${
+            isError ? "bg-red-400/10 text-red-300" : "bg-teal-300/10 text-teal-200"
+        }`;
+    }
+
+    function closeAuthorizationModal() {
+        authorizationModal.classList.add("hidden");
+        authorizationRequests.replaceChildren();
+        authorizationFeedback.classList.add("hidden");
+        currentAuthorization = null;
+    }
+
+    async function abrirPedido(button) {
+        currentAuthorization = {
+            detailUrl: button.dataset.detailUrl,
+            authorizeUrl: button.dataset.authorizeUrl,
+            rejectUrl: button.dataset.rejectUrl,
+        };
+        authorizationModal.classList.remove("hidden");
+        authorizationSummary.textContent = "Cargando...";
+        authorizationRequests.replaceChildren();
+        authorizationFeedback.classList.add("hidden");
+
+        try {
+            const response = await fetch(currentAuthorization.detailUrl, {
+                headers: { Accept: "application/json" },
+            });
+            const data = await readAuthorizationResponse(response);
+            if (!response.ok) {
+                throw new Error(data.error || "No se pudo obtener el detalle del pedido.");
+            }
+
+            authorizationSummary.textContent =
+                `Pedido #${data.pedido_id} · ${data.fecha} · ${data.sector} · Estado: ${data.estado}`;
+
+            data.solicitudes.forEach((solicitud) => {
+                const row = document.createElement("tr");
+                row.className = "border-b border-white/5";
+                row.innerHTML = `
+                    <td class="px-3 py-3 text-white">${solicitud.persona_nombre}</td>
+                    <td class="px-3 py-3 text-slate-300">${solicitud.persona_dni}</td>
+                    <td class="px-3 py-3 text-slate-300">${solicitud.menu_nombre}</td>
+                    <td class="px-3 py-3 text-slate-300">${solicitud.tipo_menu_nombre}</td>
+                    <td class="px-3 py-3">
+                        <label class="inline-flex items-center gap-2 text-teal-200">
+                            <input type="checkbox" class="request-decision h-4 w-4 accent-teal-300" data-solicitud-id="${solicitud.solicitud_id}" ${solicitud.autorizada ? "checked" : ""}>
+                            Sí
+                        </label>
+                    </td>
+                `;
+                authorizationRequests.appendChild(row);
+            });
+        } catch (error) {
+            showAuthorizationFeedback(error.message, true);
+        }
+    }
+
+    // Función para leer y validar la respuesta JSON del servidor en desarrollo para ver qué error estoy teniendo
+    async function readAuthorizationResponse(response) {
+        const responseText = await response.text();
+        const contentType = response.headers.get("content-type") || "";
+
+        if (!contentType.includes("application/json")) {
+            const detail = responseText.replace(/\s+/g, " ").trim().slice(0, 240);
+            throw new Error(
+                `Funcion testeando: El servidor devolvió HTML en lugar de JSON (HTTP ${response.status}). ${detail}`
+            );
+        }
+
+        try {
+            return JSON.parse(responseText);
+        } catch {
+            throw new Error(`La respuesta del servidor no es JSON válido (HTTP ${response.status}).`);
+        }
+    }
+
+    async function sendAuthorizationRequest(url, method, body = null) {
+        const options = { method, headers: { Accept: "application/json" } };
+        if (body !== null) {
+            options.headers["Content-Type"] = "application/json";
+            options.body = JSON.stringify(body);
+        }
+
+        const response = await fetch(url, options);
+        const data = await readAuthorizationResponse(response);
+        if (!response.ok) {
+            throw new Error(data.error || "La operación no pudo completarse.");
+        }
+        return data;
+    }
+
+    authorizeButton.addEventListener("click", async () => {
+        if (!currentAuthorization) return;
+
+        const decisions = [...document.querySelectorAll(".request-decision")].map((input) => ({
+            solicitud_id: Number(input.dataset.solicitudId),
+            autorizada: input.checked,
+        }));
+
+        try {
+            await sendAuthorizationRequest(currentAuthorization.authorizeUrl, "PUT", { decisions });
+            showAuthorizationFeedback("Las decisiones fueron guardadas.");
+            window.setTimeout(() => window.location.reload(), 800);
+        } catch (error) {
+            showAuthorizationFeedback(error.message, true);
+        }
+    });
+
+    rejectButton.addEventListener("click", async () => {
+        if (!currentAuthorization || !window.confirm("¿Rechazar todas las solicitudes de este pedido?")) return;
+
+        try {
+            await sendAuthorizationRequest(currentAuthorization.rejectUrl, "POST");
+            showAuthorizationFeedback("El pedido fue rechazado.");
+            window.setTimeout(() => window.location.reload(), 800);
+        } catch (error) {
+            showAuthorizationFeedback(error.message, true);
+        }
+    });
+
+    document.getElementById("close-authorization-modal").addEventListener("click", closeAuthorizationModal);
+    authorizationModal.addEventListener("click", (event) => {
+        if (event.target === authorizationModal) closeAuthorizationModal();
+    });
+</script>
 
 </body>
 </html>

@@ -179,6 +179,11 @@
                         </a>
                     </li>
                     <li class="nav-item">
+                        <a href="{{ url_for('authorizations.list_authorizations') }}" class="nav-link {% if request.endpoint and request.endpoint.startswith('authorizations.') %}active{% endif %}">
+                            <i class="bi bi-check2-square me-2"></i> Gestión de Autorizaciones
+                        </a>
+                    </li>
+                    <li class="nav-item">
                         <a href="#" class="nav-link">
                             <i class="bi bi-building me-2"></i> Sectores o Servicios
                         </a>
