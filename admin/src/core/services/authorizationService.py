@@ -16,114 +16,85 @@ from src.core.modelos.solicitudes.tipoMenu import TipoMenu
 
 class AuthorizationService:
 
+
     @staticmethod
     def get_paginated_requests(page=1, per_page=25, filters=None):
-        """Devuelve pedidos paginados y aplica los filtros recibidos."""
-        page = max(page or 1, 1)
-        per_page = min(max(per_page or 25, 1), 100)
-        filters = filters or {}
-        conditions = []
-
-        if filters.get("fecha_desde"):
-            # append lo usamos para no tener que hacer un if else gigante, si no hay fecha_desde no hace nada
-            conditions.append(Pedido.Fecha >= date.fromisoformat(filters["fecha_desde"]))
-        if filters.get("fecha_hasta"):
-            conditions.append(Pedido.Fecha <= date.fromisoformat(filters["fecha_hasta"]))
-
-        # Filtrado por sector, estado, tipo de comida y tipo de menú
-        sector = (filters.get("sector") or "").strip()
-        if sector:
-            conditions.append(Pedido.sector.has(Sector.nombre.ilike(f"%{sector}%")))
-
-        estado = (filters.get("estado") or "").strip().upper()
-        if estado:
-            try:
-                #si el estado no es CONFIRMADO, AUTORIZADO o RECHAZADO, va a tirar un KeyError y lo capturamos para devolver un ValueError
-                conditions.append(Pedido.estado == EstadoPedido[estado])
-            except KeyError as exc:
-                raise ValueError("Estado inválido. Usá CONFIRMADO, AUTORIZADO o RECHAZADO.") from exc
-
-        tipo_comida = (filters.get("tipo_comida") or "").strip()
-        if tipo_comida:
-            try:
-                #si el tipo de comida no es uno de los valores del enum TipoComida, va a tirar un KeyError y lo capturamos para devolver un ValueError
-                comida = TipoComida[tipo_comida.upper()]
-            except KeyError:
-                comida = next((item for item in TipoComida if item.value.casefold() == tipo_comida.casefold()), None)
-            if comida is None:
-                raise ValueError("Tipo de comida inválido.")
-            conditions.append(Pedido.solicitudes.any(SolicitudComida.menu.has(Menu.tipoComida == comida)))
-
-        tipo_menu = (filters.get("tipo_menu") or "").strip()
-        if tipo_menu:
-            # Filtrado por tipo de menú usando ilike para que sea case-insensitive y pueda buscar coincidencias parciales
-            conditions.append(
-                Pedido.solicitudes.any(
-                    SolicitudComida.tipoMenu.has(TipoMenu.tipo.ilike(f"%{tipo_menu}%"))
-                )
-            )
-
-        # Contamos el total de pedidos que cumplen con los filtros y obtenemos los pedidos paginados
-        total = db.session.scalar(
-            select(func.count()).select_from(Pedido).where(*conditions)
-        ) or 0 # Si no hay pedidos que cumplan con los filtros, total será None, así que lo convertimos a 0
-
-        # Obtenemos los pedidos con sus relaciones necesarias para mostrar en la vista, aplicando los filtros y la paginación
-        pedidos = db.session.scalars(
-            select(Pedido)
-            .options(joinedload(Pedido.sector), selectinload(Pedido.solicitudes))
-            .where(*conditions)
-            .order_by(Pedido.Fecha.desc(), Pedido.pedido_id.desc())
-            .offset((page - 1) * per_page)
-            .limit(per_page)
-        ).all()
-
-        # para cada pedido, calculamos el total de solicitudes y el total de solicitudes autorizadas
-        for pedido in pedidos:
-            pedido.total_solicitudes = len(pedido.solicitudes)
-            pedido.total_autorizadas = sum(
-                solicitud.autorizacion_id is not None for solicitud in pedido.solicitudes
-            )
-
-        return {
-            "authorizations": pedidos,
-            "pagination": {
-                "page": page,
-                "per_page": per_page,
-                "total": total,
-                "total_pages": (total + per_page - 1) // per_page,
-            },
-        }
-
+           """Devuelve pedidos paginados y aplica los filtros recibidos."""
+           page = max(page or 1, 1)
+           per_page = min(max(per_page or 25, 1), 100)
+           filters = filters or {}
+           conditions = []
+   
+           # Aplicamos los filtros a la consulta, los parametros van por referencia, por eso no hace falta asignar el resultado a una variable
+           AuthorizationService.get_filters_conditions(conditions, filters)
+   
+           # Contamos el total de pedidos que cumplen con los filtros y obtenemos los pedidos paginados
+           total = db.session.scalar(
+               select(func.count()).select_from(Pedido).where(*conditions)
+           ) or 0 # Si no hay pedidos que cumplan con los filtros, total será None, así que lo convertimos a 0
+   
+           # Obtenemos los pedidos con sus relaciones necesarias para mostrar en la vista, aplicando los filtros y la paginación
+           pedidos = db.session.scalars(
+               select(Pedido)
+               .options(joinedload(Pedido.sector), selectinload(Pedido.solicitudes))
+               .where(*conditions)
+               .order_by(Pedido.Fecha.desc(), Pedido.pedido_id.desc())
+               .offset((page - 1) * per_page)
+               .limit(per_page)
+           ).all()
+   
+           # para cada pedido, calculamos el total de solicitudes y el total de solicitudes autorizadas
+           for pedido in pedidos:
+               pedido.total_solicitudes = len(pedido.solicitudes)
+               pedido.total_autorizadas = sum(
+                   solicitud.autorizacion_id is not None for solicitud in pedido.solicitudes
+               )
+   
+           return {
+               "authorizations": pedidos,
+               "pagination": {
+                   "page": page,
+                   "per_page": per_page,
+                   "total": total,
+                   "total_pages": (total + per_page - 1) // per_page,
+               },
+           }
+   
     @staticmethod
     def get_request_detail(request_id: int):
-        return db.session.scalar(
-            select(Pedido)
-            .options(
-                joinedload(Pedido.sector),
-                selectinload(Pedido.solicitudes).joinedload(SolicitudComida.persona),
-                selectinload(Pedido.solicitudes).joinedload(SolicitudComida.menu),
-                selectinload(Pedido.solicitudes).joinedload(SolicitudComida.tipoMenu),
-            )
-            .where(Pedido.pedido_id == request_id)
-        )
+        """Devuelve el DTO con el detalle de un pedido."""
+        pedido = AuthorizationService._get_request_model(request_id)
+        AuthorizationService.validate_request_status(pedido)
+
+        return AuthorizationService.build_request_detail_dto(pedido)
 
     @staticmethod
     def authorize_request(request_id: int, user_id: int, decisions: list[dict]):
-        pedido = AuthorizationService.get_request_detail(request_id)
+        # Para autorizar necesitamos el modelo Pedido
+        pedido = AuthorizationService._get_request_model(request_id)
+
+        # Validamos que el pedido exista y esté en estado CONFIRMADO, 
+        # y que las decisiones sean válidas para las solicitudes del pedido.
         AuthorizationService.validate_request_status(pedido)
+        
+        #si no hay solicitudes en el pedido, no tiene sentido autorizarlo, así que lanzamos un ValueError
         solicitudes = list(pedido.solicitudes)
         if not solicitudes:
             raise ValueError("El pedido no tiene solicitudes para autorizar.")
+        
+        #Si hay solicitudes, validamos que las decisiones sean válidas para esas solicitudes: que haya una decisión para cada solicitud y que las decisiones sean booleanas.
         AuthorizationService.validate_decisions(solicitudes, decisions)
 
+        
         autorizacion = Autorizacion(
             resultado=any(decision["autorizada"] for decision in decisions),
             fechahora=datetime.now(),
             usuario_id=user_id,
             pedido_id=request_id,
         )
+        # Aplicamos las decisiones a las solicitudes, asociando las autorizadas a la autorización y dejando las rechazadas sin autorización.
         autorizadas = AuthorizationService.apply_decisions(solicitudes, decisions, autorizacion)
+        # Actualizamos el estado del pedido según si hay solicitudes autorizadas o no, y guardamos la autorización en la base de datos.
         AuthorizationService.update_request(pedido, autorizacion, autorizadas)
         try:
             db.session.add(autorizacion)
@@ -135,7 +106,8 @@ class AuthorizationService:
 
     @staticmethod
     def reject_request(request_id: int, user_id: int, decisions: list[dict] | None = None):
-        pedido = AuthorizationService.get_request_detail(request_id)
+        # Para rechazar necesitamos el modelo Pedido, no el DTO de respuesta.
+        pedido = AuthorizationService._get_request_model(request_id)
         AuthorizationService.validate_request_status(pedido)
         solicitudes = list(pedido.solicitudes)
         if decisions is None:
@@ -158,6 +130,52 @@ class AuthorizationService:
             raise
         return AuthorizationService.build_authorization_dto(autorizacion, pedido, autorizadas, solicitudes)
 
+
+    ############################## Métodos auxiliares privados ##############################
+    #########################################################################################
+
+    @staticmethod
+    def get_filters_conditions(conditions=[], filters=None):
+           if filters.get("fecha_desde"):
+               # append lo usamos para no tener que hacer un if else gigante, si no hay fecha_desde no hace nada
+               conditions.append(Pedido.Fecha >= date.fromisoformat(filters["fecha_desde"]))
+           if filters.get("fecha_hasta"):
+               conditions.append(Pedido.Fecha <= date.fromisoformat(filters["fecha_hasta"]))
+   
+           # Filtrado por sector, estado, tipo de comida y tipo de menú
+           sector = (filters.get("sector") or "").strip()
+           if sector:
+               conditions.append(Pedido.sector.has(Sector.nombre.ilike(f"%{sector}%")))
+   
+           estado = (filters.get("estado") or "").strip().upper()
+           if estado:
+               try:
+                   #si el estado no es CONFIRMADO, AUTORIZADO o RECHAZADO, va a tirar un KeyError y lo capturamos para devolver un ValueError
+                   conditions.append(Pedido.estado == EstadoPedido[estado])
+               except KeyError as exc:
+                   raise ValueError("Estado inválido. Usá CONFIRMADO, AUTORIZADO o RECHAZADO.") from exc
+   
+           tipo_comida = (filters.get("tipo_comida") or "").strip()
+           if tipo_comida:
+               try:
+                   #si el tipo de comida no es uno de los valores del enum TipoComida, va a tirar un KeyError y lo capturamos para devolver un ValueError
+                   comida = TipoComida[tipo_comida.upper()]
+               except KeyError:
+                   comida = next((item for item in TipoComida if item.value.casefold() == tipo_comida.casefold()), None)
+               if comida is None:
+                   raise ValueError("Tipo de comida inválido.")
+               conditions.append(Pedido.solicitudes.any(SolicitudComida.menu.has(Menu.tipoComida == comida)))
+   
+           tipo_menu = (filters.get("tipo_menu") or "").strip()
+           if tipo_menu:
+               # Filtrado por tipo de menú usando ilike para que sea case-insensitive y pueda buscar coincidencias parciales
+               conditions.append(
+                   Pedido.solicitudes.any(
+                       SolicitudComida.tipoMenu.has(TipoMenu.tipo.ilike(f"%{tipo_menu}%"))
+                   )
+               )
+
+    # Si el pedido no existe o no está confirmado, lanzamos excepción para que el controlador devuelva un error 404 o 400 según corresponda
     @staticmethod
     def validate_request_status(pedido: Pedido | None):
         if pedido is None:
@@ -165,15 +183,26 @@ class AuthorizationService:
         if pedido.estado != EstadoPedido.CONFIRMADO:
             raise ValueError("El pedido no está en estado CONFIRMADO.")
 
+
+    #validar las decisiones recibidas para autorizar o rechazar un pedido, 
+    # asegurando que haya una decisión para cada solicitud del pedido y que las decisiones sean válidas
     @staticmethod
     def validate_decisions(solicitudes: list[SolicitudComida], decisions: list[dict]):
+        # si no es una lista, lanzamos un ValueError
         if not isinstance(decisions, list):
             raise ValueError("Se requiere una decisión para cada solicitud del pedido.")
+        
+        # obtenemos los ids de las solicitudes del pedido 
+        # y los comparamos con los ids de las decisiones recibidas
         ids_solicitudes = {solicitud.solicitud_id for solicitud in solicitudes}
+        # si no hay solicitudes ni decisiones, no hacemos nada, porque no hay nada que validar
         if not ids_solicitudes and not decisions:
             return
         if not decisions:
             raise ValueError("Se requiere una decisión para cada solicitud del pedido.")
+
+        # validamos que cada decisión tenga un solicitud_id y un valor booleano para autorizada,
+        # y que el solicitud_id pertenezca al pedido
         decisiones_por_id = {}
         for decision in decisions:
             if not isinstance(decision, dict) or "solicitud_id" not in decision or "autorizada" not in decision:
@@ -184,13 +213,19 @@ class AuthorizationService:
             if not isinstance(decision["autorizada"], bool):
                 raise ValueError("El campo autorizada debe ser true o false.")
             decisiones_por_id[solicitud_id] = decision["autorizada"]
+
+        # validamos que haya una decisión para cada solicitud del pedido    
         if set(decisiones_por_id) != ids_solicitudes:
             raise ValueError("Se requiere una decisión para cada solicitud del pedido.")
 
+    #aplicamos cada decision validada (que sean booleanas y pertenezcan al pedido) a cada solicitud del pedido.
     @staticmethod
     def apply_decisions(solicitudes, decisions, autorizacion):
         decisiones = {item["solicitud_id"]: item["autorizada"] for item in decisions}
         autorizadas = []
+
+        #para cada solicitud del pedido, si la decisión es True, 
+        # la asociamos a la autorización y la agregamos a la lista de autorizadas
         for solicitud in solicitudes:
             if decisiones[solicitud.solicitud_id]:
                 solicitud.autorizacion = autorizacion
@@ -201,7 +236,8 @@ class AuthorizationService:
 
     @staticmethod
     def update_request(pedido, autorizacion, autorizadas):
-        aprobado = bool(autorizadas)
+        #autorizadas es la lista de solicitudes proveniente de apply_decisions, que contiene las solicitudes que fueron autorizadas y las que no tienen su campo en None.
+        aprobado = bool(autorizadas) # bool(autorizadas) devuelve True si hay al menos una solicitud autorizada, False si no hay ninguna.
         pedido.estado = EstadoPedido.AUTORIZADO if aprobado else EstadoPedido.RECHAZADO
         autorizacion.resultado = aprobado
 
@@ -230,3 +266,47 @@ class AuthorizationService:
             for solicitud in autorizadas
         ]
         return dto
+
+    @staticmethod
+    def build_request_detail_dto(pedido: Pedido):
+        from src.core.DTOs.authorization_dto import PedidoDetalleDTO, SolicitudDetalladaDTO
+
+        solicitudes = [
+            SolicitudDetalladaDTO(
+                solicitud_id=solicitud.solicitud_id,
+                persona_dni=solicitud.persona.dni,
+                persona_nombre=solicitud.persona.nombreCompleto,
+                menu_nombre=solicitud.menu.tipoComida.value,
+                tipo_menu_nombre=solicitud.menu.tipoMenu.tipo,
+                condicion=solicitud.condicion.value,
+                autorizada=solicitud.autorizacion_id is not None,
+            )
+            for solicitud in pedido.solicitudes
+        ]
+        return PedidoDetalleDTO(
+            pedido_id=pedido.pedido_id,
+            fecha=pedido.Fecha.isoformat(),
+            estado=pedido.estado.value,
+            sector=pedido.sector.nombre,
+            solicitudes=solicitudes,
+        )
+
+    # obtiene un pedido con todas las relaciones necesarias para trabajar con él, incluyendo sector, solicitudes, persona, menú, tipo de menú y autorización
+    @staticmethod
+    def _get_request_model(request_id: int):
+        """Obtiene el Pedido con las relaciones necesarias para trabajar con él."""
+        return db.session.scalars(
+            select(Pedido)
+            .options(
+                joinedload(Pedido.sector),
+                selectinload(Pedido.solicitudes).joinedload(SolicitudComida.persona),
+                selectinload(Pedido.solicitudes)
+                    .joinedload(SolicitudComida.menu)
+                    .joinedload(Menu.tipoMenu),
+                selectinload(Pedido.solicitudes).joinedload(SolicitudComida.tipoMenu),
+                selectinload(Pedido.solicitudes).joinedload(SolicitudComida.autorizacion),
+            )
+            .where(Pedido.pedido_id == request_id)
+        ).first()
+    
+

@@ -78,7 +78,7 @@ SELECT
     'admin', 
     'Super Administrador', 
     'admin@hospital.com', 
-    '$2a$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/LewdBPj4J08.4iS.S', -- Contraseña encriptada: admin123
+    '$2b$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/LewdBPj4J08.4iS.S', -- Contraseña encriptada: admin123
     true, 
     rol_id, 
     NULL,

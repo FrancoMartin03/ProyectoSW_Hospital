@@ -1,7 +1,10 @@
+import math
+
 from src.core.modelos.personas.persona import Persona
 from src.core.database import db
 from datetime import date
 from sqlalchemy import select
+from src.core.modelos.users.user import Usuario
 from src.core.enums.pedido_enum import EstadoPedido
 from src.core.enums.tipoMenu_enum import TipoMenuEnum
 from src.core.enums.tipoComida_enum import TipoComida
@@ -11,6 +14,7 @@ from src.core.modelos.pedidos.pedido import Pedido
 from src.core.modelos.entregas.entrega import Entrega
 from src.core.modelos.solicitudes.menu import Menu
 from src.core.modelos.solicitudes.tipoMenu import TipoMenu
+from src.core.DTOs.delivery_dto import EntregaRegistradaDTO
 
 
 class DeliveryService:
@@ -18,16 +22,63 @@ class DeliveryService:
     @staticmethod
     def get_paginated_deliveries(page=1, per_page=25, filters=None):
         """Obtiene deliveries aplicando filtros combinados y paginación máx 25"""
-        stmt = (
+        entregas = (
             select(SolicitudComida)
             .join(SolicitudComida.autorizacion)
+            .join(Autorizacion.usuario)
+            .join(SolicitudComida.pedido)
             .join(Entrega, Entrega.autorizacion_id == SolicitudComida.autorizacion_id)
-            .join(Persona, Entrega.persona_dni == Persona.dni )
+            .join(SolicitudComida.persona)
+            .join(SolicitudComida.menu)
             .where(
                 SolicitudComida.estado.is_(True),
             )
         )
-        return db.session.scalars(stmt).all()
+
+        if filters is None:
+            filters = {}
+
+        #Filtros por query: fecha, sector, tipo de comida; paginación.
+        if filters.get("fecha_desde"):
+            fecha_desde = filters["fecha_desde"]
+            entregas = entregas.where(Pedido.Fecha >= fecha_desde)
+
+        if filters.get("fecha_hasta"):
+            fecha_hasta = filters["fecha_hasta"]
+            entregas = entregas.where(Pedido.Fecha <= fecha_hasta)
+
+        if filters.get("sector"):
+            sector = filters["sector"]
+            entregas = entregas.where(Persona.sector == sector)
+
+        if filters.get("tipo_comida"):
+            tipo_comida = filters["tipo_comida"]
+            entregas = entregas.where(Menu.tipoComida == tipo_comida)
+
+        #Paginación
+        total = db.session.scalar(select(db.func.count()).select_from(entregas.subquery())) or 0
+        offset_val = (page - 1) * per_page
+
+        entregas_paginadas = entregas.offset(offset_val).limit(per_page)
+        items = db.session.scalars(entregas_paginadas).all()
+
+        entregas_dto = [EntregaRegistradaDTO(
+            usuario_dni=e.autorizacion.usuario.dni,
+            responsable_dni=e.persona.dni,
+            persona_dni=e.solicitudComida.persona_dni,
+            tipo_comida=e.solicitudComida.menu.tipoComida,
+            tipo_menu=e.solicitudComida.tipoMenu.tipo,
+            fechahora=e.fechaHora,
+            sector=e.solicitudComida.persona.sector.nombre if e.solicitudComida.persona.sector else None,
+            ) for e in items]
+        total_pages = math.ceil(total / per_page) if total > 0 else 1
+        
+        return {
+            "total": total,
+            "pages": total_pages,
+            "current_page": page,
+            "deliveries": entregas_dto
+        }
 
     @staticmethod
     def register_deliveries(user_id,registro_dto):
