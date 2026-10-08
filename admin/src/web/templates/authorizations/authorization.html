@@ -1,155 +1,29 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+{% extends "base.html" %}
 
-    <title>Autorización de pedidos</title>
+{% block title %}Autorización de pedidos - Hospital{% endblock %}
+{% block header_title %}Autorización de pedidos{% endblock %}
 
-    <!-- Para prototipo -->
-    <script src="https://cdn.tailwindcss.com"></script>
-</head>
-
-<body class="bg-[#0f1513] text-slate-200 min-h-screen">
-
-<div class="flex min-h-screen">
-
-    <!-- SIDEBAR -->
-    <aside class="w-64 bg-[#111816] border-r border-white/10 p-5">
-
-        <!-- Logo / módulo -->
-        <div class="flex items-center gap-3 mb-10">
-
-            <div class="w-10 h-10 rounded-xl bg-teal-300 text-[#10201c]
-                        flex items-center justify-center font-bold">
-                Ψ
-            </div>
-
-            <div>
-                <h1 class="text-sm font-semibold text-white">
-                    Servicio de Alimentación
-                </h1>
-
-                <p class="text-xs text-slate-500">
-                    Gestión de pedidos
-                </p>
-            </div>
-        </div>
-
-
-        <!-- Navegación -->
-        <nav class="space-y-2 text-sm">
-
-            <a
-                href="{{ url_for('authorizations.list_authorizations') }}"
-                class="block px-4 py-2 rounded-lg text-slate-400 hover:bg-white/5 hover:text-white"
-            >
-                Pedidos
-            </a>
-
-            <a
-                href="#"
-                class="block px-4 py-2 rounded-lg text-slate-400 hover:bg-white/5 hover:text-white"
-            >
-                Vista diaria
-            </a>
-
-            <a
-                href="#"
-                class="block px-4 py-2 rounded-lg bg-[#19312c] text-teal-200 font-medium"
-            >
-                Vista semanal
-            </a>
-
-            <a
-                href="#"
-                class="block px-4 py-2 rounded-lg text-slate-400 hover:bg-white/5 hover:text-white"
-            >
-                Vista mensual
-            </a>
-
-
-            <p class="text-[11px] uppercase tracking-widest text-slate-600 pt-8 pb-2">
-                Gestión
-            </p>
-
-            <a
-                href="#"
-                class="block px-4 py-2 rounded-lg text-slate-400 hover:bg-white/5"
-            >
-                Excepciones
-            </a>
-
-            <a
-                href="#"
-                class="block px-4 py-2 rounded-lg text-slate-400 hover:bg-white/5"
-            >
-                Historial de autorizaciones
-            </a>
-
-
-            <p class="text-[11px] uppercase tracking-widest text-slate-600 pt-8 pb-2">
-                Configuración
-            </p>
-
-            <a
-                href="#"
-                class="block px-4 py-2 rounded-lg text-slate-400 hover:bg-white/5"
-            >
-                Sectores
-            </a>
-
-            <a
-                href="#"
-                class="block px-4 py-2 rounded-lg text-slate-400 hover:bg-white/5"
-            >
-                Tipos de menú
-            </a>
-
-        </nav>
-    </aside>
-
-
-    <!-- CONTENIDO -->
-    <main class="flex-1 bg-[#003f3b] min-h-screen p-10">
-
-        <!-- Header -->
-        <div class="flex justify-between items-start mb-8">
-
-            <div>
-                <h2 class="text-3xl font-semibold text-white">
-                    Autorización de pedidos
-                </h2>
-
-                <p class="text-teal-100/60 mt-1">
-                    Revisá y autorizá las solicitudes enviadas por los sectores.
-                </p>
-            </div>
-
-            <div class="text-right">
-                <p class="text-sm text-white">
-                    {{ session.get("email", "Usuario") }}
-                </p>
-
-                <p class="text-xs text-teal-100/50">
-                    Servicio de Alimentación
-                </p>
-            </div>
-
-        </div>
+{% block content %}
+<div class="d-flex justify-content-between align-items-start mb-4">
+    <div>
+        <h2 class="h3 text-white mb-1">Autorización de pedidos</h2>
+        <p class="text-secondary mb-0">Revisá y autorizá las solicitudes enviadas por los sectores.</p>
+    </div>
+</div>
 
 
         <!-- FILTROS -->
-        <div class="bg-[#10211e] rounded-2xl p-5 mb-6 border border-white/10">
+        <div class="card mb-4">
+            <div class="card-body">
 
             <form
                 method="GET"
                 action="{{ url_for('authorizations.list_authorizations') }}"
-                class="grid grid-cols-1 md:grid-cols-4 xl:grid-cols-7 gap-4"
+                class="row g-3"
             >
 
-                <div>
-                    <label class="block text-xs text-slate-400 mb-2">
+                <div class="col-12 col-md-6 col-xl-3">
+                    <label class="form-label">
                         Desde
                     </label>
 
@@ -157,14 +31,13 @@
                         type="date"
                         name="fecha_desde"
                         value="{{ filters.fecha_desde }}"
-                        class="w-full bg-[#172824] border border-white/10 rounded-lg
-                               px-3 py-2 text-sm text-white"
+                        class="form-control"
                     >
                 </div>
 
 
-                <div>
-                    <label class="block text-xs text-slate-400 mb-2">
+                <div class="col-12 col-md-6 col-xl-3">
+                    <label class="form-label">
                         Hasta
                     </label>
 
@@ -172,14 +45,13 @@
                         type="date"
                         name="fecha_hasta"
                         value="{{ filters.fecha_hasta }}"
-                        class="w-full bg-[#172824] border border-white/10 rounded-lg
-                               px-3 py-2 text-sm text-white"
+                        class="form-control"
                     >
                 </div>
 
 
-                <div>
-                    <label class="block text-xs text-slate-400 mb-2">
+                <div class="col-12 col-md-6 col-xl-3">
+                    <label class="form-label">
                         Sector
                     </label>
 
@@ -188,21 +60,19 @@
                         name="sector"
                         placeholder="Ej. Guardia"
                         value="{{ filters.sector }}"
-                        class="w-full bg-[#172824] border border-white/10 rounded-lg
-                               px-3 py-2 text-sm text-white"
+                        class="form-control"
                     >
                 </div>
 
 
-                <div>
-                    <label class="block text-xs text-slate-400 mb-2">
+                <div class="col-12 col-md-6 col-xl-3">
+                    <label class="form-label">
                         Estado
                     </label>
 
                     <select
                         name="estado"
-                        class="w-full bg-[#172824] border border-white/10 rounded-lg
-                               px-3 py-2 text-sm text-white"
+                        class="form-select"
                     >
                         <option value="">Todos</option>
                         <option value="CONFIRMADO" {% if filters.estado == 'CONFIRMADO' %}selected{% endif %}>Pendientes</option>
@@ -211,15 +81,14 @@
                     </select>
                 </div>
 
-                <div>
-                    <label class="block text-xs text-slate-400 mb-2">
+                <div class="col-12 col-md-6 col-xl-3">
+                    <label class="form-label">
                         Tipo de comida
                     </label>
 
                     <select
                         name="tipo_comida"
-                        class="w-full bg-[#172824] border border-white/10 rounded-lg
-                            px-3 py-2 text-sm text-white"
+                        class="form-select"
                     >
                         <option value="">Todas</option>
                         <option value="DESAYUNO" {% if filters.tipo_comida == "DESAYUNO" %}selected{% endif %}>
@@ -240,15 +109,14 @@
                     </select>
                 </div>
 
-                <div>
-                    <label class="block text-xs text-slate-400 mb-2">
+                <div class="col-12 col-md-6 col-xl-3">
+                    <label class="form-label">
                         Tipo de menú
                     </label>
 
                     <select
                         name="tipo_menu"
-                        class="w-full bg-[#172824] border border-white/10 rounded-lg
-                            px-3 py-2 text-sm text-white"
+                        class="form-select"
                     >
                         <option value="">Todos</option>
 
@@ -270,42 +138,41 @@
                 </div>
 
 
-                <div class="flex items-end">
+                <div class="col-12 col-md-6 col-xl-3 d-flex align-items-end">
                     <button
                         type="submit"
-                        class="w-full bg-teal-300 hover:bg-teal-200 text-[#10211e]
-                               font-semibold rounded-lg px-4 py-2"
+                        class="btn btn-primary w-100"
                     >
                         Filtrar
                     </button>
                 </div>
-
             </form>
+            </div>
         </div>
 
 
         <!-- LISTADO -->
-        <div class="bg-[#10211e] rounded-2xl border border-white/10 overflow-hidden">
+        <div class="card overflow-hidden">
 
-            <div class="p-5 border-b border-white/10">
-                <h3 class="font-semibold text-white">
+            <div class="card-header">
+                <h3 class="h5 mb-0">
                     Pedidos
                 </h3>
             </div>
 
 
-            <div class="overflow-x-auto">
+            <div class="table-responsive">
 
-                <table class="w-full text-sm">
+                <table class="table table-hover align-middle mb-0">
 
-                    <thead class="text-left text-slate-500 border-b border-white/10">
+                    <thead>
                         <tr>
-                            <th class="px-5 py-4">Fecha</th>
-                            <th class="px-5 py-4">Sector</th>
-                            <th class="px-5 py-4">Solicitudes</th>
-                            <th class="px-5 py-4">Autorizadas</th>
-                            <th class="px-5 py-4">Estado</th>
-                            <th class="px-5 py-4"></th>
+                            <th>Fecha</th>
+                            <th>Sector</th>
+                            <th>Solicitudes</th>
+                            <th>Autorizadas</th>
+                            <th>Estado</th>
+                            <th></th>
                         </tr>
                     </thead>
 
@@ -314,44 +181,41 @@
 
                         {% for pedido in pedidos %}
 
-                        <tr class="border-b border-white/5 hover:bg-white/[0.03]">
+                        <tr>
 
-                            <td class="px-5 py-4 text-slate-300">
+                            <td>
                                 {{ pedido.Fecha }}
                             </td>
 
-                            <td class="px-5 py-4 text-white">
+                            <td>
                                 {{ pedido.sector.nombre }}
                             </td>
 
-                            <td class="px-5 py-4">
+                            <td>
                                 {{ pedido.total_solicitudes }}
                             </td>
 
-                            <td class="px-5 py-4 text-teal-300">
+                            <td class="text-success">
                                 {{ pedido.total_autorizadas or 0 }}
                             </td>
 
-                            <td class="px-5 py-4">
+                            <td>
 
                                 {% if pedido.estado.name == "CONFIRMADO" %}
 
-                                    <span class="bg-amber-400/10 text-amber-300
-                                                 px-3 py-1 rounded-full text-xs">
+                                    <span class="badge text-bg-warning">
                                         Pendiente
                                     </span>
 
                                 {% elif pedido.estado.name == "AUTORIZADO" %}
 
-                                    <span class="bg-emerald-400/10 text-emerald-300
-                                                 px-3 py-1 rounded-full text-xs">
+                                    <span class="badge text-bg-success">
                                         Autorizado
                                     </span>
 
                                 {% else %}
 
-                                    <span class="bg-red-400/10 text-red-300
-                                                 px-3 py-1 rounded-full text-xs">
+                                    <span class="badge text-bg-danger">
                                         Rechazado
                                     </span>
 
@@ -360,7 +224,7 @@
                             </td>
 
 
-                            <td class="px-5 py-4 text-right">
+                            <td class="text-end">
 
                                 <button
                                     type="button"
@@ -368,7 +232,7 @@
                                     data-authorize-url="{{ url_for('authorizations.authorize_request', request_id=pedido.pedido_id) }}"
                                     data-reject-url="{{ url_for('authorizations.reject_request', request_id=pedido.pedido_id) }}"
                                     onclick="abrirPedido(this)"
-                                    class="text-teal-300 hover:text-teal-200 font-medium"
+                                    class="btn btn-sm btn-review"
                                 >
                                     Revisar
                                 </button>
@@ -382,7 +246,7 @@
                         <tr>
                             <td
                                 colspan="6"
-                                class="text-center py-12 text-slate-500"
+                                class="text-center py-5 text-secondary"
                             >
                                 No hay pedidos para mostrar.
                             </td>
@@ -397,47 +261,45 @@
             </div>
         </div>
 
-    </main>
-
-</div>
-
 <!-- DETALLE Y ACCIONES DE AUTORIZACIÓN -->
 <div
     id="authorization-modal"
-    class="hidden fixed inset-0 z-50 bg-black/60 p-4"
+    class="d-none position-fixed top-0 start-0 w-100 h-100 bg-dark bg-opacity-75 p-3"
     role="dialog"
     aria-modal="true"
     aria-labelledby="authorization-modal-title"
 >
-    <div class="mx-auto mt-10 max-w-3xl rounded-2xl border border-white/10 bg-[#10211e] p-6 shadow-xl">
-        <div class="flex items-start justify-between gap-4 border-b border-white/10 pb-4">
+    <div class="card shadow-lg mx-auto mt-5" style="max-width: 900px;">
+        <div class="card-header d-flex align-items-start justify-content-between gap-3">
             <div>
-                <h3 id="authorization-modal-title" class="text-xl font-semibold text-white">Detalle del pedido</h3>
-                <p id="authorization-modal-summary" class="mt-1 text-sm text-slate-400">Cargando...</p>
+                <h3 id="authorization-modal-title" class="h5 mb-1">Detalle del pedido</h3>
+                <p id="authorization-modal-summary" class="small text-secondary mb-0">Cargando...</p>
             </div>
-            <button id="close-authorization-modal" type="button" class="text-2xl leading-none text-slate-400 hover:text-white" aria-label="Cerrar detalle">&times;</button>
+            <button id="close-authorization-modal" type="button" class="btn-close btn-close-white" aria-label="Cerrar detalle"></button>
         </div>
 
-        <div id="authorization-feedback" class="hidden mt-4 rounded-lg p-3 text-sm" role="status"></div>
+        <div class="card-body">
+        <div id="authorization-feedback" class="d-none alert mb-3" role="status"></div>
 
-        <div class="mt-5 overflow-x-auto">
-            <table class="w-full text-sm">
-                <thead class="border-b border-white/10 text-left text-slate-500">
+        <div class="table-responsive">
+            <table class="table table-sm align-middle">
+                <thead>
                     <tr>
-                        <th class="px-3 py-3">Persona</th>
-                        <th class="px-3 py-3">DNI</th>
-                        <th class="px-3 py-3">Comida</th>
-                        <th class="px-3 py-3">Menú</th>
-                        <th class="px-3 py-3">Autorizar</th>
+                        <th>Persona</th>
+                        <th>DNI</th>
+                        <th>Comida</th>
+                        <th>Menú</th>
+                        <th>Autorizar</th>
                     </tr>
                 </thead>
                 <tbody id="authorization-requests"></tbody>
             </table>
         </div>
 
-        <div class="mt-6 flex flex-wrap justify-end gap-3">
-            <button id="reject-request" type="button" class="rounded-lg bg-red-400/10 px-4 py-2 font-semibold text-red-300 hover:bg-red-400/20">Rechazar todas</button>
-            <button id="authorize-request" type="button" class="rounded-lg bg-teal-300 px-4 py-2 font-semibold text-[#10211e] hover:bg-teal-200">Guardar decisiones</button>
+        <div class="d-flex flex-wrap justify-content-end gap-2 mt-3">
+            <button id="reject-request" type="button" class="btn btn-outline-danger">Rechazar todas</button>
+            <button id="authorize-request" type="button" class="btn btn-primary">Guardar decisiones</button>
+        </div>
         </div>
     </div>
 </div>
@@ -453,15 +315,15 @@
 
     function showAuthorizationFeedback(message, isError = false) {
         authorizationFeedback.textContent = message;
-        authorizationFeedback.className = `mt-4 rounded-lg p-3 text-sm ${
-            isError ? "bg-red-400/10 text-red-300" : "bg-teal-300/10 text-teal-200"
+        authorizationFeedback.className = `alert mb-3 ${
+            isError ? "alert-danger" : "alert-success"
         }`;
     }
 
     function closeAuthorizationModal() {
-        authorizationModal.classList.add("hidden");
+        authorizationModal.classList.add("d-none");
         authorizationRequests.replaceChildren();
-        authorizationFeedback.classList.add("hidden");
+        authorizationFeedback.classList.add("d-none");
         currentAuthorization = null;
     }
 
@@ -471,10 +333,10 @@
             authorizeUrl: button.dataset.authorizeUrl,
             rejectUrl: button.dataset.rejectUrl,
         };
-        authorizationModal.classList.remove("hidden");
+        authorizationModal.classList.remove("d-none");
         authorizationSummary.textContent = "Cargando...";
         authorizationRequests.replaceChildren();
-        authorizationFeedback.classList.add("hidden");
+        authorizationFeedback.classList.add("d-none");
 
         try {
             const response = await fetch(currentAuthorization.detailUrl, {
@@ -490,15 +352,15 @@
 
             data.solicitudes.forEach((solicitud) => {
                 const row = document.createElement("tr");
-                row.className = "border-b border-white/5";
+                row.className = "border-bottom";
                 row.innerHTML = `
-                    <td class="px-3 py-3 text-white">${solicitud.persona_nombre}</td>
-                    <td class="px-3 py-3 text-slate-300">${solicitud.persona_dni}</td>
-                    <td class="px-3 py-3 text-slate-300">${solicitud.menu_nombre}</td>
-                    <td class="px-3 py-3 text-slate-300">${solicitud.tipo_menu_nombre}</td>
-                    <td class="px-3 py-3">
-                        <label class="inline-flex items-center gap-2 text-teal-200">
-                            <input type="checkbox" class="request-decision h-4 w-4 accent-teal-300" data-solicitud-id="${solicitud.solicitud_id}" ${solicitud.autorizada ? "checked" : ""}>
+                    <td>${solicitud.persona_nombre}</td>
+                    <td>${solicitud.persona_dni}</td>
+                    <td>${solicitud.menu_nombre}</td>
+                    <td>${solicitud.tipo_menu_nombre}</td>
+                    <td>
+                        <label class="form-check d-flex align-items-center gap-2">
+                            <input type="checkbox" class="request-decision form-check-input" data-solicitud-id="${solicitud.solicitud_id}" ${solicitud.autorizada ? "checked" : ""}>
                             Sí
                         </label>
                     </td>
@@ -578,6 +440,4 @@
         if (event.target === authorizationModal) closeAuthorizationModal();
     });
 </script>
-
-</body>
-</html>
+{% endblock %}
