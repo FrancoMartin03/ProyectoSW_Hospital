@@ -4,38 +4,51 @@ from src.core.DTOs.delivery_dto import RegistrarEntregasDTO, PersonaEntregaDTO
 
 delivery_bp = Blueprint('deliveries', __name__, url_prefix='/api/deliveries')
 
+@delivery_bp.route('/options', methods=['GET'])
+def delivery_options():
+    """Muestra las opciones del módulo de pedidos y entregas."""
+    if session.get("user_id") is None:
+        return redirect(url_for("auth.login_form"))
+    return render_template("deliveries/options.html")
+
+
 @delivery_bp.route('/', methods=['GET'])
 def list_deliveries():
     """Listar las entregas con filtros y paginación (máximo 25 por pág.)"""
-    user_id = session["user_id"]
-    if user_id is None:
-        return jsonify({"error":"No autenticado"}), 401
+    if session.get("user_id") is None:
+        return redirect(url_for("auth.login_form"))
 
-    page = request.args.get('page', 1, type=int)
+    page = max(request.args.get('page', 1, type=int), 1)
     per_page = 25
-    
-    try:
-        filters = {
-            "fecha_desde": request.args.get("fecha_desde", ""),
-            "fecha_hasta": request.args.get("fecha_hasta", ""),
-            "tipo_comida": request.args.get("tipo_comida", ""),
-            "tipo_menu": request.args.get("tipo_menu", ""),
-        }
+    filters = {
+        "fecha_desde": request.args.get("fecha_desde", ""),
+        "fecha_hasta": request.args.get("fecha_hasta", ""),
+        "sector": request.args.get("sector", ""),
+    }
 
+    try:
         resultado = DeliveryService.get_paginated_deliveries(
             page=page, per_page=per_page, filters=filters
         )
-    except Exception as e:
-        return jsonify({"error": str(e)}), 400
+    except ValueError as error:
+        flash(str(error), "danger")
+        return redirect(url_for("deliveries.list_deliveries"))
 
     return render_template(
-        "deliveries/delivery.html",
+        "deliveries/list_deliveries.html",
         entregas=resultado["deliveries"],
-        pagination=resultado["pagination"],
+        pagination=resultado,
         filters=filters,
     )
 
-    
+
+@delivery_bp.route('/register', methods=['GET'])
+def register_deliveries_page():
+    """Muestra el formulario para registrar entregas."""
+    if session.get("user_id") is None:
+        return redirect(url_for("auth.login_form"))
+    return render_template("deliveries/register_deliveries.html")
+
 
 @delivery_bp.route('/', methods=['POST'])
 def register_delivery():
@@ -43,7 +56,7 @@ def register_delivery():
     """Retorna la entrega registrada con fecha, hora, usuario del sector comedor que la efectuó, etc."""
     """+ info en pág 32 y 33"""
 
-    user_id = session["user_id"]
+    user_id = session.get("user_id")
     if user_id is None:
         return jsonify({"error":"No autenticado"}), 401
 

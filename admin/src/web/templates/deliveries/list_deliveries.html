@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+
+{% block title %}Entregas Registradas - Hospital{% endblock %}
+{% block header_title %}Entregas Registradas{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-start gap-3 mb-4">
+    <div>
+        <h2 class="h3 text-white mb-1">Entregas registradas</h2>
+        <p class="text-secondary mb-0">Historial de comidas retiradas y registradas.</p>
+    </div>
+    <a class="btn btn-primary" href="{{ url_for('deliveries.register_deliveries_page') }}">
+        <i class="bi bi-plus-lg me-1"></i> Registrar Entregas
+    </a>
+</div>
+
+<section class="card mb-4" aria-label="Filtros de entregas">
+    <div class="card-body">
+        <form method="GET" action="{{ url_for('deliveries.list_deliveries') }}" class="row g-3">
+            <div class="col-12 col-md-4">
+                <label for="fecha_desde" class="form-label">Fecha del pedido desde</label>
+                <input id="fecha_desde" name="fecha_desde" type="date" value="{{ filters.fecha_desde }}" class="form-control">
+            </div>
+            <div class="col-12 col-md-4">
+                <label for="fecha_hasta" class="form-label">Fecha del pedido hasta</label>
+                <input id="fecha_hasta" name="fecha_hasta" type="date" value="{{ filters.fecha_hasta }}" class="form-control">
+            </div>
+            <div class="col-12 col-md-4">
+                <label for="sector" class="form-label">Sector</label>
+                <input id="sector" name="sector" type="search" value="{{ filters.sector }}" placeholder="Nombre del sector" class="form-control">
+            </div>
+            <div class="col-12 d-flex justify-content-end gap-2">
+                <a href="{{ url_for('deliveries.list_deliveries') }}" class="btn btn-outline-secondary">Limpiar</a>
+                <button type="submit" class="btn btn-primary">Filtrar</button>
+            </div>
+        </form>
+    </div>
+</section>
+
+<section class="card overflow-hidden" aria-label="Listado de entregas">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h3 class="h5 mb-0">Historial</h3>
+        <span class="small text-secondary">Total: {{ pagination.total }}</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th scope="col">Fecha del pedido</th>
+                    <th scope="col">Fecha y hora de entrega</th>
+                    <th scope="col">Persona</th>
+                    <th scope="col">Sector</th>
+                    <th scope="col">Registrada por</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for entrega in entregas %}
+                <tr>
+                    <td>{{ entrega.fecha_pedido }}</td>
+                    <td>{{ entrega.fechahora }}</td>
+                    <td>{{ entrega.persona_nombre }} <span class="text-secondary">({{ entrega.persona_dni }})</span></td>
+                    <td>{{ entrega.sector }}</td>
+                    <td>{{ entrega.usuario_nombre }}</td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="5" class="text-center py-5 text-secondary">No hay entregas para mostrar con los filtros aplicados.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+{% if pagination.pages > 1 %}
+<nav class="mt-4" aria-label="Paginación de entregas">
+    <ul class="pagination justify-content-center flex-wrap">
+        <li class="page-item {% if pagination.current_page <= 1 %}disabled{% endif %}">
+            <a class="page-link" href="{{ url_for('deliveries.list_deliveries', page=pagination.current_page - 1, fecha_desde=filters.fecha_desde, fecha_hasta=filters.fecha_hasta, sector=filters.sector) }}">Anterior</a>
+        </li>
+        {% for page_num in range(1, pagination.pages + 1) %}
+        <li class="page-item {% if page_num == pagination.current_page %}active{% endif %}">
+            <a class="page-link" href="{{ url_for('deliveries.list_deliveries', page=page_num, fecha_desde=filters.fecha_desde, fecha_hasta=filters.fecha_hasta, sector=filters.sector) }}">{{ page_num }}</a>
+        </li>
+        {% endfor %}
+        <li class="page-item {% if pagination.current_page >= pagination.pages %}disabled{% endif %}">
+            <a class="page-link" href="{{ url_for('deliveries.list_deliveries', page=pagination.current_page + 1, fecha_desde=filters.fecha_desde, fecha_hasta=filters.fecha_hasta, sector=filters.sector) }}">Siguiente</a>
+        </li>
+    </ul>
+</nav>
+{% endif %}
+{% endblock %}

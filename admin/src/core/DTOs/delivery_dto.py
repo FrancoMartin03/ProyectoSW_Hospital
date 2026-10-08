@@ -20,4 +20,14 @@ class EntregaRegistradaDTO:
      tipo_menu: str
      fechahora: datetime
      sector: str
+
+@dataclass
+class EntregaListadoDTO:
+    entrega_id: int
+    persona_dni: str
+    persona_nombre: str
+    usuario_nombre: str
+    fecha_pedido: str
+    fechahora: str
+    sector: str
      
