@@ -8,7 +8,7 @@ class Menu(BaseModel):
 
     menu_id: Mapped[int] = mapped_column(primary_key=True)
     tipoMenu_id: Mapped[int] = mapped_column(ForeignKey('tipo_menu.tipo_menu_id'), nullable=False)
-    tipoComida: Mapped[str] = mapped_column(Enum(TipoComida),nullable=False)
+    tipoComida: Mapped[TipoComida] = mapped_column(Enum(TipoComida), nullable=False)
     
     tipoMenu: Mapped["TipoMenu"] = relationship("TipoMenu", back_populates="menus")
     solicitudes: Mapped[list["SolicitudComida"]] = relationship("SolicitudComida", back_populates="menu")
