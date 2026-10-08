@@ -21,6 +21,7 @@ class Usuario(BaseModel):
     pedidos: Mapped[list["Pedido"]] = relationship("Pedido", back_populates="usuario")
     autorizaciones: Mapped[list["Autorizacion"]] = relationship("Autorizacion", back_populates="usuario")
     entregas: Mapped[list["Entrega"]] = relationship("Entrega", back_populates="usuario")
+    menus: Mapped[list["Menu"]] = relationship("Menu", back_populates="usuario")
     
     fechaCreacion: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=func.now()
