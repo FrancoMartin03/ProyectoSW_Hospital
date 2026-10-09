@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Sector #{{ sector.sector_id }} - {{ sector.nombre }} - Servicio de Alimentación{% endblock %}
+{% block title %}Sector #{{ sector.sector_id }} - {{ sector.nomb }} - Servicio de Alimentación{% endblock %}
 
 {% block header_title %}Detalle de Sector{% endblock %}
 
@@ -25,14 +25,14 @@
                             <i class="bi bi-building"></i>
                         </div>
                         <div>
-                            <h4 class="fw-bold text-white mb-0">{{ sector.nombre }}</h4>
+                            <h4 class="fw-bold text-white mb-0">{{ sector.nomb }}</h4>
                             <span class="text-white small">Identificador del sistema: #{{ sector.sector_id }}</span>
                         </div>
                     </div>
 
                     <!-- ESTADO DEL SECTOR -->
                     <div>
-                        {% if sector.activo %}
+                        {% if sector.estado == 'Activo' %}
                             <span class="badge rounded-pill" style="background-color: rgba(59, 244, 199, 0.15); color: var(--accent-mint); border: 1px solid rgba(59, 244, 199, 0.3); font-size: 0.85rem; padding: 0.5em 0.85em;">
                                 <i class="bi bi-check-circle me-1"></i> Activo
                             </span>
@@ -51,7 +51,7 @@
                             <span class="text-white small text-uppercase fw-semibold d-block mb-1">Descripción del sector</span>
                             <div class="p-3 rounded" style="background-color: rgba(255, 255, 255, 0.02); border: 1px solid var(--border-color);">
                                 <p class="text-light mb-0">
-                                    {{ sector.descripcion if sector.descripcion else 'Sin descripción registrada para este sector.' }}
+                                    {{ sector.desc if sector.desc else 'Sin descripción registrada para este sector.' }}
                                 </p>
                             </div>
                         </div>
@@ -59,7 +59,7 @@
                         <!-- Regla de negocio / Trazabilidad -->
                         <div class="col-12">
                             <span class="text-white small text-uppercase fw-semibold d-block mb-1">Trazabilidad y Estado Operativo</span>
-                            {% if sector.activo %}
+                            {% if sector.estado == 'Activo' %}
                                 <div class="alert alert-dark d-flex align-items-center gap-2 mb-0" style="background-color: rgba(59, 244, 199, 0.05); border: 1px solid rgba(59, 244, 199, 0.2); color: #d1fae5;">
                                     <i class="bi bi-info-circle-fill text-success fs-5"></i>
                                     <div class="small">
@@ -102,8 +102,8 @@
                         </li>
                         <li class="d-flex justify-content-between">
                             <span class="text-white">Disponibilidad en formularios:</span>
-                            <span class="{{ 'text-success' if sector.activo else 'text-danger' }} fw-semibold">
-                                {{ 'Disponible' if sector.activo else 'Bloqueado' }}
+                            <span class="{{ 'text-success' if sector.estado == 'Activo' else 'text-danger' }} fw-semibold">
+                                {{ 'Disponible' if sector.estado == 'Activo' else 'Bloqueado' }}
                             </span>
                         </li>
                         <li class="d-flex justify-content-between">

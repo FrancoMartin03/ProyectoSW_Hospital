@@ -20,7 +20,8 @@
                         </label>
                         <select id="estado" name="estado" class="form-select form-select-sm bg-dark text-white border-secondary" onchange="this.form.submit()" style="min-width: 170px;">
                             <option value="activo" {% if estado_actual == 'activo' %}selected{% endif %}>Activos</option>
-                            <option value="todos" {% if estado_actual == 'todos' %}selected{% endif %}>Todos (incluye inactivos)</option>
+                         <!--  <option value="inactivo" {% if estado_actual == 'inactivo' %}selected{% endif %}>Inactivos</option>--> 
+                            <option value="todos" {% if estado_actual == 'todos' %}selected{% endif %}>Todos</option>
                         </select>
                         <noscript>
                             <button type="submit" class="btn btn-primary btn-sm">Filtrar</button>
@@ -32,30 +33,30 @@
         </div>
     </div>
 
-    <!-- TABLA DE SECTORES (ESTILO DE LA IMAGEN) -->
+    <!-- TABLA DE SECTORES -->
     <div class="card shadow-sm border-0" style="background-color: #24282d;">
         <div class="card-header border-bottom border-secondary pb-3 d-flex justify-content-between align-items-center" style="background-color: #2b3035;">
             <h5 class="fw-semibold text-white m-0">Listado de Sectores</h5>
-            {% if sectores %}
+            {% if pagination and pagination.total is defined %}
                 <span class="badge" style="background-color: rgba(31, 224, 174, 0.15); color: #1fe0ae; border: 1px solid rgba(31, 224, 174, 0.3);">
-                    {{ sectores|length }} sector(es)
+                    {{ pagination.total }} sector(es) en total
                 </span>
             {% endif %}
         </div>
         <div class="card-body p-0">
             <div class="table-responsive">
                 <table class="table align-middle mb-0" style="--bs-table-bg: transparent; border-collapse: separate; border-spacing: 0;">
-                    <!-- ENCABEZADO: Verde petróleo oscuro con texto verde menta -->
+                    <!-- ENCABEZADO -->
                     <thead style="background-color: #08231e; border-bottom: 2px solid #0f4337;">
                         <tr>
                             <th scope="col" class="py-3 ps-4 text-uppercase fw-bold" style="color: #1fe0ae; font-size: 0.85rem; letter-spacing: 0.5px; width: 100px;">ID</th>
                             <th scope="col" class="py-3 text-uppercase fw-bold" style="color: #1fe0ae; font-size: 0.85rem; letter-spacing: 0.5px;">NOMBRE</th>
                             <th scope="col" class="py-3 text-uppercase fw-bold" style="color: #1fe0ae; font-size: 0.85rem; letter-spacing: 0.5px;">DESCRIPCIÓN</th>
                             <th scope="col" class="py-3 text-center text-uppercase fw-bold" style="color: #1fe0ae; font-size: 0.85rem; letter-spacing: 0.5px; width: 140px;">ESTADO</th>
-                            <th scope="col" class="py-3 text-end pe-4 text-uppercase fw-bold" style="color: #1fe0ae; font-size: 0.85rem; letter-spacing: 0.5px; width: 140px;">Detalle</th>
+                            <th scope="col" class="py-3 text-end pe-4 text-uppercase fw-bold" style="color: #1fe0ae; font-size: 0.85rem; letter-spacing: 0.5px; width: 140px;">DETALLE</th>
                         </tr>
                     </thead>
-                    <!-- CUERPO: Filas en gris oscuro con texto blanco -->
+                    <!-- CUERPO -->
                     <tbody style="background-color: #23272d;">
                         {% if sectores and sectores|length > 0 %}
                             {% for sector in sectores %}
@@ -66,17 +67,17 @@
                                     <!-- NOMBRE -->
                                     <td class="fw-bold text-white">
                                         <i class="bi bi-building me-2" style="color: #1fe0ae;"></i>
-                                        {{ sector.nombre }}
+                                        {{ sector.nomb }}
                                     </td>
 
                                     <!-- DESCRIPCIÓN -->
                                     <td class="text-white-50" style="font-size: 0.9rem;">
-                                        {{ sector.descripcion if sector.descripcion else '-' }}
+                                        {{ sector.desc if sector.desc else '-' }}
                                     </td>
 
-                                    <!-- ESTADO (Badge cápsula con borde) -->
+                                    <!-- ESTADO -->
                                     <td class="text-center">
-                                        {% if sector.activo %}
+                                        {% if sector.estado == 'Activo' %}
                                             <span class="badge rounded-pill fw-normal px-3 py-1" style="background-color: rgba(31, 224, 174, 0.08); color: #1fe0ae; border: 1px solid #1fe0ae; font-size: 0.8rem;">
                                                 Activo
                                             </span>
@@ -87,10 +88,9 @@
                                         {% endif %}
                                     </td>
 
-                                    <!-- ACCIONE (Boton de detalle) -->
+                                    <!-- ACCIÓN: Ver Detalle -->
                                     <td class="text-end pe-4">
                                         <div class="d-inline-flex align-items-center rounded p-1" style="border: 1px solid #3e444e; background-color: #1d2126;">
-                                            <!-- 1. Ver Detalle -->
                                             <a href="{{ url_for('sector.get_sector', sector_id=sector.sector_id) }}" 
                                                class="btn btn-sm border-0 p-1 px-2 text-decoration-none" 
                                                style="color: #1fe0ae;" 
@@ -113,6 +113,45 @@
                 </table>
             </div>
         </div>
+
+        <!-- BARRA INFERIOR DE PAGINACIÓN -->
+        {% if pagination and pagination.pages > 1 %}
+        <div class="card-footer border-top border-secondary py-3 d-flex flex-wrap justify-content-between align-items-center" style="background-color: #2b3035;">
+            <div class="small text-white-50">
+                Página <span class="text-white fw-semibold">{{ pagination.current_page }}</span> de <span class="text-white fw-semibold">{{ pagination.pages }}</span>
+            </div>
+            <nav aria-label="Navegación de sectores">
+                <ul class="pagination pagination-sm mb-0">
+                    <!-- Anterior -->
+                    <li class="page-item {% if pagination.current_page <= 1 %}disabled{% endif %}">
+                        <a class="page-link bg-dark border-secondary text-white" 
+                           href="{{ url_for('sector.index', page=pagination.current_page - 1, estado=estado_actual) }}">
+                            &laquo; Anterior
+                        </a>
+                    </li>
+
+                    <!-- Números de Página -->
+                    {% for p in range(1, pagination.pages + 1) %}
+                        <li class="page-item {% if p == pagination.current_page %}active{% endif %}">
+                            <a class="page-link border-secondary {% if p == pagination.current_page %}bg-success text-white border-success{% else %}bg-dark text-white{% endif %}" 
+                               href="{{ url_for('sector.index', page=p, estado=estado_actual) }}">
+                                {{ p }}
+                            </a>
+                        </li>
+                    {% endfor %}
+
+                    <!-- Siguiente -->
+                    <li class="page-item {% if pagination.current_page >= pagination.pages %}disabled{% endif %}">
+                        <a class="page-link bg-dark border-secondary text-white" 
+                           href="{{ url_for('sector.index', page=pagination.current_page + 1, estado=estado_actual) }}">
+                            Siguiente &raquo;
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+        {% endif %}
+
     </div>
 
 </div>
