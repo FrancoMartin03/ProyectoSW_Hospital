@@ -5,7 +5,7 @@ from src.core.modelos.pedidos.pedido import Pedido
 from src.core.modelos.solicitudes.solicitudComida import SolicitudComida
 from src.core.modelos.solicitudes.menu import Menu
 from src.core.modelos.solicitudes.tipoMenu import TipoMenu
-from src.core.DTOs.pedido_dto import PedidoDTO, PedidoDetalleDTO
+from src.core.DTOs.pedido_dto import PedidoDTO, PedidoDetalleDTO, PedidoListadoDTO
 from src.core.modelos.pedidos.pedido import EstadoPedido
 from src.core.exceptions import AlreadyAuthorizedError, ForbiddenSectorError, DuplicatedRequestError
 from src.core.enums.tipoComida_enum import TipoComida as TipoComidaEnum
@@ -87,7 +87,7 @@ class RequestService:
         #10. Ejecuto la consulta y devuelvo los resultados.
         pedidos = db.session.scalars(consulta).all()
         
-        return [PedidoDTO.from_entity(p) for p in pedidos], total
+        return [PedidoListadoDTO.from_entity(p) for p in pedidos], total
 
     @staticmethod
     def sumar_mes(fecha, semana, dia_semana):
@@ -307,7 +307,7 @@ class RequestService:
         if sector_usuario != pedido.sector_id:
             raise ForbiddenSectorError("No tiene permisos para acceder a este pedido")
             
-            
+
         return PedidoDetalleDTO.from_entity(pedido) 
         
 
