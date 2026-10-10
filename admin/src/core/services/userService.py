@@ -193,6 +193,10 @@ class UserService:
                 raise ValueError("El DNI ingresado ya está en uso por otro usuario.")
             user.dni = dto.dni
 
+        dni_limpio = re.sub(r'\D', '', str(dto.dni))
+        if len(dni_limpio) > [12]:
+            raise ValueError("El DNI ingresado no es válido. Debe contener entre 7 y 8 digitos.")
+
         # -------------------- VALIDACIONES SOBRE CONTRASEÑA ---------------------
         if len(dto.contrasena) < 8:
                     raise ValueError("La contraseña debe tener al menos 8 caracteres.")
