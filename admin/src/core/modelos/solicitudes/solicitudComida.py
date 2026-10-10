@@ -2,7 +2,7 @@ from sqlalchemy import Boolean, String, Table, Column, ForeignKey, Enum, UniqueC
 from typing import TYPE_CHECKING
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from src.core.database import BaseModel
-from src.core.enums.solicitud_enum import CondicionSolicitud
+from src.core.enums.solicitud_enum import CondicionSolicitud, EstadoSolicitud
 
 if TYPE_CHECKING:
     from src.core.modelos.autorizaciones.autorizacion import Autorizacion
@@ -23,7 +23,7 @@ class SolicitudComida(BaseModel):
     
     #atributos propios
     condicion: Mapped[CondicionSolicitud] = mapped_column(Enum(CondicionSolicitud), nullable=False,default=CondicionSolicitud.REGULAR)
-    estado: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)  # True si está autorizada, False si está pendiente o rechazada
+    estado: Mapped[EstadoSolicitud] = mapped_column(Enum(EstadoSolicitud), nullable=False, default=EstadoSolicitud.PENDIENTE)  # agrego el enum para que se pueda filtrar en resumenes
     
 
     autorizacion: Mapped["Autorizacion"] = relationship("Autorizacion", back_populates="solicitudes")

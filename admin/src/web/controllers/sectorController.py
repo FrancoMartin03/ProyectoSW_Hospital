@@ -1,7 +1,8 @@
-from flask import Blueprint, render_template, request,jsonify, abort, session, date
+from flask import Blueprint, render_template, request,jsonify, abort, session
 from src.web.handlers.permisos import permission_required
 from src.core.services.sectorService import SectorService
 from src.core.services.userService import UserService
+from datetime import date
 
 sector_bp = Blueprint('sector', __name__, url_prefix='/api/sectors')
 

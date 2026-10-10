@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{% block title %}Resúmenes - Servicio de Alimentación{% endblock %}
+
+{% block header_title %}Resúmenes{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+
+    <!-- ENCABEZADO DE SECCIÓN -->
+    <div class="mb-4">
+        <h3 class="fw-bold text-white mb-1">Resúmenes</h3>
+        <p class="text-white-50 mb-0">Seleccioná el resumen que querés consultar.</p>
+    </div>
+
+    <!-- TARJETAS DE OPCIONES -->
+    <div class="row g-4">
+        
+        <!-- 1. RESUMEN DE PEDIDOS -->
+        <div class="col-12 col-md-6 col-xl-4">
+            <div class="card h-100 border-0 shadow-sm p-3" style="background-color: #0b221e; border-radius: 12px; border: 1px solid rgba(31, 224, 174, 0.15) !important;">
+                <div class="card-body d-flex flex-column justify-content-between p-2">
+                    <div>
+                        <!-- Ícono -->
+                        <div class="mb-3" style="font-size: 2rem; color: #1fe0ae;">
+                            <i class="bi bi-clipboard-check"></i>
+                        </div>
+                        <!-- Título -->
+                        <h5 class="card-title fw-bold text-white mb-2">Resumen de Pedidos</h5>
+                        <!-- Descripción -->
+                        <p class="card-text text-white-50 small mb-4">
+                            Consultá el consolidado de pedidos agrupados por sector, fecha, tipo de comida o menú.
+                        </p>
+                    </div>
+                    <!-- Botón -->
+                    <div>
+                        <a href="{{ url_for('summary.list_requests') }}" 
+                           class="btn fw-semibold px-3 py-2 text-dark" 
+                           style="background-color: #1fe0ae; border-radius: 8px; font-size: 0.9rem;">
+                            Ver pedidos
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. RESUMEN DE AUTORIZADOS -->
+        <div class="col-12 col-md-6 col-xl-4">
+            <div class="card h-100 border-0 shadow-sm p-3" style="background-color: #0b221e; border-radius: 12px; border: 1px solid rgba(31, 224, 174, 0.15) !important;">
+                <div class="card-body d-flex flex-column justify-content-between p-2">
+                    <div>
+                        <!-- Ícono -->
+                        <div class="mb-3" style="font-size: 2rem; color: #1fe0ae;">
+                            <i class="bi bi-shield-check"></i>
+                        </div>
+                        <!-- Título -->
+                        <h5 class="card-title fw-bold text-white mb-2">Resumen de Autorizados</h5>
+                        <!-- Descripción -->
+                        <p class="card-text text-white-50 small mb-4">
+                            Revisá el estado y las cantidades de solicitudes autorizadas por los diferentes servicios.
+                        </p>
+                    </div>
+                    <!-- Botón -->
+                    <div>
+                        <a href="#" 
+                           class="btn fw-semibold px-3 py-2 text-dark" 
+                           style="background-color: #1fe0ae; border-radius: 8px; font-size: 0.9rem;">
+                            Ver autorizados
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. RESUMEN DE ENTREGAS -->
+        <div class="col-12 col-md-6 col-xl-4">
+            <div class="card h-100 border-0 shadow-sm p-3" style="background-color: #0b221e; border-radius: 12px; border: 1px solid rgba(31, 224, 174, 0.15) !important;">
+                <div class="card-body d-flex flex-column justify-content-between p-2">
+                    <div>
+                        <!-- Ícono -->
+                        <div class="mb-3" style="font-size: 2rem; color: #1fe0ae;">
+                            <i class="bi bi-box-seam"></i>
+                        </div>
+                        <!-- Título -->
+                        <h5 class="card-title fw-bold text-white mb-2">Resumen de Entregas</h5>
+                        <!-- Descripción -->
+                        <p class="card-text text-white-50 small mb-4">
+                            Controlá el registro histórico de entregas de comidas efectuadas por el comedor.
+                        </p>
+                    </div>
+                    <!-- Botón -->
+                    <div>
+                        <a href="#" 
+                           class="btn fw-semibold px-3 py-2 text-dark" 
+                           style="background-color: #1fe0ae; border-radius: 8px; font-size: 0.9rem;">
+                            Ver entregas
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+</div>
+{% endblock %}
