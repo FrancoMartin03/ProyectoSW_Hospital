@@ -5,7 +5,7 @@ from src.core.modelos.pedidos.pedido import Pedido
 from src.core.modelos.solicitudes.solicitudComida import SolicitudComida
 from src.core.modelos.solicitudes.menu import Menu
 from src.core.modelos.solicitudes.tipoMenu import TipoMenu
-from src.core.DTOs.pedido_dto import PedidoDTO
+from src.core.DTOs.pedido_dto import PedidoDTO, PedidoDetalleDTO
 from src.core.modelos.pedidos.pedido import EstadoPedido
 from src.core.exceptions import AlreadyAuthorizedError, ForbiddenSectorError, DuplicatedRequestError
 from src.core.enums.tipoComida_enum import TipoComida as TipoComidaEnum
@@ -13,6 +13,7 @@ from src.core.enums.tipoMenu_enum import TipoMenuEnum
 from src.core.enums.periodicidad_enum import Periodicidad
 from src.core.modelos.cuotas.cuota import Cuota
 from src.core.enums.solicitud_enum import CondicionSolicitud
+
 
 
 from datetime import date, timedelta
@@ -305,8 +306,9 @@ class RequestService:
        
         if sector_usuario != pedido.sector_id:
             raise ForbiddenSectorError("No tiene permisos para acceder a este pedido")
-        
-        return PedidoDTO.from_entity(pedido)
+            
+            
+        return PedidoDetalleDTO.from_entity(pedido) 
         
 
 
