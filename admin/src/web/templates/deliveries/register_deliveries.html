@@ -4,6 +4,14 @@
 {% block header_title %}Registro de Entregas{% endblock %}
 
 {% block content %}
+<style>
+    @media (min-width: 768px) {
+        #person-form .form-label {
+            min-height: 3rem;
+        }
+    }
+</style>
+
 <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-start gap-3 mb-4">
     <div>
         <h2 class="h3 text-white mb-1">Registro de entregas</h2>
@@ -26,11 +34,15 @@
             </div>
             <div class="card-body">
                 <form id="person-form" class="row g-3 mb-4">
-                    <div class="col-12 col-md-4">
-                        <label for="dni" class="form-label">DNI</label>
+                    <div class="col-12 col-md-3">
+                        <label for="dni" class="form-label">DNI del titular</label>
                         <input id="dni" required inputmode="numeric" class="form-control" placeholder="Ej. 12345678">
                     </div>
                     <div class="col-12 col-md-3">
+                        <label for="responsable-dni" class="form-label">DNI responsable del retiro</label>
+                        <input id="responsable-dni" required inputmode="numeric" class="form-control" placeholder="Ej. 12345678">
+                    </div>
+                    <div class="col-12 col-md-2">
                         <label for="tipo-comida" class="form-label">Tipo de comida</label>
                         <select id="tipo-comida" class="form-select" required>
                             <option value="Desayuno">Desayuno</option>
@@ -39,7 +51,7 @@
                             <option value="Cena">Cena</option>
                         </select>
                     </div>
-                    <div class="col-12 col-md-3">
+                    <div class="col-12 col-md-2">
                         <label for="tipo-menu" class="form-label">Tipo de menú</label>
                         <select id="tipo-menu" required class="form-select">
                             <option value="" selected disabled>Seleccionar menú</option>
@@ -57,7 +69,8 @@
                     <table class="table table-hover align-middle mb-0">
                         <thead>
                             <tr>
-                                <th scope="col">DNI</th>
+                                <th scope="col">DNI titular</th>
+                                <th scope="col">DNI responsable</th>
                                 <th scope="col">Comida</th>
                                 <th scope="col">Menú</th>
                                 <th scope="col" class="text-end">Acción</th>
@@ -65,7 +78,7 @@
                         </thead>
                         <tbody id="people-list">
                             <tr>
-                                <td colspan="4" class="text-center py-4 text-secondary">Aún no agregaste personas.</td>
+                                <td colspan="5" class="text-center py-4 text-secondary">Aún no agregaste personas.</td>
                             </tr>
                         </tbody>
                     </table>
@@ -107,21 +120,43 @@
     function renderPeople() {
         counter.textContent = `${people.length} ${people.length === 1 ? 'persona' : 'personas'}`;
         button.disabled = people.length === 0;
-        list.innerHTML = people.length ? people.map((person, index) => `
-            <tr>
-                <td>${person.dni}</td>
-                <td>${person.tipoComida}</td>
-                <td>${person.tipoMenu}</td>
-                <td class="text-end">
-                    <button type="button" data-index="${index}" class="btn btn-sm btn-outline-danger remove">Quitar</button>
-                </td>
-            </tr>`).join('') : '<tr><td colspan="4" class="text-center py-4 text-secondary">Aún no agregaste personas.</td></tr>';
+        list.replaceChildren();
+        if (!people.length) {
+            const row = document.createElement('tr');
+            const cell = document.createElement('td');
+            cell.colSpan = 5;
+            cell.className = 'text-center py-4 text-secondary';
+            cell.textContent = 'Aún no agregaste personas.';
+            row.append(cell);
+            list.append(row);
+            return;
+        }
+
+        people.forEach((person, index) => {
+            const row = document.createElement('tr');
+            [person.dni, person.responsable_dni, person.tipoComida, person.tipoMenu].forEach((text) => {
+                const cell = document.createElement('td');
+                cell.textContent = text;
+                row.append(cell);
+            });
+            const actionCell = document.createElement('td');
+            actionCell.className = 'text-end';
+            const removeButton = document.createElement('button');
+            removeButton.type = 'button';
+            removeButton.dataset.index = index;
+            removeButton.className = 'btn btn-sm btn-outline-danger remove';
+            removeButton.textContent = 'Quitar';
+            actionCell.append(removeButton);
+            row.append(actionCell);
+            list.append(row);
+        });
     }
 
     form.addEventListener('submit', (event) => {
         event.preventDefault();
         people.push({
             dni: document.getElementById('dni').value.trim(),
+            responsable_dni: document.getElementById('responsable-dni').value.trim(),
             tipoComida: document.getElementById('tipo-comida').value,
             tipoMenu: document.getElementById('tipo-menu').value
         });

@@ -17,15 +17,15 @@
 <section class="card mb-4" aria-label="Filtros de entregas">
     <div class="card-body">
         <form method="GET" action="{{ url_for('deliveries.list_deliveries') }}" class="row g-3">
-            <div class="col-12 col-md-4">
-                <label for="fecha_desde" class="form-label">Fecha del pedido desde</label>
+            <div class="col-12 col-md-3">
+                <label for="fecha_desde" class="form-label">Fecha del retiro desde</label>
                 <input id="fecha_desde" name="fecha_desde" type="date" value="{{ filters.fecha_desde }}" class="form-control">
             </div>
-            <div class="col-12 col-md-4">
-                <label for="fecha_hasta" class="form-label">Fecha del pedido hasta</label>
+            <div class="col-12 col-md-3">
+                <label for="fecha_hasta" class="form-label">Fecha del retiro hasta</label>
                 <input id="fecha_hasta" name="fecha_hasta" type="date" value="{{ filters.fecha_hasta }}" class="form-control">
             </div>
-            <div class="col-12 col-md-4">
+            <div class="col-12 col-md-3">
                 <label for="sector" class="form-label">Sector</label>
                 <select id="sector" name="sector_id" class="form-select" {% if not sectores %}disabled{% endif %}>
                     {% if sectores %}
@@ -36,6 +36,15 @@
                     {% else %}
                     <option value="" selected disabled>No hay sectores disponibles</option>
                     {% endif %}
+                </select>
+            </div>
+            <div class="col-12 col-md-3">
+                <label for="tipo_comida" class="form-label">Tipo de comida</label>
+                <select id="tipo_comida" name="tipo_comida" class="form-select">
+                    <option value="">Todos los tipos</option>
+                    {% for tipo in tipos_comida %}
+                    <option value="{{ tipo }}" {% if filters.tipo_comida == tipo %}selected{% endif %}>{{ tipo }}</option>
+                    {% endfor %}
                 </select>
             </div>
             <div class="col-12 d-flex justify-content-end gap-2">
@@ -55,21 +64,31 @@
         <table class="table table-hover align-middle mb-0">
             <thead>
                 <tr>
-                    <th scope="col">Fecha del pedido</th>
-                    <th scope="col">Fecha y hora de entrega</th>
-                    <th scope="col">Persona</th>
+                    <th scope="col">Fecha del retiro</th>
                     <th scope="col">Sector</th>
-                    <th scope="col">Registrada por</th>
+                    <th scope="col">Tipo de comida</th>
+                    <th scope="col">DNI responsable</th>
+                    <th scope="col" class="text-end">Acciones</th>
                 </tr>
             </thead>
             <tbody>
                 {% for entrega in entregas %}
                 <tr>
-                    <td>{{ entrega.fecha_pedido }}</td>
-                    <td>{{ entrega.fechahora }}</td>
-                    <td>{{ entrega.persona_nombre }} <span class="text-secondary">({{ entrega.persona_dni }})</span></td>
+                    <td>{{ entrega.fecha_retiro }}</td>
                     <td>{{ entrega.sector }}</td>
-                    <td>{{ entrega.usuario_nombre }}</td>
+                    <td>{{ entrega.tipo_comida or "No disponible" }}</td>
+                    <td>{{ entrega.responsable_dni or "No disponible" }}</td>
+                    <td class="text-end">
+                        <button
+                            type="button"
+                            class="btn btn-sm btn-outline-info"
+                            data-delivery-detail-url="{{ url_for('deliveries.get_delivery', delivery_id=entrega.entrega_id) }}"
+                            aria-label="Ver detalle de la entrega {{ entrega.entrega_id }}"
+                            title="Ver detalle"
+                        >
+                            <i class="bi bi-info-circle" aria-hidden="true"></i>
+                        </button>
+                    </td>
                 </tr>
                 {% else %}
                 <tr>
@@ -81,19 +100,147 @@
     </div>
 </section>
 
+<style>
+    #delivery-detail-modal .modal-content {
+        color: var(--text-light);
+        background-color: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        box-shadow: 0 1rem 3rem rgba(0, 0, 0, 0.4);
+    }
+
+    #delivery-detail-modal .modal-header {
+        background-color: #071f1d;
+        border-bottom: 1px solid var(--accent-mint);
+    }
+
+    #delivery-detail-modal .modal-title {
+        color: var(--accent-mint);
+        font-weight: 700;
+    }
+
+    #delivery-detail-modal .modal-body {
+        background-color: var(--bg-card);
+        padding: 1.5rem;
+    }
+
+    #delivery-detail-modal .delivery-detail-label {
+        align-self: center;
+        color: #7dd3c7;
+        font-weight: 600;
+    }
+
+    #delivery-detail-modal .delivery-detail-value {
+        background-color: var(--bg-card-hover);
+        border-radius: 6px;
+        color: #f8fafc;
+        font-weight: 500;
+        padding: 0.5rem 0.75rem;
+    }
+
+    #delivery-detail-modal .delivery-detail-divider {
+        border-color: var(--accent-mint);
+        margin: 0.5rem 0;
+        opacity: 0.25;
+    }
+</style>
+
+<div class="modal fade" id="delivery-detail-modal" tabindex="-1" aria-labelledby="delivery-detail-title" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title h5" id="delivery-detail-title">Detalle de entrega</h2>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <div id="delivery-detail-loading" class="text-secondary" role="status">Seleccioná una entrega para ver sus datos.</div>
+                <div id="delivery-detail-error" class="alert alert-danger d-none" role="alert"></div>
+                <dl id="delivery-detail-fields" class="row mb-0 d-none"></dl>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+        const modalElement = document.getElementById("delivery-detail-modal");
+        const detailModal = new bootstrap.Modal(modalElement);
+        const loading = document.getElementById("delivery-detail-loading");
+        const errorBox = document.getElementById("delivery-detail-error");
+        const fields = document.getElementById("delivery-detail-fields");
+
+        const detailLabels = [
+            ["fecha_hora_entrega", "Fecha y hora de entrega"],
+            ["responsable_nombre", "Responsable del retiro"],
+            ["responsable_dni", "DNI del responsable"],
+            ["persona_nombre", "Persona a quien pertenece la comida"],
+            ["persona_dni", "DNI de la persona"],
+            ["sector_nombre", "Sector"],
+        ];
+
+        document.querySelectorAll("[data-delivery-detail-url]").forEach((button) => {
+            button.addEventListener("click", async () => {
+                loading.textContent = "Cargando detalle…";
+                loading.classList.remove("d-none");
+                errorBox.classList.add("d-none");
+                fields.classList.add("d-none");
+                fields.replaceChildren();
+                detailModal.show();
+
+                try {
+                    const response = await fetch(button.dataset.deliveryDetailUrl, {
+                        headers: { Accept: "application/json" },
+                    });
+                    const detail = await response.json();
+                    if (!response.ok) {
+                        throw new Error(detail.error || "No se pudo obtener el detalle.");
+                    }
+
+                    detailLabels.forEach(([key, label], index) => {
+                        const term = document.createElement("dt");
+                        term.className = "col-sm-5 delivery-detail-label mb-0";
+                        term.textContent = label;
+                        const value = document.createElement("dd");
+                        value.className = "col-sm-7 delivery-detail-value";
+                        const rawValue = detail[key];
+                        value.textContent = key === "fecha_hora_entrega" && rawValue
+                            ? rawValue.replace(/T(\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})?$/, " $1:$2")
+                            : rawValue || "No disponible";
+                        fields.append(term, value);
+
+                        if (index < detailLabels.length - 1) {
+                            const divider = document.createElement("hr");
+                            divider.className = "col-12 delivery-detail-divider";
+                            divider.setAttribute("aria-hidden", "true");
+                            fields.append(divider);
+                        }
+                    });
+
+                    loading.classList.add("d-none");
+                    fields.classList.remove("d-none");
+                } catch (error) {
+                    loading.classList.add("d-none");
+                    errorBox.textContent = error.message;
+                    errorBox.classList.remove("d-none");
+                }
+            });
+        });
+    });
+</script>
+
 {% if pagination.pages > 1 %}
 <nav class="mt-4" aria-label="Paginación de entregas">
     <ul class="pagination justify-content-center flex-wrap">
         <li class="page-item {% if pagination.current_page <= 1 %}disabled{% endif %}">
-            <a class="page-link" href="{{ url_for('deliveries.list_deliveries', page=pagination.current_page - 1, fecha_desde=filters.fecha_desde, fecha_hasta=filters.fecha_hasta, sector_id=filters.sector) }}">Anterior</a>
+            <a class="page-link" href="{{ url_for('deliveries.list_deliveries', page=pagination.current_page - 1, fecha_desde=filters.fecha_desde, fecha_hasta=filters.fecha_hasta, sector_id=filters.sector, tipo_comida=filters.tipo_comida) }}">Anterior</a>
         </li>
         {% for page_num in range(1, pagination.pages + 1) %}
         <li class="page-item {% if page_num == pagination.current_page %}active{% endif %}">
-            <a class="page-link" href="{{ url_for('deliveries.list_deliveries', page=page_num, fecha_desde=filters.fecha_desde, fecha_hasta=filters.fecha_hasta, sector_id=filters.sector) }}">{{ page_num }}</a>
+            <a class="page-link" href="{{ url_for('deliveries.list_deliveries', page=page_num, fecha_desde=filters.fecha_desde, fecha_hasta=filters.fecha_hasta, sector_id=filters.sector, tipo_comida=filters.tipo_comida) }}">{{ page_num }}</a>
         </li>
         {% endfor %}
         <li class="page-item {% if pagination.current_page >= pagination.pages %}disabled{% endif %}">
-            <a class="page-link" href="{{ url_for('deliveries.list_deliveries', page=pagination.current_page + 1, fecha_desde=filters.fecha_desde, fecha_hasta=filters.fecha_hasta, sector_id=filters.sector) }}">Siguiente</a>
+            <a class="page-link" href="{{ url_for('deliveries.list_deliveries', page=pagination.current_page + 1, fecha_desde=filters.fecha_desde, fecha_hasta=filters.fecha_hasta, sector_id=filters.sector, tipo_comida=filters.tipo_comida) }}">Siguiente</a>
         </li>
     </ul>
 </nav>
