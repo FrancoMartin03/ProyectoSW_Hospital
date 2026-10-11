@@ -74,9 +74,27 @@
 
                     <h6 class="sidebar-heading px-3 mt-4 mb-1">Configuración</h6>
                     <li class="nav-item">
-                        <a href="#" class="nav-link">
-                            <i class="bi bi-sliders me-2"></i> Parámetros Generales
+                        <a class="nav-link d-flex justify-content-between align-items-center {% if request.endpoint and request.endpoint.startswith('generalSettings.') %}active{% endif %}"
+                           data-bs-toggle="collapse" href="#generalSettingsMenu" role="button"
+                           aria-expanded="{{ 'true' if request.endpoint and request.endpoint.startswith('generalSettings.') else 'false' }}"
+                           aria-controls="generalSettingsMenu">
+                            <span><i class="bi bi-sliders me-2"></i> Parámetros Generales</span>
+                            <i class="bi bi-chevron-down small"></i>
                         </a>
+                        <div class="collapse {% if request.endpoint and request.endpoint.startswith('generalSettings.') %}show{% endif %}" id="generalSettingsMenu">
+                            <ul class="nav flex-column ms-3 mt-1">
+                                <li class="nav-item">
+                                    <a href="{{ url_for('generalSettings.get_menu_types') }}" class="nav-link {% if request.endpoint == 'generalSettings.get_menu_types' %}active{% endif %}">
+                                        <i class="bi bi-list-ul me-2"></i> Tipos de Menú
+                                    </a>
+                                </li>
+                                <li class="nav-item">
+                                    <a href="{{ url_for('generalSettings.get_personnel_types') }}" class="nav-link {% if request.endpoint == 'generalSettings.get_personnel_types' %}active{% endif %}">
+                                        <i class="bi bi-person-lines-fill me-2"></i> Tipos de Personal
+                                    </a>
+                                </li>
+                            </ul>
+                        </div>
                     </li>
                 </ul>
             </nav>

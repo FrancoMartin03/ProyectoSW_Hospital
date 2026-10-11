@@ -3,7 +3,6 @@ from datetime import date, datetime
 from sqlalchemy import func, select
 from sqlalchemy.orm import joinedload, selectinload
 
-from core.modelos.personas import tipoPersona
 from src.core.database import db
 from src.core.enums.pedido_enum import EstadoPedido
 from src.core.enums.tipoComida_enum import TipoComida
@@ -13,6 +12,7 @@ from src.core.modelos.sectores.sector import Sector
 from src.core.modelos.solicitudes.menu import Menu
 from src.core.modelos.solicitudes.solicitudComida import SolicitudComida
 from src.core.modelos.solicitudes.tipoMenu import TipoMenu
+from src.core.modelos.personas.tipoPersona import TipoPersona
 
 class generalSettingsService:
 
@@ -55,6 +55,7 @@ class generalSettingsService:
             },
         }
 
+    @staticmethod
     def get_paginated_personnel_types(page=1, per_page=25):
         page = max(page or 1, 1) #esto asegura que la página sea al menos 1
         per_page = min(max(per_page or 25, 1), 25) #esto asegura que la cantidad de elementos por página sea al menos 1 y como máximo 25
@@ -62,20 +63,27 @@ class generalSettingsService:
         #si no exiten tipos de personal, devolvemos error
         try:
             tipos_personal = db.session.scalars(
-                select(tipoPersona)
-            ).all() #esto devuelve una lista de todos los tipos de personal
+                select(TipoPersona)
+                .order_by(TipoPersona.TipoPersona)
+                .offset((page - 1) * per_page)
+                .limit(per_page)
+            ).all()
         except Exception as e:
             raise ValueError("Error al obtener los tipos de personal: " + str(e)) # e es la excepción capturada, se convierte a string para poder concatenarlo con el mensaje de error
 
         #Sabemos que pasado el try, existe al menos un tipo de personal, 
         # entonces calculamos la cant total para las páginas
-        total_tipos_personal = len(tipos_personal) #esto devuelve la cantidad de tipos de personal
+        total_tipos_personal = db.session.scalar(
+            select(func.count(TipoPersona.tipo_persona_id))
+        ) or 0
         total_paginas = (total_tipos_personal + per_page - 1) // per_page  # la cuenta es: totalTiposPersonal + perPage (que es 25) - 1 (porque 25-1 = 24) // perPage (que es 25) = totalPaginas. Esto redondea hacia arriba, porque si hay 26 tipos de personal, se necesitan 2 páginas.
 
-        return [
-            {
-                "id": tipo.tipo_persona_id,
-                "nombre": tipo.tipo,
-            }
-            for tipo in tipos_personal
-        ]
+        return {
+            "personnel_types": tipos_personal,
+            "pagination": {
+                "page": page,
+                "per_page": per_page,
+                "total_items": total_tipos_personal,
+                "total_pages": total_paginas,
+            },
+        }
