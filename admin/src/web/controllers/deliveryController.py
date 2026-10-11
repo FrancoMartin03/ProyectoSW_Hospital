@@ -23,13 +23,14 @@ def list_deliveries():
     filters = {
         "fecha_desde": request.args.get("fecha_desde", ""),
         "fecha_hasta": request.args.get("fecha_hasta", ""),
-        "sector": request.args.get("sector", ""),
+        "sector": request.args.get("sector_id", type=int),
     }
 
     try:
         resultado = DeliveryService.get_paginated_deliveries(
             page=page, per_page=per_page, filters=filters
         )
+        sectores = DeliveryService.get_delivery_sectors()
     except ValueError as error:
         flash(str(error), "danger")
         return redirect(url_for("deliveries.list_deliveries"))
@@ -39,6 +40,7 @@ def list_deliveries():
         entregas=resultado["deliveries"],
         pagination=resultado,
         filters=filters,
+        sectores=sectores,
     )
 
 
