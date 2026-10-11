@@ -4,6 +4,7 @@ import datetime
 @dataclass
 class PersonaEntregaDTO:
     dni: str
+    responsable_dni: str
     tipoComida: str
     tipoMenu: str
 
@@ -24,10 +25,17 @@ class EntregaRegistradaDTO:
 @dataclass
 class EntregaListadoDTO:
     entrega_id: int
+    fecha_retiro: str
+    sector: str
+    tipo_comida: str | None
+    responsable_dni: str | None
+
+@dataclass
+class EntregaDetalleDTO:
+    fecha_hora_entrega: str
     persona_dni: str
     persona_nombre: str
-    usuario_nombre: str
-    fecha_pedido: str
-    fechahora: str
-    sector: str
+    responsable_dni: str | None
+    responsable_nombre: str | None
+    sector_nombre: str
      
