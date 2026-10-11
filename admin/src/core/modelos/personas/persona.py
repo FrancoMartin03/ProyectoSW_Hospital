@@ -18,5 +18,9 @@ class Persona(BaseModel):
     solicitudes: Mapped[list["SolicitudComida"]] = relationship("SolicitudComida", back_populates="persona")
     tipo: Mapped["TipoPersona"] = relationship("TipoPersona", back_populates="personas")
     sector: Mapped['Sector | None'] = relationship("Sector", back_populates="personas")
-    entregas: Mapped[list["Entrega"]] = relationship("Entrega", back_populates="persona")
+    entregas: Mapped[list["Entrega"]] = relationship(
+        "Entrega",
+        back_populates="persona",
+        foreign_keys="Entrega.persona_dni",
+    )
     tipoMenu: Mapped["TipoMenu"] = relationship("TipoMenu", back_populates="personas")
