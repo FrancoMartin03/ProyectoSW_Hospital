@@ -202,6 +202,30 @@ WHERE NOT EXISTS (
     WHERE tipo = 'GENERAL'
 );
 
+INSERT INTO tipo_menu (tipo)
+SELECT 'VEGETARIANO'
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM tipo_menu
+    WHERE tipo = 'VEGETARIANO'
+);
+
+INSERT INTO tipo_menu (tipo)
+SELECT 'CELIACO'
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM tipo_menu
+    WHERE tipo = 'CELIACO'
+);
+
+INSERT INTO tipo_menu (tipo)
+SELECT 'GENERAL'
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM tipo_menu
+    WHERE tipo = 'GENERAL'
+);
+
 INSERT INTO persona (
     dni,
     "nombreCompleto",
