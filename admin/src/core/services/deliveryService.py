@@ -47,7 +47,7 @@ class DeliveryService:
             raise ValueError("La fecha inicial no puede ser posterior a la fecha final.")
 
         if filters.get("sector"):
-            stmt = stmt.where(Sector.nombre.ilike(f"%{filters['sector']}%"))
+            stmt = stmt.where(Sector.sector_id == filters["sector"])
 
         total = db.session.scalar(
             select(func.count()).select_from(stmt.order_by(None).subquery())
@@ -85,6 +85,12 @@ class DeliveryService:
             "current_page": page,
             "deliveries": entregas_dto
         }
+
+    @staticmethod
+    def get_delivery_sectors():
+        """Devuelve todos los sectores para el filtro del listado de entregas."""
+        stmt = select(Sector).order_by(Sector.nombre.asc())
+        return db.session.scalars(stmt).all()
 
     @staticmethod
     def register_deliveries(user_id,registro_dto):
