@@ -1,0 +1,66 @@
+<div class="modal fade" id="modalVerPerfil" tabindex="-1" aria-labelledby="modalVerPerfilLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg" style="background-color: var(--bg-card); color: var(--text-light);">
+            
+            <!-- Encabezado del modal -->
+            <header class="modal-header border-bottom border-secondary opacity-75" style="background-color: #092b27;">
+                <h5 class="modal-title text-white fw-semibold" id="modalVerPerfilLabel">
+                    <i class="bi bi-person-circle me-2" style="color: var(--accent-mint);"></i> Perfil de Usuario
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </header>
+
+            <!-- Cuerpo del modal -->
+            <div class="modal-body p-4">
+                
+                <!-- Avatar y Rol principal -->
+                <div class="text-center mb-4">
+                    <div class="rounded-circle d-inline-flex align-items-center justify-content-center fw-bold fs-3 mb-2 shadow-sm" style="width: 70px; height: 70px; background-color: var(--accent-mint); color: #051614;">
+                        {{ session.get('nombre_completo', 'U')[0]|upper }}
+                    </div>
+                    <h5 class="text-white fw-bold mb-1">{{ session.get('nombre_completo', 'Usuario') }}</h5>
+                    <span class="badge" style="background-color: #134642; color: var(--accent-mint);">{{ session.get('role', 'Sin rol asignado') }}</span>
+                </div>
+
+                <!-- Detalles de la cuenta -->
+                <div class="row g-3">
+                    <div class="col-12">
+                        <div class="p-3 rounded border border-secondary" style="background-color: #061c1a;">
+                            <div class="row mb-2">
+                                <div class="col-4 text-white small fw-bold">ID de Usuario:</div>
+                                <div class="col-8 text-light">#{{ session.get('user_id', '-') }}</div>
+                            </div>
+                            <div class="row mb-2">
+                                <div class="col-4 text-white small fw-bold">Correo:</div>
+                                <div class="col-8 text-light">{{ session.get('email', '-') }}</div>
+                            </div>
+                            <div class="row mb-2">
+                                <div class="col-4 text-white small fw-bold">Permisos:</div>
+                                <div class="col-8 text-light">
+                                    <div class="col-8 text-light">{{ session.get('permissions', []) | length }} permisos asignados</div>
+                                </div>
+                            </div>
+                            <div class="row mb-0">
+                                <div class="col-4 text-white small fw-bold">Tipo de Acceso:</div>
+                                <div class="col-8 text-light">
+                                    {% if session.get('system_admin') %}
+                                        <span class="text-success fw-bold">Administrador del Sistema</span>
+                                    {% else %}
+                                        <span>Usuario Regular</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Pie del modal -->
+            <footer class="modal-footer border-top border-secondary opacity-75" style="background-color: #071f1d;">
+                <button type="button" class="btn btn-primary btn-sm px-4" data-bs-dismiss="modal">Cerrar</button>
+            </footer>
+
+        </div>
+    </div>
+</div>

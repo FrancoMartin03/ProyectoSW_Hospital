@@ -22,7 +22,8 @@ INSERT INTO permiso ("nombrePermiso") VALUES
     ('autorizar_pedidos'),
     ('registrar_entregas'),
     ('listar_entregas'),
-    ('ver_reportes')
+    ('ver_reportes'),
+    ('ver_configuracion_general')
 ON CONFLICT ("nombrePermiso") DO NOTHING;
 
 -- ==========================================
@@ -41,7 +42,7 @@ INSERT INTO rol_permiso (rol_id, permiso_id)
 SELECT r.rol_id, p.permiso_id
 FROM rol r, permiso p
 WHERE r.nombre = 'Jefe de Servicio' 
-  AND p."nombrePermiso" IN ('gestionar_personal', 'gestionar_pedidos', 'ver_reportes')
+  AND p."nombrePermiso" IN ('gestionar_personal', 'gestionar_pedidos', 'ver_reportes', 'ver_configuracion_general')
 ON CONFLICT DO NOTHING;
 
 -- C. Servicio de Alimentación: Gestión de cupos, autorización de pedidos y reportes consolidados
@@ -49,7 +50,7 @@ INSERT INTO rol_permiso (rol_id, permiso_id)
 SELECT r.rol_id, p.permiso_id
 FROM rol r, permiso p
 WHERE r.nombre = 'Servicio de Alimentación' 
-  AND p."nombrePermiso" IN ('gestionar_personal', 'gestionar_cupos', 'autorizar_pedidos', 'ver_reportes','gestionar_entregas/pedidos','registrar_entregas','listar_entregas')
+  AND p."nombrePermiso" IN ('gestionar_personal', 'gestionar_cupos', 'autorizar_pedidos', 'ver_reportes', 'ver_configuracion_general', 'gestionar_entregas/pedidos','registrar_entregas','listar_entregas')
 ON CONFLICT DO NOTHING;
 
 -- D. Sector Comedor: Consulta de autorizaciones, registro físico de entregas y resúmenes
@@ -57,7 +58,7 @@ INSERT INTO rol_permiso (rol_id, permiso_id)
 SELECT r.rol_id, p.permiso_id
 FROM rol r, permiso p
 WHERE r.nombre = 'Sector Comedor' 
-  AND p."nombrePermiso" IN ('registrar_entregas', 'ver_reportes','gestionar_entregas/pedidos','listar_entregas')
+  AND p."nombrePermiso" IN ('registrar_entregas', 'ver_reportes', 'ver_configuracion_general','gestionar_entregas/pedidos','listar_entregas')
 ON CONFLICT DO NOTHING;
 
 -- ==========================================
@@ -184,6 +185,39 @@ WHERE NOT EXISTS (
     SELECT 1
     FROM tipo_persona
     WHERE "TipoPersona" = 'Residente'
+);
+
+INSERT INTO tipo_persona ("TipoPersona")
+SELECT 'Personal Fijo'
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM tipo_persona
+    WHERE "TipoPersona" = 'Personal Fijo'
+);
+
+
+INSERT INTO tipo_menu (tipo)
+SELECT 'GENERAL'
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM tipo_menu
+    WHERE tipo = 'GENERAL'
+);
+
+INSERT INTO tipo_menu (tipo)
+SELECT 'VEGETARIANO'
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM tipo_menu
+    WHERE tipo = 'VEGETARIANO'
+);
+
+INSERT INTO tipo_menu (tipo)
+SELECT 'CELIACO'
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM tipo_menu
+    WHERE tipo = 'CELIACO'
 );
 
 INSERT INTO tipo_menu (tipo)

@@ -47,4 +47,4 @@ from src.web.handlers.permisos import permission_required
 .\.venv\Scripts\Activate
 
 ## ejecutar la linea desde el directorio admin
-flask --app "src.web:create_app" run
+flask --app "src.web:create_app" run      o          python main.py
