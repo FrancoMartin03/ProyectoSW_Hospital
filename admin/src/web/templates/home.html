@@ -15,12 +15,7 @@
                         {{ session.get('role', 'Personal Hospitalario') }}
                     </span>
                     <h3 class="fw-bold text-white mb-1">Bienvenido/a, {{ session.get('nombre_completo', 'Usuario') }}</h3>
-                    <p class="text-light small mb-0 opacity-75">Panel de control centralizado para la administración del Servicio de Alimentación y raciones del hospital.</p>
-                </div>
-                <div class="d-flex gap-2">
-                    <a href="{{ url_for('personnel.index') }}" class="btn btn-sm btn-primary fw-semibold">
-                        <i class="bi bi-people-fill me-1"></i> Gestionar Usuarios
-                    </a>
+                    <p class="text-light small mb-0 opacity-75">Panel de control centralizado para la administración del Servicio de Alimentación del hospital.</p>
                 </div>
             </div>
         </div>
@@ -40,7 +35,6 @@
                         <div class="rounded p-3 d-flex align-items-center justify-content-center" style="background-color: #134642; color: var(--accent-mint);">
                             <i class="bi bi-people-fill fs-4"></i>
                         </div>
-                        <span class="badge bg-success bg-opacity-25 text-success border border-success small">Activo</span>
                     </div>
                     <h5 class="fw-bold text-white mb-1">Usuarios</h5>
                     <p class="small text-white mb-3">Control de accesos, perfiles y roles del personal del hospital.</p>
@@ -61,7 +55,6 @@
                         <div class="rounded p-3 d-flex align-items-center justify-content-center" style="background-color: #134642; color: var(--accent-mint);">
                             <i class="bi bi-building-fill fs-4"></i>
                         </div>
-                        <span class="badge bg-success bg-opacity-25 text-success border border-success small">Activo</span>
                     </div>
                     <h5 class="fw-bold text-white mb-1">Sectores</h5>
                     <p class="small text-white mb-3">Gestión de servicios médicos, salas y áreas de internación.</p>
@@ -82,7 +75,6 @@
                         <div class="rounded p-3 d-flex align-items-center justify-content-center" style="background-color: #134642; color: var(--accent-mint);">
                             <i class="bi bi-check2-square fs-4"></i>
                         </div>
-                        <span class="badge bg-success bg-opacity-25 text-success border border-success small">Activo</span>
                     </div>
                     <h5 class="fw-bold text-white mb-1">Autorizaciones</h5>
                     <p class="small text-white mb-3">Validación y seguimiento de solicitudes de raciones especiales.</p>
@@ -103,7 +95,6 @@
                         <div class="rounded p-3 d-flex align-items-center justify-content-center" style="background-color: #134642; color: var(--accent-mint);">
                             <i class="bi bi-speedometer2 fs-4"></i>
                         </div>
-                        <span class="badge bg-success bg-opacity-25 text-success border border-success small">Activo</span>
                     </div>
                     <h5 class="fw-bold text-white mb-1">Cupos</h5>
                     <p class="small text-white mb-3">Asignación y control de cupos diarios por sector o servicio.</p>
