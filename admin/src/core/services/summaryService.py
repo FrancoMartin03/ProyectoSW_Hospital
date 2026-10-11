@@ -6,7 +6,7 @@ from src.core.modelos.autorizaciones.autorizacion import Autorizacion
 from src.core.modelos.entregas.entrega import Entrega
 from src.core.enums.solicitud_enum import EstadoSolicitud
 from datetime import datetime
-from sqlalchemy import or_, select, func
+from sqlalchemy import or_, select, func, case, distinct
 
 def parsear_fecha(valor, nombrecampo):
     if valor is None or str(valor).strip() == '':
@@ -74,7 +74,7 @@ class SummaryService:
         if filters.get("tipo_comida"):
             consulta = consulta.where(Menu.tipoComida== filters["tipo_comida"])
         if estado_filtro:
-            consulta = consulta.where(SolicitudComida.estado==filters["estado"])
+            consulta = consulta.where(SolicitudComida.estado==estado_filtro)
         if filters.get("tipo_menu"):
             consulta = consulta.where(SolicitudComida.tipoMenu_id== filters["tipo_menu"])
         consulta= consulta.group_by(columna_agrupamiento)
@@ -86,6 +86,12 @@ class SummaryService:
         if filters is None:
             filters = {}
 
+        fecha_desde = parsear_fecha(filters.get('fecha_desde'), "Fecha 'Desde'")
+        fecha_hasta = parsear_fecha(filters.get('fecha_hasta'), "Fecha 'Hasta'")
+        
+        verificar_orden_fechas(fecha_desde,fecha_hasta)
+        estado_filtro=parsear_estado_solicitud(filters.get("estado"))
+
         mapa_agrupamiento = {
             "sector": Pedido.sector_id,
             "tipo_comida": Menu.tipoComida,
@@ -94,11 +100,17 @@ class SummaryService:
             "mes": func.date_trunc('month', Pedido.Fecha),
             "semana": func.date_trunc('week', Pedido.Fecha),
         }
+        if agrupamiento and agrupamiento not in mapa_agrupamiento:
+            raise ValueError(f"El criterio de agrupamiento '{agrupamiento}' no es válido.")
         columna_agrupamiento = mapa_agrupamiento.get(agrupamiento, Pedido.sector_id)
 
-        total_pedidos=func.count(SolicitudComida.solicitud_id).label('total_pedidos')
-        total_autorizados=func.count(Autorizacion.autorizacion_id).label('total_autorizados')
-        diferencia=(func.count(SolicitudComida.solicitud_id) - func.count(Autorizacion.autorizacion_id)).label('diferencia')
+        total_pedidos=func.count(distinct(SolicitudComida.solicitud_id)).label('total_pedidos')
+        condicion_autorizada = case(
+            (SolicitudComida.estado == EstadoSolicitud.AUTORIZADA, SolicitudComida.solicitud_id),
+            else_=None
+        )
+        total_autorizados=func.count(distinct(condicion_autorizada)).label('total_autorizados')
+        diferencia=(total_pedidos-total_autorizados).label('diferencia')
         consulta = (
             select(columna_agrupamiento.label('grupo'), total_pedidos, total_autorizados, diferencia)
             .select_from(SolicitudComida)
@@ -107,16 +119,16 @@ class SummaryService:
             .join(Menu, SolicitudComida.menu_id == Menu.menu_id)
         )
  
-        if filters.get("fecha_desde"):
-            consulta = consulta.where(Pedido.Fecha >= filters["fecha_desde"])
-        if filters.get("fecha_hasta"):
-            consulta = consulta.where(Pedido.Fecha <= filters["fecha_hasta"])
+        if fecha_desde:
+            consulta = consulta.where(Pedido.Fecha >= fecha_desde)
+        if fecha_hasta:
+            consulta = consulta.where(Pedido.Fecha <= fecha_hasta)
         if filters.get("sector"):
             consulta = consulta.where(Pedido.sector_id== filters["sector"])
         if filters.get("tipo_comida"):
             consulta = consulta.where(Menu.tipoComida== filters["tipo_comida"])
-        if filters.get("estado"):
-            consulta = consulta.where(SolicitudComida.estado== filters["estado"])
+        if estado_filtro:
+            consulta = consulta.where(SolicitudComida.estado== estado_filtro)
         if filters.get("tipo_menu"):
             consulta = consulta.where(SolicitudComida.tipoMenu_id== filters["tipo_menu"])
         consulta= consulta.group_by(columna_agrupamiento)
@@ -127,6 +139,11 @@ class SummaryService:
         if filters is None:
             filters = {}
 
+        fecha_desde = parsear_fecha(filters.get('fecha_desde'), "Fecha 'Desde'")
+        fecha_hasta = parsear_fecha(filters.get('fecha_hasta'), "Fecha 'Hasta'")
+                
+        verificar_orden_fechas(fecha_desde,fecha_hasta)
+
         mapa_agrupamiento = {
             "sector": Pedido.sector_id,
             "tipo_comida": Menu.tipoComida,
@@ -135,33 +152,57 @@ class SummaryService:
             "mes": func.date_trunc('month', Autorizacion.fechahora),
             "semana": func.date_trunc('week', Autorizacion.fechahora),
         }
+
+        if agrupamiento and agrupamiento not in mapa_agrupamiento:
+            raise ValueError(f"El criterio de agrupamiento '{agrupamiento}' no es válido.")
+        columna_agrupamiento = mapa_agrupamiento.get(agrupamiento, Pedido.sector_id)
         columna_agrupamiento = mapa_agrupamiento.get(agrupamiento, Pedido.sector_id)
 
-        total_entregas=func.count(func.distinct(Entrega.entrega_id)).label('total_entregas')
-        total_autorizados=func.count(func.distinct(Autorizacion.autorizacion_id)).label('total_autorizados')
-        diferencia=(func.count(func.distinct(Autorizacion.autorizacion_id)) - func.count(func.distinct(Entrega.entrega_id))).label('diferencia')
+        condicion_entregada = case(
+            (
+                (SolicitudComida.estado == EstadoSolicitud.AUTORIZADA) & (Entrega.entrega_id.isnot(None)),
+                SolicitudComida.solicitud_id
+            ),
+            else_=None
+        )
+        total_entregas=func.count(func.distinct(condicion_entregada)).label('total_entregas')
+
+        condicion_autorizada = case(
+            (
+                SolicitudComida.estado.in_([EstadoSolicitud.AUTORIZADA, getattr(EstadoSolicitud, 'ENTREGADA', EstadoSolicitud.AUTORIZADA)]),
+                SolicitudComida.solicitud_id
+            ),
+            else_=None
+        )
+        total_autorizados=func.count(func.distinct(condicion_autorizada)).label('total_autorizados')
+        diferencia=(total_autorizados - total_entregas).label('diferencia')
 
         consulta = (
             select(columna_agrupamiento.label('grupo'),total_autorizados,total_entregas,diferencia)
-            .select_from(Autorizacion)
-            .outerjoin(Entrega, Autorizacion.autorizacion_id == Entrega.autorizacion_id) 
-            .join(SolicitudComida, SolicitudComida.solicitud_id == Autorizacion.solicitud_id)
+            .select_from(SolicitudComida)
             .join(Pedido, SolicitudComida.pedido_id == Pedido.pedido_id)
             .join(Menu, SolicitudComida.menu_id == Menu.menu_id)
-            #.where(Autorizacion.resultado == True) --> puedo poner este filtro, pq rechazadas no tienen entrega 
-        ) #ver relacion de solicitud con autorizacion
+            .outerjoin(Autorizacion, Pedido.pedido_id == Autorizacion.pedido_id)
+            .outerjoin(Entrega, Autorizacion.autorizacion_id == Entrega.autorizacion_id) 
+        ) 
 
-        if filters.get("fecha_desde"):
-            consulta = consulta.where(Autorizacion.fechahora >= filters["fecha_desde"])
-        if filters.get("fecha_hasta"):
-            consulta = consulta.where(Autorizacion.fechahora <= filters["fecha_hasta"])
+        if fecha_desde:
+            consulta = consulta.where(Autorizacion.fechahora >= fecha_desde)
+        if fecha_hasta:
+            consulta = consulta.where(Autorizacion.fechahora <= fecha_hasta)
         if filters.get("sector"):
             consulta = consulta.where(Pedido.sector_id== filters["sector"])
         if filters.get("tipo_comida"):
             consulta = consulta.where(Menu.tipoComida== filters["tipo_comida"])
-        if filters.get("estado") is not None and filters["estado"] != "": #aca es necesario filtrar por estado? si ya se autorizaron
+        
+        if filters.get("estado") is not None and filters["estado"] != "": #filtro por el estado de autorizacion 
             estado_bool= str(filters["estado"]).lower() in ("true","1")
-            consulta = consulta.where(SolicitudComida.estado== estado_bool)
+            if estado_bool:
+                consulta = consulta.where((SolicitudComida.estado == EstadoSolicitud.AUTORIZADA) | Autorizacion.resultado.is_(True))
+            else:
+                consulta = consulta.where(
+                    (SolicitudComida.estado == EstadoSolicitud.RECHAZADA) | (Autorizacion.resultado.is_(False)) 
+                )
         if filters.get("tipo_menu"):
             consulta = consulta.where(SolicitudComida.tipoMenu_id== filters["tipo_menu"])
 

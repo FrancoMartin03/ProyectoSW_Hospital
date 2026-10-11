@@ -4,7 +4,7 @@ from src.core.database import db, init_app as init_db
 from src.web.config import config  
 import os
 import shutil
-#from src.web.handlers.error import register_error_handlers
+
 
 # Inicializar la extensión de FlaskSession
 server_session = Session()
@@ -73,6 +73,6 @@ def create_app(env_name='development'):
     from src.web.controllers.sectorController import sector_bp           #blueprint de sectores
     app.register_blueprint(sector_bp)
 
-    #register_error_handlers(app)
+  
     
     return app

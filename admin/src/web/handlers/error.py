@@ -25,6 +25,3 @@ def error_401(error):
     description='Lo sentimos, no tienes permisos para acceder a esta página.')
     return render_template('error.html', error=error), 401
 
-#def register_error_handlers(app):
- # """Registra los manejadores de error en la aplicación."""
- # app.register_error_handler(404, error_404)

@@ -15,7 +15,7 @@ class Autorizacion(BaseModel):
 
     autorizacion_id: Mapped[int] = mapped_column(primary_key=True)
     resultado: Mapped[bool] = mapped_column(Boolean, nullable=False)
-    fechahora: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=func.now())
+    fechahora: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=func.now(), nullable=False)
     usuario_id: Mapped[int] = mapped_column(ForeignKey('usuario.user_id'), nullable=False)
     pedido_id: Mapped[int] = mapped_column(ForeignKey('pedido.pedido_id'), nullable=False, unique=True)
 

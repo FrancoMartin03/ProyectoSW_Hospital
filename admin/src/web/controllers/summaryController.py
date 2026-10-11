@@ -49,43 +49,55 @@ def list_requests():
         result = SummaryService.get_requests_summary(agrupamiento=agrupamiento, filters=filters)
     except ValueError as error:
         return jsonify({"error":str(error)}), 400
-    return render_template('summary/resumen_pedidos.html',result=result,filters=filters, agrupamiento=agrupamiento, usuario=usuario, sectores=sectores, tipo_menu=tipo_menu)# acá agregaría tipo menu
+    return render_template('summary/resumen_pedidos.html',result=result,filters=filters, agrupamiento=agrupamiento, usuario=usuario, sectores=sectores, tipo_menu=tipo_menu)
 
 @summary_bp.route('/authorizations', methods=['GET'])
 @permission_required('ver_resumen_autorizaciones')
 def list_authorizations():
     """obtener el resumen de autorizaciones"""
     agrupamiento = request.args.get('agrupamiento')
+    sectores= SectorService.get_sectors()
+    tipo_menu=generalSettingsService.get_paginated_menu_types()
 
     filters = {
-        "fecha_desde": request.args.get('fecha_desde'),
-        "fecha_hasta": request.args.get('fecha_hasta'),
-        "sector": request.args.get('sector'),
-       "tipo_comida": request.args.get('tipo_comida'),
-        "estado": request.args.get('estado'),
-        "tipo_menu": request.args.get('tipo_menu'),
+        "fecha_desde": verificar_string('fecha_desde'),
+        "fecha_hasta": verificar_string('fecha_hasta'),
+        "sector": convertir_entero('sector'),
+       "tipo_comida": verificar_string('tipo_comida'),
+        "estado": verificar_string('estado'),
+        "tipo_menu": convertir_entero('tipo_menu'),
     }
 
-    result = SummaryService.get_authorizations_summary(agrupamiento=agrupamiento, filters=filters)
+    try:
+        result = SummaryService.get_authorizations_summary(agrupamiento=agrupamiento, filters=filters)
+    except ValueError as error:
+        return jsonify({"error":str(error)}), 400
+    
+    return render_template ('summary/resumen_autorizados.html',result=result,filters=filters, agrupamiento=agrupamiento, sectores=sectores, tipo_menu=tipo_menu)
 
-   # return render_template
 
 @summary_bp.route('/deliveries', methods=['GET'])
 @permission_required('ver_resumen_entregas')
 def list_deliveries():
     """obtener el resumen de entregas"""
     agrupamiento = request.args.get('agrupamiento')
+    sectores= SectorService.get_sectors()
+    tipo_menu=generalSettingsService.get_paginated_menu_types()
 
     filters={
-        "fecha_desde": request.args.get('fecha_desde'),
-        "fecha_hasta": request.args.get('fecha_hasta'),
-        "sector": request.args.get('sector'),
-        "tipo_comida": request.args.get('tipo_comida'),
+        "fecha_desde": verificar_string('fecha_desde'),
+        "fecha_hasta": verificar_string('fecha_hasta'),
+        "sector": convertir_entero('sector'),
+        "tipo_comida": verificar_string('tipo_comida'),
         "estado": request.args.get('estado'),
-        "tipo_menu": request.args.get('tipo_menu'),
+        "tipo_menu": convertir_entero('tipo_menu'),
     }
 
-    result = SummaryService.get_deliveries_summary(agrupamiento=agrupamiento, filters=filters)
+    try:
+        result = SummaryService.get_deliveries_summary(agrupamiento=agrupamiento, filters=filters)
+    except ValueError as error:
+        return jsonify({"error":str(error)}), 400
 
-    #return render_template
+    return render_template ('summary/resumen_entregas.html',result=result,filters=filters, agrupamiento=agrupamiento, sectores=sectores, tipo_menu=tipo_menu)
+    
 
