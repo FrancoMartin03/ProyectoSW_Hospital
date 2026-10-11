@@ -3,6 +3,7 @@ from datetime import date, datetime
 from sqlalchemy import func, select
 from sqlalchemy.orm import joinedload, selectinload
 
+from core.modelos.personas import tipoPersona
 from src.core.database import db
 from src.core.enums.pedido_enum import EstadoPedido
 from src.core.enums.tipoComida_enum import TipoComida
@@ -18,7 +19,7 @@ class generalSettingsService:
     @staticmethod
     def get_paginated_menu_types(page=1, per_page=25):
         page = max(page or 1, 1)
-        per_page = min(max(per_page or 25, 1), 100)
+        per_page = min(max(per_page or 25, 1), 25)
 
         #si no existen tipos de menú, se devuelve un error
         try:
@@ -53,4 +54,28 @@ class generalSettingsService:
                 "total_pages": total_paginas,
             },
         }
-        
+
+    def get_paginated_personnel_types(page=1, per_page=25):
+        page = max(page or 1, 1) #esto asegura que la página sea al menos 1
+        per_page = min(max(per_page or 25, 1), 25) #esto asegura que la cantidad de elementos por página sea al menos 1 y como máximo 25
+
+        #si no exiten tipos de personal, devolvemos error
+        try:
+            tipos_personal = db.session.scalars(
+                select(tipoPersona)
+            ).all() #esto devuelve una lista de todos los tipos de personal
+        except Exception as e:
+            raise ValueError("Error al obtener los tipos de personal: " + str(e)) # e es la excepción capturada, se convierte a string para poder concatenarlo con el mensaje de error
+
+        #Sabemos que pasado el try, existe al menos un tipo de personal, 
+        # entonces calculamos la cant total para las páginas
+        total_tipos_personal = len(tipos_personal) #esto devuelve la cantidad de tipos de personal
+        total_paginas = (total_tipos_personal + per_page - 1) // per_page  # la cuenta es: totalTiposPersonal + perPage (que es 25) - 1 (porque 25-1 = 24) // perPage (que es 25) = totalPaginas. Esto redondea hacia arriba, porque si hay 26 tipos de personal, se necesitan 2 páginas.
+
+        return [
+            {
+                "id": tipo.tipo_persona_id,
+                "nombre": tipo.tipo,
+            }
+            for tipo in tipos_personal
+        ]
