@@ -52,9 +52,12 @@ def get_personnel(user_id):
 
     user_dto = UserService.get_user_by_id(user_id)
     if not user_dto:
-        return jsonify({"error": "Usuario no encontrado."}), 404        
+        flash("Usuario no encontrado", "warning")
+        return redirect(url_for('personnel.index'))
+        #return jsonify({"error": "Usuario no encontrado."}), 404        
 
-    return jsonify(asdict(user_dto)), 200
+    return redirect(url_for('personnel.index'))
+    #return jsonify(asdict(user_dto)), 200
 
 @personnel_bp.route('/new-user', methods=['POST'])
 @permission_required('gestionar_usuarios')
@@ -66,6 +69,7 @@ def create():
         new_user_dto = UserService.create_user(create_dto)  #se retorna el dto, que en este caso no se usa
 
         # redirige a la pantalla de gestion de usuario
+        flash("¡Usuario creado con éxito!", "success")
         return redirect(url_for('personnel.index'))
         
         #return jsonify({
@@ -73,9 +77,13 @@ def create():
         #    "user": asdict(new_user_dto)
         #}), 201
     except ValueError as e:
-        return jsonify({"error": str(e)}), 400
+        flash(str(e), "danger")             #captura el error de userService y lo pasa como alerta
+        return redirect(url_for('personnel.index'))
+        #return jsonify({"error": str(e)}), 400
     except Exception as e:
-        return jsonify({"error": "Error interno al crear el usuario."}), 500        #mejorar las alertas
+        flash("Error interno al crear el usuario.", "danger")
+        return redirect(url_for('personnel.index'))
+        #return jsonify({"error": "Error interno al crear el usuario."}), 500       
 
 @personnel_bp.route('/<int:user_id>/edit', methods=['POST', 'PUT'])
 @permission_required('gestionar_usuarios')
@@ -89,8 +97,11 @@ def update(user_id):
 
         #si en el servicio no se encontro el usuario, devuelve error
         if not updated_user_dto:
-            return jsonify({"error": "Usuario no encontrado."}), 404
+            flash("Usuario no encontrado.", "warning")
+            return redirect(url_for('personnel.index'))
+            #return jsonify({"error": "Usuario no encontrado."}), 404
 
+        flash("¡Usuario actualizado correctamente!", "success")
         return redirect(url_for('personnel.index'))
     
         #return jsonify({
@@ -98,7 +109,9 @@ def update(user_id):
         #    "user": asdict(updated_user_dto)
         #}), 200
     except ValueError as e:
-        return jsonify({"error": str(e)}), 400
+        flash(str(e), "danger")                         # Se obtiene el error del servicio
+        return redirect(url_for('personnel.index'))
+        #return jsonify({"error": str(e)}), 400
 
 @personnel_bp.route('/<int:user_id>/toggle-status', methods=['POST'])
 @permission_required('gestionar_usuarios')
@@ -107,7 +120,9 @@ def toggle_status(user_id):
     try:
         user_dto = UserService.toggle_user_status(user_id)
         if not user_dto:            
-            return jsonify({"error": "Usuario no encontrado."}), 404
+            flash("Usuario no encontrado.", "warning")
+            return redirect(url_for('personnel.index'))
+            #return jsonify({"error": "Usuario no encontrado."}), 404
 
         return redirect(url_for('personnel.index'))
         #return jsonify({
@@ -115,7 +130,9 @@ def toggle_status(user_id):
         #    "user": asdict(user_dto)
         #}), 200
     except ValueError as e:
-        return jsonify({"error": str(e)}), 400
+        flash(str(e), "danger")
+        return redirect(url_for('personnel.index'))
+        #return jsonify({"error": str(e)}), 400
 
 @personnel_bp.route('/<int:user_id>/delete', methods=['POST', 'DELETE'])
 @permission_required('gestionar_usuarios')

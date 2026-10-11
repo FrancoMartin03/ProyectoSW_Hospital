@@ -48,3 +48,16 @@ from src.web.handlers.permisos import permission_required
 
 ## ejecutar la linea desde el directorio admin
 flask --app "src.web:create_app" run      o          python main.py
+
+----------------------------------------------------
+### MANEJO DE ALERTAS GLOBALES
+- En el servicio, lanzar el: "raise ValueError("mensaje de error en especifico")"
+
+- En el controlador lanzar: "flash(str(e), "warning") o flash(str(e), "danger") flash(str(e), "error")"
+   - str(e) captura el error que mando el servicio
+
+- Pueden modificar el estilo de alertas en el base.html (abajo), y en style.css
+
+- SEGUIDO DEL Flash, redirigir el template
+
+- Ver ejemplo en userController.py

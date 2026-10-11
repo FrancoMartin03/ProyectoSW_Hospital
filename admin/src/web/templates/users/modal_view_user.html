@@ -1,0 +1,58 @@
+<div class="modal fade" id="modalVerDetalle" tabindex="-1" aria-labelledby="modalVerDetalleLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg" style="background-color: var(--bg-card); color: var(--text-light);">
+            
+            <!-- Encabezado del Modal -->
+            <header class="modal-header border-bottom border-secondary opacity-75" style="background-color: #092b27;">
+                <h5 class="modal-title text-white fw-semibold" id="modalVerDetalleLabel">
+                    <i class="bi bi-person-badge-fill me-2" style="color: var(--accent-mint);"></i> Detalle del Usuario
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </header>
+
+            <!-- Cuerpo del Modal -->
+            <div class="modal-body p-4">
+                
+                <!-- Encabezado con Nombre y Username -->
+                <div class="text-center mb-4">
+                    <div class="rounded-circle d-inline-flex align-items-center justify-content-center fw-bold fs-3 mb-2 shadow-sm" style="width: 65px; height: 65px; background-color: var(--accent-mint); color: #051614;" id="detAvatarInicial">
+                        <i class="bi bi-person-fill"></i>
+                    </div>
+                    <h5 class="text-white fw-bold mb-1" id="detNombreCompleto">-</h5>
+                    <span class="text-muted small" id="detNombreUsuario">-</span>
+                </div>
+
+                <!-- Atributos del usuario -->
+                <div class="p-3 rounded border border-secondary" style="background-color: #061c1a;">
+                    <div class="row mb-2">
+                        <div class="col-4 text-white small fw-bold">DNI:</div>
+                        <div class="col-8 text-light fw-semibold" id="detDni">-</div>
+                    </div>
+                    <div class="row mb-2">
+                        <div class="col-4 text-white small fw-bold">Correo:</div>
+                        <div class="col-8 text-light" id="detEmail">-</div>
+                    </div>
+                    <div class="row mb-2">
+                        <div class="col-4 text-white small fw-bold">Rol:</div>
+                        <div class="col-8 text-light"><span class="badge" style="background-color: #134642; color: var(--accent-mint);" id="detRole">-</span></div>
+                    </div>
+                    <div class="row mb-2">
+                        <div class="col-4 text-white small fw-bold">Sector:</div>
+                        <div class="col-8 text-light" id="detSector">-</div>
+                    </div>
+                    <div class="row mb-0">
+                        <div class="col-4 text-white small fw-bold">Estado:</div>
+                        <div class="col-8 text-light" id="detEstado">-</div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Pie del Modal -->
+            <footer class="modal-footer border-top border-secondary opacity-75" style="background-color: #071f1d;">
+                <button type="button" class="btn btn-primary btn-sm px-4" data-bs-dismiss="modal">Cerrar</button>
+            </footer>
+
+        </div>
+    </div>
+</div>
