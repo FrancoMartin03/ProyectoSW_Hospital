@@ -1,182 +1,166 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Registro de entregas</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-</head>
+{% extends "base.html" %}
 
-<body class="bg-[#0f1513] text-slate-200 min-h-screen">
-    <div class="flex min-h-screen">
-        <aside class="w-64 bg-[#111816] border-r border-white/10 p-5">
-            <div class="flex items-center gap-3 mb-10">
-                <div class="w-10 h-10 rounded-xl bg-teal-300 text-[#10201c] flex items-center justify-center font-bold">
-                    Ψ
-                </div>
-                <div>
-                    <h1 class="text-sm font-semibold text-white">Servicio de Alimentación</h1>
-                    <p class="text-xs text-slate-500">Gestión de pedidos</p>
-                </div>
-            </div>
+{% block title %}Registro de Entregas - Hospital{% endblock %}
+{% block header_title %}Registro de Entregas{% endblock %}
 
-            <nav class="space-y-2 text-sm">
-                <a href="{{ url_for('authorizations.list_authorizations') }}" class="block px-4 py-2 rounded-lg text-slate-400 hover:bg-white/5 hover:text-white">Pedidos</a>
-                <a href="#" class="block px-4 py-2 rounded-lg text-slate-400 hover:bg-white/5 hover:text-white">Vista diaria</a>
-                <a href="#" class="block px-4 py-2 rounded-lg bg-[#19312c] text-teal-200 font-medium">Entregas</a>
-                <p class="text-[11px] uppercase tracking-widest text-slate-600 pt-8 pb-2">Gestión</p>
-                <a href="#" class="block px-4 py-2 rounded-lg text-slate-400 hover:bg-white/5">Historial de entregas</a>
-            </nav>
-        </aside>
-
-        <main class="flex-1 bg-[#003f3b] min-h-screen p-10">
-            <div class="flex justify-between items-start mb-8">
-                <div>
-                    <h2 class="text-3xl font-semibold text-white">Registro de entregas</h2>
-                    <p class="text-teal-100/60 mt-1">Probá la entrega de comidas autorizadas para la fecha actual.</p>
-                </div>
-                <div class="text-right">
-                    <p class="text-sm text-white">{{ session.get("user_email", "Usuario") }}</p>
-                    <p class="text-xs text-teal-100/50">Servicio de Alimentación</p>
-                </div>
-            </div>
-
-            <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
-                <section class="xl:col-span-2 bg-[#10211e] rounded-2xl p-5 border border-white/10">
-                    <div class="flex items-center justify-between mb-5">
-                        <div>
-                            <h3 class="font-semibold text-white">Personas a entregar</h3>
-                            <p class="text-xs text-slate-500 mt-1">Agregá una fila por cada comida a registrar.</p>
-                        </div>
-                        <span id="counter" class="bg-teal-300/10 text-teal-200 px-3 py-1 rounded-full text-xs">0 personas</span>
-                    </div>
-
-                    <form id="person-form" class="grid grid-cols-1 md:grid-cols-4 gap-4 pb-5 border-b border-white/10">
-                        <div>
-                            <label for="dni" class="block text-xs text-slate-400 mb-2">DNI</label>
-                            <input id="dni" required inputmode="numeric" placeholder="Ej. 12345678" class="w-full bg-[#172824] border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder:text-slate-600">
-                        </div>
-                        <div>
-                            <label for="tipo-comida" class="block text-xs text-slate-400 mb-2">Tipo de comida</label>
-                            <select id="tipo-comida" class="w-full bg-[#172824] border border-white/10 rounded-lg px-3 py-2 text-sm text-white">
-                                <option value="Desayuno">Desayuno</option>
-                                <option value="Almuerzo">Almuerzo</option>
-                                <option value="Merienda">Merienda</option>
-                                <option value="Cena">Cena</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label for="tipo-menu" class="block text-xs text-slate-400 mb-2">Tipo de menú</label>
-                            <select id="tipo-menu" required class="w-full bg-[#172824] border border-white/10 rounded-lg px-3 py-2 text-sm text-white">
-                                <option value="" selected disabled>Seleccionar menú</option>
-                                <option value="General">General</option>
-                                <option value="Vegetariano">Vegetariano</option>
-                                <option value="Celiaco">Celíaco</option>
-                            </select>
-                        </div>
-                        <div class="flex items-end">
-                            <button type="submit" class="w-full bg-teal-300 hover:bg-teal-200 text-[#10211e] font-semibold rounded-lg px-4 py-2">Agregar</button>
-                        </div>
-                    </form>
-
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-sm">
-                            <thead class="text-left text-slate-500 border-b border-white/10">
-                                <tr>
-                                    <th class="px-3 py-4">DNI</th>
-                                    <th class="px-3 py-4">Comida</th>
-                                    <th class="px-3 py-4">Menú</th>
-                                    <th class="px-3 py-4 text-right">Acción</th>
-                                </tr>
-                            </thead>
-                            <tbody id="people-list">
-                                <tr id="empty-row">
-                                    <td colspan="4" class="text-center py-10 text-slate-500">Aún no agregaste personas.</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-
-                    <div class="flex justify-end mt-5">
-                        <button id="submit-deliveries" type="button" disabled class="bg-teal-300 hover:bg-teal-200 disabled:opacity-40 disabled:cursor-not-allowed text-[#10211e] font-semibold rounded-lg px-5 py-2">
-                            Registrar entregas
-                        </button>
-                    </div>
-                </section>
-
-                <aside class="bg-[#10211e] rounded-2xl p-5 border border-white/10 h-fit">
-                    <h3 class="font-semibold text-white">Resultado de la prueba</h3>
-                    <p class="text-xs text-slate-500 mt-1 mb-4">Respuesta de <code class="text-teal-200">POST /api/deliveries/</code></p>
-                    <div id="result" class="rounded-lg border border-white/10 bg-[#172824] p-4 text-sm text-slate-400 min-h-32 whitespace-pre-wrap">Esperando una solicitud.</div>
-                    <p class="text-xs text-slate-500 mt-4">La sesión debe incluir un usuario autenticado para registrar entregas.</p>
-                </aside>
-            </div>
-        </main>
+{% block content %}
+<div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-start gap-3 mb-4">
+    <div>
+        <h2 class="h3 text-white mb-1">Registro de entregas</h2>
+        <p class="text-secondary mb-0">Registrá la entrega de comidas autorizadas para la fecha actual.</p>
     </div>
+    <a href="{{ url_for('deliveries.delivery_options') }}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left me-1"></i> Pedidos/Entregas
+    </a>
+</div>
 
-    <script>
-        const people = [];
-        const form = document.getElementById('person-form');
-        const list = document.getElementById('people-list');
-        const button = document.getElementById('submit-deliveries');
-        const counter = document.getElementById('counter');
-        const result = document.getElementById('result');
+<div class="row g-4">
+    <section class="col-12 col-xl-8">
+        <div class="card h-100">
+            <div class="card-header d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2">
+                <div>
+                    <h3 class="h5 mb-1">Personas a entregar</h3>
+                    <p class="small text-secondary mb-0">Agregá una fila por cada comida a registrar.</p>
+                </div>
+                <span id="counter" class="badge rounded-pill text-bg-success">0 personas</span>
+            </div>
+            <div class="card-body">
+                <form id="person-form" class="row g-3 mb-4">
+                    <div class="col-12 col-md-4">
+                        <label for="dni" class="form-label">DNI</label>
+                        <input id="dni" required inputmode="numeric" class="form-control" placeholder="Ej. 12345678">
+                    </div>
+                    <div class="col-12 col-md-3">
+                        <label for="tipo-comida" class="form-label">Tipo de comida</label>
+                        <select id="tipo-comida" class="form-select" required>
+                            <option value="Desayuno">Desayuno</option>
+                            <option value="Almuerzo">Almuerzo</option>
+                            <option value="Merienda">Merienda</option>
+                            <option value="Cena">Cena</option>
+                        </select>
+                    </div>
+                    <div class="col-12 col-md-3">
+                        <label for="tipo-menu" class="form-label">Tipo de menú</label>
+                        <select id="tipo-menu" required class="form-select">
+                            <option value="" selected disabled>Seleccionar menú</option>
+                            <option value="General">General</option>
+                            <option value="Vegetariano">Vegetariano</option>
+                            <option value="Celiaco">Celíaco</option>
+                        </select>
+                    </div>
+                    <div class="col-12 col-md-2 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary w-100">Agregar</button>
+                    </div>
+                </form>
 
-        function renderPeople() {
-            counter.textContent = `${people.length} ${people.length === 1 ? 'persona' : 'personas'}`;
-            button.disabled = people.length === 0;
-            list.innerHTML = people.length ? people.map((person, index) => `
-                <tr class="border-b border-white/5 hover:bg-white/[0.03]">
-                    <td class="px-3 py-4 text-white">${person.dni}</td>
-                    <td class="px-3 py-4 text-slate-300">${person.tipoComida}</td>
-                    <td class="px-3 py-4 text-slate-300">${person.tipoMenu}</td>
-                    <td class="px-3 py-4 text-right"><button type="button" data-index="${index}" class="remove text-red-300 hover:text-red-200 font-medium">Quitar</button></td>
-                </tr>`).join('') : '<tr><td colspan="4" class="text-center py-10 text-slate-500">Aún no agregaste personas.</td></tr>';
-        }
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th scope="col">DNI</th>
+                                <th scope="col">Comida</th>
+                                <th scope="col">Menú</th>
+                                <th scope="col" class="text-end">Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody id="people-list">
+                            <tr>
+                                <td colspan="4" class="text-center py-4 text-secondary">Aún no agregaste personas.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
 
-        form.addEventListener('submit', (event) => {
-            event.preventDefault();
-            people.push({
-                dni: document.getElementById('dni').value.trim(),
-                tipoComida: document.getElementById('tipo-comida').value,
-                tipoMenu: document.getElementById('tipo-menu').value.trim()
-            });
-            form.reset();
-            renderPeople();
-            document.getElementById('dni').focus();
+                <div class="d-flex justify-content-end mt-4">
+                    <button id="submit-deliveries" type="button" disabled class="btn btn-primary">
+                        <i class="bi bi-check2-circle me-1"></i> Registrar entregas
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <aside class="col-12 col-xl-4">
+        <div class="card h-100">
+            <div class="card-header">
+                <h3 class="h5 mb-0">Resultado</h3>
+            </div>
+            <div class="card-body">
+                <p class="small text-secondary">Respuesta de <code>POST {{ url_for('deliveries.register_delivery') }}</code></p>
+                <div id="result" class="border rounded p-3 small text-secondary text-break" role="status">
+                    Esperando una solicitud.
+                </div>
+                <p class="small text-secondary mt-3 mb-0">Necesitás una sesión iniciada para registrar entregas.</p>
+            </div>
+        </div>
+    </aside>
+</div>
+
+<script>
+    const people = [];
+    const form = document.getElementById('person-form');
+    const list = document.getElementById('people-list');
+    const button = document.getElementById('submit-deliveries');
+    const counter = document.getElementById('counter');
+    const result = document.getElementById('result');
+
+    function renderPeople() {
+        counter.textContent = `${people.length} ${people.length === 1 ? 'persona' : 'personas'}`;
+        button.disabled = people.length === 0;
+        list.innerHTML = people.length ? people.map((person, index) => `
+            <tr>
+                <td>${person.dni}</td>
+                <td>${person.tipoComida}</td>
+                <td>${person.tipoMenu}</td>
+                <td class="text-end">
+                    <button type="button" data-index="${index}" class="btn btn-sm btn-outline-danger remove">Quitar</button>
+                </td>
+            </tr>`).join('') : '<tr><td colspan="4" class="text-center py-4 text-secondary">Aún no agregaste personas.</td></tr>';
+    }
+
+    form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        people.push({
+            dni: document.getElementById('dni').value.trim(),
+            tipoComida: document.getElementById('tipo-comida').value,
+            tipoMenu: document.getElementById('tipo-menu').value
         });
+        form.reset();
+        renderPeople();
+        document.getElementById('dni').focus();
+    });
 
-        list.addEventListener('click', (event) => {
-            if (event.target.classList.contains('remove')) {
-                people.splice(Number(event.target.dataset.index), 1);
+    list.addEventListener('click', (event) => {
+        const removeButton = event.target.closest('.remove');
+        if (removeButton) {
+            people.splice(Number(removeButton.dataset.index), 1);
+            renderPeople();
+        }
+    });
+
+    button.addEventListener('click', async () => {
+        button.disabled = true;
+        result.className = 'border rounded p-3 small text-secondary text-break';
+        result.textContent = 'Enviando solicitud…';
+        try {
+            const response = await fetch("{{ url_for('deliveries.register_delivery') }}", {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ personas: people })
+            });
+            const body = await response.json();
+            result.textContent = `HTTP ${response.status}\n${JSON.stringify(body, null, 2)}`;
+            result.classList.add(response.ok ? 'text-success' : 'text-danger');
+            if (response.ok) {
+                people.splice(0, people.length);
                 renderPeople();
             }
-        });
-
-        button.addEventListener('click', async () => {
-            button.disabled = true;
-            result.className = 'rounded-lg border border-white/10 bg-[#172824] p-4 text-sm text-slate-400 min-h-32 whitespace-pre-wrap';
-            result.textContent = 'Enviando solicitud…';
-            try {
-                const response = await fetch("{{ url_for('deliveries.register_delivery') }}", {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ personas: people })
-                });
-                const body = await response.json();
-                result.textContent = `HTTP ${response.status}\n${JSON.stringify(body, null, 2)}`;
-                result.classList.add(response.ok ? 'text-emerald-300' : 'text-red-300');
-                if (response.ok) {
-                    people.splice(0, people.length);
-                    renderPeople();
-                }
-            } catch (error) {
-                result.textContent = `No se pudo conectar con el backend.\n${error.message}`;
-                result.classList.add('text-red-300');
-            } finally {
-                button.disabled = people.length === 0;
-            }
-        });
-    </script>
-</body>
-</html>
+        } catch (error) {
+            result.textContent = `No se pudo conectar con el backend.\n${error.message}`;
+            result.classList.add('text-danger');
+        } finally {
+            button.disabled = people.length === 0;
+        }
+    });
+</script>
+{% endblock %}

@@ -27,7 +27,16 @@
             </div>
             <div class="col-12 col-md-4">
                 <label for="sector" class="form-label">Sector</label>
-                <input id="sector" name="sector" type="search" value="{{ filters.sector }}" placeholder="Nombre del sector" class="form-control">
+                <select id="sector" name="sector_id" class="form-select" {% if not sectores %}disabled{% endif %}>
+                    {% if sectores %}
+                    <option value="">Todos los sectores</option>
+                    {% for sector in sectores %}
+                    <option value="{{ sector.sector_id }}" {% if filters.sector == sector.sector_id %}selected{% endif %}>{{ sector.nombre }}</option>
+                    {% endfor %}
+                    {% else %}
+                    <option value="" selected disabled>No hay sectores disponibles</option>
+                    {% endif %}
+                </select>
             </div>
             <div class="col-12 d-flex justify-content-end gap-2">
                 <a href="{{ url_for('deliveries.list_deliveries') }}" class="btn btn-outline-secondary">Limpiar</a>
@@ -76,15 +85,15 @@
 <nav class="mt-4" aria-label="Paginación de entregas">
     <ul class="pagination justify-content-center flex-wrap">
         <li class="page-item {% if pagination.current_page <= 1 %}disabled{% endif %}">
-            <a class="page-link" href="{{ url_for('deliveries.list_deliveries', page=pagination.current_page - 1, fecha_desde=filters.fecha_desde, fecha_hasta=filters.fecha_hasta, sector=filters.sector) }}">Anterior</a>
+            <a class="page-link" href="{{ url_for('deliveries.list_deliveries', page=pagination.current_page - 1, fecha_desde=filters.fecha_desde, fecha_hasta=filters.fecha_hasta, sector_id=filters.sector) }}">Anterior</a>
         </li>
         {% for page_num in range(1, pagination.pages + 1) %}
         <li class="page-item {% if page_num == pagination.current_page %}active{% endif %}">
-            <a class="page-link" href="{{ url_for('deliveries.list_deliveries', page=page_num, fecha_desde=filters.fecha_desde, fecha_hasta=filters.fecha_hasta, sector=filters.sector) }}">{{ page_num }}</a>
+            <a class="page-link" href="{{ url_for('deliveries.list_deliveries', page=page_num, fecha_desde=filters.fecha_desde, fecha_hasta=filters.fecha_hasta, sector_id=filters.sector) }}">{{ page_num }}</a>
         </li>
         {% endfor %}
         <li class="page-item {% if pagination.current_page >= pagination.pages %}disabled{% endif %}">
-            <a class="page-link" href="{{ url_for('deliveries.list_deliveries', page=pagination.current_page + 1, fecha_desde=filters.fecha_desde, fecha_hasta=filters.fecha_hasta, sector=filters.sector) }}">Siguiente</a>
+            <a class="page-link" href="{{ url_for('deliveries.list_deliveries', page=pagination.current_page + 1, fecha_desde=filters.fecha_desde, fecha_hasta=filters.fecha_hasta, sector_id=filters.sector) }}">Siguiente</a>
         </li>
     </ul>
 </nav>
