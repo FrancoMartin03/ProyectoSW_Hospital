@@ -227,12 +227,19 @@
             return;
         }
 
-        const respuesta = await fetch(id ? `${API_CUPOS}${id}` : API_CUPOS, {
-            method: id ? 'PUT' : 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(datos),
-        });
-        const resultado = await respuesta.json();
+        const botonGuardar = document.querySelector('#modal-cupo [type=submit]');
+        botonGuardar.disabled = true;
+        let respuesta, resultado;
+        try {
+            respuesta = await fetch(id ? `${API_CUPOS}${id}` : API_CUPOS, {
+                method: id ? 'PUT' : 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(datos),
+            });
+            resultado = await respuesta.json();
+        } finally {
+            botonGuardar.disabled = false;
+        }
 
         if (!respuesta.ok) {
             errorModal.textContent = resultado.error || 'No se pudo guardar el cupo.';

@@ -57,7 +57,7 @@
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a href="{{ url_for('deliveries.delivery_options') }}" class="nav-link {% if request.endpoint and request.endpoint.startswith('deliveries.') %}active{% endif %}">
+                        <a href="{{ url_for('deliveries.delivery_options') }}" class="nav-link {% if request.endpoint and (request.endpoint.startswith('deliveries.') or request.endpoint.startswith('requests_view.')) %}active{% endif %}">
                             <i class="bi bi-person-badge me-2"></i> Pedidos/Entregas
                         </a>
                     </li>
