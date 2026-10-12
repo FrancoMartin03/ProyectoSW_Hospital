@@ -36,19 +36,21 @@ def get_sector(sector_id):
 
 @sector_bp.route('/<int:sector_id>/personnel', methods=['GET'])
 @permission_required('ver_personal_sector')
-def get_sector_personnel():
+def get_sector_personnel(sector_id):
     usuario_id = session.get('user_id')
     usuario=UserService.get_user_by_id(usuario_id)
 
     if usuario.role_name == "Jefe de Servicio":
-        sector_id=usuario.sector_id
-    else:
-        sector_id= request.args.get('sector_id')
+        if usuario.sector_id != sector_id:
+            abort(403)
+
+    if SectorService.get_sector_by_id(sector_id) == None:
+        abort(404)
     
+    fecha=request.args.get('fecha')
     if fecha == None:
-        fecha==date.today()
-    else:
-        fecha=request.args.get('fecha')
+        fecha=date.today()
+
     page = max(request.args.get('page',1, type=int), 1)
     per_page=25
     filters={
@@ -57,6 +59,6 @@ def get_sector_personnel():
     }
     try:
         result = SectorService.get_sector_personnel(page=page, per_page=per_page, filters=filters)
-    except:
-        abort(400)
-    return result
+    except ValueError as error:
+        return jsonify({"error":str(error)}), 400
+    return render_template('sectors/personal_sector.html',personal=result)

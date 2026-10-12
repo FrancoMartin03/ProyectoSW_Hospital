@@ -53,7 +53,7 @@
                             <th scope="col" class="py-3 text-uppercase fw-bold" style="color: #1fe0ae; font-size: 0.85rem; letter-spacing: 0.5px;">NOMBRE</th>
                             <th scope="col" class="py-3 text-uppercase fw-bold" style="color: #1fe0ae; font-size: 0.85rem; letter-spacing: 0.5px;">DESCRIPCIÓN</th>
                             <th scope="col" class="py-3 text-center text-uppercase fw-bold" style="color: #1fe0ae; font-size: 0.85rem; letter-spacing: 0.5px; width: 140px;">ESTADO</th>
-                            <th scope="col" class="py-3 text-end pe-4 text-uppercase fw-bold" style="color: #1fe0ae; font-size: 0.85rem; letter-spacing: 0.5px; width: 140px;">DETALLE</th>
+                            <th scope="col" class="py-3 text-end pe-4 text-uppercase fw-bold" style="color: #1fe0ae; font-size: 0.85rem; letter-spacing: 0.5px; width: 180px;">ACCIONES</th>
                         </tr>
                     </thead>
                     <!-- CUERPO -->
@@ -88,9 +88,21 @@
                                         {% endif %}
                                     </td>
 
-                                    <!-- ACCIÓN: Ver Detalle -->
+                                    <!-- ACCIONES: Ver Personal y Detalle -->
                                     <td class="text-end pe-4">
-                                        <div class="d-inline-flex align-items-center rounded p-1" style="border: 1px solid #3e444e; background-color: #1d2126;">
+                                        <div class="d-inline-flex align-items-center rounded p-1 gap-1" style="border: 1px solid #3e444e; background-color: #1d2126;">
+                                            <!-- Ver Personal del Sector -->
+                                            <a href="{{ url_for('sector.get_sector_personnel', sector_id=sector.sector_id) }}" 
+                                               class="btn btn-sm border-0 p-1 px-2 text-decoration-none" 
+                                               style="color: #1fe0ae;" 
+                                               title="Ver personal del sector">
+                                                <i class="bi bi-people"></i>
+                                            </a>
+
+                                            <!-- Separador sutil entre botones -->
+                                            <span style="border-left: 1px solid #3e444e; height: 16px;"></span>
+
+                                            <!-- Ver Detalle del Sector -->
                                             <a href="{{ url_for('sector.get_sector', sector_id=sector.sector_id) }}" 
                                                class="btn btn-sm border-0 p-1 px-2 text-decoration-none" 
                                                style="color: #1fe0ae;" 

@@ -1,10 +1,23 @@
 from src.core.database import db
 from src.core.modelos.sectores.sector import Sector
 from src.core.modelos.personas.persona import Persona
+from src.core.modelos.historiales.historialSector import HistorialSector
+from sqlalchemy.orm import joinedload
 from sqlalchemy import or_, select, func
 from datetime import date,datetime,time
 import math
 from src.core.DTOs.sector_dto import SectorEntregaDTO
+from src.core.DTOs.persona_dto import PersonaDTO
+
+def parsear_fecha(valor, nombrecampo): #despues poner en otro archivo e importar
+    if valor is None or str(valor).strip() == '':
+        return None
+    try:
+        return datetime.strptime(
+            str(valor).strip(), "%Y-%m-%d"
+        ).date()
+    except ValueError:
+        raise ValueError( f"La '{nombrecampo}' tiene un formato inválido (AAAA-MM-DD).")
 
 class SectorService:
     @staticmethod
@@ -46,25 +59,24 @@ class SectorService:
     def get_sector_personnel(page=1, per_page=25, filters=None):
         if page < 1 or per_page < 1:
             raise ValueError("La pagina y el tamaño de página deben ser mayores que cero")
+
+        fecha_val=parsear_fecha(filters.get("fecha"), "Fecha")
+        if fecha_val> date.today():
+            raise ValueError("La fecha ingresada aún no sucedió")
         consulta=(
             select(Persona)
+            .distinct()
+            .options(joinedload(Persona.tipo))
+            .join(HistorialSector, Persona.dni == HistorialSector.persona_dni)
             .where(
-                Persona.sector_id==filters["sector"],
-                Persona.activo == True
+                HistorialSector.sector_id==filters["sector"],
+                Persona.activo == True,
+                func.date(HistorialSector.fecha_desde) <= fecha_val,
+                or_(HistorialSector.fecha_hasta.is_(None),
+                    func.date(HistorialSector.fecha_hasta) >= fecha_val
+                )
             )
         )
-        fecha_val=filters.get("fecha")
-        if fecha_val is not None:
-            try:
-                fecha_obj = datetime.strptime(fecha_val.strip(), "%Y-%m-%d").date()
-            except ValueError:
-                raise ValueError("El formato de la fecha no es válido. Debe ser AAAA-MM-DD")
-        else:
-            fecha_val=date.today()
-            
-        if filters.get("fecha")> date.today():
-            raise ValueError("La fecha ingresada aún no sucedió")
-        #logica para consultar fecha () --> consultar a los chicos si agregar un atributo tipo: fecha de baja
         
         consulta_total = select(func.count()).select_from(consulta.subquery()) #total para paginacion
         total = db.session.execute(consulta_total).scalar_one()
@@ -73,7 +85,15 @@ class SectorService:
         consulta_paginada = consulta.offset((page - 1) * per_page).limit(per_page)
         personas_db = db.session.execute(consulta_paginada).scalars().all()
 
-        #personal_dto=
+        personas_dto=[
+            PersonaDTO.from_entity(persona)
+            for persona in personas_db
+        ]
         total_pages = math.ceil(total / per_page) if per_page > 0 else 1
 
-        #return
+        return {
+            "total": total,
+            "pages": total_pages,
+            "current_page": page,
+            "personas": personas_dto
+        }
