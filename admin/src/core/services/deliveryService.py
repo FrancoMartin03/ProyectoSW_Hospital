@@ -1,11 +1,11 @@
 import math
-
 from src.core.database import db
 from datetime import date
 from sqlalchemy import func, select
 from sqlalchemy.orm import joinedload
 from src.core.enums.pedido_enum import EstadoPedido
 from src.core.enums.tipoMenu_enum import TipoMenuEnum
+from src.core.enums.solicitud_enum import EstadoSolicitud
 from src.core.enums.tipoComida_enum import TipoComida
 from src.core.modelos.autorizaciones.autorizacion import Autorizacion
 from src.core.modelos.solicitudes.solicitudComida import SolicitudComida
@@ -158,10 +158,13 @@ class DeliveryService:
                 if solicitud is None:
                     raise MealNotAuthorizedError(dni)
 
-                if solicitud.solicitud_id in solicitudes_procesadas:
+                if solicitud.estado == EstadoSolicitud.ENTREGADA:
                     raise MealAlreadyDeliveredError(dni)
+                
+                if solicitud.estado != EstadoSolicitud.AUTORIZADA:
+                    raise MealNotAuthorizedError(dni)
 
-                if solicitud.estado:
+                if solicitud.solicitud_id in solicitudes_procesadas:
                     raise MealAlreadyDeliveredError(dni)
 
                 responsable = db.session.get(Persona, persona.responsable_dni)
@@ -187,7 +190,7 @@ class DeliveryService:
                     solicitud_id = solicitud.solicitud_id,
                 )
                 db.session.add(entrega)
-                solicitud.estado = True
+                solicitud.estado = EstadoSolicitud.ENTREGADA
                 entregas.append(entrega)
 
             db.session.commit()
@@ -202,12 +205,11 @@ class DeliveryService:
         """Validar SolicitudComida autorizada para X persona"""
         stmt= (
              select(SolicitudComida)
-             .join(SolicitudComida.autorizacion)
              .join(SolicitudComida.pedido)
              .join(SolicitudComida.menu)
              .join(SolicitudComida.tipoMenu)
              .where(
-                 Autorizacion.resultado.is_(True),
+                 SolicitudComida.estado.in_([EstadoSolicitud.AUTORIZADA, EstadoSolicitud.ENTREGADA]),
                  SolicitudComida.persona_dni == dni,
                  TipoMenu.tipo == tipoMenu,
                  Menu.tipoComida == tipoComida,
