@@ -1,5 +1,6 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash, session, jsonify
 from dataclasses import asdict
+from datetime import date
 from src.core.services.deliveryService import (
     DeliveryService,
     InvalidMealTypeError,
@@ -118,10 +119,6 @@ def get_delivery(delivery_id):
     if user_id is None:
         return jsonify({"error": "No autenticado"}), 401
 
-    allowed_roles = {"Administrador","Sector Comedor","Servicio de Alimentación",}
-    if session.get("role") not in allowed_roles:
-        return jsonify({"error": "No autorizado para consultar entregas"}), 403
-
     detalle = DeliveryService.get_delivery_detail(delivery_id)
     if detalle is None:
         return jsonify({"error": "Entrega no encontrada"}), 404
@@ -129,6 +126,36 @@ def get_delivery(delivery_id):
     return jsonify(asdict(detalle)), 200
 
 @delivery_bp.route('/summary',methods=['GET'])
+@permission_required('ver_resumen_entregas')
 def summary():
-    """Obtiene el resumen de entregas, de una fecha o tipo_comida"""
-    """totales autorizados vs entregados, filtrados por tipo_comida y tipo_menu"""
+    """Muestra el resumen de solicitudes autorizadas y entregas realizadas."""
+    user_id = session.get("user_id")
+    if user_id is None:
+        return jsonify({"error": "No autenticado"}), 401
+
+    fecha_solicitada = request.args.get("fecha")
+    filters = {
+        "fecha": (
+            fecha_solicitada.strip()
+            if fecha_solicitada is not None
+            else date.today().isoformat()
+        ),
+        "tipo_comida": request.args.get("tipo_comida", "").strip(),
+        "sector": request.args.get("sector", "").strip(),
+    }
+    error = None
+    resumen = []
+
+    try:
+        resumen = DeliveryService.get_delivery_summary(filters)
+    except ValueError as exception:
+        error = str(exception)
+
+    return render_template(
+        "deliveries/summary.html",
+        resumen=resumen,
+        filters=filters,
+        sectores=DeliveryService.get_delivery_sectors(),
+        tipos_comida=[tipo.value for tipo in TipoComida],
+        error=error,
+    )

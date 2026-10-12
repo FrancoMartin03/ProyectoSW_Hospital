@@ -1,7 +1,7 @@
 import math
 from src.core.database import db
 from datetime import date
-from sqlalchemy import func, select
+from sqlalchemy import case, func, or_, select
 from sqlalchemy.orm import joinedload
 from src.core.enums.pedido_enum import EstadoPedido
 from src.core.enums.tipoMenu_enum import TipoMenuEnum
@@ -105,6 +105,99 @@ class DeliveryService:
         """Devuelve todos los sectores para el filtro del listado de entregas."""
         stmt = select(Sector).order_by(Sector.nombre.asc())
         return db.session.scalars(stmt).all()
+
+    @staticmethod
+    def get_delivery_summary(filters=None):
+        """Cuenta solicitudes autorizadas y entregadas por comida y tipo de menú."""
+        filters = filters or {}
+        fecha = filters.get("fecha")
+        tipo_comida = filters.get("tipo_comida")
+        sector_id = filters.get("sector")
+        if sector_id == "":
+            sector_id = None
+
+        if fecha:
+            try:
+                fecha = date.fromisoformat(fecha)
+            except (TypeError, ValueError) as error:
+                raise ValueError("La fecha debe tener el formato AAAA-MM-DD.") from error
+
+        if tipo_comida:
+            try:
+                tipo_comida = TipoComida(tipo_comida)
+            except (TypeError, ValueError) as error:
+                raise ValueError("El tipo de comida seleccionado no es válido.") from error
+
+        if sector_id not in (None, ""):
+            try:
+                sector_id = int(sector_id)
+            except (TypeError, ValueError) as error:
+                raise ValueError("El sector seleccionado no es válido.") from error
+            if sector_id < 1:
+                raise ValueError("El sector seleccionado no es válido.")
+
+        estados_autorizados = [
+            EstadoSolicitud.AUTORIZADA,
+            EstadoSolicitud.ENTREGADA,
+        ]
+        estado_entregada = or_(
+            SolicitudComida.estado == EstadoSolicitud.ENTREGADA,
+            Entrega.entrega_id.is_not(None),
+        )
+        total_autorizados = func.count(
+            func.distinct(
+                case(
+                    (SolicitudComida.estado.in_(estados_autorizados), SolicitudComida.solicitud_id),
+                    else_=None,
+                )
+            )
+        ).label("total_autorizados")
+        total_entregados = func.count(
+            func.distinct(
+                case(
+                    (estado_entregada, SolicitudComida.solicitud_id),
+                    else_=None,
+                )
+            )
+        ).label("total_entregados")
+
+        stmt = (
+            select(
+                Menu.tipoComida,
+                TipoMenu.tipo,
+                total_autorizados,
+                total_entregados,
+            )
+            .select_from(SolicitudComida)
+            .join(Pedido, SolicitudComida.pedido_id == Pedido.pedido_id)
+            .join(Menu, SolicitudComida.menu_id == Menu.menu_id)
+            .join(TipoMenu, SolicitudComida.tipoMenu_id == TipoMenu.tipo_menu_id)
+            .outerjoin(Entrega, Entrega.solicitud_id == SolicitudComida.solicitud_id)
+            .where(SolicitudComida.estado.in_(estados_autorizados))
+        )
+
+        if fecha:
+            stmt = stmt.where(Pedido.Fecha == fecha)
+        if tipo_comida:
+            stmt = stmt.where(Menu.tipoComida == tipo_comida)
+        if sector_id is not None:
+            stmt = stmt.where(Pedido.sector_id == sector_id)
+
+        stmt = stmt.group_by(Menu.tipoComida, TipoMenu.tipo).order_by(
+            Menu.tipoComida,
+            TipoMenu.tipo,
+        )
+
+        return [
+            {
+                "tipo_comida": tipo_comida.value,
+                "tipo_menu": tipo_menu.value,
+                "total_autorizados": total_autorizados,
+                "total_entregados": total_entregados,
+            }
+            for tipo_comida, tipo_menu, total_autorizados, total_entregados
+            in db.session.execute(stmt)
+        ]
 
     @staticmethod
     def get_delivery_detail(delivery_id):
