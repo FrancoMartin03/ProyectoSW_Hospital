@@ -36,11 +36,33 @@
                 <form id="person-form" class="row g-3 mb-4">
                     <div class="col-12 col-md-3">
                         <label for="dni" class="form-label">DNI del titular</label>
-                        <input id="dni" required inputmode="numeric" class="form-control" placeholder="Ej. 12345678">
+                        <input
+                            id="dni"
+                            required
+                            type="text"
+                            inputmode="numeric"
+                            pattern="[0-9]{7,8}"
+                            minlength="7"
+                            maxlength="8"
+                            title="Ingresá un DNI de 7 u 8 dígitos, sin puntos ni espacios."
+                            class="form-control"
+                            placeholder="Ej. 12345678"
+                        >
                     </div>
                     <div class="col-12 col-md-3">
                         <label for="responsable-dni" class="form-label">DNI responsable del retiro</label>
-                        <input id="responsable-dni" required inputmode="numeric" class="form-control" placeholder="Ej. 12345678">
+                        <input
+                            id="responsable-dni"
+                            required
+                            type="text"
+                            inputmode="numeric"
+                            pattern="[0-9]{7,8}"
+                            minlength="7"
+                            maxlength="8"
+                            title="Ingresá un DNI de 7 u 8 dígitos, sin puntos ni espacios."
+                            class="form-control"
+                            placeholder="Ej. 12345678"
+                        >
                     </div>
                     <div class="col-12 col-md-2">
                         <label for="tipo-comida" class="form-label">Tipo de comida</label>
