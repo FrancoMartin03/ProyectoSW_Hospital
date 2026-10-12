@@ -16,7 +16,7 @@
 
 <section class="card mb-4" aria-label="Filtros de entregas">
     <div class="card-body">
-        <form method="GET" action="{{ url_for('deliveries.list_deliveries') }}" class="row g-3">
+        <form id="delivery-filters" method="GET" action="{{ url_for('deliveries.list_deliveries') }}" class="row g-3">
             <div class="col-12 col-md-3">
                 <label for="fecha_desde" class="form-label">Fecha del retiro desde</label>
                 <input id="fecha_desde" name="fecha_desde" type="date" value="{{ filters.fecha_desde }}" class="form-control">
@@ -49,11 +49,18 @@
             </div>
             <div class="col-12 d-flex justify-content-end gap-2">
                 <a href="{{ url_for('deliveries.list_deliveries') }}" class="btn btn-outline-secondary">Limpiar</a>
-                <button type="submit" class="btn btn-primary">Filtrar</button>
             </div>
         </form>
     </div>
 </section>
+
+<script>
+    document.getElementById("delivery-filters").addEventListener("change", (event) => {
+        if (event.target.matches("select, input[type='date']")) {
+            event.currentTarget.requestSubmit();
+        }
+    });
+</script>
 
 <section class="card overflow-hidden" aria-label="Listado de entregas">
     <div class="card-header d-flex justify-content-between align-items-center">
