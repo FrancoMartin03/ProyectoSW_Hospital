@@ -13,16 +13,16 @@ class AuthService:
         info = select(Usuario).filter_by(email=email)
         user = db.session.scalar(info)
 
-        # verifica si el usuario existe
+        # Verifica si el usuario existe
         if not user:
             raise ValueError("Credenciales inválidas.")                     
 
-        # Verifica si el usuario está deshabilitado / bloqueado
+        # Verifica el estado del usuario
         if not user.habilitado:
             raise ValueError("La cuenta se encuentra deshabilitada.")
 
-        # Verificar contraseña con el hash con la "contrasena" de la BD
-        if not bcrypt.checkpw(password.encode('utf-8'), user.contrasena.encode('utf-8')):
+        # Verificacion de la contraseña
+        if not password or not bcrypt.checkpw(password.encode('utf-8'), user.contrasena.encode('utf-8')):
             raise ValueError("Credenciales inválidas.")
 
         return user

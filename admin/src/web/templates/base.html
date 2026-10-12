@@ -16,7 +16,7 @@
     <div class="container-fluid">
         <div class="row">
             <!-- MENU DE NAVEGACION LATERAL  -->
-            <nav id="sidebar" class="col-md-3 col-lg-2 d-md-block collapse p-3" aria-label="Menú Lateral de Navegación">
+            <nav id="sidebar" class="col-md-3 col-lg-2 d-md-block collapse p-3 " aria-label="Menú Lateral de Navegación">                
                 <header class="text-center py-3 mb-2">
                     <a href="{{ url_for('home') }}" class="text-decoration-none d-block">
                         <h5 class="text-white m-0 fw-bold">Gestión Hospital</h5>
@@ -31,49 +31,72 @@
                             <i class="bi bi-house-door me-2"></i> Inicio
                         </a>
                     </li>
-
+                    
                     <h6 class="sidebar-heading px-3 mt-4 mb-1">Módulos</h6>
+
+                    {% if session.get('role') == 'Administrador' %}
                     <li class="nav-item">
                         <a href="{{ url_for('personnel.index') }}" class="nav-link {% if request.endpoint and 'users' in request.endpoint %}active{% endif %}">
                              <i class="bi bi-people me-2"></i> Usuarios
                         </a>
                     </li>
+                    {% endif %}
+
+                    {% if session.get('role') == 'Servicio de Alimentación' or session.get('role') == 'Administrador' %}
                     <li class="nav-item">
                         <a href="{{ url_for('authorizations.list_authorizations') }}" class="nav-link {% if request.endpoint and request.endpoint.startswith('authorizations.') %}active{% endif %}">
                             <i class="bi bi-check2-square me-2"></i> Autorizaciones
                         </a>
                     </li>
+                    {% endif %}
+
+                    
                     <li class="nav-item">
                         <a href="{{ url_for('sector.index') }}" class="nav-link {% if request.endpoint and 'sector.' in request.endpoint %}active{% endif %}">
                             <i class="bi bi-building me-2"></i> Sectores o Servicios
                         </a>
                     </li>
+
+                    {% if session.get('role') in ['Administrador', 'Servicio de Alimentación', 'Jefe de Servicio'] %}
                     <li class="nav-item">
                         <a href="{{ url_for('quotas_view.index') }}" class="nav-link {% if request.endpoint and request.endpoint.startswith('quotas_view.') %}active{% endif %}">
                             <i class="bi bi-speedometer2 me-2"></i> Cupos
                         </a>
                     </li>
+                    {% endif %}
+                    
+                    {% if session.get('role') in ['Administrador', 'Servicio de Alimentación', 'Jefe de Servicio'] %}
                     <li class="nav-item">
                         <a href="#" class="nav-link">
                             <i class="bi bi-building me-2"></i> Personal
                         </a>
                     </li>
+                    {% endif %}
+
+                    {% if session.get('role') in ['Administrador', 'Servicio de Alimentación', 'Jefe de Servicio' , 'Sector Comedor'] %}
                     <li class="nav-item">
                         <a href="{{ url_for('deliveries.delivery_options') }}" class="nav-link {% if request.endpoint and request.endpoint.startswith('deliveries.') %}active{% endif %}">
                             <i class="bi bi-person-badge me-2"></i> Pedidos/Entregas
                         </a>
                     </li>
+                    {% endif %}
+
+                    {% if session.get('role') in ['Administrador', 'Servicio de Alimentación', 'Jefe de Servicio'] %}
                     <li class="nav-item">
                         <a href="#" class="nav-link">
                             <i class="bi bi-journal-text me-2"></i> Menús
                         </a>
                     </li>
+                    {% endif %}
+
+                    
                     <li class="nav-item">
                         <a href="{{ url_for('summary.list_requests') }}" class="nav-link {% if request.endpoint == 'summary.list_requests' %}active{% endif %}">
                             <i class="bi bi-clipboard-check me-2"></i> Resumenes
                         </a>
                     </li>
-
+                    
+                    {% if session.get('role') in ['Administrador', 'Servicio de Alimentación', 'Jefe de Servicio'] %}
                     <h6 class="sidebar-heading px-3 mt-4 mb-1">Configuración</h6>
                     <li class="nav-item">
                         <a class="nav-link d-flex justify-content-between align-items-center {% if request.endpoint and request.endpoint.startswith('generalSettings.') %}active{% endif %}"
@@ -98,6 +121,7 @@
                             </ul>
                         </div>
                     </li>
+                    {% endif %}
                 </ul>
             </nav>
 

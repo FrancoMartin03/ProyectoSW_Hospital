@@ -192,7 +192,7 @@ class UserService:
             user.dni = dto.dni
         
         dni_limpio = re.sub(r'\D', '', str(dto.dni))
-        if len(dni_limpio) > [12]:
+        if len(dni_limpio) > 12:
             raise ValueError("El DNI ingresado no es válido. Debe contener entre 7 y 8 digitos.")
 
         if dto.email and dto.email != user.email:
@@ -201,10 +201,10 @@ class UserService:
             user.email = dto.email
 
         # ---------------- VALIDACIONES SOBRE LOS NOMBRES
-        if len(dto.nombreUsuario) > [20]:
+        if len(dto.nombreUsuario) > 20:
             raise ValueError("El nombre de usuario es demasiado largo.")
         
-        if len(dto.nombreCompleto) > [30]:
+        if len(dto.nombreCompleto) > 30:
             raise ValueError("El nombre completo ingresado es muy largo.")
 
         if dto.nombreCompleto: 
@@ -214,16 +214,17 @@ class UserService:
 
 
         # -------------------- VALIDACIONES SOBRE CONTRASEÑA ---------------------
-        if len(dto.contrasena) < 8:
-                    raise ValueError("La contraseña debe tener al menos 8 caracteres.")
-                
-        # valida que la contraseña tenga letras y numeros
-        if not re.search(r'[A-Za-z]', dto.contrasena) or not re.search(r'\d', dto.contrasena):
-            raise ValueError("La contraseña debe contener al menos una letra y un número.")
-        
-        if dto.contrasena:
-            raw_password = dto.contrasena.encode('utf-8')
-            user.contrasena = bcrypt.hashpw(raw_password, bcrypt.gensalt()).decode('utf-8')
+        if dto.contrasena and dto.contrasena.strip():
+            if len(dto.contrasena) < 8:
+                        raise ValueError("La contraseña debe tener al menos 8 caracteres.")
+
+            # valida que la contraseña tenga letras y numeros
+            if not re.search(r'[A-Za-z]', dto.contrasena) or not re.search(r'\d', dto.contrasena):
+                raise ValueError("La contraseña debe contener al menos una letra y un número.")
+
+            if dto.contrasena:
+                raw_password = dto.contrasena.encode('utf-8')
+                user.contrasena = bcrypt.hashpw(raw_password, bcrypt.gensalt()).decode('utf-8')
 
 
         role_obj = db.session.scalar(select(Rol).filter_by(nombre=dto.role))
@@ -241,8 +242,13 @@ class UserService:
             if role_obj.nombre != "Jefe de Servicio":
                 user.sector_id = None
 
-        if dto.sector_id is not None:
-            user.sector_id = dto.sector_id
+        if dto.sector_id is not None and str(dto.sector_id).strip() != "":
+            try:
+                user.sector_id = int(dto.sector_id)
+            except ValueError:
+                raise ValueError("El sector seleccionado no es válido.")
+        else:
+            user.sector_id = None
 
         db.session.commit()
         return UserResponseDTO.from_entity(user)

@@ -141,6 +141,80 @@ header.topbar {
     border-color: var(--border-color);
 }
 
+@media (max-width: 768px) {
+    /* Ajustamos el contenedor principal en mobile */
+    .container-fluid {
+        padding-left: 0.5rem !important;
+        padding-right: 0.5rem !important;
+    }
+
+    /* El sidebar se comporta como un panel desplegable fluido y limpio */
+    #sidebar {
+        background-color: var(--bg-sidebar, #082220) !important;
+        border-right: none !important;
+        border-bottom: 1px solid var(--border-color, #164e4b);
+        padding: 1.25rem !important;
+        margin-bottom: 1rem;
+        border-radius: 0 0 12px 12px;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+    }
+
+    /* Aseguramos que los textos y enlaces se muestren completos y cómodos para tocar en el desplegable */
+    #sidebar .nav-link {
+        padding: 12px 16px !important;
+        font-size: 1rem !important;
+        display: flex !important;
+        align-items: center !important;
+        color: var(--text-light) !important;
+    }
+
+    #sidebar .nav-link span {
+        display: inline !important;
+    }
+
+    #sidebar .nav-link i {
+        font-size: 1.25rem !important;
+        margin-right: 12px !important;
+    }
+
+    #sidebar .nav-link:hover, 
+    #sidebar .nav-link.active {
+        background-color: #134642 !important;
+        color: var(--accent-mint) !important;
+    }
+
+    /* Estilo para los títulos de secciones dentro del menú desplegable */
+    #sidebar .sidebar-heading,
+    #sidebar h6 {
+        display: block !important;
+        color: var(--accent-mint) !important;
+        font-size: 0.8rem !important;
+        margin-top: 1.2rem !important;
+        margin-bottom: 0.5rem !important;
+        letter-spacing: 0.05rem;
+    }
+
+    #sidebar header,
+    #sidebar hr {
+        display: block !important;
+    }
+
+    /* Optimizamos la barra superior para mobile */
+    main {
+        width: 100% !important;
+        margin-left: 0 !important;
+        padding-left: 0.5rem !important;
+        padding-right: 0.5rem !important;
+    }
+
+    .topbar {
+        background-color: var(--bg-card, #0d3330);
+        padding: 10px 15px !important;
+        border-radius: 10px;
+        margin-bottom: 1rem !important;
+        border: 1px solid var(--border-color, #164e4b);
+    }
+}
 
 /* ----------------------- Estilos para el modal de errores ------------------- */
 .modern-modal-dialog {

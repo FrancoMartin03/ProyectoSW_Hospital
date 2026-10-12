@@ -27,6 +27,7 @@
     </article>
 
     <!-- Módulo de Usuarios -->
+     {% if session.get('role') == 'Administrador' %}
     <div class="col-12 col-sm-6 col-xl-3">
         <div class="card border-0 shadow-sm h-100 text-light" style="background-color: var(--bg-card);">
             <div class="card-body d-flex flex-column justify-content-between p-4">
@@ -45,8 +46,10 @@
             </div>
         </div>
     </div>
+    {% endif %}
 
     <!-- Módulo de Sectores / Servicios -->
+     {% if session.get('role') in ['Administrador', 'Servicio de Alimentación', 'Jefe de Servicio', 'Sector Comedor'] %}
     <div class="col-12 col-sm-6 col-xl-3">
         <div class="card border-0 shadow-sm h-100 text-light" style="background-color: var(--bg-card);">
             <div class="card-body d-flex flex-column justify-content-between p-4">
@@ -65,8 +68,10 @@
             </div>
         </div>
     </div>
+    {% endif %}
 
     <!-- Módulo de Autorizaciones -->
+    {% if session.get('role') in ['Administrador', 'Servicio de Alimentación'] %}
     <div class="col-12 col-sm-6 col-xl-3">
         <div class="card border-0 shadow-sm h-100 text-light" style="background-color: var(--bg-card);">
             <div class="card-body d-flex flex-column justify-content-between p-4">
@@ -85,8 +90,10 @@
             </div>
         </div>
     </div>
+    {% endif %}
 
     <!-- Módulo de Cupos  -->
+    {% if session.get('role') in ['Administrador', 'Servicio de Alimentación', 'Jefe de Servicio'] %}
     <div class="col-12 col-sm-6 col-xl-3">
         <div class="card border-0 shadow-sm h-100 text-light" style="background-color: var(--bg-card);">
             <div class="card-body d-flex flex-column justify-content-between p-4">
@@ -105,6 +112,7 @@
             </div>
         </div>
     </div>
+    {% endif %}
 
 </section>
 {% endblock %}

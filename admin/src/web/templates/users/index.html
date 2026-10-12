@@ -359,7 +359,6 @@
 
                     divMensaje.classList.add('d-none');
                     divCampos.classList.remove('d-none');
-                    grupoPassword.classList.add('d-none');
 
                     document.getElementById('inputDni').value = button.getAttribute('data-dni');
                     document.getElementById('inputNombreUsuario').value = button.getAttribute('data-nombreusuario');
@@ -367,6 +366,8 @@
                     document.getElementById('inputEmail').value = button.getAttribute('data-email');
                     document.getElementById('inputRole').value = button.getAttribute('data-role');
                     document.getElementById('inputSector').value = button.getAttribute('data-sector') || "";
+                    document.getElementById('inputPassword').value = '';
+                    document.getElementById('passwordHelpText').style.display = 'block';
                     actualizarEstadoSector();
 
                 } else if (modo === 'status') {
