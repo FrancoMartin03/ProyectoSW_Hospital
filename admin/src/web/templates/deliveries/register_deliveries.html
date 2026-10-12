@@ -5,9 +5,24 @@
 
 {% block content %}
 <style>
+    #person-form .form-label {
+        display: flex;
+        align-items: flex-end;
+        min-height: 2.5rem;
+        margin-bottom: 0.5rem;
+        font-size: 0.9rem;
+        font-weight: 600;
+        line-height: 1.25;
+    }
+
+    #person-form button[type="submit"] {
+        width: 100%;
+    }
+
     @media (min-width: 768px) {
-        #person-form .form-label {
-            min-height: 3rem;
+        #person-form button[type="submit"] {
+            width: auto;
+            min-width: 7rem;
         }
     }
 </style>
@@ -15,21 +30,19 @@
 <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-start gap-3 mb-4">
     <div>
         <h2 class="h3 text-white mb-1">Registro de entregas</h2>
-        <p class="text-secondary mb-0">Registrá la entrega de comidas autorizadas para la fecha actual.</p>
+        <p class="text-secondary mb-0">Registrá la entrega de comidas autorizadas para hoy. Agregá una fila por cada comida a entregar</p>
     </div>
     <a href="{{ url_for('deliveries.delivery_options') }}" class="btn btn-outline-secondary">
         <i class="bi bi-arrow-left me-1"></i> Pedidos/Entregas
     </a>
 </div>
 
+<div id="delivery-alert" class="alert d-none shadow-sm border-0" role="alert" aria-live="polite"></div>
+
 <div class="row g-4">
-    <section class="col-12 col-xl-8">
+    <section class="col-12">
         <div class="card h-100">
             <div class="card-header d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2">
-                <div>
-                    <h3 class="h5 mb-1">Personas a entregar</h3>
-                    <p class="small text-secondary mb-0">Agregá una fila por cada comida a registrar.</p>
-                </div>
                 <span id="counter" class="badge rounded-pill text-bg-success">0 personas</span>
             </div>
             <div class="card-body">
@@ -83,7 +96,7 @@
                         </select>
                     </div>
                     <div class="col-12 col-md-2 d-flex align-items-end">
-                        <button type="submit" class="btn btn-primary w-100">Agregar</button>
+                        <button type="submit" class="btn btn-primary px-4">Agregar</button>
                     </div>
                 </form>
 
@@ -114,21 +127,6 @@
             </div>
         </div>
     </section>
-
-    <aside class="col-12 col-xl-4">
-        <div class="card h-100">
-            <div class="card-header">
-                <h3 class="h5 mb-0">Resultado</h3>
-            </div>
-            <div class="card-body">
-                <p class="small text-secondary">Respuesta de <code>POST {{ url_for('deliveries.register_delivery') }}</code></p>
-                <div id="result" class="border rounded p-3 small text-secondary text-break" role="status">
-                    Esperando una solicitud.
-                </div>
-                <p class="small text-secondary mt-3 mb-0">Necesitás una sesión iniciada para registrar entregas.</p>
-            </div>
-        </div>
-    </aside>
 </div>
 
 <script>
@@ -137,7 +135,12 @@
     const list = document.getElementById('people-list');
     const button = document.getElementById('submit-deliveries');
     const counter = document.getElementById('counter');
-    const result = document.getElementById('result');
+    const alertBox = document.getElementById('delivery-alert');
+
+    function showAlert(message, isError) {
+        alertBox.textContent = message;
+        alertBox.className = `alert alert-${isError ? 'danger' : 'success'} shadow-sm border-0`;
+    }
 
     function renderPeople() {
         counter.textContent = `${people.length} ${people.length === 1 ? 'persona' : 'personas'}`;
@@ -176,6 +179,7 @@
 
     form.addEventListener('submit', (event) => {
         event.preventDefault();
+        alertBox.classList.add('d-none');
         people.push({
             dni: document.getElementById('dni').value.trim(),
             responsable_dni: document.getElementById('responsable-dni').value.trim(),
@@ -197,24 +201,30 @@
 
     button.addEventListener('click', async () => {
         button.disabled = true;
-        result.className = 'border rounded p-3 small text-secondary text-break';
-        result.textContent = 'Enviando solicitud…';
+        alertBox.classList.add('d-none');
         try {
             const response = await fetch("{{ url_for('deliveries.register_delivery') }}", {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ personas: people })
             });
-            const body = await response.json();
-            result.textContent = `HTTP ${response.status}\n${JSON.stringify(body, null, 2)}`;
-            result.classList.add(response.ok ? 'text-success' : 'text-danger');
-            if (response.ok) {
-                people.splice(0, people.length);
-                renderPeople();
+            const responseText = await response.text();
+            let body;
+            try {
+                body = JSON.parse(responseText);
+            } catch {
+                throw new Error('El servidor devolvió una respuesta inválida.');
             }
+
+            if (!response.ok) {
+                throw new Error(body.error || 'No se pudieron registrar las entregas.');
+            }
+
+            people.splice(0, people.length);
+            renderPeople();
+            showAlert(body.mensaje || 'Entregas registradas correctamente.', false);
         } catch (error) {
-            result.textContent = `No se pudo conectar con el backend.\n${error.message}`;
-            result.classList.add('text-danger');
+            showAlert(error.message || 'No se pudo conectar con el servidor.', true);
         } finally {
             button.disabled = people.length === 0;
         }

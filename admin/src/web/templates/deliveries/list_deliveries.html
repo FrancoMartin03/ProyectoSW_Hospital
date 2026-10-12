@@ -7,10 +7,10 @@
 <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-start gap-3 mb-4">
     <div>
         <h2 class="h3 text-white mb-1">Entregas registradas</h2>
-        <p class="text-secondary mb-0">Historial de comidas retiradas y registradas.</p>
+        <p class="text-secondary mb-0">Listado de comidas entregadas</p>
     </div>
     <a class="btn btn-primary" href="{{ url_for('deliveries.register_deliveries_page') }}">
-        <i class="bi bi-plus-lg me-1"></i> Registrar Entregas
+        <i class="bi bi-plus-lg me-1"></i> Registrar Entrega
     </a>
 </div>
 
@@ -63,10 +63,6 @@
 </script>
 
 <section class="card overflow-hidden" aria-label="Listado de entregas">
-    <div class="card-header d-flex justify-content-between align-items-center">
-        <h3 class="h5 mb-0">Historial</h3>
-        <span class="small text-secondary">Total: {{ pagination.total }}</span>
-    </div>
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
             <thead>
@@ -75,7 +71,7 @@
                     <th scope="col">Sector</th>
                     <th scope="col">Tipo de comida</th>
                     <th scope="col">DNI responsable</th>
-                    <th scope="col" class="text-end">Acciones</th>
+                    <th scope="col" class="text-end">Detalle</th>
                 </tr>
             </thead>
             <tbody>
