@@ -5,6 +5,7 @@ from src.web.config import config
 import os
 import shutil
 
+
 # Inicializar la extensión de FlaskSession
 server_session = Session()
 

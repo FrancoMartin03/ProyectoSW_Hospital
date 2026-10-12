@@ -19,7 +19,7 @@ class generalSettingsService:
     @staticmethod
     def get_paginated_menu_types(page=1, per_page=25):
         page = max(page or 1, 1)
-        per_page = min(max(per_page or 25, 1), 25)
+        per_page = min(max(per_page or 25, 1), 100)
 
         #si no existen tipos de menú, se devuelve un error
         try:

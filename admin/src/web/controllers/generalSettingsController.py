@@ -4,11 +4,9 @@ from flask import Blueprint, jsonify, render_template, request, session
 
 # en el doc de la consigna en realidad los endpoints son:
 # GET /api/sectors ; GET /api/sectors/{sector_id} ; GET /api/menu-types y GET /api/personnel-types
-# Los dos primeros podrÃ­an ir directamente a lo que hizo Cris
+# Los dos primeros podrían ir directamente a lo que hizo Cris
 generalSettings_bp = Blueprint("generalSettings", __name__, url_prefix="/api/v1/") 
 
-#(Jefe de Servicio, Servicio de AlimentaciÃ³n, Sector Comedor);
-# se usa para poblar los combos de selecciÃ³n de menÃº y funcionalidades que lo requieran . 
 @generalSettings_bp.route("/menu-types", methods=["GET"])
 @permission_required("ver_configuracion_general")
 def get_menu_types():
