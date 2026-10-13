@@ -123,7 +123,11 @@
                 {% for comida in comidas %}
                 <tr>
                     <td>{{ comida.fecha }}</td>
-                    <td>{{ comida.dni }}</td>
+                    <td>
+                        <a href="{{ url_for('meals.by_person', dni=comida.dni) }}" class="link-info">
+                            {{ comida.dni }}
+                        </a>
+                    </td>
                     <td>{{ comida.nombre_apellido }}</td>
                     <td>{{ comida.sector }}</td>
                     <td>{{ comida.tipo_comida }}</td>
