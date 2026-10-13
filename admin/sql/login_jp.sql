@@ -138,7 +138,8 @@ INSERT INTO permiso ("nombrePermiso") VALUES
     ('listar_entregas'),
     ('ver_reportes'),
     ('ver_configuracion_general'),
-    ('ver_resumen_entregas')
+    ('ver_resumen_entregas'),
+    ('ver_comidas_autorizadas')
 ON CONFLICT ("nombrePermiso") DO NOTHING;
 
 -- ==========================================
@@ -165,7 +166,7 @@ INSERT INTO rol_permiso (rol_id, permiso_id)
 SELECT r.rol_id, p.permiso_id
 FROM rol r, permiso p
 WHERE r.nombre = 'Servicio de Alimentación' 
-  AND p."nombrePermiso" IN ('gestionar_personal', 'gestionar_cupos', 'autorizar_pedidos', 'ver_reportes', 'ver_configuracion_general', 'gestionar_entregas/pedidos','registrar_entregas','listar_entregas','ver_resumen_entregas')
+  AND p."nombrePermiso" IN ('gestionar_personal', 'gestionar_cupos', 'autorizar_pedidos', 'ver_reportes', 'ver_configuracion_general', 'gestionar_entregas/pedidos','registrar_entregas','listar_entregas','ver_resumen_entregas','ver_comidas_autorizadas')
 ON CONFLICT DO NOTHING;
 
 -- D. Sector Comedor: Consulta de autorizaciones, registro físico de entregas y resúmenes
@@ -173,7 +174,7 @@ INSERT INTO rol_permiso (rol_id, permiso_id)
 SELECT r.rol_id, p.permiso_id
 FROM rol r, permiso p
 WHERE r.nombre = 'Sector Comedor' 
-  AND p."nombrePermiso" IN ('registrar_entregas', 'ver_reportes', 'ver_configuracion_general','gestionar_entregas/pedidos','listar_entregas','ver_resumen_entregas')
+  AND p."nombrePermiso" IN ('registrar_entregas', 'ver_reportes', 'ver_configuracion_general','gestionar_entregas/pedidos','listar_entregas','ver_resumen_entregas','ver_comidas_autorizadas')
 ON CONFLICT DO NOTHING;
 
 -- ==========================================
