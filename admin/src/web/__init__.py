@@ -58,8 +58,10 @@ def create_app(env_name='development'):
     # blueprint de autorizaciones
     app.register_blueprint(authorizations_bp)
     from src.web.controllers.deliveryController import delivery_bp
-    # blueprint de pedidos y entregas
+    # blueprint de entregas y comidas
     app.register_blueprint(delivery_bp)
+    from src.web.controllers.authorizedMealsController import meals_bp
+    app.register_blueprint(meals_bp)
     from src.web.controllers.requestController import requests_bp, requests_view_bp
     # blueprint de pedidos (API y pantalla)
     app.register_blueprint(requests_bp)

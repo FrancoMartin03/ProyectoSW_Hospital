@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+
+{% block title %}Solicitudes Autorizadas - Hospital{% endblock %}
+{% block header_title %}Solicitudes Autorizadas{% endblock %}
+
+{% block content %}
+<style>
+    #authorized-meals-filters input::placeholder {
+        color: var(--text-light);
+        opacity: 0.65;
+    }
+</style>
+
+<div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-start gap-3 mb-4">
+    <div>
+        <h2 class="h3 text-white mb-1">Solicitudes autorizadas</h2>
+        <p class="text-secondary mb-0">Consultá las solicitudes autorizadas y verificá cuáles ya fueron entregadas.</p>
+    </div>
+    <a href="{{ url_for('deliveries.delivery_options') }}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left me-1"></i> Pedidos/Entregas
+    </a>
+</div>
+
+{% if error %}
+<div class="alert alert-danger shadow-sm border-0" role="alert">{{ error }}</div>
+{% endif %}
+
+<section class="card mb-4" aria-label="Filtros de comidas autorizadas">
+    <div class="card-body">
+        <form id="authorized-meals-filters" method="GET" action="{{ url_for('meals.index') }}" class="row g-3 align-items-end">
+            <div class="col-12 col-sm-6 col-lg-2">
+                <label for="fecha" class="form-label">Fecha autorización</label>
+                <input id="fecha" name="fecha" type="date" value="{{ filters.fecha }}" class="form-control">
+            </div>
+            <div class="col-12 col-sm-6 col-lg-2">
+                <label for="dni" class="form-label">DNI</label>
+                <input
+                    id="dni"
+                    name="dni"
+                    type="search"
+                    inputmode="numeric"
+                    pattern="[0-9]*"
+                    value="{{ filters.dni }}"
+                    class="form-control"
+                    placeholder="Ej. 12345678"
+                    title="Ingresá solo números."
+                >
+            </div>
+            <div class="col-12 col-sm-6 col-lg-3">
+                <label for="nya" class="form-label">Nombre y apellido</label>
+                <input
+                    id="nya"
+                    name="nya"
+                    type="search"
+                    pattern="[A-Za-zÁÉÍÓÚÜÑáéíóúüñ ]*"
+                    value="{{ filters.nombre_apellido }}"
+                    class="form-control"
+                    placeholder="Ej. María Pérez"
+                    title="Ingresá solo letras y espacios."
+                >
+            </div>
+            <div class="col-12 col-sm-6 col-lg-2">
+                <label for="sector" class="form-label">Sector</label>
+                <select id="sector" name="sector" class="form-select">
+                    <option value="">Todos los sectores</option>
+                    {% for sector in sectores %}
+                    <option value="{{ sector.sector_id }}" {% if filters.sector|string == sector.sector_id|string %}selected{% endif %}>{{ sector.nombre }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-12 col-sm-6 col-lg-2">
+                <label for="tipo_comida" class="form-label">Tipo de comida</label>
+                <select id="tipo_comida" name="tipo_comida" class="form-select">
+                    <option value="">Todos los tipos</option>
+                    {% for tipo in tipos_comida %}
+                    <option value="{{ tipo }}" {% if filters.tipo_comida == tipo %}selected{% endif %}>{{ tipo }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-12 col-sm-6 col-lg-1 d-flex justify-content-sm-end">
+                <a href="{{ url_for('meals.index') }}" class="btn btn-outline-secondary">Limpiar</a>
+            </div>
+        </form>
+    </div>
+</section>
+
+<script>
+    const dniFilter = document.getElementById("dni");
+    const nameFilter = document.getElementById("nya");
+    document.getElementById("authorized-meals-filters").addEventListener("change", (event) => {
+        if (event.target.matches("input, select")) {
+            event.currentTarget.requestSubmit();
+        }
+    });
+
+    dniFilter.addEventListener("input", () => {
+        dniFilter.value = dniFilter.value.replace(/\D/g, "");
+    });
+
+    nameFilter.addEventListener("input", () => {
+        nameFilter.value = nameFilter.value.replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ ]/g, "");
+    });
+</script>
+
+<section class="card overflow-hidden" aria-label="Solicitudes de comida autorizadas">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h3 class="h5 mb-0">Solicitudes</h3>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th scope="col">Fecha</th>
+                    <th scope="col">DNI</th>
+                    <th scope="col">Nombre y apellido</th>
+                    <th scope="col">Sector</th>
+                    <th scope="col">Tipo de comida</th>
+                    <th scope="col">Tipo de menú</th>
+                    <th scope="col">Estado</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for comida in comidas %}
+                <tr>
+                    <td>{{ comida.fecha }}</td>
+                    <td>{{ comida.dni }}</td>
+                    <td>{{ comida.nombre_apellido }}</td>
+                    <td>{{ comida.sector }}</td>
+                    <td>{{ comida.tipo_comida }}</td>
+                    <td>{{ comida.tipo_menu }}</td>
+                    <td>
+                        {% if comida.entregada %}
+                        <span class="badge text-bg-success">Entregada</span>
+                        {% else %}
+                        <span class="badge text-bg-warning">Pendiente de entrega</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="7" class="text-center py-5 text-secondary">
+                        {% if error %}
+                        Corregí los filtros para consultar las solicitudes.
+                        {% else %}
+                        No hay solicitudes autorizadas para los filtros seleccionados.
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+{% if pagination.pages > 1 %}
+<nav class="mt-4" aria-label="Paginación de solicitudes autorizadas">
+    <ul class="pagination justify-content-center flex-wrap">
+        <li class="page-item {% if pagination.current_page <= 1 %}disabled{% endif %}">
+            <a class="page-link" href="{{ url_for('meals.index', page=pagination.current_page - 1, fecha=filters.fecha, dni=filters.dni, nya=filters.nombre_apellido, sector=filters.sector, tipo_comida=filters.tipo_comida) }}">Anterior</a>
+        </li>
+        {% for page_num in range(1, pagination.pages + 1) %}
+        <li class="page-item {% if page_num == pagination.current_page %}active{% endif %}">
+            <a class="page-link" href="{{ url_for('meals.index', page=page_num, fecha=filters.fecha, dni=filters.dni, nya=filters.nombre_apellido, sector=filters.sector, tipo_comida=filters.tipo_comida) }}">{{ page_num }}</a>
+        </li>
+        {% endfor %}
+        <li class="page-item {% if pagination.current_page >= pagination.pages %}disabled{% endif %}">
+            <a class="page-link" href="{{ url_for('meals.index', page=pagination.current_page + 1, fecha=filters.fecha, dni=filters.dni, nya=filters.nombre_apellido, sector=filters.sector, tipo_comida=filters.tipo_comida) }}">Siguiente</a>
+        </li>
+    </ul>
+</nav>
+{% endif %}
+{% endblock %}
