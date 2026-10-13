@@ -92,9 +92,7 @@ class MealsService:
             .join(SolicitudComida.tipoMenu)
             .join(Pedido.sector)
             .where(
-                Pedido.estado.in_(
-                    [EstadoPedido.AUTORIZADO, EstadoPedido.CONFIRMADO]
-                ),
+                Pedido.estado == EstadoPedido.AUTORIZADO,
                 SolicitudComida.estado.in_(
                     [EstadoSolicitud.AUTORIZADA, EstadoSolicitud.ENTREGADA]
                 ),
@@ -188,9 +186,7 @@ class MealsService:
             .where(
                 SolicitudComida.persona_dni == dni,
                 Pedido.Fecha == fecha,
-                Pedido.estado.in_(
-                    [EstadoPedido.AUTORIZADO, EstadoPedido.CONFIRMADO]
-                ),
+                Pedido.estado == EstadoPedido.AUTORIZADO,
                 SolicitudComida.estado.in_(
                     [EstadoSolicitud.AUTORIZADA, EstadoSolicitud.ENTREGADA]
                 ),
