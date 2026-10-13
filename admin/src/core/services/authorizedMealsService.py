@@ -144,5 +144,72 @@ class MealsService:
         return db.session.scalars(stmt).all()
 
     @staticmethod
-    def get_meals_by_id(person_id):
-        """Obtiene solicitudes de comida por id ingresado."""
+    def get_meals_by_id(dni, fecha=None):
+        """Obtiene una persona y sus solicitudes autorizadas para una fecha."""
+        persona = db.session.get(Persona, dni)
+        if persona is None:
+            return None
+
+        if not fecha:
+            fecha = date.today()
+        else:
+            try:
+                fecha = date.fromisoformat(fecha)
+            except (TypeError, ValueError) as error:
+                raise ValueError("La fecha debe tener el formato AAAA-MM-DD.") from error
+
+        entrega_vinculada = select(Entrega.entrega_id).where(
+            or_(
+                Entrega.solicitud_id == SolicitudComida.solicitud_id,
+                (
+                    Entrega.solicitud_id.is_(None)
+                    & (Entrega.autorizacion_id == SolicitudComida.autorizacion_id)
+                    & (Entrega.persona_dni == SolicitudComida.persona_dni)
+                ),
+            )
+        ).exists()
+
+        stmt = (
+            select(
+                SolicitudComida.solicitud_id.label("solicitud_id"),
+                Pedido.Fecha.label("fecha"),
+                Menu.tipoComida.label("tipo_comida"),
+                TipoMenu.tipo.label("tipo_menu"),
+                or_(
+                    SolicitudComida.estado == EstadoSolicitud.ENTREGADA,
+                    entrega_vinculada,
+                ).label("entregada"),
+            )
+            .select_from(SolicitudComida)
+            .join(SolicitudComida.pedido)
+            .join(SolicitudComida.autorizacion)
+            .join(SolicitudComida.menu)
+            .join(SolicitudComida.tipoMenu)
+            .where(
+                SolicitudComida.persona_dni == dni,
+                Pedido.Fecha == fecha,
+                Pedido.estado.in_(
+                    [EstadoPedido.AUTORIZADO, EstadoPedido.CONFIRMADO]
+                ),
+                SolicitudComida.estado.in_(
+                    [EstadoSolicitud.AUTORIZADA, EstadoSolicitud.ENTREGADA]
+                ),
+            )
+            .order_by(Menu.tipoComida, TipoMenu.tipo)
+        )
+        items = db.session.execute(stmt).mappings().all()
+
+        return {
+            "persona": persona,
+            "fecha": fecha.isoformat(),
+            "solicitudes": [
+                {
+                    **dict(item),
+                    "fecha": item["fecha"].isoformat(),
+                    "tipo_comida": item["tipo_comida"].value,
+                    "tipo_menu": item["tipo_menu"].value,
+                    "entregada": bool(item["entregada"]),
+                }
+                for item in items
+            ],
+        }
