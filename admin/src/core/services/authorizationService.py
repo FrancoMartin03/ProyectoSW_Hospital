@@ -58,9 +58,7 @@ class AuthorizationService:
            for pedido in pedidos:
                pedido.total_solicitudes = len(pedido.solicitudes)
                pedido.total_autorizadas = sum(
-                   pedido.estado == EstadoPedido.AUTORIZADO
-                   and solicitud.autorizacion_id is not None
-                   for solicitud in pedido.solicitudes
+                   solicitud.autorizacion_id is not None for solicitud in pedido.solicitudes
                )
    
            return {
@@ -130,19 +128,20 @@ class AuthorizationService:
         if not solicitudes:
             raise ValueError("El pedido no tiene solicitudes para rechazar.")
 
-        #Si hay solicitudes, rechazamos con una Autorizacion NULA
+        # Se generan decisiones negativas para todas.
+        rechazadas = AuthorizationService.reject_all_solicitations(solicitudes)
+        #modificamos el estado del pedido a RECHAZADO y guardamos la autorización en la base de datos.
+        pedido.estado = EstadoPedido.RECHAZADO
+        autorizacion.resultado = False 
+
+        #Creamos una autorización con resultado rechazado para asignar al pedido con una Autorizacion
         autorizacion = Autorizacion(
             resultado=False,
             fechahora=datetime.now(),
             usuario_id=user_id,
             pedido_id=request_id,
         )
-
-        # Se generan decisiones negativas para todas.
-        rechazadas = AuthorizationService.reject_all_solicitations(solicitudes, autorizacion)
-        #modificamos el estado del pedido a RECHAZADO y guardamos la autorización en la base de datos.
-        pedido.estado = EstadoPedido.RECHAZADO
-        autorizacion.resultado = False
+        
         try:
             db.session.add(autorizacion)
             db.session.commit()
@@ -234,18 +233,13 @@ class AuthorizationService:
         # y que el solicitud_id pertenezca al pedido
         decisiones_por_id = {}
         for decision in decisions:
-
             if not isinstance(decision, dict) or "solicitud_id" not in decision or "autorizada" not in decision:
                 raise ValueError("Cada decisión debe incluir solicitud_id y autorizada.")
-            
             solicitud_id = decision["solicitud_id"]
-
             if solicitud_id not in ids_solicitudes:
                 raise ValueError(f"La solicitud {solicitud_id} no pertenece al pedido.")
-            
             if not isinstance(decision["autorizada"], bool):
                 raise ValueError("El campo autorizada debe ser true o false.")
-            
             decisiones_por_id[solicitud_id] = decision["autorizada"]
 
         # validamos que haya una decisión para cada solicitud del pedido    
@@ -350,3 +344,4 @@ class AuthorizationService:
             .where(Pedido.pedido_id == request_id)
         ).first()
     
+

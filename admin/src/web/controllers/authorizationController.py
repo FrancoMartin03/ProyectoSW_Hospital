@@ -36,7 +36,7 @@ def list_authorizations():
             page=page, per_page=per_page, filters=filters
         )
     except ValueError as exc:
-        flash("Error al obtener los pedidos: " + str(exc), "error"), 400
+        flash("No se pudieron obtener los pedidos: " + str(exc), "danger")
         return redirect(url_for("authorizations.list_authorizations"))
 
     return render_template(
@@ -54,7 +54,7 @@ def get_authorization_detail(request_id):
     try:
         detalle = AuthorizationService.get_request_detail(request_id)
     except ValueError as exc:
-        flash("Error al obtener el detalle del pedido: " + str(exc), "error"), 400
+        flash("No se pudo obtener el detalle del pedido: " + str(exc), "warning")
         return redirect(url_for("authorizations.list_authorizations"))
     
 
@@ -92,9 +92,10 @@ def authorize_request(request_id):
     try:
         resultado = AuthorizationService.authorize_request(request_id, user_id, decisions)
     except ValueError as exc:
-        flash("Error al autorizar el pedido: " + str(exc), "error"), 400
+        flash("No se pudo autorizar el pedido: " + str(exc), "warning")
         return redirect(url_for("authorizations.list_authorizations"))
 
+    flash("Pedido autorizado correctamente.", "success")
     return redirect(url_for("authorizations.list_authorizations"))
 
 
@@ -104,12 +105,14 @@ def reject_request(request_id):
 
     user_id = session.get("user_id")
     if user_id is None:
-        flash("Debés iniciar sesión para rechazar pedidos."), 401
+        flash("Debés iniciar sesión para rechazar pedidos.", "warning")
         return redirect(url_for("auth.login_form"))
 
     try:
         resultado = AuthorizationService.reject_request(request_id, user_id)
     except ValueError as exc:
-        return flash("Error al rechazar el pedido: " + str(exc)), 400
-    
+        flash("No se pudo rechazar el pedido: " + str(exc), "warning")
+        return redirect(url_for("authorizations.list_authorizations"))
+
+    flash("Pedido rechazado correctamente.", "success")
     return redirect(url_for("authorizations.list_authorizations"))
