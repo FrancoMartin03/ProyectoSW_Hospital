@@ -3,6 +3,8 @@ from src.core.services.quotaService import QuotaService
 from src.core.services.sectorService import SectorService
 from src.core.enums.tipoComida_enum import TipoComida
 from src.core.exceptions import ForbiddenSectorError
+from src.web.handlers.sesion import sector_del_usuario
+from src.web.handlers.permisos import permission_required
 
 
 
@@ -26,10 +28,12 @@ def index():
 
 
 @quotas_bp.route('/<int:quota_id>', methods=['GET'])
+@permission_required('ver_cupos')
 def get_quota(quota_id):
     "Devuelve un cupo por su id."
+    sector_usuario = sector_del_usuario()
     try:
-        cuota = QuotaService.get_quota_by_id(quota_id)
+        cuota = QuotaService.get_quota_by_id(quota_id, sector_usuario=sector_usuario)
     except ForbiddenSectorError:
         return jsonify({'error': 'No tiene permiso para acceder a este cupo.'}), 403
 
@@ -40,6 +44,7 @@ def get_quota(quota_id):
 
 
 @quotas_bp.route('/', methods=['POST'])
+@permission_required('gestionar_cupos')
 def create_quota():
     "Crea un nuevo cupo."
     data = request.get_json()
@@ -51,6 +56,7 @@ def create_quota():
 
 
 @quotas_bp.route('/<int:quota_id>', methods=['PUT'])
+@permission_required('gestionar_cupos')
 def update_quota(quota_id):
     "Modifica un cupo existente."
     cuota = QuotaService.get_quota_by_id(quota_id)
@@ -65,8 +71,10 @@ def update_quota(quota_id):
     return jsonify(cuota), 200
 
 @quotas_bp.route('/', methods=['GET'] )
+@permission_required('ver_cupos')
 def list_quotas():
     "Devuelve una lista de cupos con paginación y filtros opcionales."
+    sector_usuario = sector_del_usuario()
     # 1.Lee los filtros de la url.
     page = request.args.get('page', default=1, type=int)
     if page < 1:
@@ -78,7 +86,7 @@ def list_quotas():
 
     #2. Llama al servicio para obtener los cupos y el total.
     try:
-        cuotas, total = QuotaService.get_paginated_quotas(page=page, filters=filters)
+        cuotas, total = QuotaService.get_paginated_quotas(page=page, filters=filters, sector_usuario=sector_usuario)
     except ValueError as e:
         return jsonify({'error': str(e)}), 400
     except ForbiddenSectorError:

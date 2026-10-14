@@ -6,6 +6,8 @@ from src.core.enums.tipoComida_enum import TipoComida
 from src.core.enums.tipoMenu_enum import TipoMenuEnum
 from src.core.enums.pedido_enum import EstadoPedido
 from src.core.enums.periodicidad_enum import Periodicidad
+from src.web.handlers.sesion import sector_del_usuario
+from src.web.handlers.permisos import permission_required
 
 requests_bp = Blueprint('requests', __name__, url_prefix='/api/requests')
 requests_view_bp = Blueprint('requests_view', __name__, url_prefix='/pedidos')
@@ -29,18 +31,18 @@ def index():
 
 
 @requests_bp.route('/', methods=['POST'])
+@permission_required('gestionar_pedidos')
 def create_request():
     "Crea un nuevo pedido."
     data = request.get_json()
     if not data:
         return jsonify({'error': 'Faltan datos del pedido.'}), 400
 
-    sector_usuario = session.get('sector_id')
     usuario_id = session.get('user_id')
+    sector_usuario = sector_del_usuario()
+    if sector_usuario is None:
+        return jsonify({'error': 'El usuario no tiene un sector asignado.'}), 403
 
-    if sector_usuario is None or usuario_id is None:
-        return jsonify({'error': 'No se ha iniciado sesión'}), 401
-    
     try:
         pedido = RequestService.create_request(data, sector_usuario, usuario_id)
     except ValueError as e:
@@ -51,11 +53,12 @@ def create_request():
     return jsonify(pedido), 201
 
 @requests_bp.route('/<int:request_id>', methods=['GET'])
+@permission_required('gestionar_pedidos')
 def get_request(request_id):
     "Devuelve un pedido por su id."
-    sector_usuario = session.get('sector_id')
+    sector_usuario = sector_del_usuario()
     if sector_usuario is None:
-        return jsonify({'error': 'No se ha iniciado sesión'}), 401
+        return jsonify({'error': 'El usuario no tiene un sector asignado.'}), 403
     try:
         pedido = RequestService.get_request_by_id(request_id, sector_usuario)
     except ForbiddenSectorError as e:
@@ -66,11 +69,12 @@ def get_request(request_id):
     return jsonify(pedido), 200
 
 @requests_bp.route('/<int:request_id>', methods=['PUT'])
+@permission_required('gestionar_pedidos')
 def update_request(request_id):
     "Modifica un pedido existente."
-    sector_usuario = session.get('sector_id')
+    sector_usuario = sector_del_usuario()
     if sector_usuario is None:
-        return jsonify({'error': 'No se ha iniciado sesión'}), 401
+        return jsonify({'error': 'El usuario no tiene un sector asignado.'}), 403
     data = request.get_json()
     if not data:
         return jsonify({'error': 'Faltan datos del pedido.'}), 400
@@ -89,6 +93,7 @@ def update_request(request_id):
 
 
 @requests_bp.route('/', methods=['GET'])
+@permission_required('gestionar_pedidos')
 def list_requests():
     "Devuelve una lista de pedidos con paginación y filtros opcionales."
     #1. Lee los filtros de la url.
@@ -102,9 +107,9 @@ def list_requests():
         'tipo_menu': request.args.get('tipo_menu', type=str),
         'estado': request.args.get('estado', type=str),
     }
-    sector_usuario = session.get('sector_id')
+    sector_usuario = sector_del_usuario()
     if sector_usuario is None:
-        return jsonify({'error': 'No se ha iniciado sesión'}), 401
+        return jsonify({'error': 'El usuario no tiene un sector asignado.'}), 403
 
     #2. Llama al servicio para obtener los pedidos.
     try:
@@ -122,11 +127,12 @@ def list_requests():
 
 
 @requests_bp.route('/<int:request_id>', methods=['DELETE'])
+@permission_required('gestionar_pedidos')
 def delete_request(request_id):
     "Elimina un pedido existente."
-    sector_usuario = session.get('sector_id')
+    sector_usuario = sector_del_usuario()
     if sector_usuario is None:
-        return jsonify({'error': 'No se ha iniciado sesión'}), 401
+        return jsonify({'error': 'El usuario no tiene un sector asignado.'}), 403
     try:
         pedido = RequestService.delete_request(request_id, sector_usuario)
     except ForbiddenSectorError as e:
