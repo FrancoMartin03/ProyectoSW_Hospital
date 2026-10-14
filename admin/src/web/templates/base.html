@@ -16,10 +16,12 @@
     <div class="container-fluid">
         <div class="row">
             <!-- MENU DE NAVEGACION LATERAL  -->
-            <nav id="sidebar" class="col-md-3 col-lg-2 d-md-block collapse p-3" aria-label="Menú Lateral de Navegación">
+            <nav id="sidebar" class="col-md-3 col-lg-2 d-md-block collapse p-3 " aria-label="Menú Lateral de Navegación">                
                 <header class="text-center py-3 mb-2">
-                    <h5 class="text-white m-0 fw-bold">Gestión Hospital</h5>
-                    <small style="color: var(--accent-mint);">Servicio de Alimentación</small>
+                    <a href="{{ url_for('home') }}" class="text-decoration-none d-block">
+                        <h5 class="text-white m-0 fw-bold">Gestión Hospital</h5>
+                        <small style="color: var(--accent-mint);">Servicio de Alimentación</small>
+                    </a>
                 </header>
                 <hr class="border-secondary opacity-25">
 
@@ -29,62 +31,104 @@
                             <i class="bi bi-house-door me-2"></i> Inicio
                         </a>
                     </li>
-
+                    
                     <h6 class="sidebar-heading px-3 mt-4 mb-1">Módulos</h6>
+
+                    {% if session.get('role') == 'Administrador' %}
                     <li class="nav-item">
                         <a href="{{ url_for('personnel.index') }}" class="nav-link {% if request.endpoint and 'users' in request.endpoint %}active{% endif %}">
                              <i class="bi bi-people me-2"></i> Usuarios
                         </a>
                     </li>
+                    {% endif %}
+
+                    {% if session.get('role') == 'Servicio de Alimentación' or session.get('role') == 'Administrador' %}
                     <li class="nav-item">
                         <a href="{{ url_for('authorizations.list_authorizations') }}" class="nav-link {% if request.endpoint and request.endpoint.startswith('authorizations.') %}active{% endif %}">
                             <i class="bi bi-check2-square me-2"></i> Autorizaciones
                         </a>
                     </li>
+                    {% endif %}
+
+                    
                     <li class="nav-item">
                         <a href="{{ url_for('sector.index') }}" class="nav-link {% if request.endpoint and 'sector.' in request.endpoint %}active{% endif %}">
                             <i class="bi bi-building me-2"></i> Sectores o Servicios
                         </a>
                     </li>
+
+                    {% if session.get('role') in ['Administrador', 'Servicio de Alimentación', 'Jefe de Servicio'] %}
                     <li class="nav-item">
                         <a href="{{ url_for('quotas_view.index') }}" class="nav-link {% if request.endpoint and request.endpoint.startswith('quotas_view.') %}active{% endif %}">
                             <i class="bi bi-speedometer2 me-2"></i> Cupos
                         </a>
                     </li>
+                    {% endif %}
+                    
+                    {% if session.get('role') in ['Administrador', 'Servicio de Alimentación', 'Jefe de Servicio'] %}
                     <li class="nav-item">
                         <a href="#" class="nav-link">
                             <i class="bi bi-building me-2"></i> Personal
                         </a>
                     </li>
+                    {% endif %}
+
+                    {% if session.get('role') in ['Administrador', 'Servicio de Alimentación', 'Jefe de Servicio' , 'Sector Comedor'] %}
                     <li class="nav-item">
                         <a href="{{ url_for('deliveries.delivery_options') }}" class="nav-link {% if request.endpoint and request.endpoint.startswith('deliveries.') %}active{% endif %}">
                             <i class="bi bi-person-badge me-2"></i> Pedidos/Entregas
                         </a>
                     </li>
+                    {% endif %}
+
+                    {% if session.get('role') in ['Administrador', 'Servicio de Alimentación', 'Jefe de Servicio'] %}
                     <li class="nav-item">
                         <a href="#" class="nav-link">
                             <i class="bi bi-journal-text me-2"></i> Menús
                         </a>
                     </li>
+                    {% endif %}
+
+                    
                     <li class="nav-item">
                         <a href="{{ url_for('summary.index') }}" class="nav-link {% if request.endpoint == 'summary.index' %}active{% endif %}">
                             <i class="bi bi-clipboard-check me-2"></i> Resumenes
                         </a>
                     </li>
-
+                    
+                    {% if session.get('role') in ['Administrador', 'Servicio de Alimentación', 'Jefe de Servicio'] %}
                     <h6 class="sidebar-heading px-3 mt-4 mb-1">Configuración</h6>
                     <li class="nav-item">
-                        <a href="#" class="nav-link">
-                            <i class="bi bi-sliders me-2"></i> Parámetros Generales
+                        <a class="nav-link d-flex justify-content-between align-items-center {% if request.endpoint and request.endpoint.startswith('generalSettings.') %}active{% endif %}"
+                           data-bs-toggle="collapse" href="#generalSettingsMenu" role="button"
+                           aria-expanded="{{ 'true' if request.endpoint and request.endpoint.startswith('generalSettings.') else 'false' }}"
+                           aria-controls="generalSettingsMenu">
+                            <span><i class="bi bi-sliders me-2"></i> Parámetros Generales</span>
+                            <i class="bi bi-chevron-down small"></i>
                         </a>
+                        <div class="collapse {% if request.endpoint and request.endpoint.startswith('generalSettings.') %}show{% endif %}" id="generalSettingsMenu">
+                            <ul class="nav flex-column ms-3 mt-1">
+                                <li class="nav-item">
+                                    <a href="{{ url_for('generalSettings.get_menu_types') }}" class="nav-link {% if request.endpoint == 'generalSettings.get_menu_types' %}active{% endif %}">
+                                        <i class="bi bi-list-ul me-2"></i> Tipos de Menú
+                                    </a>
+                                </li>
+                                <li class="nav-item">
+                                    <a href="{{ url_for('generalSettings.get_personnel_types') }}" class="nav-link {% if request.endpoint == 'generalSettings.get_personnel_types' %}active{% endif %}">
+                                        <i class="bi bi-person-lines-fill me-2"></i> Tipos de Personal
+                                    </a>
+                                </li>
+                            </ul>
+                        </div>
                     </li>
+                    {% endif %}
                 </ul>
             </nav>
 
             <!-- CONTENIDO PRINCIPAL Y BARRA SUPERIOR -->
             <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 py-3">
                 
-                <!-- BARRA SUPERIOR (HEADER / TOPBAR) -->
+                <!-- BARRA SUPERIOR  -->
                 <header class="topbar d-flex justify-content-between align-items-center pb-3 mb-4">
                     <div class="d-flex align-items-center">
                         <button class="btn btn-outline-secondary d-md-none me-3" type="button" data-bs-toggle="collapse" data-bs-target="#sidebar" aria-controls="sidebar" aria-expanded="false" aria-label="Alternar navegación">
@@ -116,20 +160,6 @@
                     </div>
                 </header>
 
-                <!-- Sistema de alertas (MEJORAR) -->
-                <section aria-label="Notificaciones del sistema">
-                    {% with messages = get_flashed_messages(with_categories=true) %}
-                        {% if messages %}
-                            {% for category, message in messages %}
-                                <div class="alert alert-{{ category }} alert-dismissible fade show shadow-sm border-0" role="alert" style="background-color: #0d3330; color: #3bf4c7;">
-                                    {{ message }}
-                                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert" aria-label="Close"></button>
-                                </div>
-                            {% endfor %}
-                        {% endif %}
-                    {% endwith %}
-                </section>
-
                 <!-- ACA ESTARIA CADA PAGINA DE GESTION, QUE EXTIENDEN base.html -->
                 <div class="container-fluid px-0">
                     {% block content %}{% endblock %}
@@ -140,6 +170,54 @@
     </div>
 
     {% include 'auth/modal_profile.html' %}
+
+    <!-- MANEJO DEL DOM PARA ALERTAS GLOBALES -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+       {% if messages %}
+           <dialog id="globalAlertModal" class="modern-modal-dialog">
+               {% for category, message in messages %}
+                   <div class="modern-modal-content">
+                       <div class="modal-icon-container modal-icon-{{ category }}">
+                           {% if category == 'success' %}
+                               <i class="bi bi-check-circle-fill"></i>
+                           {% elif category == 'danger' or category == 'error' %}
+                               <i class="bi bi-exclamation-octagon-fill"></i>
+                           {% else %}
+                               <i class="bi bi-exclamation-triangle-fill"></i>
+                           {% endif %}
+                       </div>
+                       <div class="modal-text-content">
+                           <h3 class="modal-title">
+                               {% if category == 'success' %}¡Éxito!
+                               {% elif category == 'danger' or category == 'error' %}Atención / Error
+                               {% else %}Aviso importante{% endif %}
+                           </h3>
+                           <p class="modal-message">{{ message }}</p>
+                       </div>
+                       <button type="button" class="modal-close-btn" onclick="document.getElementById('globalAlertModal').close();" aria-label="Cerrar">
+                           &times;
+                       </button>
+                   </div>
+                   <div class="modal-actions">
+                       <button type="button" class="btn-modal-action" onclick="document.getElementById('globalAlertModal').close();">
+                           Entendido
+                       </button>
+                   </div>
+               {% endfor %}
+           </dialog>
+
+           <!-- Script para abrir el modal automáticamente si existen mensajes -->
+           <script>
+               document.addEventListener('DOMContentLoaded', () => {
+                   const modal = document.getElementById('globalAlertModal');
+                   if (modal && !modal.open) {
+                       modal.showModal();
+                   }
+
+               });
+           </script>
+       {% endif %}
+    {% endwith %}
 
     <!-- Bootstrap 5 JS Bundle -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>

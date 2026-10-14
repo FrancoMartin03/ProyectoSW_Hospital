@@ -33,10 +33,13 @@ def parsear_estado_solicitud(valor):
 
 class SummaryService:
     @staticmethod
-    def get_requests_summary(agrupamiento=None, filters=None):
+    def get_requests_summary(agrupamiento=None, filters=None, page=1, per_page=25):
         """Obtiene un resumen de los pedidos realizados con los filtros """
         if filters is None:
             filters = {}
+
+        page= max(page or 1, 1)
+        per_page= min(max(per_page or 25, 1), 25)
 
         fecha_desde = parsear_fecha(filters.get('fecha_desde'), "Fecha 'Desde'")
         fecha_hasta = parsear_fecha(filters.get('fecha_hasta'), "Fecha 'Hasta'")
@@ -78,13 +81,30 @@ class SummaryService:
         if filters.get("tipo_menu"):
             consulta = consulta.where(SolicitudComida.tipoMenu_id== filters["tipo_menu"])
         consulta= consulta.group_by(columna_agrupamiento)
-        return db.session.execute(consulta).all()
+        
+        try:
+            consulta_total = select(func.count()).select_from(consulta.subquery())
+            total = db.session.execute(consulta_total).scalar_one()
+            consulta_paginada = consulta.offset((page - 1) * per_page).limit(per_page)
+            filas = db.session.execute(consulta_paginada).all()
+        except Exception as exc:
+            raise ValueError("Error al generar el resumen de solicitudes: " + str(exc))
+        total_paginas = ((total + per_page - 1) // per_page if total > 0 else 1)
+        return {
+            "total": total,
+            "pages": total_paginas,
+            "current_page": page,
+            "resumen": filas,
+        }
         
     @staticmethod
-    def get_authorizations_summary(agrupamiento=None, filters=None):
+    def get_authorizations_summary(agrupamiento=None, filters=None, page=1, per_page=25):
         """Obtiene un resumen de las autorizaciones realizadas, con filtros"""
         if filters is None:
             filters = {}
+
+        page= max(page or 1, 1)
+        per_page= min(max(per_page or 25, 1), 25)
 
         fecha_desde = parsear_fecha(filters.get('fecha_desde'), "Fecha 'Desde'")
         fecha_hasta = parsear_fecha(filters.get('fecha_hasta'), "Fecha 'Hasta'")
@@ -132,18 +152,35 @@ class SummaryService:
         if filters.get("tipo_menu"):
             consulta = consulta.where(SolicitudComida.tipoMenu_id== filters["tipo_menu"])
         consulta= consulta.group_by(columna_agrupamiento)
-        return db.session.execute(consulta).all()
+        try:
+            consulta_total = select(func.count()).select_from(consulta.subquery())
+            total = db.session.execute(consulta_total).scalar_one()
+            consulta_paginada = consulta.offset((page - 1) * per_page).limit(per_page)
+            filas = db.session.execute(consulta_paginada).all()
+        except Exception as exc:
+            raise ValueError("Error al obtener el resumen de autorizaciones: "+ str(exc))
+        total_paginas = ((total + per_page - 1) // per_page if total > 0 else 1)
+
+        return {
+            "total": total,
+            "pages": total_paginas,
+            "current_page": page,
+            "resumen": filas,
+        }
     @staticmethod
-    def get_deliveries_summary(agrupamiento=None, filters=None):
+    def get_deliveries_summary(agrupamiento=None, filters=None, page=1, per_page=25):
         """Obtiene un resumen de las entregas realizadas, con filtros """
         if filters is None:
             filters = {}
+
+        page= max(page or 1, 1)
+        per_page= min(max(per_page or 25, 1), 25)
 
         fecha_desde = parsear_fecha(filters.get('fecha_desde'), "Fecha 'Desde'")
         fecha_hasta = parsear_fecha(filters.get('fecha_hasta'), "Fecha 'Hasta'")
                 
         verificar_orden_fechas(fecha_desde,fecha_hasta)
-
+ 
         mapa_agrupamiento = {
             "sector": Pedido.sector_id,
             "tipo_comida": Menu.tipoComida,
@@ -155,7 +192,6 @@ class SummaryService:
 
         if agrupamiento and agrupamiento not in mapa_agrupamiento:
             raise ValueError(f"El criterio de agrupamiento '{agrupamiento}' no es válido.")
-        columna_agrupamiento = mapa_agrupamiento.get(agrupamiento, Pedido.sector_id)
         columna_agrupamiento = mapa_agrupamiento.get(agrupamiento, Pedido.sector_id)
 
         condicion_entregada = case(
@@ -205,6 +241,23 @@ class SummaryService:
                 )
         if filters.get("tipo_menu"):
             consulta = consulta.where(SolicitudComida.tipoMenu_id== filters["tipo_menu"])
+        if agrupamiento in ["dia", "semana", "mes"]:
+            consulta = consulta.where(Autorizacion.fechahora.isnot(None))
 
         consulta= consulta.group_by(columna_agrupamiento)
-        return db.session.execute(consulta).all()
+
+        try:
+            consulta_total = select(func.count()).select_from(consulta.subquery())
+            total = db.session.execute(consulta_total).scalar_one()
+            consulta_paginada = consulta.offset((page - 1) * per_page).limit(per_page)
+            filas = db.session.execute(consulta_paginada).all()
+        except Exception as exc:
+            raise ValueError("Error al obtener el resumen de entregas: "+str(exc))
+        total_paginas = ((total + per_page - 1) // per_page if total > 0 else 1)
+
+        return {
+            "total": total,
+            "pages": total_paginas,
+            "current_page": page,
+            "resumen": filas,
+        }

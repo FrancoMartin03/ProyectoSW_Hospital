@@ -3,10 +3,10 @@ from src.core.modelos.users.user import Usuario
 from src.core.modelos.users.rol import Rol
 from src.core.modelos.sectores.sector import Sector
 from src.core.DTOs.user_dto import UserCreateDTO, UserUpdateDTO, UserResponseDTO
-import bcrypt
 from sqlalchemy import or_, select, func
+import bcrypt
 import math
-import re
+import re                                   # para las validaciones de formatos, por ej: mail, contraseña
 
 class UserService:
 
@@ -80,25 +80,74 @@ class UserService:
     @staticmethod
     def create_user(dto: UserCreateDTO):
         """Crea un usuario validando reglas de negocio, unicidad y hashes."""
-        control = db.session.scalar(select(Usuario).filter_by(dni=dto.dni))
+
+        # ------------------ VALIDACIONES SOBRE EL DNI (refactorizar) -------------------------
+        # valida que el dni no este vacio o lleno de espacios
+        if not dto.dni or not str(dto.dni).strip(): 
+            raise ValueError("El DNI es obligatorio.")
+
+        dni_original = str(dto.dni)
         
-        if control:
-            raise ValueError("El DNI o nombre de usuario ya se encuentra registrado.")
+        # Limpia caracteres que no sean dígitos
+        dni_limpio = re.sub(r'\D', '', dni_original)
+
+        # Validar si el usuario ingresó letras 
+        if not dni_limpio or not dni_limpio.isdigit():
+            raise ValueError("El DNI ingresado no es válido. Solo debe contener números.")
+
+        # Validar la longitud de formato DNI (entre 7 y 8 digitos)
+        if len(dni_limpio) < 7 or len(dni_limpio) > 8:
+            raise ValueError("El DNI ingresado no es válido. Debe contener entre 7 y 8 dígitos.")
+
+        # Verifica si es unico en la BD
+        control_dni = db.session.scalar(select(Usuario).filter_by(dni=dni_limpio))
+        if control_dni:
+            raise ValueError("El DNI ingresado ya se encuentra registrado.")
+
+        # ------------------ VALIDACIONES SOBRE inputs DE NOMBRES------------------------
+        if len(dto.nombreUsuario) > 20:
+            raise ValueError("El nombre de usuario es demasiado largo.")
         
+        if len(dto.nombreCompleto) > 30:
+            raise ValueError("El nombre completo ingresado es muy largo.")
+        
+        if not dto.nombreUsuario:
+            raise ValueError("Debe ingresar un nombre de usuario.")
+
+        if not dto.nombreCompleto:
+            raise ValueError("Debe ingresar el nombre completo del nuevo usuario.")
+        
+
+        # -------------------- VALIDACIONES SOBRE EL MAIL ---------------------------------
+        control_email = db.session.scalar(select(Usuario).filter_by(email=dto.email))
+        if not dto.email:
+            raise ValueError("El mail del usuario es obligatorio.")
+        
+        email_formato = r'^[\w\.-]+@[\w\.-]+\.\w+$'
+        if  not re.match(email_formato, dto.email):
+            raise ValueError("El formato del correo electrónico no es válido.")
+        
+        if control_email:
+            raise ValueError("El mail ingresado ya se encuentra registrado.")
+
         if not dto.role:
             raise ValueError("El rol del usuario es obligatorio.")
         
         # esta validacion esta un poco demas, xq en el front se le da un select de los roles; entonces no puede fallar
+        # Pero como en la proxima etapa vamos a usar el front independiente, es necesario tener la validacion aca en el backend
         role = db.session.scalar(select(Rol).filter_by(nombre=dto.role))
         if not role:
             raise ValueError(f"El rol '{dto.role}' no existe en el sistema.")
 
-        # valida que si es el jefe de servicio, tiene que tener sector si o si 
-        if role.nombre == "Jefe de Servicio" and dto.sector_id is None:
-            raise ValueError("El sector es obligatorio para usuarios con rol Jefe de Servicio.")
+        # valida que si es el jefe de servicio, tiene que tener sector si o si  [LO TACHARON DEL ENUNCIADO]
+        #if role.nombre == "Jefe de Servicio" and dto.sector_id is None:
+        #    raise ValueError("El sector es obligatorio para usuarios con rol Jefe de Servicio.")
 
+        # ------------------------ VALIDACION SOBRE LA CONTRASEÑA -------------------------
+        if not dto.contrasena:
+            raise ValueError("Debe ingresar la contraseña del usuario.")
         # valida que la contraseña tenga ocho caracteres
-        if not dto.contrasena or len(dto.contrasena) < 8:
+        if len(dto.contrasena) < 8:
             raise ValueError("La contraseña debe tener al menos 8 caracteres.")
         
         # valida que la contraseña tenga letras y numeros
@@ -136,30 +185,56 @@ class UserService:
         #if not user:               
         #  raise ValueError("El usuario que intentas actualizar no existe.")
 
+        # -------------------- VALIDACIONES SOBRE EL DNI --------------------------
+        if dto.dni and dto.dni != user.dni:
+            if db.session.scalar(select(Usuario).filter_by(dni=dto.dni)):
+                raise ValueError("El DNI ingresado ya está en uso por otro usuario.")
+            user.dni = dto.dni
+        
+        dni_limpio = re.sub(r'\D', '', str(dto.dni))
+        if len(dni_limpio) > 12:
+            raise ValueError("El DNI ingresado no es válido. Debe contener entre 7 y 8 digitos.")
+
         if dto.email and dto.email != user.email:
             if db.session.scalar(select(Usuario).filter_by(email=dto.email)):
                 raise ValueError("El correo electrónico ya está en uso por otro usuario.")
             user.email = dto.email
+
+        # ---------------- VALIDACIONES SOBRE LOS NOMBRES
+        if len(dto.nombreUsuario) > 20:
+            raise ValueError("El nombre de usuario es demasiado largo.")
+        
+        if len(dto.nombreCompleto) > 30:
+            raise ValueError("El nombre completo ingresado es muy largo.")
 
         if dto.nombreCompleto: 
             user.nombreCompleto = dto.nombreCompleto
         if dto.nombreUsuario: 
             user.nombreUsuario = dto.nombreUsuario
 
-        if dto.dni and dto.dni != user.dni:
-            if db.session.scalar(select(Usuario).filter_by(dni=dto.dni)):
-                raise ValueError("El DNI ingresado ya está en uso por otro usuario.")
-            user.dni = dto.dni
-        
-        if dto.contrasena:
-            raw_password = dto.contrasena.encode('utf-8')
-            user.contrasena = bcrypt.hashpw(raw_password, bcrypt.gensalt()).decode('utf-8')
-            
+
+        # -------------------- VALIDACIONES SOBRE CONTRASEÑA ---------------------
+        if dto.contrasena and dto.contrasena.strip():
+            if len(dto.contrasena) < 8:
+                        raise ValueError("La contraseña debe tener al menos 8 caracteres.")
+
+            # valida que la contraseña tenga letras y numeros
+            if not re.search(r'[A-Za-z]', dto.contrasena) or not re.search(r'\d', dto.contrasena):
+                raise ValueError("La contraseña debe contener al menos una letra y un número.")
+
+            if dto.contrasena:
+                raw_password = dto.contrasena.encode('utf-8')
+                user.contrasena = bcrypt.hashpw(raw_password, bcrypt.gensalt()).decode('utf-8')
+
+
+        role_obj = db.session.scalar(select(Rol).filter_by(nombre=dto.role))
         if dto.habilitado is not None: 
-            user.habilitado = dto.habilitado
+            if role_obj.nombre == "Administrador":
+                    raise ValueError("No se puede bloquear un usuario Administrador del Sistema")
+            else:
+                user.habilitado = dto.habilitado
 
         if dto.role:
-            role_obj = db.session.scalar(select(Rol).filter_by(nombre=dto.role))
             if not role_obj:
                 raise ValueError(f"El rol '{dto.role}' no existe en el sistema.")
             user.rol_id = role_obj.rol_id
@@ -167,11 +242,13 @@ class UserService:
             if role_obj.nombre != "Jefe de Servicio":
                 user.sector_id = None
 
-        if dto.sector_id is not None:
-            if user.rol and user.rol.nombre == "Jefe de Servicio":
-                user.sector_id = dto.sector_id
-            else:
-                user.sector_id = None
+        if dto.sector_id is not None and str(dto.sector_id).strip() != "":
+            try:
+                user.sector_id = int(dto.sector_id)
+            except ValueError:
+                raise ValueError("El sector seleccionado no es válido.")
+        else:
+            user.sector_id = None
 
         db.session.commit()
         return UserResponseDTO.from_entity(user)

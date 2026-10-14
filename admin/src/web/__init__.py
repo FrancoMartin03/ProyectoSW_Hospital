@@ -72,7 +72,7 @@ def create_app(env_name='development'):
     app.register_blueprint(summary_bp)
     from src.web.controllers.sectorController import sector_bp           #blueprint de sectores
     app.register_blueprint(sector_bp)
-
-  
+    from src.web.controllers.generalSettingsController import generalSettings_bp
+    app.register_blueprint(generalSettings_bp)
     
     return app

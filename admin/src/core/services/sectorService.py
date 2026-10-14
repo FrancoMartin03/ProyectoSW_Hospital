@@ -26,18 +26,24 @@ class SectorService:
         if filters is None:
             filters ={}
 
-        if page < 1 or per_page < 1:
-            raise ValueError("La pagina y el tamaño de página deben ser mayores que cero")
+        page = max(page or 1,1)
+        per_page= min(max(per_page or 25,1), 25)
         
         consulta =(select(Sector))
         if filters.get("estado") is not None:
             consulta =consulta.where(Sector.activo== filters["estado"])
-        consulta_total = select(func.count()).select_from(consulta.subquery())
-        total = db.session.execute(consulta_total).scalar_one()
-        
-        consulta_paginada = consulta.offset((page - 1) * per_page).limit(per_page)
-        sectores_db = db.session.execute(consulta_paginada).scalars().all()
 
+        try:
+            consulta_total = select(func.count()).select_from(consulta.subquery())
+            total = db.session.execute(consulta_total).scalar_one()
+        except Exception as exc:
+            raise ValueError("Error al obtener el total de sectores: "+ str(exc))
+        
+        try:
+            consulta_paginada = consulta.offset((page - 1) * per_page).limit(per_page)
+            sectores_db = db.session.execute(consulta_paginada).scalars().all()
+        except Exception as exc:
+            raise ValueError("Error al obtener los sectores: " + str(exc))
 
         sectores_dto = [
             SectorEntregaDTO.from_entity(sector)
@@ -53,13 +59,16 @@ class SectorService:
     @staticmethod
     def get_sector_by_id(sector_id):
         """obtiene un sector por su id"""
-        sector=db.session.get(Sector, sector_id)
+        try:
+            sector=db.session.get(Sector, sector_id)
+        except Exception as exc:
+            raise ValueError("Error al obtener el sector: "+ str(exc))
         return SectorEntregaDTO.from_entity(sector) if sector else None
     @staticmethod
     def get_sector_personnel(page=1, per_page=25, filters=None):
-        if page < 1 or per_page < 1:
-            raise ValueError("La pagina y el tamaño de página deben ser mayores que cero")
-
+        page=max(page or 1, 1)
+        per_page= min(max(per_page or 25, 1), 25)
+        #parsear_fecha, lo parsea y luego valida el formato
         fecha_val=parsear_fecha(filters.get("fecha"), "Fecha")
         if fecha_val> date.today():
             raise ValueError("La fecha ingresada aún no sucedió")
@@ -77,14 +86,19 @@ class SectorService:
                 )
             )
         )
+        try:
+            consulta_total = select(func.count()).select_from(consulta.subquery()) #total para paginacion
+            total = db.session.execute(consulta_total).scalar_one()
+        except Exception as exc:
+            raise ValueError("Error al obtener el total del personal del sector: "+ str(exc))
+
+        #paginacion  
+        try: 
+            consulta_paginada = consulta.offset((page - 1) * per_page).limit(per_page)
+            personas_db = db.session.execute(consulta_paginada).scalars().all()
+        except Exception as exc:
+            raise ValueError("Error al obtener el personal del sector: "+ str(exc))
         
-        consulta_total = select(func.count()).select_from(consulta.subquery()) #total para paginacion
-        total = db.session.execute(consulta_total).scalar_one()
-
-        #paginacion    
-        consulta_paginada = consulta.offset((page - 1) * per_page).limit(per_page)
-        personas_db = db.session.execute(consulta_paginada).scalars().all()
-
         personas_dto=[
             PersonaDTO.from_entity(persona)
             for persona in personas_db
