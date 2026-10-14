@@ -7,29 +7,85 @@
 {% block content %}
 <div class="container-fluid px-0">
 
-    <!-- BARRA SUPERIOR DE ACCIONES Y FILTRO -->
+    <!-- BARRA SUPERIOR DE ACCIONES Y FILTROS -->
     <div class="card shadow-sm mb-4 border-0" style="background-color: #2b3035; color: #ffffff;">
         <div class="card-body py-3">
-            <div class="row g-3 align-items-center justify-content-between">
+            <form method="GET" action="{{ url_for('sector.index') }}" class="row g-3 align-items-end">
                 
-                <!-- Filtro de Estado -->
-                <div class="col-12 col-md-auto">
-                    <form method="GET" action="{{ url_for('sector.index') }}" class="d-flex align-items-center gap-2">
-                        <label for="estado" class="form-label small mb-0 text-nowrap text-white">
-                            <i class="bi bi-funnel me-1"></i> Estado:
-                        </label>
-                        <select id="estado" name="estado" class="form-select form-select-sm bg-dark text-white border-secondary" onchange="this.form.submit()" style="min-width: 170px;">
-                            <option value="activo" {% if estado_actual == 'activo' %}selected{% endif %}>Activos</option>
-                         <!--  <option value="inactivo" {% if estado_actual == 'inactivo' %}selected{% endif %}>Inactivos</option>--> 
-                            <option value="todos" {% if estado_actual == 'todos' %}selected{% endif %}>Todos</option>
-                        </select>
-                        <noscript>
-                            <button type="submit" class="btn btn-primary btn-sm">Filtrar</button>
-                        </noscript>
-                    </form>
+                <!-- 1. Filtro Nombre del Sector -->
+                <div class="col-12 col-sm-6 col-md-3">
+                    <label for="filtro_nombre" class="form-label small mb-1 text-white fw-semibold">
+                        <i class="bi bi-search me-1"></i> Nombre:
+                    </label>
+                    <input type="text" 
+                           class="form-control form-control-sm bg-dark text-white border-secondary" 
+                           id="filtro_nombre" 
+                           name="nombre" 
+                           placeholder="Buscar por nombre..." 
+                           value="{{ nombre_actual or '' }}"
+                           maxlength="100"
+                           pattern="^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]*$"
+                           oninvalid="this.setCustomValidity('El nombre solo puede contener letras y espacios.')">
                 </div>
 
-            </div>
+                <!-- 2. Filtro Jefe de Servicio -->
+                <div class="col-12 col-sm-6 col-md-3">
+                    <label for="filtro_jefe" class="form-label small mb-1 text-white fw-semibold">
+                        <i class="bi bi-person-badge me-1"></i> Jefe de Servicio:
+                    </label>
+                    <select id="filtro_jefe" 
+                            name="jefe_id" 
+                            class="form-select form-select-sm bg-dark text-white border-secondary">
+                        <option value="">Todos los jefes</option>
+                        {% if jefes_filtro %}
+                            {% for jefe in jefes_filtro %}
+                                <option value="{{ jefe.user_id }}" {% if jefe_actual == jefe.user_id %}selected{% endif %}>
+                                    {{ jefe.nombreCompleto }} (DNI: {{ jefe.dni }})
+                                </option>
+                            {% endfor %}
+                        {% endif %}
+                    </select>
+                </div>
+
+                <!-- 3. Filtro Estado -->
+                <div class="col-6 col-md-2">
+                    <label for="filtro_estado" class="form-label small mb-1 text-white fw-semibold">
+                        <i class="bi bi-funnel me-1"></i> Estado:
+                    </label>
+                    <select id="filtro_estado" 
+                            name="estado" 
+                            class="form-select form-select-sm bg-dark text-white border-secondary">
+                        <option value="activo" {% if estado_actual == 'activo' %}selected{% endif %}>Activos</option>
+                        <option value="inactivo" {% if estado_actual == 'inactivo' %}selected{% endif %}>Inactivos</option>
+                        <option value="todos" {% if estado_actual == 'todos' %}selected{% endif %}>Todos</option>
+                    </select>
+                </div>
+
+                <!-- 4. Botones de Filtrar y Limpiar -->
+                <div class="col-6 col-md-auto d-flex gap-2">
+                    <button type="submit" 
+                            class="btn btn-sm fw-semibold px-3" 
+                            style="background-color: var(--accent-mint, #3bf4c7); color: #061918;">
+                        <i class="bi bi-filter me-1"></i> Filtrar
+                    </button>
+                    <a href="{{ url_for('sector.index') }}" 
+                       class="btn btn-outline-secondary btn-sm" 
+                       title="Limpiar filtros">
+                        <i class="bi bi-arrow-counterclockwise"></i>
+                    </a>
+                </div>
+
+                <!-- 5. Botón Crear Sector -->
+                {% if has_permission('crear_sector') %}
+                <div class="col-12 col-md text-md-end ms-auto">
+                    <a href="{{ url_for('sector.create') }}" class="btn fw-semibold px-3 py-2 btn-sm" 
+                       style="background-color: var(--accent-mint, #3bf4c7); color: #061918; border-radius: 0.5rem; text-decoration: none; display: inline-flex; align-items: center;">
+                        <i class="bi bi-plus-circle me-1"></i> Crear Sector
+                    </a>
+                </div>
+                {% endif %}
+
+            </form>
         </div>
     </div>
 
@@ -99,7 +155,7 @@
                                                 <i class="bi bi-people"></i>
                                             </a>
 
-                                            <!-- Separador sutil entre botones -->
+                                            <!-- Separador -->
                                             <span style="border-left: 1px solid #3e444e; height: 16px;"></span>
 
                                             <!-- Ver Detalle del Sector -->
@@ -117,7 +173,7 @@
                             <tr>
                                 <td colspan="5" class="text-center py-5 text-white-50">
                                     <i class="bi bi-building-slash fs-2 d-block mb-2 text-secondary"></i>
-                                    No se encontraron sectores para mostrar.
+                                    No se encontraron sectores para mostrar con los filtros seleccionados.
                                 </td>
                             </tr>
                         {% endif %}
@@ -137,7 +193,7 @@
                     <!-- Anterior -->
                     <li class="page-item {% if pagination.current_page <= 1 %}disabled{% endif %}">
                         <a class="page-link bg-dark border-secondary text-white" 
-                           href="{{ url_for('sector.index', page=pagination.current_page - 1, estado=estado_actual) }}">
+                           href="{{ url_for('sector.index', page=pagination.current_page - 1, estado=estado_actual, nombre=nombre_actual, jefe_id=jefe_actual or '') }}">
                             &laquo; Anterior
                         </a>
                     </li>
@@ -146,7 +202,7 @@
                     {% for p in range(1, pagination.pages + 1) %}
                         <li class="page-item {% if p == pagination.current_page %}active{% endif %}">
                             <a class="page-link border-secondary {% if p == pagination.current_page %}bg-success text-white border-success{% else %}bg-dark text-white{% endif %}" 
-                               href="{{ url_for('sector.index', page=p, estado=estado_actual) }}">
+                               href="{{ url_for('sector.index', page=p, estado=estado_actual, nombre=nombre_actual, jefe_id=jefe_actual or '') }}">
                                 {{ p }}
                             </a>
                         </li>
@@ -155,7 +211,7 @@
                     <!-- Siguiente -->
                     <li class="page-item {% if pagination.current_page >= pagination.pages %}disabled{% endif %}">
                         <a class="page-link bg-dark border-secondary text-white" 
-                           href="{{ url_for('sector.index', page=pagination.current_page + 1, estado=estado_actual) }}">
+                           href="{{ url_for('sector.index', page=pagination.current_page + 1, estado=estado_actual, nombre=nombre_actual, jefe_id=jefe_actual or '') }}">
                             Siguiente &raquo;
                         </a>
                     </li>

@@ -14,6 +14,15 @@
         </a>
     </div>
 
+    <!-- FORMULARIO DE ELIMINACIÓN AISLADO (No anidado con otros inputs) -->
+    {% if has_permission('eliminar_sector') %}
+        <form id="formEliminarSector" 
+              action="{{ url_for('sector.delete', sector_id=sector.sector_id) }}" 
+              method="POST" 
+              onsubmit="return confirm('¿Está seguro de que desea eliminar este sector? Si cuenta con registros asociados (pedidos, usuarios o personal), el sector será desactivado para preservar la trazabilidad.');">
+        </form>
+    {% endif %}
+
     <div class="row g-4">
         <!-- TARJETA PRINCIPAL DE INFORMACIÓN -->
         <div class="col-12 col-lg-8">
@@ -56,6 +65,28 @@
                             </div>
                         </div>
 
+                        <!-- Jefes de Servicio asignados -->
+                        <div class="col-12">
+                            <span class="text-white small text-uppercase fw-semibold d-block mb-1">Jefes de Servicio Asignados</span>
+                            <div class="p-3 rounded" style="background-color: rgba(255, 255, 255, 0.02); border: 1px solid var(--border-color);">
+                                {% if sector.jefes and sector.jefes|length > 0 %}
+                                    <div class="d-flex flex-wrap gap-2">
+                                        {% for jefe in sector.jefes %}
+                                            <div class="badge bg-dark border border-secondary text-light p-2 d-flex align-items-center gap-2" style="font-size: 0.85rem;">
+                                                <i class="bi bi-person-badge text-info"></i>
+                                                <span>{{ jefe.nombreCompleto }}</span>
+                                                <span class="text-secondary">(DNI: {{ jefe.dni }})</span>
+                                            </div>
+                                        {% endfor %}
+                                    </div>
+                                {% else %}
+                                    <p class="text-secondary small mb-0 fst-italic">
+                                        <i class="bi bi-exclamation-circle me-1"></i> No posee jefes de servicio asignados actualmente.
+                                    </p>
+                                {% endif %}
+                            </div>
+                        </div>
+
                         <!-- Regla de negocio / Trazabilidad -->
                         <div class="col-12">
                             <span class="text-white small text-uppercase fw-semibold d-block mb-1">Trazabilidad y Estado Operativo</span>
@@ -78,43 +109,136 @@
                     </div>
                 </div>
 
-                <div class="card-footer border-0 d-flex justify-content-end gap-2 py-3">
-                    <a href="#" class="btn btn-outline-secondary btn-sm">
-                        <i class="bi bi-pencil me-1"></i> Modificar datos
-                    </a>
-                </div>
-            </div>
-        </div>
+                <!-- ACCIONES (Protegidas por permisos) -->
+                {% if has_permission('editar_sector') or has_permission('eliminar_sector') %}
+                    <div class="card-footer border-0 d-flex justify-content-end align-items-center gap-2 py-3">
+                        
+                        <!-- BOTÓN ELIMINAR SECTOR -->
+                        {% if has_permission('eliminar_sector') %}
+                            <button type="submit" 
+                                    form="formEliminarSector" 
+                                    formnovalidate 
+                                    class="btn btn-outline-danger btn-sm">
+                                <i class="bi bi-trash me-1"></i> Eliminar sector
+                            </button>
+                        {% endif %}
 
-        <!-- TARJETA LATERAL DE RESUMEN RÁPIDO -->
-        <div class="col-12 col-lg-4">
-            <div class="card shadow-sm border-0">
-                <div class="card-header border-0 py-3">
-                    <h6 class="fw-semibold text-white mb-0">
-                        <i class="bi bi-clock-history me-2" style="color: var(--accent-mint);"></i> Datos Técnicos
-                    </h6>
-                </div>
-                <div class="card-body border-top" style="border-color: var(--border-color) !important;">
-                    <ul class="list-unstyled mb-0 d-flex flex-column gap-3 small">
-                        <li class="d-flex justify-content-between">
-                            <span class="text-white">Código de registro:</span>
-                            <span class="text-white fw-bold">SEC-{{ sector.sector_id }}</span>
-                        </li>
-                        <li class="d-flex justify-content-between">
-                            <span class="text-white">Disponibilidad en formularios:</span>
-                            <span class="{{ 'text-success' if sector.estado == 'Activo' else 'text-danger' }} fw-semibold">
-                                {{ 'Disponible' if sector.estado == 'Activo' else 'Bloqueado' }}
-                            </span>
-                        </li>
-                        <li class="d-flex justify-content-between">
-                            <span class="text-white">Acceso:</span>
-                            <span class="text-white">Alimentación / Comedor</span>
-                        </li>
-                    </ul>
-                </div>
+                        <!-- BOTÓN MODIFICAR DATOS (Abre el modal) -->
+                        {% if has_permission('editar_sector') %}
+                            <button type="button" 
+                                    class="btn btn-outline-secondary btn-sm" 
+                                    data-bs-toggle="modal" 
+                                    data-bs-target="#modalEditarSector">
+                                <i class="bi bi-pencil me-1"></i> Modificar datos
+                            </button>
+                        {% endif %}
+
+                    </div>
+                {% endif %}
+
             </div>
         </div>
     </div>
-
 </div>
+
+<!-- MODAL DE EDICIÓN: PROTEGIDO CON PERMISOS -->
+{% if has_permission('editar_sector') %}
+<div class="modal fade" id="modalEditarSector" tabindex="-1" aria-labelledby="modalEditarSectorLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content text-white" style="background-color: #0b2524; border: 1px solid #1a4a47;">
+            
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold" id="modalEditarSectorLabel">
+                    <i class="bi bi-pencil-square me-2" style="color: var(--accent-mint);"></i>Modificar Sector
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <form method="POST" action="{{ url_for('sector.update', sector_id=sector.sector_id) }}">
+                <div class="modal-body">
+                    
+                    <!-- NOMBRE -->
+                    <div class="mb-3">
+                        <label for="modal_nombre" class="form-label small fw-semibold text-light">Nombre del sector *</label>
+                        <input type="text" 
+                               class="form-control bg-dark text-white border-secondary" 
+                               id="modal_nombre" 
+                               name="nombre" 
+                               value="{{ sector.nomb }}" 
+                               required 
+                               maxlength="100"
+                               pattern="[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+"
+                               oninvalid="this.validity.patternMismatch ? this.setCustomValidity('Solo se permiten letras y espacios (sin números ni caracteres especiales).') : this.setCustomValidity('Completá este campo con el nombre del sector.')"
+                               oninput="this.setCustomValidity('')">
+                    </div>
+
+                    <!-- DESCRIPCIÓN -->
+                    <div class="mb-3">
+                        <label for="modal_descripcion" class="form-label small fw-semibold text-light">Descripción</label>
+                        <textarea class="form-control bg-dark text-white border-secondary" 
+                                  id="modal_descripcion" 
+                                  name="descripcion" 
+                                  rows="3" 
+                                  maxlength="255">{{ sector.desc or '' }}</textarea>
+                    </div>
+
+                    <!-- SWITCH ACTIVO -->
+                    <div class="form-check form-switch mb-3">
+                        <input class="form-check-input" 
+                               type="checkbox" 
+                               name="activo" 
+                               id="modal_activo" 
+                               {% if (sector.activo is defined and sector.activo) or sector.estado == 'Activo' %}checked{% endif %}>
+                        <label class="form-check-label small text-light" for="modal_activo">Sector Activo</label>
+                        {% if sector.jefes and sector.jefes|length > 0 %}
+                            <div class="form-text text-warning small mt-1">
+                                <i class="bi bi-exclamation-triangle me-1"></i>
+                                Para desactivar este sector primero debés desmarcar a todos sus jefes asignados.
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- CHECKBOXES JEFES DE SERVICIO -->
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold text-light d-block">Jefes de Servicio</label>
+                        <div class="border border-secondary rounded p-3 bg-dark" style="max-height: 180px; overflow-y: auto;">
+                            {% if jefes_disponibles %}
+                                {% for jefe in jefes_disponibles %}
+                                    <div class="form-check mb-2">
+                                        <input class="form-check-input" 
+                                               type="checkbox" 
+                                               name="jefes_ids" 
+                                               value="{{ jefe.user_id }}" 
+                                               id="modal_jefe_{{ jefe.user_id }}"
+                                               {% if selected_jefes is defined and jefe.user_id in selected_jefes %}checked{% endif %}>
+                                        <label class="form-check-label small text-white" for="modal_jefe_{{ jefe.user_id }}">
+                                            {{ jefe.nombreCompleto }} <span class="text-secondary">(DNI: {{ jefe.dni }})</span>
+                                        </label>
+                                    </div>
+                                {% endfor %}
+                            {% else %}
+                                <p class="text-secondary small mb-0 fst-italic">
+                                    No hay jefes de servicio disponibles sin asignar.
+                                </p>
+                            {% endif %}
+                        </div>
+                        <div class="form-text text-secondary small mt-1">
+                            Desmarcá para quitar la asignación o seleccioná nuevos para agregarlos.
+                        </div>
+                    </div>
+
+                </div>
+
+                <div class="modal-footer border-0 pt-0">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-sm fw-semibold" style="background-color: var(--accent-mint, #3bf4c7); color: #061918;">
+                        Guardar Cambios
+                    </button>
+                </div>
+            </form>
+
+        </div>
+    </div>
+</div>
+{% endif %}
 {% endblock %}

@@ -241,8 +241,6 @@ class SummaryService:
                 )
         if filters.get("tipo_menu"):
             consulta = consulta.where(SolicitudComida.tipoMenu_id== filters["tipo_menu"])
-        if agrupamiento in ["dia", "semana", "mes"]:
-            consulta = consulta.where(Autorizacion.fechahora.isnot(None))
 
         consulta= consulta.group_by(columna_agrupamiento)
 
