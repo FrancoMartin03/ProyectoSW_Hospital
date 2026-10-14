@@ -138,7 +138,10 @@ INSERT INTO permiso ("nombrePermiso") VALUES
     ('listar_entregas'),
     ('ver_reportes'),
     ('ver_configuracion_general'),
+    ('ver_resumenes'),
     ('ver_resumen_entregas'),
+    ('ver_resumen_pedidos'),
+    ('ver_resumen_autorizaciones'),
     ('ver_comidas_autorizadas'),
     ('ver_cupos')
 ON CONFLICT ("nombrePermiso") DO NOTHING;

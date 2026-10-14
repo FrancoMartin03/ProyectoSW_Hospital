@@ -17,6 +17,7 @@ def verificar_string(clave):
 summary_bp = Blueprint('summary', __name__, url_prefix='/api/summaries')
 
 @summary_bp.route('/', methods=['GET'])
+@permission_required('ver_resumenes')
 def index():
     #template para mostrar opciones de resumenes
     return render_template('summary/resumenes.html')
