@@ -58,7 +58,9 @@ class AuthorizationService:
            for pedido in pedidos:
                pedido.total_solicitudes = len(pedido.solicitudes)
                pedido.total_autorizadas = sum(
-                   solicitud.autorizacion_id is not None for solicitud in pedido.solicitudes
+                   pedido.estado == EstadoPedido.AUTORIZADO
+                   and solicitud.autorizacion_id is not None
+                   for solicitud in pedido.solicitudes
                )
    
            return {
@@ -84,7 +86,7 @@ class AuthorizationService:
         # Para autorizar necesitamos el modelo Pedido
         pedido = AuthorizationService._get_request_model(request_id)
 
-        # Validamos que el pedido exista y esté en estado CONFIRMADO, 
+        # Validamos que el pedido exista y esté en estado PENDIENTE, 
         # y que las decisiones sean válidas para las solicitudes del pedido.
         AuthorizationService.validate_request_status(pedido)
         
@@ -139,7 +141,8 @@ class AuthorizationService:
         # Se generan decisiones negativas para todas.
         rechazadas = AuthorizationService.reject_all_solicitations(solicitudes, autorizacion)
         #modificamos el estado del pedido a RECHAZADO y guardamos la autorización en la base de datos.
-        AuthorizationService.update_request(pedido, autorizacion, rechazadas)
+        pedido.estado = EstadoPedido.RECHAZADO
+        autorizacion.resultado = False
         try:
             db.session.add(autorizacion)
             db.session.commit()
@@ -176,10 +179,10 @@ class AuthorizationService:
            estado = (filters.get("estado") or "").strip().upper()
            if estado:
                try:
-                   #si el estado no es CONFIRMADO, AUTORIZADO o RECHAZADO, va a tirar un KeyError y lo capturamos para devolver un ValueError
+                   #si el estado no es PENDIENTE, AUTORIZADO o RECHAZADO, va a tirar un KeyError y lo capturamos para devolver un ValueError
                    conditions.append(Pedido.estado == EstadoPedido[estado])
                except KeyError as exc:
-                   raise ValueError("Estado inválido. Usá CONFIRMADO, AUTORIZADO o RECHAZADO.") from exc
+                   raise ValueError("Estado inválido. Usá PENDIENTE, AUTORIZADO o RECHAZADO.") from exc
    
            tipo_comida = (filters.get("tipo_comida") or "").strip()
            if tipo_comida:
@@ -201,13 +204,13 @@ class AuthorizationService:
                    )
                )
 
-    # Si el pedido no existe o no está confirmado, lanzamos excepción para que el controlador devuelva un error 404 o 400 según corresponda
+    # Si el pedido no existe o no está PENDIENTE, lanzamos excepción para que el controlador devuelva un error 404 o 400 según corresponda
     @staticmethod
     def validate_request_status(pedido: Pedido | None):
         if pedido is None:
             raise ValueError("Pedido no encontrado.")
-        if pedido.estado != EstadoPedido.CONFIRMADO:
-            raise ValueError("El pedido no está en estado CONFIRMADO.")
+        if pedido.estado != EstadoPedido.PENDIENTE:
+            raise ValueError("El pedido no está en estado PENDIENTE.")
 
 
     #validar las decisiones recibidas para autorizar o rechazar un pedido, 
@@ -231,13 +234,18 @@ class AuthorizationService:
         # y que el solicitud_id pertenezca al pedido
         decisiones_por_id = {}
         for decision in decisions:
+
             if not isinstance(decision, dict) or "solicitud_id" not in decision or "autorizada" not in decision:
                 raise ValueError("Cada decisión debe incluir solicitud_id y autorizada.")
+            
             solicitud_id = decision["solicitud_id"]
+
             if solicitud_id not in ids_solicitudes:
                 raise ValueError(f"La solicitud {solicitud_id} no pertenece al pedido.")
+            
             if not isinstance(decision["autorizada"], bool):
                 raise ValueError("El campo autorizada debe ser true o false.")
+            
             decisiones_por_id[solicitud_id] = decision["autorizada"]
 
         # validamos que haya una decisión para cada solicitud del pedido    
@@ -248,7 +256,7 @@ class AuthorizationService:
     @staticmethod
     def reject_all_solicitations(solicitudes: list[SolicitudComida], autorizacion: Autorizacion):
         for solicitud in solicitudes:
-            solicitud.autorizacion = autorizacion
+            solicitud.autorizacion = None
         return solicitudes
 
     #aplicamos cada decision validada (que sean booleanas y pertenezcan al pedido) a cada solicitud del pedido.
@@ -264,7 +272,7 @@ class AuthorizationService:
                 solicitud.autorizacion = autorizacion
                 autorizadas.append(solicitud)
             else:
-                solicitud.autorizacion = Autorizacion
+                solicitud.autorizacion = None
         return autorizadas
 
     @staticmethod
@@ -342,4 +350,3 @@ class AuthorizationService:
             .where(Pedido.pedido_id == request_id)
         ).first()
     
-

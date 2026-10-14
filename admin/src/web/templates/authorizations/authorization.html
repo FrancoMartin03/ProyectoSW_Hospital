@@ -226,16 +226,15 @@
 
                             <td class="text-end">
 
-                                <button
-                                    type="button"
-                                    data-detail-url="{{ url_for('authorizations.get_authorization_detail', request_id=pedido.pedido_id) }}"
-                                    data-authorize-url="{{ url_for('authorizations.authorize_request', request_id=pedido.pedido_id) }}"
-                                    data-reject-url="{{ url_for('authorizations.reject_request', request_id=pedido.pedido_id) }}"
-                                    onclick="abrirPedido(this)"
+                                <a
+                                    href="{{ url_for(
+                                        'authorizations.get_authorization_detail',
+                                        request_id=pedido.pedido_id
+                                    ) }}"
                                     class="btn btn-sm btn-review"
                                 >
                                     Revisar
-                                </button>
+                                </a>
 
                             </td>
 
@@ -261,183 +260,5 @@
             </div>
         </div>
 
-<!-- DETALLE Y ACCIONES DE AUTORIZACIÓN -->
-<div
-    id="authorization-modal"
-    class="d-none position-fixed top-0 start-0 w-100 h-100 bg-dark bg-opacity-75 p-3"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="authorization-modal-title"
->
-    <div class="card shadow-lg mx-auto mt-5" style="max-width: 900px;">
-        <div class="card-header d-flex align-items-start justify-content-between gap-3">
-            <div>
-                <h3 id="authorization-modal-title" class="h5 mb-1">Detalle del pedido</h3>
-                <p id="authorization-modal-summary" class="small text-secondary mb-0">Cargando...</p>
-            </div>
-            <button id="close-authorization-modal" type="button" class="btn-close btn-close-white" aria-label="Cerrar detalle"></button>
-        </div>
 
-        <div class="card-body">
-        <div id="authorization-feedback" class="d-none alert mb-3" role="status"></div>
-
-        <div class="table-responsive">
-            <table class="table table-sm align-middle">
-                <thead>
-                    <tr>
-                        <th>Persona</th>
-                        <th>DNI</th>
-                        <th>Comida</th>
-                        <th>Menú</th>
-                        <th>Autorizar</th>
-                    </tr>
-                </thead>
-                <tbody id="authorization-requests"></tbody>
-            </table>
-        </div>
-
-        <div class="d-flex flex-wrap justify-content-end gap-2 mt-3">
-            <button id="reject-request" type="button" class="btn btn-outline-danger">Rechazar todas</button>
-            <button id="authorize-request" type="button" class="btn btn-primary">Guardar decisiones</button>
-        </div>
-        </div>
-    </div>
-</div>
-
-<script>
-    const authorizationModal = document.getElementById("authorization-modal");
-    const authorizationRequests = document.getElementById("authorization-requests");
-    const authorizationFeedback = document.getElementById("authorization-feedback");
-    const authorizationSummary = document.getElementById("authorization-modal-summary");
-    const authorizeButton = document.getElementById("authorize-request");
-    const rejectButton = document.getElementById("reject-request");
-    let currentAuthorization = null;
-
-    function showAuthorizationFeedback(message, isError = false) {
-        authorizationFeedback.textContent = message;
-        authorizationFeedback.className = `alert mb-3 ${
-            isError ? "alert-danger" : "alert-success"
-        }`;
-    }
-
-    function closeAuthorizationModal() {
-        authorizationModal.classList.add("d-none");
-        authorizationRequests.replaceChildren();
-        authorizationFeedback.classList.add("d-none");
-        currentAuthorization = null;
-    }
-
-    async function abrirPedido(button) {
-        currentAuthorization = {
-            detailUrl: button.dataset.detailUrl,
-            authorizeUrl: button.dataset.authorizeUrl,
-            rejectUrl: button.dataset.rejectUrl,
-        };
-        authorizationModal.classList.remove("d-none");
-        authorizationSummary.textContent = "Cargando...";
-        authorizationRequests.replaceChildren();
-        authorizationFeedback.classList.add("d-none");
-
-        try {
-            const response = await fetch(currentAuthorization.detailUrl, {
-                headers: { Accept: "application/json" },
-            });
-            const data = await readAuthorizationResponse(response);
-            if (!response.ok) {
-                throw new Error(data.error || "No se pudo obtener el detalle del pedido.");
-            }
-
-            authorizationSummary.textContent =
-                `Pedido #${data.pedido_id} · ${data.fecha} · ${data.sector} · Estado: ${data.estado}`;
-
-            data.solicitudes.forEach((solicitud) => {
-                const row = document.createElement("tr");
-                row.className = "border-bottom";
-                row.innerHTML = `
-                    <td>${solicitud.persona_nombre}</td>
-                    <td>${solicitud.persona_dni}</td>
-                    <td>${solicitud.menu_nombre}</td>
-                    <td>${solicitud.tipo_menu_nombre}</td>
-                    <td>
-                        <label class="form-check d-flex align-items-center gap-2">
-                            <input type="checkbox" class="request-decision form-check-input" data-solicitud-id="${solicitud.solicitud_id}" ${solicitud.autorizada ? "checked" : ""}>
-                            Sí
-                        </label>
-                    </td>
-                `;
-                authorizationRequests.appendChild(row);
-            });
-        } catch (error) {
-            showAuthorizationFeedback(error.message, true);
-        }
-    }
-
-    // Función para leer y validar la respuesta JSON del servidor en desarrollo para ver qué error estoy teniendo
-    async function readAuthorizationResponse(response) {
-        const responseText = await response.text();
-        const contentType = response.headers.get("content-type") || "";
-
-        if (!contentType.includes("application/json")) {
-            const detail = responseText.replace(/\s+/g, " ").trim().slice(0, 240);
-            throw new Error(
-                `Funcion testeando: El servidor devolvió HTML en lugar de JSON (HTTP ${response.status}). ${detail}`
-            );
-        }
-
-        try {
-            return JSON.parse(responseText);
-        } catch {
-            throw new Error(`La respuesta del servidor no es JSON válido (HTTP ${response.status}).`);
-        }
-    }
-
-    async function sendAuthorizationRequest(url, method, body = null) {
-        const options = { method, headers: { Accept: "application/json" } };
-        if (body !== null) {
-            options.headers["Content-Type"] = "application/json";
-            options.body = JSON.stringify(body);
-        }
-
-        const response = await fetch(url, options);
-        const data = await readAuthorizationResponse(response);
-        if (!response.ok) {
-            throw new Error(data.error || "La operación no pudo completarse.");
-        }
-        return data;
-    }
-
-    authorizeButton.addEventListener("click", async () => {
-        if (!currentAuthorization) return;
-
-        const decisions = [...document.querySelectorAll(".request-decision")].map((input) => ({
-            solicitud_id: Number(input.dataset.solicitudId),
-            autorizada: input.checked,
-        }));
-
-        try {
-            await sendAuthorizationRequest(currentAuthorization.authorizeUrl, "PUT", { decisions });
-            showAuthorizationFeedback("Las decisiones fueron guardadas.");
-            window.setTimeout(() => window.location.reload(), 800);
-        } catch (error) {
-            showAuthorizationFeedback(error.message, true);
-        }
-    });
-
-    rejectButton.addEventListener("click", async () => {
-        if (!currentAuthorization || !window.confirm("¿Rechazar todas las solicitudes de este pedido?")) return;
-
-        try {
-            await sendAuthorizationRequest(currentAuthorization.rejectUrl, "POST");
-            showAuthorizationFeedback("El pedido fue rechazado.");
-            window.setTimeout(() => window.location.reload(), 800);
-        } catch (error) {
-            showAuthorizationFeedback(error.message, true);
-        }
-    });
-
-    document.getElementById("close-authorization-modal").addEventListener("click", closeAuthorizationModal);
-    authorizationModal.addEventListener("click", (event) => {
-        if (event.target === authorizationModal) closeAuthorizationModal();
-    });
-</script>
 {% endblock %}
