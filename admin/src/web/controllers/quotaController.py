@@ -18,9 +18,10 @@ def index():
     if 'user_id' not in session:
         return redirect(url_for('auth.login_form'))
 
+    # get_sectors devuelve un diccionario paginado; los sectores vienen como SectorEntregaDTO
     sectores = [
-        {'id': s.sector_id, 'nombre': s.nombre, 'activo': s.activo}
-        for s in SectorService.get_sectors()
+        {'id': s.sector_id, 'nombre': s.nomb, 'activo': s.estado == 'Activo'}
+        for s in SectorService.get_sectors()['sectores']
     ]
     tipos_comida = [t.value for t in TipoComida]
     return render_template('quotas/index.html', sectores=sectores, tipos_comida=tipos_comida)
