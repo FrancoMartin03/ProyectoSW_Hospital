@@ -75,7 +75,7 @@
                         class="form-select"
                     >
                         <option value="">Todos</option>
-                        <option value="PENDIENTE" {% if filters.estado == 'PENDIENTE' %}selected{% endif %}>Pendientes</option>
+                        <option value="CONFIRMADO" {% if filters.estado == 'CONFIRMADO' %}selected{% endif %}>Confirmados</option>
                         <option value="AUTORIZADO" {% if filters.estado == 'AUTORIZADO' %}selected{% endif %}>Autorizados</option>
                         <option value="RECHAZADO" {% if filters.estado == 'RECHAZADO' %}selected{% endif %}>Rechazados</option>
                     </select>
@@ -147,10 +147,10 @@
 
                             <td>
 
-                                {% if pedido.estado.name == "PENDIENTE" %}
+                                {% if pedido.estado.name == "CONFIRMADO" %}
 
                                     <span class="badge text-bg-warning">
-                                        Pendiente
+                                        Confirmado
                                     </span>
 
                                 {% elif pedido.estado.name == "AUTORIZADO" %}

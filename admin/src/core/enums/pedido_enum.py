@@ -1,6 +1,6 @@
 import enum
 
 class EstadoPedido(str, enum.Enum):
-    PENDIENTE = "Pendiente"
+    CONFIRMADO = "Confirmado"
     AUTORIZADO = "Autorizado"
     RECHAZADO = "Rechazado"

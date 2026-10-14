@@ -106,7 +106,7 @@ class AuthorizationService:
         # Para autorizar necesitamos el modelo Pedido
         pedido = AuthorizationService._get_request_model(request_id)
 
-        # Validamos que el pedido exista y esté en estado PENDIENTE, 
+        # Validamos que el pedido exista y esté en estado CONFIRMADO,
         # y que las decisiones sean válidas para las solicitudes del pedido.
         AuthorizationService.validate_request_status(pedido)
         
@@ -141,7 +141,7 @@ class AuthorizationService:
     def reject_request(request_id: int, user_id: int, decisions: list[dict] | None = None):
         # Se obtiene el pedido.
         pedido = AuthorizationService._get_request_model(request_id)
-        # Se verifica que esté PENDIENTE.
+        # Se verifica que esté CONFIRMADO.
         AuthorizationService.validate_request_status(pedido)
         
         # Se obtienen todas sus solicitudes.
@@ -201,18 +201,18 @@ class AuthorizationService:
            estado = (filters.get("estado") or "").strip().upper()
            if estado:
                try:
-                   #si el estado no es PENDIENTE, AUTORIZADO o RECHAZADO, va a tirar un KeyError y lo capturamos para devolver un ValueError
+                   #si el estado no es CONFIRMADO, AUTORIZADO o RECHAZADO, va a tirar un KeyError y lo capturamos para devolver un ValueError
                    conditions.append(Pedido.estado == EstadoPedido[estado])
                except KeyError as exc:
-                   raise ValueError("Estado inválido. Usá PENDIENTE, AUTORIZADO o RECHAZADO.") from exc
+                   raise ValueError("Estado inválido. Usá CONFIRMADO, AUTORIZADO o RECHAZADO.") from exc
    
-    # Si el pedido no existe o no está PENDIENTE, lanzamos excepción para que el controlador devuelva un error 404 o 400 según corresponda
+    # Si el pedido no existe o no está CONFIRMADO, lanzamos excepción para que el controlador devuelva un error 404 o 400 según corresponda
     @staticmethod
     def validate_request_status(pedido: Pedido | None):
         if pedido is None:
             raise ValueError("Pedido no encontrado.")
-        if pedido.estado != EstadoPedido.PENDIENTE:
-            raise ValueError("El pedido no está en estado PENDIENTE.")
+        if pedido.estado != EstadoPedido.CONFIRMADO:
+            raise ValueError("El pedido no está en estado CONFIRMADO.")
 
 
     #validar las decisiones recibidas para autorizar o rechazar un pedido, 

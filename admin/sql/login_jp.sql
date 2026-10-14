@@ -165,14 +165,14 @@ SELECT
     fechas.fecha,
     demo.user_id,
     demo.sector_id,
-    'PENDIENTE'::estadopedido,
+    'CONFIRMADO'::estadopedido,
     CURRENT_TIMESTAMP,
     CURRENT_TIMESTAMP
 FROM demo
 CROSS JOIN fechas
 ON CONFLICT (sector_id, "Fecha") DO UPDATE
 SET usuario_id = EXCLUDED.usuario_id,
-    estado = 'PENDIENTE'::estadopedido,
+    estado = 'CONFIRMADO'::estadopedido,
     "ultimaModificacion" = CURRENT_TIMESTAMP;
 
 -- Catálogos mínimos requeridos por persona y menú.
