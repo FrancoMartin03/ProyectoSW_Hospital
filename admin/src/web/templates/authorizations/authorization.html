@@ -81,61 +81,7 @@
                     </select>
                 </div>
 
-                <div class="col-12 col-md-6 col-xl-3">
-                    <label class="form-label">
-                        Tipo de comida
-                    </label>
 
-                    <select
-                        name="tipo_comida"
-                        class="form-select"
-                    >
-                        <option value="">Todas</option>
-                        <option value="DESAYUNO" {% if filters.tipo_comida == "DESAYUNO" %}selected{% endif %}>
-                            Desayuno
-                        </option>
-                        <option value="ALMUERZO"
-                            {% if filters.tipo_comida == "ALMUERZO" %}selected{% endif %}>
-                            Almuerzo
-                        </option>
-                        <option value="MERIENDA"
-                            {% if filters.tipo_comida == "MERIENDA" %}selected{% endif %}>
-                            Merienda
-                        </option>
-                        <option value="CENA"
-                            {% if filters.tipo_comida == "CENA" %}selected{% endif %}>
-                            Cena
-                        </option>
-                    </select>
-                </div>
-
-                <div class="col-12 col-md-6 col-xl-3">
-                    <label class="form-label">
-                        Tipo de menú
-                    </label>
-
-                    <select
-                        name="tipo_menu"
-                        class="form-select"
-                    >
-                        <option value="">Todos</option>
-
-                        <option value="General"
-                            {% if filters.tipo_menu == "General" %}selected{% endif %}>
-                            General
-                        </option>
-
-                        <option value="Vegetariano"
-                            {% if filters.tipo_menu == "Vegetariano" %}selected{% endif %}>
-                            Vegetariano
-                        </option>
-
-                        <option value="Celíaco"
-                            {% if filters.tipo_menu == "Celíaco" %}selected{% endif %}>
-                            Celíaco
-                        </option>
-                    </select>
-                </div>
 
 
                 <div class="col-12 col-md-6 col-xl-3 d-flex align-items-end">

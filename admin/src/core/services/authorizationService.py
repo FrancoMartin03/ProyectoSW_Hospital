@@ -72,12 +72,34 @@ class AuthorizationService:
            }
    
     @staticmethod
-    def get_request_detail(request_id: int):
-        """Devuelve el DTO con el detalle de un pedido."""
+    def get_request_detail(request_id: int, filters=None):
+
+        filters = filters or {}
+
         pedido = AuthorizationService._get_request_model(request_id)
+
+        solicitudes = list(pedido.solicitudes)
+
+        if filters.get("tipo_comida"):
+            tipo_comida = filters["tipo_comida"].strip().casefold()
+            solicitudes = [
+                solicitud
+                for solicitud in solicitudes
+                if solicitud.menu.tipoComida.value.casefold() == tipo_comida
+                or solicitud.menu.tipoComida.name.casefold() == tipo_comida
+            ]
+        if filters.get("tipo_menu"):
+            tipo_menu = filters["tipo_menu"].strip().casefold()
+            solicitudes = [
+                solicitud
+                for solicitud in solicitudes
+                if solicitud.tipoMenu.tipo.value.casefold() == tipo_menu
+                or solicitud.tipoMenu.tipo.name.casefold() == tipo_menu
+            ]
+
         AuthorizationService.validate_request_status(pedido)
 
-        return AuthorizationService.build_request_detail_dto(pedido)
+        return AuthorizationService.build_request_detail_dto(pedido, solicitudes)
 
     @staticmethod
     def authorize_request(request_id: int, user_id: int, decisions: list[dict]):
@@ -128,12 +150,6 @@ class AuthorizationService:
         if not solicitudes:
             raise ValueError("El pedido no tiene solicitudes para rechazar.")
 
-        # Se generan decisiones negativas para todas.
-        rechazadas = AuthorizationService.reject_all_solicitations(solicitudes)
-        #modificamos el estado del pedido a RECHAZADO y guardamos la autorización en la base de datos.
-        pedido.estado = EstadoPedido.RECHAZADO
-        autorizacion.resultado = False 
-
         #Creamos una autorización con resultado rechazado para asignar al pedido con una Autorizacion
         autorizacion = Autorizacion(
             resultado=False,
@@ -141,6 +157,13 @@ class AuthorizationService:
             usuario_id=user_id,
             pedido_id=request_id,
         )
+
+        # Se generan decisiones negativas para todas.
+        rechazadas = AuthorizationService.reject_all_solicitations(solicitudes)
+        #modificamos el estado del pedido a RECHAZADO y guardamos la autorización en la base de datos.
+        pedido.estado = EstadoPedido.RECHAZADO
+        autorizacion.resultado = False 
+
         
         try:
             db.session.add(autorizacion)
@@ -170,7 +193,7 @@ class AuthorizationService:
            if filters.get("fecha_hasta"):
                conditions.append(Pedido.Fecha <= date.fromisoformat(filters["fecha_hasta"]))
    
-           # Filtrado por sector, estado, tipo de comida y tipo de menú
+           # Filtrado por sector y estado
            sector = (filters.get("sector") or "").strip()
            if sector:
                conditions.append(Pedido.sector.has(Sector.nombre.ilike(f"%{sector}%")))
@@ -183,26 +206,6 @@ class AuthorizationService:
                except KeyError as exc:
                    raise ValueError("Estado inválido. Usá PENDIENTE, AUTORIZADO o RECHAZADO.") from exc
    
-           tipo_comida = (filters.get("tipo_comida") or "").strip()
-           if tipo_comida:
-               try:
-                   #si el tipo de comida no es uno de los valores del enum TipoComida, va a tirar un KeyError y lo capturamos para devolver un ValueError
-                   comida = TipoComida[tipo_comida.upper()]
-               except KeyError:
-                   comida = next((item for item in TipoComida if item.value.casefold() == tipo_comida.casefold()), None)
-               if comida is None:
-                   raise ValueError("Tipo de comida inválido.")
-               conditions.append(Pedido.solicitudes.any(SolicitudComida.menu.has(Menu.tipoComida == comida)))
-   
-           tipo_menu = (filters.get("tipo_menu") or "").strip()
-           if tipo_menu:
-               # Filtrado por tipo de menú usando ilike para que sea case-insensitive y pueda buscar coincidencias parciales
-               conditions.append(
-                   Pedido.solicitudes.any(
-                       SolicitudComida.tipoMenu.has(TipoMenu.tipo.ilike(f"%{tipo_menu}%"))
-                   )
-               )
-
     # Si el pedido no existe o no está PENDIENTE, lanzamos excepción para que el controlador devuelva un error 404 o 400 según corresponda
     @staticmethod
     def validate_request_status(pedido: Pedido | None):
@@ -248,7 +251,7 @@ class AuthorizationService:
 
     #rechazar todas las solicitudes
     @staticmethod
-    def reject_all_solicitations(solicitudes: list[SolicitudComida], autorizacion: Autorizacion):
+    def reject_all_solicitations(solicitudes: list[SolicitudComida]):
         for solicitud in solicitudes:
             solicitud.autorizacion = None
         return solicitudes
@@ -303,9 +306,10 @@ class AuthorizationService:
         return dto
 
     @staticmethod
-    def build_request_detail_dto(pedido: Pedido):
+    def build_request_detail_dto(pedido: Pedido, solicitudes = None):
         from src.core.DTOs.authorization_dto import PedidoDetalleDTO, SolicitudDetalladaDTO
-
+        if solicitudes is None: # si no se pasan solicitudes, las obtenemos del pedido
+            solicitudes = list(pedido.solicitudes)
         solicitudes = [
             SolicitudDetalladaDTO(
                 solicitud_id=solicitud.solicitud_id,
@@ -316,7 +320,7 @@ class AuthorizationService:
                 condicion=solicitud.condicion.value,
                 autorizada=solicitud.autorizacion_id is not None,
             )
-            for solicitud in pedido.solicitudes
+            for solicitud in solicitudes
         ]
         return PedidoDetalleDTO(
             pedido_id=pedido.pedido_id,
@@ -344,4 +348,3 @@ class AuthorizationService:
             .where(Pedido.pedido_id == request_id)
         ).first()
     
-

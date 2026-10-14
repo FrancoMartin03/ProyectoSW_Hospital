@@ -25,6 +25,63 @@
         </p>
 
         <form
+            method="GET"
+            action="{{ url_for(
+                'authorizations.get_authorization_detail',
+                request_id=detalle.pedido_id
+            ) }}"
+            class="row g-3 mb-4"
+        >
+            <div class="col-md-5">
+                <label for="tipo_comida" class="form-label">Tipo de comida</label>
+                <select id="tipo_comida" name="tipo_comida" class="form-select">
+                    <option value="">Todas</option>
+                    <option value="DESAYUNO" {% if filters.tipo_comida == "DESAYUNO" %}selected{% endif %}>
+                        Desayuno
+                    </option>
+                    <option value="ALMUERZO" {% if filters.tipo_comida == "ALMUERZO" %}selected{% endif %}>
+                        Almuerzo
+                    </option>
+                    <option value="MERIENDA" {% if filters.tipo_comida == "MERIENDA" %}selected{% endif %}>
+                        Merienda
+                    </option>
+                    <option value="CENA" {% if filters.tipo_comida == "CENA" %}selected{% endif %}>
+                        Cena
+                    </option>
+                </select>
+            </div>
+
+            <div class="col-md-5">
+                <label for="tipo_menu" class="form-label">Tipo de menú</label>
+                <select id="tipo_menu" name="tipo_menu" class="form-select">
+                    <option value="">Todos</option>
+                    <option value="GENERAL" {% if filters.tipo_menu == "GENERAL" %}selected{% endif %}>
+                        General
+                    </option>
+                    <option value="VEGETARIANO" {% if filters.tipo_menu == "VEGETARIANO" %}selected{% endif %}>
+                        Vegetariano
+                    </option>
+                    <option value="CELIACO" {% if filters.tipo_menu == "CELIACO" %}selected{% endif %}>
+                        Celíaco
+                    </option>
+                </select>
+            </div>
+
+            <div class="col-md-2 d-flex align-items-end gap-2">
+                <button type="submit" class="btn btn-secondary">Filtrar</button>
+                <a
+                    href="{{ url_for(
+                        'authorizations.get_authorization_detail',
+                        request_id=detalle.pedido_id
+                    ) }}"
+                    class="btn btn-outline-secondary"
+                >
+                    Limpiar
+                </a>
+            </div>
+        </form>
+
+        <form
             id="authorize-form"
             method="POST"
             action="{{ url_for('authorizations.authorize_request', request_id=detalle.pedido_id) }}"
