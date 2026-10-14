@@ -322,7 +322,7 @@ class RequestService:
         if sector_usuario != pedido.sector_id:
             raise ForbiddenSectorError("No tiene permisos para acceder a este pedido")
         
-        if pedido.estado != EstadoPedido.CONFIRMADO:
+        if pedido.estado != EstadoPedido.PENDIENTE:
             raise AlreadyAuthorizedError("El pedido ya fue autorizado o rechazado")
 
         detalle = data.get('detalle')
@@ -375,7 +375,7 @@ class RequestService:
         if sector_usuario != pedido.sector_id:
             raise ForbiddenSectorError("No tiene permisos para acceder a este pedido")
         
-        if pedido.estado != EstadoPedido.CONFIRMADO:
+        if pedido.estado != EstadoPedido.PENDIENTE:
             raise AlreadyAuthorizedError("El pedido ya fue autorizado o rechazado")
         
         for solicitud in pedido.solicitudes:

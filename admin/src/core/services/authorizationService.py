@@ -16,6 +16,17 @@ from src.core.modelos.solicitudes.tipoMenu import TipoMenu
 
 class AuthorizationService:
 
+# El controlador para autorizar solicitudes debería validar como mínimo:
+
+# Que el cuerpo sea JSON.
+# Que decisions sea una lista.
+# Que cada elemento sea un objeto.
+# Que tenga solicitud_id.
+# Que tenga cantidad_autorizada.
+# Que cantidad_autorizada sea un entero mayor o igual a cero.
+# Que autorizada sea booleano, si se mantiene ese campo.
+# Que no haya solicitudes repetidas en la misma petición.
+# La validación detallada de pertenencia al pedido debe permanecer en el servicio, no únicamente en el controlador.
 
     @staticmethod
     def get_paginated_requests(page=1, per_page=25, filters=None):
@@ -106,29 +117,44 @@ class AuthorizationService:
 
     @staticmethod
     def reject_request(request_id: int, user_id: int, decisions: list[dict] | None = None):
-        # Para rechazar necesitamos el modelo Pedido, no el DTO de respuesta.
+        # Se obtiene el pedido.
         pedido = AuthorizationService._get_request_model(request_id)
+        # Se verifica que esté PENDIENTE.
         AuthorizationService.validate_request_status(pedido)
+        
+        # Se obtienen todas sus solicitudes.
         solicitudes = list(pedido.solicitudes)
-        if decisions is None:
-            decisions = [{"solicitud_id": item.solicitud_id, "autorizada": False} for item in solicitudes]
-        AuthorizationService.validate_decisions(solicitudes, decisions)
+        #si no hay solicitudes en el pedido, error
+        if not solicitudes:
+            raise ValueError("El pedido no tiene solicitudes para rechazar.")
 
+        #Si hay solicitudes, rechazamos con una Autorizacion NULA
         autorizacion = Autorizacion(
             resultado=False,
             fechahora=datetime.now(),
             usuario_id=user_id,
             pedido_id=request_id,
         )
-        autorizadas = AuthorizationService.apply_decisions(solicitudes, decisions, autorizacion)
-        AuthorizationService.update_request(pedido, autorizacion, autorizadas)
+
+        # Se generan decisiones negativas para todas.
+        rechazadas = AuthorizationService.reject_all_solicitations(solicitudes, autorizacion)
+        #modificamos el estado del pedido a RECHAZADO y guardamos la autorización en la base de datos.
+        AuthorizationService.update_request(pedido, autorizacion, rechazadas)
         try:
             db.session.add(autorizacion)
             db.session.commit()
         except Exception:
             db.session.rollback()
             raise
-        return AuthorizationService.build_authorization_dto(autorizacion, pedido, autorizadas, solicitudes)
+        return AuthorizationService.build_authorization_dto(autorizacion, pedido, rechazadas, solicitudes)
+
+
+
+
+
+
+
+
 
 
     ############################## Métodos auxiliares privados ##############################
@@ -218,6 +244,13 @@ class AuthorizationService:
         if set(decisiones_por_id) != ids_solicitudes:
             raise ValueError("Se requiere una decisión para cada solicitud del pedido.")
 
+    #rechazar todas las solicitudes
+    @staticmethod
+    def reject_all_solicitations(solicitudes: list[SolicitudComida], autorizacion: Autorizacion):
+        for solicitud in solicitudes:
+            solicitud.autorizacion = autorizacion
+        return solicitudes
+
     #aplicamos cada decision validada (que sean booleanas y pertenezcan al pedido) a cada solicitud del pedido.
     @staticmethod
     def apply_decisions(solicitudes, decisions, autorizacion):
@@ -231,15 +264,15 @@ class AuthorizationService:
                 solicitud.autorizacion = autorizacion
                 autorizadas.append(solicitud)
             else:
-                solicitud.autorizacion = None
+                solicitud.autorizacion = Autorizacion
         return autorizadas
 
     @staticmethod
     def update_request(pedido, autorizacion, autorizadas):
         #autorizadas es la lista de solicitudes proveniente de apply_decisions, que contiene las solicitudes que fueron autorizadas y las que no tienen su campo en None.
-        aprobado = bool(autorizadas) # bool(autorizadas) devuelve True si hay al menos una solicitud autorizada, False si no hay ninguna.
-        pedido.estado = EstadoPedido.AUTORIZADO if aprobado else EstadoPedido.RECHAZADO
-        autorizacion.resultado = aprobado
+        estaAprobado = bool(autorizadas) # bool(autorizadas) devuelve True si hay al menos una solicitud autorizada, False si no hay ninguna.
+        pedido.estado = EstadoPedido.AUTORIZADO if estaAprobado else EstadoPedido.RECHAZADO
+        autorizacion.resultado = estaAprobado
 
     @staticmethod
     def build_authorization_dto(autorizacion, pedido, autorizadas, solicitudes):

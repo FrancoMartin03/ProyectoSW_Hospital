@@ -54,7 +54,7 @@ ejemplos AS (
     SELECT n,
            (CURRENT_DATE + n)::date AS fecha,
            CASE (n - 1) % 3
-               WHEN 0 THEN 'CONFIRMADO'::estadopedido
+               WHEN 0 THEN 'PENDIENTE'::estadopedido
                WHEN 1 THEN 'AUTORIZADO'::estadopedido
                ELSE 'RECHAZADO'::estadopedido
            END AS estado,

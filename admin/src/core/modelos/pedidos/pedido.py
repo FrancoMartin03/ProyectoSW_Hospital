@@ -22,7 +22,7 @@ class Pedido(BaseModel):
     Fecha: Mapped[date] = mapped_column(Date, nullable=False)
     usuario_id: Mapped[int] = mapped_column(ForeignKey('usuario.user_id'), nullable=False)
     sector_id: Mapped[int] = mapped_column(ForeignKey('sector.sector_id'), nullable=False)
-    estado: Mapped[EstadoPedido] = mapped_column(Enum(EstadoPedido), nullable=False, default=EstadoPedido.CONFIRMADO)
+    estado: Mapped[EstadoPedido] = mapped_column(Enum(EstadoPedido), nullable=False, default=EstadoPedido.PENDIENTE)
     fechaCreacion: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=func.now())
     ultimaModificacion: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=func.now(), onupdate=func.now())
 
