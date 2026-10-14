@@ -1,16 +1,20 @@
 from dataclasses import asdict
 
-from flask import Blueprint, jsonify, render_template, request, session
-
+from flask import (
+    Blueprint,
+    flash,
+    redirect,
+    render_template,
+    request,
+    session,
+    url_for,
+)
 from src.core.services.authorizationService import AuthorizationService
 from src.web.handlers.permisos import permission_required
 
 
 authorizations_bp = Blueprint("authorizations", __name__, url_prefix="/api/v1/authorizations")
 
-
-def _authorization_to_dict(authorization):
-    return asdict(authorization)
 
 @authorizations_bp.route("/", methods=["GET"])
 @permission_required("autorizar_pedidos")
@@ -22,8 +26,6 @@ def list_authorizations():
         "fecha_desde": request.args.get("fecha_desde", ""),
         "fecha_hasta": request.args.get("fecha_hasta", ""),
         "sector": request.args.get("sector", ""),
-        "tipo_comida": request.args.get("tipo_comida", ""),
-        "tipo_menu": request.args.get("tipo_menu", ""),
         "estado": request.args.get("estado", ""),
     }
 
@@ -32,7 +34,8 @@ def list_authorizations():
             page=page, per_page=per_page, filters=filters
         )
     except ValueError as exc:
-        return jsonify({"error": str(exc)}), 400
+        flash("No se pudieron obtener los pedidos: " + str(exc), "danger")
+        return redirect(url_for("authorizations.list_authorizations"))
 
     return render_template(
         "authorizations/authorization.html",
@@ -45,44 +48,77 @@ def list_authorizations():
 @authorizations_bp.route("/<int:request_id>", methods=["GET"])
 @permission_required("autorizar_pedidos")
 def get_authorization_detail(request_id):
-    """Devuelve el DTO de detalle de un pedido en JSON."""
+    filters = {
+        "tipo_comida": request.args.get("tipo_comida", ""),
+        "tipo_menu": request.args.get("tipo_menu", ""),
+    }
     try:
-        detalle = AuthorizationService.get_request_detail(request_id)
+        detalle = AuthorizationService.get_request_detail(request_id, filters=filters)
     except ValueError as exc:
-        return jsonify({"error": str(exc)}), 404
+        flash("No se pudo obtener el detalle del pedido: " + str(exc), "warning")
+        return redirect(url_for("authorizations.list_authorizations"))
+    
 
-    return jsonify(asdict(detalle))
+    return render_template(
+        "authorizations/detail.html",
+        detalle=detalle,
+        filters=filters,
+    )
 
 
-@authorizations_bp.route("/<int:request_id>", methods=["PUT"])
+@authorizations_bp.route("/<int:request_id>", methods=["POST"])
 @permission_required("autorizar_pedidos")
 def authorize_request(request_id):
-    """Autoriza o rechaza solicitudes según las decisiones del JSON."""
-    data = request.get_json(silent=True)
-    if not isinstance(data, dict) or not isinstance(data.get("decisions"), list):
-        return jsonify({"error": "Se requiere un JSON con una lista 'decisions'."}), 400
 
     user_id = session.get("user_id")
+    
     if user_id is None:
-        return jsonify({"error": "Debés iniciar sesión para autorizar pedidos."}), 401
+        return redirect((url_for("auth.login_form")))
+
+    detalle = AuthorizationService.get_request_detail(request_id)
+
+    #el checkbox del frontend manda solo las seleccionadas, necesito el detalle para conocer todas las solicitudes
+    ids_autorizadas = {
+        int(solicitud_id) # esto es para convertir los ids de string a int
+        for solicitud_id in request.form.getlist("autorizadas") #request recupera los ids, y lo parseo a int para compararlo con el detalle
+    }
+
+    decisions = [
+        {
+            "solicitud_id": solicitud.solicitud_id,
+            "autorizada": solicitud.solicitud_id in ids_autorizadas # esto es para marcar como autorizadas las que están en el set de ids_autorizadas
+        }
+        for solicitud in detalle.solicitudes
+    ]
 
     try:
-        resultado = AuthorizationService.authorize_request(request_id, user_id, data["decisions"])
+        pedidoActualizadoDTO = AuthorizationService.authorize_request(request_id, user_id, decisions)
     except ValueError as exc:
-        return jsonify({"error": str(exc)}), 400
-    return jsonify(_authorization_to_dict(resultado)), 200
+        flash("No se pudo autorizar el pedido: " + str(exc), "warning")
+        return redirect(url_for("authorizations.list_authorizations"))
+
+    if pedidoActualizadoDTO.resultado == "Autorizado":
+        flash("Pedido autorizado correctamente.", "success")
+    else:
+        flash("Pedido rechazado correctamente.", "success")
+   
+    return redirect(url_for("authorizations.list_authorizations"))
 
 
 @authorizations_bp.route("/<int:request_id>/reject", methods=["POST"])
 @permission_required("autorizar_pedidos")
 def reject_request(request_id):
-    """Rechaza todas las solicitudes del pedido."""
+
     user_id = session.get("user_id")
     if user_id is None:
-        return jsonify({"error": "Debés iniciar sesión para rechazar pedidos."}), 401
+        flash("Debés iniciar sesión para rechazar pedidos.", "warning")
+        return redirect(url_for("auth.login_form"))
 
     try:
         resultado = AuthorizationService.reject_request(request_id, user_id)
     except ValueError as exc:
-        return jsonify({"error": str(exc)}), 400
-    return jsonify(_authorization_to_dict(resultado)), 200
+        flash("No se pudo rechazar el pedido: " + str(exc), "warning")
+        return redirect(url_for("authorizations.list_authorizations"))
+
+    flash("Pedido rechazado correctamente.", "success")
+    return redirect(url_for("authorizations.list_authorizations"))

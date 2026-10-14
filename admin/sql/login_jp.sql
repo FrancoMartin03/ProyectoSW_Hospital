@@ -94,7 +94,7 @@ ON CONFLICT (email) DO NOTHING;
 -- ==========================================
 -- Usuario: demo_autorizador
 -- Contraseña: admin123
--- Se crean 10 pedidos confirmados, con 5 solicitudes cada uno.
+-- Se crean 10 pedidos pendientes, con 5 solicitudes cada uno.
 
 INSERT INTO sector (nombre, descripcion, activo, "fechaCreacion", "ultimaModificacion")
 VALUES (
