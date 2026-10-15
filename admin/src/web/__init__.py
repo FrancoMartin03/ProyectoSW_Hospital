@@ -57,8 +57,11 @@ def create_app(env_name='development'):
     from src.web.controllers.authController import auth_bp
     #blueprint de logueo
     app.register_blueprint(auth_bp)
-    from src.web.controllers.userController import personnel_bp
+    from src.web.controllers.userController import users_bp
     #blueprint de usuarios
+    app.register_blueprint(users_bp)
+    from src.web.controllers.personnelController import personnel_bp
+        #blueprint de usuarios
     app.register_blueprint(personnel_bp)
     from src.web.controllers.authorizationController import authorizations_bp
     # blueprint de autorizaciones

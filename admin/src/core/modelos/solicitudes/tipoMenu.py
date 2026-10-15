@@ -12,3 +12,8 @@ class TipoMenu(BaseModel):
     menus: Mapped[list["Menu"]] = relationship("Menu", back_populates="tipoMenu")
     personas: Mapped[list["Persona"]] = relationship("Persona", back_populates="tipoMenu")
     solicitudes: Mapped[list["SolicitudComida"]] = relationship("SolicitudComida", back_populates="tipoMenu")
+
+    @property
+    def nombre(self) -> str:
+        """Devuelve el valor en texto del enum para mostrarlo en la interfaz."""
+        return self.tipo.value if hasattr(self.tipo, 'value') else str(self.tipo)

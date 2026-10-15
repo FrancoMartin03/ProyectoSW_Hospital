@@ -1,0 +1,93 @@
+<!-- Modal Único Homologado (Estilo Usuarios) -->
+<div class="modal fade" id="modalPersonal" tabindex="-1" aria-labelledby="modalPersonalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg" style="background-color: var(--bg-card); color: var(--text-light);">
+            <form id="formModalPersonal" method="POST">
+                
+                <!-- Encabezado -->
+                <header class="modal-header border-bottom border-secondary opacity-75" id="modalHeaderBg">
+                    <h5 class="modal-title text-white fw-semibold" id="modalPersonalLabel">
+                        <i id="modalIconoTitulo" class="bi me-2" style="color: var(--accent-mint);"></i> 
+                        <span id="modalTituloTexto">Título</span>
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </header>
+
+                <!-- Cuerpo del modal -->
+                <div class="modal-body row g-3 p-4" id="modalBodyContent">
+                    
+                    <!-- Mensaje de confirmación para bajas o eliminaciones -->
+                    <div id="contenedorMensajeEstado" class="col-12 d-none">
+                        <p class="mb-0 fs-6 text-light" id="textoConfirmacionEstado"></p>
+                    </div>
+
+                    <!-- Campos del formulario para creación y edición -->
+                    <div id="contenedorCamposFormulario" class="row g-3 m-0 p-0">
+                        
+                        <!-- DNI -->
+                        <div class="col-12 col-md-6">
+                            <label for="inputDni" class="form-label small fw-bold">DNI <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control form-control-sm bg-secondary text-light border-0" id="inputDni" name="dni" placeholder="Ej: 35123456" required>
+                        </div>
+
+                        <!-- Nombre Completo -->
+                        <div class="col-12 col-md-6">
+                            <label for="inputNombreCompleto" class="form-label small fw-bold">Nombre Completo <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control form-control-sm bg-secondary text-light border-0" id="inputNombreCompleto" name="nombreCompleto" placeholder="Ej: Juan Pérez" required>
+                        </div>
+
+                        <!-- Tipo de Personal -->
+                        <div class="col-12 col-md-6">
+                            <label for="inputTipo" class="form-label small fw-bold">Tipo de Personal <span class="text-danger">*</span></label>
+                            <select class="form-select form-select-sm bg-secondary text-light border-0" id="inputTipo" name="tipo_id" required>
+                                <option value="" disabled selected class="bg-dark text-light">Seleccione un tipo...</option>
+                                {% if tipos_personal %}
+                                    {% for tp in tipos_personal %}
+                                        <option value="{{ tp.tipo_persona_id }}" data-nombre="{{ tp.TipoPersona }}" class="bg-dark text-light">{{ tp.TipoPersona }}</option>
+                                    {% endfor %}
+                                {% endif %}
+                            </select>
+                        </div>
+
+                        <!-- Sector -->
+                        <div class="col-12 col-md-6" id="grupoSector">
+                            <label for="inputSector" class="form-label small fw-bold">Sector</label>
+                            <select class="form-select form-select-sm bg-secondary text-light border-0" id="inputSector" name="sector_id">
+                                <option value="" class="bg-dark text-light">Sin sector fijo (Residentes)</option>
+                                {% if sectores %}
+                                    {% for sector in sectores %}
+                                        <option value="{{ sector.sector_id }}" class="bg-dark text-light">{{ sector.nombre }}</option>
+                                    {% endfor %}
+                                {% endif %}
+                            </select>
+                            <small class="text-muted d-block mt-1" style="font-size: 0.7rem;">Los residentes no requieren sector fijo asignado.</small>
+                        </div>
+
+                        <!-- Tipo de Menú -->
+                        <div class="col-12 col-md-6">
+                            <label for="inputTipoMenu" class="form-label small fw-bold">Tipo de Menú <span class="text-danger">*</span></label>
+                            <select class="form-select form-select-sm bg-secondary text-light border-0" id="inputTipoMenu" name="tipoMenu_id" required>
+                                <option value="" disabled selected class="bg-dark text-light">Seleccione un menú...</option>
+                                {% if tipos_menu %}
+                                    {% for tm in tipos_menu %}
+                                        <option value="{{ tm.tipo_menu_id }}" class="bg-dark text-light">
+                                            {{ tm.nombre }}
+                                        </option>
+                                    {% endfor %}
+                                {% endif %}
+                            </select>
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- Pie del modal -->
+                <footer class="modal-footer border-top border-secondary opacity-75" style="background-color: #071f1d;">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-sm" id="modalBotonSubmit">Guardar</button>
+                </footer>
+            </form>
+        </div>
+    </div>
+</div>

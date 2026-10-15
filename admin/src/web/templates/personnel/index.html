@@ -1,0 +1,562 @@
+{% extends "base.html" %}
+
+{% block title %}Gestión de Personal - Hospital{% endblock %}
+{% block header_title %}Gestión de Personal{% endblock %}
+
+{% block content %}
+<section class="row g-4">
+    <article class="col-12">
+        
+        <!-- Encabezado -->
+        <header class="card bg-dark text-light border-0 shadow-sm mb-4">
+            <div class="card-body d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3">
+                <div>
+                    <h5 class="card-title mb-1 text-white fw-bold">Listado de Personal</h5>
+                    <p class="text-white small mb-0">Administración del personal del hospital, tipos, sectores y menús asignados.</p>
+                </div>
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-outline-light" data-bs-toggle="modal" data-bs-target="#modalInstruccionesCsv">
+                        <i class="bi bi-file-earmark-arrow-up-fill me-1"></i> Importar Personal
+                    </button>
+                    <button type="button" class="btn btn-primary" 
+                            data-bs-toggle="modal" 
+                            data-bs-target="#modalPersonal"
+                            data-modo="create">
+                        <i class="bi bi-person-plus-fill me-1"></i> Nuevo Personal
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Sección de Filtros y Búsquedas -->
+        <section class="card bg-dark text-light border-0 shadow-sm mb-4" aria-label="Filtros de búsqueda de personal">
+            <div class="card-header bg-black bg-opacity-25 border-bottom border-secondary d-flex justify-content-between align-items-center py-2 px-3">
+                <span class="small fw-bold text-uppercase" style="color: var(--accent-mint); letter-spacing: 0.05em;">
+                    <i class="bi bi-funnel-fill me-1"></i> Panel de Filtros y Búsqueda
+                </span>
+                <button class="btn btn-link btn-sm text-decoration-none text-light p-0" type="button" data-bs-toggle="collapse" data-bs-target="#collapseFiltros" aria-expanded="true" aria-controls="collapseFiltros">
+                    <i class="bi bi-chevron-down"></i>
+                </button>
+            </div>
+            
+            <div class="collapse show" id="collapseFiltros">
+                <div class="card-body rounded">
+                    <form id="formFiltros" method="GET" action="{{ url_for('personnel.index') }}" class="row g-3 align-items-end">
+                        
+                        <input type="hidden" name="sort_by" value="{{ request.args.get('sort_by', 'nombre') }}">
+                        <input type="hidden" name="direction" value="{{ request.args.get('direction', 'asc') }}">
+                        <input type="hidden" name="per_page" value="{{ current_per_page }}">
+
+                        <!-- Búsqueda por DNI -->
+                        <div class="col-12 col-sm-6 col-md-4 col-lg-2">
+                            <label for="dni" class="form-label small fw-bold text-light">DNI</label>
+                            <input type="text" class="form-control form-control-sm bg-secondary text-light border-0 auto-submit" id="dni" name="dni" value="{{ request.args.get('dni', '') }}" placeholder="Ej: 35123456">
+                        </div>
+
+                        <!-- Búsqueda por Nombre / Apellido -->
+                        <div class="col-12 col-sm-6 col-md-4 col-lg-3">
+                            <label for="nombre" class="form-label small fw-bold text-light">Nombre / Apellido</label>
+                            <input type="text" class="form-control form-control-sm bg-secondary text-light border-0 auto-submit" id="nombre" name="nombre" value="{{ request.args.get('nombre', '') }}" placeholder="Ej: Juan Pérez">
+                        </div>
+
+                        <!-- Filtro por Tipo de Personal -->
+                        <div class="col-12 col-sm-6 col-md-4 col-lg-2">
+                            <label for="tipo_id" class="form-label small fw-bold text-light">Tipo de Personal</label>
+                            <select class="form-select form-select-sm bg-secondary text-light border-0 auto-submit" id="tipo_id" name="tipo_id">
+                                <option value="" class="bg-dark text-light">Todos</option>
+                                {% if tipos_personal %}
+                                    {% for tp in tipos_personal %}
+                                        <option value="{{ tp.tipo_persona_id }}" class="bg-dark text-light" {% if request.args.get('tipo_id') == tp.tipo_persona_id|string %}selected{% endif %}>{{ tp.TipoPersona }}</option>
+                                    {% endfor %}
+                                {% endif %}
+                            </select>
+                        </div>
+
+                        <!-- Filtro por Sector -->
+                        <div class="col-12 col-sm-6 col-md-4 col-lg-2">
+                            <label for="sector_id" class="form-label small fw-bold text-light">Sector</label>
+                            <select class="form-select form-select-sm bg-secondary text-light border-0 auto-submit" id="sector_id" name="sector_id">
+                                <option value="" class="bg-dark text-light">Todos</option>
+                                {% if sectores %}
+                                    {% for sector in sectores %}
+                                        <option value="{{ sector.sector_id }}" class="bg-dark text-light" {% if request.args.get('sector_id') == sector.sector_id|string %}selected{% endif %}>{{ sector.nombre }}</option>
+                                    {% endfor %}
+                                {% endif %}
+                            </select>
+                        </div>
+
+                        <!-- Filtro por Estado (Activo) -->
+                        <div class="col-12 col-sm-6 col-md-4 col-lg-2">
+                            <label for="activo" class="form-label small fw-bold text-light">Estado</label>
+                            <select class="form-select form-select-sm bg-secondary text-light border-0 auto-submit" id="activo" name="activo">
+                                <option value="true" class="bg-dark text-light" {% if request.args.get('activo') != 'false' %}selected{% endif %}>Activo</option>
+                                <option value="false" class="bg-dark text-light" {% if request.args.get('activo') == 'false' %}selected{% endif %}>Inactivo</option>
+                            </select>
+                        </div>
+
+                        <!-- Botones de Acción de Filtros -->
+                        <div class="col-12 col-md-8 col-lg-3 d-flex gap-2 ms-auto justify-content-end mt-3">
+                            <a href="{{ url_for('personnel.index') }}" class="btn btn-outline-light btn-sm flex-fill">
+                                <i class="bi bi-x-circle me-1"></i> Limpiar
+                            </a>
+                            <button type="submit" class="btn btn-primary btn-sm flex-fill">
+                                <i class="bi bi-search me-1"></i> Filtrar
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+        <!-- Sección de la Tabla de Resultados -->
+        <section class="card bg-dark text-light border-0 shadow-sm" aria-label="Tabla de personal">
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-dark table-hover align-middle mb-0" style="cursor: pointer;">
+                        <caption class="visually-hidden">Listado general de personal registrado en el hospital</caption>
+                        <thead class="text-uppercase fs-7 bg-black text-light">
+                            <tr>
+                                <th scope="col" class="ps-4">DNI</th>
+                                <th scope="col">Nombre Completo</th>
+                                <th scope="col">Tipo de Personal</th>
+                                <th scope="col">Sector</th>
+                                <th scope="col">Tipo de Menú</th>
+                                <th scope="col">Estado</th>
+                                <th scope="col" class="text-end pe-4">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if personnel %}
+                                {% for persona in personnel %}
+                                <tr class="fila-personal" 
+                                    data-bs-toggle="modal" 
+                                    data-bs-target="#modalVerDetallePersonal"
+                                    data-dni="{{ persona.dni }}"
+                                    data-nombrecompleto="{{ persona.nombreCompleto }}"
+                                    data-tiposp="{{ persona.tipo.TipoPersona if persona.tipo else '-' }}"
+                                    data-sector="{{ persona.sector.nombre if persona.sector else 'Sin sector (Residente)' }}"
+                                    data-menu="{{ persona.tipoMenu.nombre if persona.tipoMenu else '-' }}"
+                                    data-estado="{{ 'Activo' if persona.activo else 'Inactivo' }}">
+                                    
+                                    <td class="ps-4 fw-bold text-white">{{ persona.dni }}</td>
+                                    <td>
+                                        <div class="fw-bold text-white">{{ persona.nombreCompleto }}</div>
+                                    </td>
+                                    <td class="text-light">
+                                        <span class="badge" style="background-color: #134642; color: var(--accent-mint);">
+                                            {{ persona.tipo.TipoPersona if persona.tipo else '-' }}
+                                        </span>
+                                    </td>
+                                    <td class="text-light">{{ persona.sector.nombre if persona.sector else 'Sin sector (Residente)' }}</td>
+                                    <td class="text-light">{{ persona.tipoMenu.nombre if persona.tipoMenu else '-' }}</td>
+                                    <td>
+                                        {% if persona.activo %}
+                                            <span class="badge bg-success bg-opacity-25 text-success border border-success">Activo</span>
+                                        {% else %}
+                                            <span class="badge bg-danger bg-opacity-25 text-danger border border-danger">Inactivo</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-end pe-4" onclick="event.stopPropagation();">
+                                        <div class="btn-group" role="group">
+                                            <!-- Botón Editar -->
+                                            <button type="button" class="btn btn-sm btn-outline-light border-secondary" 
+                                                    data-bs-toggle="modal" 
+                                                    data-bs-target="#modalPersonal"
+                                                    data-modo="edit"
+                                                    data-action="{{ url_for('personnel.update', dni=persona.dni) }}"
+                                                    data-dni="{{ persona.dni }}"
+                                                    data-nombrecompleto="{{ persona.nombreCompleto }}"
+                                                    data-tipoid="{{ persona.tipo_id }}"
+                                                    data-sectorid="{{ persona.sector_id }}"
+                                                    data-menuid="{{ persona.tipoMenu_id }}"
+                                                    data-activo="{{ 'true' if persona.activo else 'false' }}"
+                                                    title="Editar personal">
+                                                <i class="bi bi-pencil" style="color: var(--accent-mint);"></i>
+                                            </button>
+                                            
+                                            <!-- Botón Eliminar / Baja -->
+                                            <button type="button" class="btn btn-sm btn-outline-light border-secondary"
+                                                    data-bs-toggle="modal"
+                                                    data-bs-target="#modalPersonal"
+                                                    data-modo="delete"
+                                                    data-action="{{ url_for('personnel.delete', dni=persona.dni) }}"
+                                                    data-mensaje="¿Estás seguro de procesar la baja de {{ persona.nombreCompleto }}? (Se eliminará si no tiene registros históricos o pasará a inactivo)."
+                                                    title="Dar de baja / Eliminar">
+                                                <i class="bi bi-trash-fill text-danger"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr>
+                                    <td colspan="7" class="text-center py-4 text-muted">
+                                        No se encontraron registros de personal con los filtros aplicados.
+                                    </td>
+                                </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <!-- Pie de Paginación y Selector de Elementos -->
+            <footer class="card-footer bg-dark py-3 border-top border-secondary d-flex flex-column flex-md-row justify-content-between align-items-center gap-3">
+                
+                <!-- Selector de cantidad de elementos por pagina -->
+                <div class="d-flex align-items-center gap-2">
+                    <label for="selectPerPage" class="small text-light mb-0">Mostrar:</label>
+                    <select id="selectPerPage" class="form-select form-select-sm bg-secondary text-light border-0" style="width: 75px;" onchange="cambiarCantidadElementos(this.value)">
+                        <option value="5" {% if current_per_page == 5 %}selected{% endif %}>5</option>
+                        <option value="10" {% if current_per_page == 10 %}selected{% endif %}>10</option>
+                        <option value="15" {% if current_per_page == 15 %}selected{% endif %}>15</option>
+                        <option value="20" {% if current_per_page == 20 %}selected{% endif %}>20</option>
+                        <option value="25" {% if current_per_page == 25 %}selected{% endif %}>25</option>
+                    </select>
+                    <span class="small text-muted mb-0">registros</span>
+                </div>
+
+                <!-- Paginador -->
+                {% if pagination and pagination.pages > 1 %}
+                <nav aria-label="Navegación de paginación" class="m-0">
+                    <ul class="pagination pagination-sm justify-content-center m-0 gap-1 flex-wrap">
+                        
+                        <!-- Botón Anterior -->
+                        <li class="page-item {% if pagination.current_page == 1 %}disabled{% endif %}">
+                            <a class="page-link custom-page-btn px-3 rounded-2 text-decoration-none {% if pagination.current_page == 1 %}opacity-50 pointer-event-none{% endif %}" 
+                               href="{{ url_for('personnel.index', page=pagination.current_page - 1, per_page=current_per_page, dni=request.args.get('dni'), nombre=request.args.get('nombre'), tipo_id=request.args.get('tipo_id'), sector_id=request.args.get('sector_id'), activo=request.args.get('activo')) }}">
+                                <i class="bi bi-chevron-left small me-1"></i> Anterior
+                            </a>
+                        </li>
+                        
+                        <!-- Números de página -->
+                        {% for page_num in range(1, pagination.pages + 1) %}
+                            <li class="page-item">
+                                <a class="page-link custom-page-btn px-3 rounded-2 fw-bold text-decoration-none {% if page_num == pagination.current_page %}active-page{% endif %}" 
+                                   href="{{ url_for('personnel.index', page=page_num, per_page=current_per_page, dni=request.args.get('dni'), nombre=request.args.get('nombre'), tipo_id=request.args.get('tipo_id'), sector_id=request.args.get('sector_id'), activo=request.args.get('activo')) }}">
+                                    {{ page_num }}
+                                </a>
+                            </li>
+                        {% endfor %}
+
+                        <!-- Botón Siguiente -->
+                        <li class="page-item {% if pagination.current_page == pagination.pages %}disabled{% endif %}">
+                            <a class="page-link custom-page-btn px-3 rounded-2 text-decoration-none {% if pagination.current_page == pagination.pages %}opacity-50 pointer-event-none{% endif %}" 
+                               href="{{ url_for('personnel.index', page=pagination.current_page + 1, per_page=current_per_page, dni=request.args.get('dni'), nombre=request.args.get('nombre'), tipo_id=request.args.get('tipo_id'), sector_id=request.args.get('sector_id'), activo=request.args.get('activo')) }}">
+                                Siguiente <i class="bi bi-chevron-right small ms-1"></i>
+                            </a>
+                        </li>
+                    </ul>
+                </nav>
+                {% else %}
+                <div></div>
+                {% endif %}
+            </footer>
+        </section>
+    </article>
+</section>
+
+<!-- Inclusión de los Modales -->
+{% include 'personnel/modal_personnel.html' %}
+{% include 'personnel/modal_view_personnel.html' %}
+{% include 'personnel/modal_import_csv.html' %}
+{% include 'personnel/modal_import_preview.html' %}
+
+<!-- Manejo del DOM para Filtros Automáticos y Modales -->
+<script>
+    function cambiarCantidadElementos(nuevoValor) {
+        const urlParams = new URLSearchParams(window.location.search);
+        urlParams.set('per_page', nuevoValor);
+        urlParams.set('page', 1);
+        window.location.search = urlParams.toString();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        // --- Filtros Automáticos ---
+        const formFiltros = document.getElementById('formFiltros');
+        const autoSubmitElements = document.querySelectorAll('.auto-submit');
+
+        autoSubmitElements.forEach(element => {
+            if (element.tagName === 'SELECT') {
+                element.addEventListener('change', () => {
+                    formFiltros.submit();
+                });
+            } else if (element.tagName === 'INPUT') {
+                element.addEventListener('keydown', (event) => {
+                    if (event.key === 'Enter') {
+                        event.preventDefault();
+                        formFiltros.submit();
+                    }
+                });
+            }
+        });
+
+        // --- Lógica para Importación Masiva de CSV ---
+        const btnAnalizar = document.getElementById('btnAnalizarCsv');
+        const archivoInput = document.getElementById('archivoCsvInput');
+        const loadingCsv = document.getElementById('loadingCsv');
+
+        if (btnAnalizar) {
+            btnAnalizar.addEventListener('click', async () => {
+                if (!archivoInput.files || archivoInput.files.length === 0) {
+                    alert('Por favor seleccione un archivo CSV primero.');
+                    return;
+                }
+
+                const formData = new FormData();
+                formData.append('archivo_csv', archivoInput.files[0]);
+
+                loadingCsv.classList.remove('d-none');
+                btnAnalizar.disabled = true;
+
+                try {
+                    const response = await fetch("{{ url_for('personnel.import_preview') }}", {
+                        method: 'POST',
+                        body: formData
+                    });
+
+                    const data = await response.json();
+                    loadingCsv.classList.add('d-none');
+                    btnAnalizar.disabled = false;
+
+                    if (!response.ok) {
+                        alert(data.error || 'Error al analizar el archivo.');
+                        return;
+                    }
+
+                    // Rellenar contadores de las pestañas
+                    document.getElementById('countNuevos').textContent = data.nuevos.length;
+                    document.getElementById('countExistentes').textContent = data.existentes.length;
+                    document.getElementById('countErrores').textContent = data.errores.length;
+
+                    // Poblar tabla de Nuevos
+                    const tbodyNuevos = document.getElementById('tbodyNuevos');
+                    tbodyNuevos.innerHTML = '';
+                    data.nuevos.forEach((item) => {
+                        tbodyNuevos.innerHTML += `
+                            <tr>
+                                <td><input type="checkbox" class="form-check-input check-nuevo" value='${JSON.stringify(item)}' checked></td>
+                                <td>${item.dni}</td>
+                                <td>${item.nombreCompleto}</td>
+                                <td>${item.nombre_tipo}</td>
+                                <td>${item.nombre_menu}</td>
+                                <td>${item.nombre_sector}</td>
+                            </tr>
+                        `;
+                    });
+
+                    // Poblar tabla de Existentes
+                    const tbodyExistentes = document.getElementById('tbodyExistentes');
+                    tbodyExistentes.innerHTML = '';
+                    data.existentes.forEach(item => {
+                        tbodyExistentes.innerHTML += `
+                            <tr>
+                                <td>${item.dni}</td>
+                                <td>${item.nombreCompleto}</td>
+                                <td>${item.nombre_tipo}</td>
+                                <td>${item.nombre_menu}</td>
+                            </tr>
+                        `;
+                    });
+
+                    // Poblar tabla de Errores
+                    const tbodyErrores = document.getElementById('tbodyErrores');
+                    tbodyErrores.innerHTML = '';
+                    data.errores.forEach(err => {
+                        tbodyErrores.innerHTML += `
+                            <tr>
+                                <td>${err.fila}</td>
+                                <td>${err.dni}</td>
+                                <td>${err.nombre}</td>
+                                <td class="text-danger">${err.motivo}</td>
+                            </tr>
+                        `;
+                    });
+
+                    // Cerrar modal de instrucciones y abrir modal de resultados
+                    const modalInstruccionesEl = document.getElementById('modalInstruccionesCsv');
+                    const modalInstrucciones = bootstrap.Modal.getInstance(modalInstruccionesEl) || new bootstrap.Modal(modalInstruccionesEl);
+                    modalInstrucciones.hide();
+                    
+                    new bootstrap.Modal(document.getElementById('modalResultadoCsv')).show();
+
+                } catch (error) {
+                    loadingCsv.classList.add('d-none');
+                    btnAnalizar.disabled = false;
+                    alert('Error de conexión al procesar la solicitud.');
+                }
+            });
+        }
+
+        // Checkbox Master para seleccionar/deseleccionar todos los nuevos
+        const selectAllNuevos = document.getElementById('selectAllNuevos');
+        if (selectAllNuevos) {
+            selectAllNuevos.addEventListener('change', (e) => {
+                document.querySelectorAll('.check-nuevo').forEach(chk => chk.checked = e.target.checked);
+            });
+        }
+
+        // Serializar los registros tildados antes de confirmar la importación final
+        const formConfirmar = document.getElementById('formConfirmarImportacion');
+        if (formConfirmar) {
+            formConfirmar.addEventListener('submit', (e) => {
+                const seleccionados = [];
+                document.querySelectorAll('.check-nuevo:checked').forEach(chk => {
+                    seleccionados.push(JSON.parse(chk.value));
+                });
+
+                if (seleccionados.length === 0) {
+                    e.preventDefault();
+                    alert('Debe seleccionar al menos un registro para importar.');
+                    return;
+                }
+
+                document.getElementById('inputRegistrosSeleccionados').value = JSON.stringify(seleccionados);
+            });
+        }
+
+        // --- Lógica para el Modal de Ver Detalle ---
+        const modalVerDetalle = document.getElementById('modalVerDetallePersonal');
+        if (modalVerDetalle) {
+            modalVerDetalle.addEventListener('show.bs.modal', (event) => {
+                const row = event.relatedTarget;
+                if (!row || !row.classList.contains('fila-personal')) return;
+
+                const dni = row.getAttribute('data-dni');
+                const nombreCompleto = row.getAttribute('data-nombrecompleto');
+                const tipoPers = row.getAttribute('data-tiposp');
+                const sector = row.getAttribute('data-sector');
+                const menu = row.getAttribute('data-menu');
+                const estado = row.getAttribute('data-estado');
+
+                document.getElementById('detPersDni').textContent = dni;
+                document.getElementById('detPersNombreCompleto').textContent = nombreCompleto;
+                document.getElementById('detPersTipo').textContent = tipoPers;
+                document.getElementById('detPersSector').textContent = sector;
+                document.getElementById('detPersMenu').textContent = menu;
+
+                const badgeEstado = document.getElementById('detPersEstado');
+                badgeEstado.textContent = estado;
+                badgeEstado.className = estado === 'Activo' ? "col-8 text-light fw-bold text-success" : "col-8 text-light fw-bold text-danger";
+
+                const iniciales = nombreCompleto.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+                document.getElementById('detPersAvatarInicial').textContent = iniciales || 'P';
+            });
+        }
+
+        // --- Lógica para el Modal de Acciones (Create / Edit / Delete) ---
+        const modalPersonal = document.getElementById('modalPersonal');
+        const inputTipo = document.getElementById('inputTipo');
+        const inputSector = document.getElementById('inputSector');
+        const inputDni = document.getElementById('inputDni');
+        const inputNombreCompleto = document.getElementById('inputNombreCompleto');
+        const inputTipoMenu = document.getElementById('inputTipoMenu');
+
+        function verificarTipoResidente() {
+            if (!inputTipo) return;
+            const selectedOption = inputTipo.options[inputTipo.selectedIndex];
+            const nombreTipo = selectedOption ? selectedOption.getAttribute('data-nombre') : '';
+            
+            if (nombreTipo && nombreTipo.toLowerCase().includes('residente')) {
+                inputSector.value = '';
+                inputSector.disabled = true;
+            } else {
+                inputSector.disabled = false;
+            }
+        }
+
+        if (inputTipo) {
+            inputTipo.addEventListener('change', verificarTipoResidente);
+        }
+
+        if (modalPersonal) {
+            modalPersonal.addEventListener('show.bs.modal', (event) => {
+                const button = event.relatedTarget;
+                if (!button || !button.hasAttribute('data-modo')) return;
+                
+                const modo = button.getAttribute('data-modo');
+                const form = document.getElementById('formModalPersonal');
+                const headerBg = document.getElementById('modalHeaderBg');
+                const iconoTitulo = document.getElementById('modalIconoTitulo');
+                const tituloTexto = document.getElementById('modalTituloTexto');
+                const botonSubmit = document.getElementById('modalBotonSubmit');
+                
+                const divMensaje = document.getElementById('contenedorMensajeEstado');
+                const divCampos = document.getElementById('contenedorCamposFormulario');
+
+                if (modo === 'create') {
+                    form.action = "{{ url_for('personnel.create') }}";
+                    headerBg.style.backgroundColor = "#071f1d";
+                    iconoTitulo.className = "bi bi-person-plus-fill me-2";
+                    tituloTexto.textContent = "Registrar Nuevo Personal";
+                    botonSubmit.className = "btn btn-primary btn-sm";
+                    botonSubmit.textContent = "Guardar Personal";
+
+                    divMensaje.classList.add('d-none');
+                    divCampos.classList.remove('d-none');
+                    inputDni.readOnly = false;
+                    
+                    inputDni.required = true;
+                    inputNombreCompleto.required = true;
+                    inputTipo.required = true;
+                    inputTipoMenu.required = true;
+
+                    form.reset();
+                    verificarTipoResidente();
+
+                } else if (modo === 'edit') {
+                    form.action = button.getAttribute('data-action');
+                    headerBg.style.backgroundColor = "#071f1d";
+                    iconoTitulo.className = "bi bi-pencil-square me-2";
+                    tituloTexto.textContent = "Modificar Personal";
+                    botonSubmit.className = "btn btn-primary btn-sm";
+                    botonSubmit.textContent = "Guardar Cambios";
+
+                    divMensaje.classList.add('d-none');
+                    divCampos.classList.remove('d-none');
+
+                    inputDni.required = true;
+                    inputNombreCompleto.required = true;
+                    inputTipo.required = true;
+                    inputTipoMenu.required = true;
+
+                    inputDni.value = button.getAttribute('data-dni');
+                    inputDni.readOnly = true; 
+                    inputNombreCompleto.value = button.getAttribute('data-nombrecompleto');
+                    inputTipo.value = button.getAttribute('data-tipoid');
+                    inputSector.value = button.getAttribute('data-sectorid') || "";
+                    inputTipoMenu.value = button.getAttribute('data-menuid');
+                    verificarTipoResidente();
+
+                } else if (modo === 'delete') {
+                    form.action = button.getAttribute('data-action');
+                    headerBg.style.backgroundColor = "#3b0d0d";
+                    iconoTitulo.className = "bi bi-trash-fill me-2 text-danger";
+                    tituloTexto.textContent = "Baja / Eliminación de Personal";
+                    botonSubmit.className = "btn btn-danger btn-sm fw-bold";
+                    botonSubmit.textContent = "Confirmar Baja";
+
+                    divMensaje.classList.remove('d-none');
+                    divCampos.classList.add('d-none');
+                    document.getElementById('textoConfirmacionEstado').textContent = button.getAttribute('data-mensaje');
+
+                    inputDni.required = false;
+                    inputNombreCompleto.required = false;
+                    inputTipo.required = false;
+                    inputTipoMenu.required = false;
+                }
+            });
+        }
+    });
+</script>
+
+<style>
+    .card .form-control::placeholder {
+        color: #ffffff !important;
+        opacity: 0.9 !important;
+    }
+    .fila-personal:hover {
+        background-color: rgba(59, 244, 199, 0.05) !important;
+    }
+</style>
+{% endblock %}
