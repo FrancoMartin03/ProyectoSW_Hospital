@@ -1,0 +1,129 @@
+from flask import Blueprint, request, session, jsonify, render_template, redirect, url_for, flash
+from src.core.services.personnelService import PersonnelService
+from src.core.services.userService import UserService  # Para obtener sectores si se requiere transversalmente
+from src.web.handlers.permisos import permission_required
+
+personnel_bp = Blueprint('personnel', __name__, url_prefix='/api/admin/personnel')
+
+@personnel_bp.route('/', methods=['GET'])
+@permission_required('gestionar_personal')
+def index():
+    page = request.args.get('page', 1, type=int)
+    per_page = request.args.get('per_page', 25, type=int)
+
+    if per_page not in [5, 10, 15, 20, 25]:
+        per_page = 25
+    
+    estado = request.args.get('activo')
+    activo_val = True
+    if estado is not None:
+        if estado.lower() == 'false': activo_val = False
+        elif estado.lower() == 'true': activo_val = True
+        else: activo_val = None
+
+    filtros = {
+        'dni': request.args.get('dni'),
+        'nombre': request.args.get('nombre'),
+        'activo': activo_val,
+        'tipo_id': request.args.get('tipo_id', type=int),
+        'sector_id': request.args.get('sector_id', type=int),
+        'sort_by': request.args.get('sort_by', 'nombre'),
+        'direction': request.args.get('direction', 'asc')
+    }
+
+    user_role = session.get('role')
+    user_sector_id = session.get('sector_id')
+
+    resultado = PersonnelService.get_paginated_personnel(
+        page=page, 
+        per_page=per_page, 
+        filters=filtros, 
+        user_role=user_role, 
+        user_sector_id=user_sector_id
+    )
+
+    sectores = UserService.get_all_sectors()
+    tipos_personal = PersonnelService.get_all_personnel_types()
+    tipos_menu = PersonnelService.get_all_menu_types()
+
+    return render_template(
+        'personnel/index.html', 
+        personnel=resultado['personnel'], 
+        pagination=resultado, 
+        sectores=sectores,
+        tipos_personal=tipos_personal,
+        tipos_menu=tipos_menu,
+        current_per_page=per_page
+    )
+
+@personnel_bp.route('/personnel-types', methods=['GET'])
+@permission_required('gestionar_personal')
+def get_personnel_types():
+    """Endpoint requerido: lista los tipos de personal predefinidos a través del servicio."""
+    tipos = PersonnelService.get_all_personnel_types()
+    return jsonify([
+        {
+            "tipo_persona_id": t.tipo_persona_id,
+            "tipo_persona": t.TipoPersona
+        } for t in tipos
+    ]), 200
+
+@personnel_bp.route('/new', methods=['POST'])
+@permission_required('gestionar_personal')
+def create():
+    info_persona = request.form
+    user_role = session.get('role')
+    user_sector_id = session.get('sector_id')
+
+    try:
+        PersonnelService.create_person(info_persona, user_role=user_role, user_sector_id=user_sector_id)
+        flash("¡Persona registrada con éxito!", "success")
+        return redirect(url_for('personnel.index'))
+    except ValueError as e:
+        flash(str(e), "danger")
+        return redirect(url_for('personnel.index'))
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+
+        flash("Error interno al registrar el personal.", "danger")
+        return redirect(url_for('personnel.index'))
+
+@personnel_bp.route('/<string:dni>/edit', methods=['POST', 'PUT'])
+@permission_required('gestionar_personal')
+def update(dni):
+    info_persona = request.form
+    user_role = session.get('role')
+    user_sector_id = session.get('sector_id')
+
+    try:
+        updated_person = PersonnelService.update_person(dni, info_persona, user_role=user_role, user_sector_id=user_sector_id)
+        if not updated_person:
+            flash("Persona no encontrada.", "warning")
+            return redirect(url_for('personnel.index'))
+
+        flash("¡Personal actualizado correctamente!", "success")
+        return redirect(url_for('personnel.index'))
+    except ValueError as e:
+        flash(str(e), "danger")
+        return redirect(url_for('personnel.index'))
+    except Exception as e:
+        flash("Error interno al actualizar el personal.", "danger")
+        return redirect(url_for('personnel.index'))
+
+@personnel_bp.route('/<string:dni>/delete', methods=['POST', 'DELETE'])
+@permission_required('gestionar_personal')
+def delete(dni):
+    user_role = session.get('role')
+    user_sector_id = session.get('sector_id')
+
+    try:
+        resultado = PersonnelService.delete_or_deactivate_person(dni, user_role=user_role, user_sector_id=user_sector_id)
+        flash(resultado["message"], "success" if resultado["status"] == "deleted" else "warning")
+        return redirect(url_for('personnel.index'))
+    except ValueError as e:
+        flash(str(e), "danger")
+        return redirect(url_for('personnel.index'))
+    except Exception as e:
+        flash("Error interno al procesar la baja del personal.", "danger")
+        return redirect(url_for('personnel.index'))

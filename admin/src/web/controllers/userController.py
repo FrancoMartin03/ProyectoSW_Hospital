@@ -4,9 +4,9 @@ from src.core.services.userService import UserService
 from src.core.DTOs.user_dto import UserCreateDTO, UserUpdateDTO
 from src.web.handlers.permisos import permission_required
 
-personnel_bp = Blueprint('personnel', __name__, url_prefix='/api/admin/users')
+users_bp = Blueprint('users', __name__, url_prefix='/api/admin/users')
 
-@personnel_bp.route('/', methods=['GET'])
+@users_bp.route('/', methods=['GET'])
 @permission_required('gestionar_usuarios')                  #usamos el decorador que valida si el usuario logueado tiene ese permiso
 def index():
     page = request.args.get('page', 1, type=int)
@@ -46,7 +46,7 @@ def index():
     #     "users": [asdict(u) for u in resultado["users"]]
     # }), 200
 
-@personnel_bp.route('/<int:user_id>', methods=['GET'])
+@users_bp.route('/<int:user_id>', methods=['GET'])
 @permission_required('gestionar_usuarios')
 def get_personnel(user_id):
 
@@ -59,7 +59,7 @@ def get_personnel(user_id):
     return redirect(url_for('personnel.index'))
     #return jsonify(asdict(user_dto)), 200
 
-@personnel_bp.route('/new-user', methods=['POST'])
+@users_bp.route('/new-user', methods=['POST'])
 @permission_required('gestionar_usuarios')
 def create():   
     # en la prox etapa seria: info_user = request.get_json(silent=True)     
@@ -85,7 +85,7 @@ def create():
         return redirect(url_for('personnel.index'))
         #return jsonify({"error": "Error interno al crear el usuario."}), 500       
 
-@personnel_bp.route('/<int:user_id>/edit', methods=['POST', 'PUT'])
+@users_bp.route('/<int:user_id>/edit', methods=['POST', 'PUT'])
 @permission_required('gestionar_usuarios')
 def update(user_id):
     # en la prox etapa seria: info_user = request.get_json(silent=True)     
@@ -113,7 +113,7 @@ def update(user_id):
         return redirect(url_for('personnel.index'))
         #return jsonify({"error": str(e)}), 400
 
-@personnel_bp.route('/<int:user_id>/toggle-status', methods=['POST'])
+@users_bp.route('/<int:user_id>/toggle-status', methods=['POST'])
 @permission_required('gestionar_usuarios')
 def toggle_status(user_id):
 
@@ -134,7 +134,7 @@ def toggle_status(user_id):
         return redirect(url_for('personnel.index'))
         #return jsonify({"error": str(e)}), 400
 
-@personnel_bp.route('/<int:user_id>/delete', methods=['POST', 'DELETE'])
+@users_bp.route('/<int:user_id>/delete', methods=['POST', 'DELETE'])
 @permission_required('gestionar_usuarios')
 def delete(user_id):
     resultado = UserService.delete_user(user_id)
