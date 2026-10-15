@@ -47,8 +47,13 @@
 
     .pagination-size {
         background-color: #062a27 !important;
-        border-color: #0f4337 !important;
+        border: 1px solid #0f4337 !important;
+        box-sizing: border-box;
         color: #e2f3ef !important;
+        height: 2.35rem;
+        line-height: 1.5;
+        padding: 0.4rem 1.8rem 0.4rem 0.65rem;
+        width: 75px;
     }
 
     .pagination-size:focus {
@@ -74,7 +79,6 @@
             name="per_page"
             class="{{ classes }} pagination-size"
             aria-label="Elementos por página"
-            style="width: 75px;"
             {% if submit_on_change %}onchange="this.form.requestSubmit()"{% endif %}
         >
             {% for amount in (5, 10, 15, 20, 25) %}
