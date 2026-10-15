@@ -24,6 +24,17 @@
             {{ detalle.sector }}
         </p>
 
+        <p>
+            <strong>Estado:</strong>
+            {{ detalle.estado }}
+        </p>
+
+        {% if detalle.estado != "Confirmado" %}
+        <div class="alert alert-info" role="alert">
+            Este pedido ya fue procesado. Sus solicitudes se muestran en modo de solo lectura.
+        </div>
+        {% endif %}
+
         <form
             method="GET"
             action="{{ url_for(
@@ -110,6 +121,7 @@
                                 name="autorizadas"
                                 value="{{ solicitud.solicitud_id }}"
                                 {% if solicitud.autorizada %}checked{% endif %}
+                                {% if detalle.estado != "Confirmado" %}disabled{% endif %}
                             >
                         </td>
                     </tr>
@@ -117,21 +129,34 @@
                 </tbody>
             </table>
 
-            <button type="submit" class="btn btn-primary">
-                Guardar decisiones
-            </button>
+            {% if detalle.estado == "Confirmado" %}
+                <button type="submit" class="btn btn-primary">
+                    Guardar decisiones
+                </button>
+            {% endif %}
         </form>
 
-        <form
-            id="reject-form"
-            method="POST"
-            action="{{ url_for('authorizations.reject_request', request_id=detalle.pedido_id) }}"
-            class="mt-2"
-        >
-            <button type="submit" class="btn btn-danger">
-                Rechazar todas
-            </button>
-        </form>
+        {% if detalle.estado == "Confirmado" %}
+            <form
+                id="reject-form"
+                method="POST"
+                action="{{ url_for('authorizations.reject_request', request_id=detalle.pedido_id) }}"
+                class="mt-2"
+            >
+                <button type="submit" class="btn btn-danger">
+                    Rechazar todas
+                </button>
+            </form>
+        {% elif 'autorizar_pedidos' in session.get('permissions', [])
+            and ('resumen_autorizaciones' in session.get('permissions', [])
+            or 'ver_resumen_autorizaciones' in session.get('permissions', [])) %}
+            <a
+                href="{{ url_for('summary.list_authorizations') }}"
+                class="btn btn-primary mt-2"
+            >
+                Ver resumen de autorizaciones
+            </a>
+        {% endif %}
 
         <a
             href="{{ url_for('authorizations.list_authorizations') }}"
@@ -208,35 +233,37 @@
         pendingForm = null;
     }
 
-    authorizeForm.addEventListener("submit", function (event) {
-        event.preventDefault();
+    if (authorizeForm && rejectForm) {
+        authorizeForm.addEventListener("submit", function (event) {
+            event.preventDefault();
 
-        const selectedRequests = authorizeForm.querySelectorAll(
-            'input[name="autorizadas"]:checked'
-        ).length;
+            const selectedRequests = authorizeForm.querySelectorAll(
+                'input[name="autorizadas"]:checked'
+            ).length;
 
-        if (selectedRequests === 0) {
+            if (selectedRequests === 0) {
+                openConfirmationModal(
+                    "¿Está seguro que desea rechazar el pedido? No seleccionó ninguna solicitud para autorizar.",
+                    authorizeForm
+                );
+                return;
+            }
+
             openConfirmationModal(
-                "¿Está seguro que desea rechazar el pedido? No seleccionó ninguna solicitud para autorizar.",
+                "¿Está seguro que desea aceptar las solicitudes seleccionadas?",
                 authorizeForm
             );
-            return;
-        }
+        });
 
-        openConfirmationModal(
-            "¿Está seguro que desea aceptar las solicitudes seleccionadas?",
-            authorizeForm
-        );
-    });
+        rejectForm.addEventListener("submit", function (event) {
+            event.preventDefault();
 
-    rejectForm.addEventListener("submit", function (event) {
-        event.preventDefault();
-
-        openConfirmationModal(
-            "¿Está seguro que desea rechazar el pedido completamente?",
-            rejectForm
-        );
-    });
+            openConfirmationModal(
+                "¿Está seguro que desea rechazar el pedido completamente?",
+                rejectForm
+            );
+        });
+    }
 
     acceptConfirmationButton.addEventListener("click", function () {
         if (pendingForm) {

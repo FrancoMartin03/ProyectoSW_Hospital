@@ -1,4 +1,4 @@
-﻿from core.services.generalSettingsService import generalSettingsService
+from src.core.services.generalSettingsService import generalSettingsService
 from src.web.handlers.permisos import permission_required
 from flask import Blueprint, jsonify, render_template, request, session
 
@@ -48,4 +48,3 @@ def get_personnel_types():
         personnel_types=resultado["personnel_types"], # retorna el listado de tipos de personal
         pagination=resultado["pagination"], # retorna la informaciÃ³n de paginacion
     )
-

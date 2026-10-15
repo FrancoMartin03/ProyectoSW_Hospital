@@ -1,7 +1,13 @@
+from typing import TYPE_CHECKING
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from src.core.database import BaseModel
 from src.core.enums.tipoMenu_enum import TipoMenuEnum
 from sqlalchemy.types import Enum
+
+if TYPE_CHECKING:
+    from src.core.modelos.personas.persona import Persona
+    from src.core.modelos.solicitudes.menu import Menu
+    from src.core.modelos.solicitudes.solicitudComida import SolicitudComida
 
 class TipoMenu(BaseModel):
     __tablename__ = 'tipo_menu'
