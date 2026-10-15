@@ -104,7 +104,7 @@ def index():
                            per_page=per_page,query_args=query_args)
 
 @sector_bp.route('/<int:sector_id>', methods=['GET'])
-@permission_required('listar_sectores')   
+@permission_required('listar_sector_especifico')   
 def get_sector(sector_id):
     """obtener un sector específico"""
     try:
