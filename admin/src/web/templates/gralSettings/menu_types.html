@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% from "_pagination.html" import pagination_footer %}
+
+{% block title %}Tipos de Menú - Hospital{% endblock %}
+{% block header_title %}Tipos de Menú{% endblock %}
+
+{% block content %}
+<section aria-labelledby="menu-types-title">
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+        <div>
+            <h1 id="menu-types-title" class="h3 text-white mb-1">Tipos de Menú</h1>
+            <p class="text-secondary mb-0">Tipos de menú disponibles en el sistema.</p>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-3">
+            <span class="badge rounded-pill text-bg-secondary">
+                {{ pagination.total_items }} registro{% if pagination.total_items != 1 %}s{% endif %}
+            </span>
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-0">
+            {% if menu_types %}
+            <div class="table-responsive">
+                <table class="table table-dark table-hover align-middle mb-0">
+                    <caption class="visually-hidden">Listado paginado de tipos de menú</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col" class="ps-4">#</th>
+                            <th scope="col">Tipo de menú</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for menu_type in menu_types %}
+                        <tr>
+                            <td class="ps-4 text-secondary">{{ menu_type.tipo_menu_id }}</td>
+                            <td><span class="fw-semibold">{{ menu_type.tipo.value }}</span></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-5">
+                <i class="bi bi-inbox fs-2 text-secondary" aria-hidden="true"></i>
+                <p class="text-secondary mt-2 mb-0">Todavía no hay tipos de menú para mostrar.</p>
+            </div>
+            {% endif %}
+        </div>
+        {{ pagination_footer(pagination.page, pagination.total_pages, pagination.per_page, 'generalSettings.get_menu_types', {}, 'menu-types-per-page') }}
+    </div>
+</section>
+{% endblock %}

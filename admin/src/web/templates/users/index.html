@@ -1,0 +1,383 @@
+{% extends "base.html" %}
+{% from "_pagination.html" import pagination_footer %}
+
+{% block title %}Gestión de Usuarios - Hospital{% endblock %}
+{% block header_title %}Gestión de Usuarios{% endblock %}
+
+{% block content %}
+<section class="row g-4">
+    <article class="col-12">
+        
+        <!-- Encabezado  -->
+        <header class="card bg-dark text-light border-0 shadow-sm mb-4">
+            <div class="card-body d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3">
+                <div>
+                    <h5 class="card-title mb-1 text-white fw-bold">Listado de Usuarios</h5>
+                    <p class="text-white small mb-0">Administración de los accesos y roles del personal del hospital.</p>
+                </div>
+                <button type="button" class="btn btn-primary" 
+                        data-bs-toggle="modal" 
+                        data-bs-target="#modalUsuario"
+                        data-modo="create">
+                    <i class="bi bi-person-plus-fill me-1"></i> Nuevo Usuario
+                </button>
+            </div>
+        </header>
+
+        <!-- Sección de Filtros y Búsquedas  -->
+        <section class="card bg-dark text-light border-0 shadow-sm mb-4" aria-label="Filtros de búsqueda de usuarios">
+            <div class="card-header bg-black bg-opacity-25 border-bottom border-secondary d-flex justify-content-between align-items-center py-2 px-3">
+                <span class="small fw-bold text-uppercase" style="color: var(--accent-mint); letter-spacing: 0.05em;">
+                    <i class="bi bi-funnel-fill me-1"></i> Panel de Filtros y Búsqueda
+                </span>
+                <button class="btn btn-link btn-sm text-decoration-none text-light p-0" type="button" data-bs-toggle="collapse" data-bs-target="#collapseFiltros" aria-expanded="true" aria-controls="collapseFiltros">
+                    <i class="bi bi-chevron-down"></i>
+                </button>
+            </div>
+            
+            <div class="collapse show" id="collapseFiltros">
+                <div class="card-body rounded">
+                    <form method="GET" action="{{ url_for('users.index') }}" class="row g-3 align-items-end">
+                        
+                        <input type="hidden" name="sort_by" value="{{ request.args.get('sort_by', 'fechaCreacion') }}">
+                        <input type="hidden" name="direction" value="{{ request.args.get('direction', 'desc') }}">
+
+                        <!-- Búsqueda por DNI -->
+                        <div class="col-12 col-sm-6 col-md-4 col-lg-2">
+                            <label for="dni" class="form-label small fw-bold text-light">DNI</label>
+                            <input type="text" class="form-control form-control-sm bg-secondary text-light border-0" id="dni" name="dni" value="{{ request.args.get('dni', '') }}" placeholder="Ej: 35123456">
+                        </div>
+
+                        <!-- Búsqueda por Nombre / Apellido -->
+                        <div class="col-12 col-sm-6 col-md-4 col-lg-3">
+                            <label for="nombre" class="form-label small fw-bold text-light">Nombre / Apellido</label>
+                            <input type="text" class="form-control form-control-sm bg-secondary text-light border-0" id="nombre" name="nombre" value="{{ request.args.get('nombre', '') }}" placeholder="Ej: Juan">
+                        </div>
+
+                        <!-- Búsqueda por Correo -->
+                        <div class="col-12 col-sm-6 col-md-4 col-lg-3">
+                            <label for="email" class="form-label small fw-bold text-light">Correo Electrónico</label>
+                            <input type="text" class="form-control form-control-sm bg-secondary text-light border-0" id="email" name="email" value="{{ request.args.get('email', '') }}" placeholder="Ej: correo@hospital.com">
+                        </div>
+
+                        <!-- Filtro por Rol -->
+                        <div class="col-12 col-sm-6 col-md-4 col-lg-2">
+                            <label for="role" class="form-label small fw-bold text-light">Rol</label>
+                            <select class="form-select form-select-sm bg-secondary text-light border-0" id="role" name="role">
+                                <option value="" class="bg-dark text-light">Todos</option>
+                                <option value="Administrador" class="bg-dark text-light" {% if request.args.get('role') == 'Administrador' %}selected{% endif %}>Administrador</option>
+                                <option value="Jefe de Servicio" class="bg-dark text-light" {% if request.args.get('role') == 'Jefe de Servicio' %}selected{% endif %}>Jefe de Servicio</option>
+                                <option value="Servicio de Alimentación" class="bg-dark text-light" {% if request.args.get('role') == 'Servicio de Alimentación' %}selected{% endif %}>Alimentación</option>
+                                <option value="Sector Comedor" class="bg-dark text-light" {% if request.args.get('role') == 'Sector Comedor' %}selected{% endif %}>Comedor</option>
+                            </select>
+                        </div>
+
+                        <!-- Filtro por Sector -->
+                        <div class="col-12 col-sm-6 col-md-4 col-lg-2">
+                            <label for="sector_id" class="form-label small fw-bold text-light">Sector</label>
+                            <select class="form-select form-select-sm bg-secondary text-light border-0" id="sector_id" name="sector_id">
+                                <option value="" class="bg-dark text-light">Todos</option>
+                                {% if sectores %}
+                                    {% for sector in sectores %}
+                                        <option value="{{ sector.sector_id }}" class="bg-dark text-light" {% if request.args.get('sector_id') == sector.sector_id|string %}selected{% endif %}>{{ sector.nombre }}</option>
+                                    {% endfor %}
+                                {% endif %}
+                            </select>
+                        </div>
+
+                        <!-- Filtro por Estado -->
+                        <div class="col-12 col-sm-6 col-md-4 col-lg-2">
+                            <label for="enabled" class="form-label small fw-bold text-light">Estado</label>
+                            <select class="form-select form-select-sm bg-secondary text-light border-0" id="enabled" name="enabled">
+                                <option value="true" class="bg-dark text-light" {% if request.args.get('enabled') == 'true' %}selected{% endif %}>Habilitado</option>
+                                <option value="false" class="bg-dark text-light" {% if request.args.get('enabled') == 'false' %}selected{% endif %}>Deshabilitado</option>
+                            </select>
+                        </div>
+
+                        <!-- Botones de Acción de Filtros -->
+                        <div class="col-12 col-md-8 col-lg-4 d-flex gap-2 ms-auto justify-content-end mt-3">
+                            <a href="{{ url_for('users.index') }}" class="btn btn-outline-light btn-sm flex-fill">
+                                <i class="bi bi-x-circle me-1"></i> Limpiar
+                            </a>
+                            <button type="submit" class="btn btn-primary btn-sm flex-fill">
+                                <i class="bi bi-search me-1"></i> Aplicar Filtros
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+        <!-- Sección de la Tabla de Resultados -->
+        <section class="card bg-dark text-light border-0 shadow-sm" aria-label="Tabla de usuarios">
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-dark table-hover align-middle mb-0" style="cursor: pointer;">
+                        <caption class="visually-hidden">Listado general de usuarios registrados en el hospital</caption>
+                        <thead class="text-uppercase fs-8 bg-black text-light">
+                            <tr>
+                                <th scope="col" class="ps-4" style="width: 10%;">DNI</th>
+                                <!-- Ordena columna usuario en asc o desc -->
+                                <th scope="col" style="width: 25%;">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <span>Usuario</span>
+                                        <div class="btn-group btn-group-sm ms-1" role="group">
+                                            <a href="{{ url_for('users.index', dni=request.args.get('dni'), nombre=request.args.get('nombre'), email=request.args.get('email'), role=request.args.get('role'), sector_id=request.args.get('sector_id'), enabled=request.args.get('enabled'), sort_by='apellidoNombre', direction='asc') }}" class="btn btn-outline-secondary py-0 px-1 {% if request.args.get('sort_by') == 'apellidoNombre' and request.args.get('direction') == 'asc' %}active border-light{% endif %}" title="Ordenar ascendente">
+                                                <i class="bi bi-arrow-up small text-light"></i>
+                                            </a>
+                                            <a href="{{ url_for('users.index', dni=request.args.get('dni'), nombre=request.args.get('nombre'), email=request.args.get('email'), role=request.args.get('role'), sector_id=request.args.get('sector_id'), enabled=request.args.get('enabled'), sort_by='apellidoNombre', direction='desc') }}" class="btn btn-outline-secondary py-0 px-1 {% if request.args.get('sort_by') == 'apellidoNombre' and request.args.get('direction') == 'desc' %}active border-light{% endif %}" title="Ordenar descendente">
+                                                <i class="bi bi-arrow-down small text-light"></i>
+                                            </a>
+                                        </div>
+                                    </div>
+                                </th>
+                                <!-- Ordena columna email en asc o desc -->
+                                <th scope="col" style="width: 25%;">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <span>Email</span>
+                                        <div class="btn-group btn-group-sm ms-1" role="group">
+                                            <a href="{{ url_for('users.index', dni=request.args.get('dni'), nombre=request.args.get('nombre'), email=request.args.get('email'), role=request.args.get('role'), sector_id=request.args.get('sector_id'), enabled=request.args.get('enabled'), sort_by='email', direction='asc') }}" class="btn btn-outline-secondary py-0 px-1 {% if request.args.get('sort_by') == 'email' and request.args.get('direction') == 'asc' %}active border-light{% endif %}" title="Ordenar ascendente">
+                                                <i class="bi bi-arrow-up small text-light"></i>
+                                            </a>
+                                            <a href="{{ url_for('users.index', dni=request.args.get('dni'), nombre=request.args.get('nombre'), email=request.args.get('email'), role=request.args.get('role'), sector_id=request.args.get('sector_id'), enabled=request.args.get('enabled'), sort_by='email', direction='desc') }}" class="btn btn-outline-secondary py-0 px-1 {% if request.args.get('sort_by') == 'email' and request.args.get('direction') == 'desc' %}active border-light{% endif %}" title="Ordenar descendente">
+                                                <i class="bi bi-arrow-down small text-light"></i>
+                                            </a>
+                                        </div>
+                                    </div>
+                                </th>
+                                <th scope="col" style="width: 15%;">Rol</th>
+                                <th scope="col" style="width: 12%;">Sector</th>
+                                <th scope="col" style="width: 13%;">Estado</th>
+                                <th scope="col" class="text-end pe-4" style="width: 10%;">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if usuarios %}
+                                {% for usuario in usuarios %}
+                                <tr class="fila-usuario" 
+                                    data-bs-toggle="modal" 
+                                    data-bs-target="#modalVerDetalle"
+                                    data-dni="{{ usuario.dni }}"
+                                    data-nombreusuario="{{ usuario.nombreUsuario }}"
+                                    data-nombrecompleto="{{ usuario.nombreCompleto }}"
+                                    data-email="{{ usuario.email }}"
+                                    data-role="{{ usuario.role_name }}"
+                                    data-sector="{{ usuario.sector_name if usuario.sector_name else 'Sin sector asignado' }}"
+                                    data-estado="{% if usuario.habilitado %}Habilitado{% else %}Deshabilitado{% endif %}">
+                                    
+                                    <td class="ps-4 fw-bold text-white">{{ usuario.dni }}</td>
+                                    <td>
+                                        <div class="fw-bold text-white">{{ usuario.nombreCompleto }}</div>
+                                        <small class="text-white">@{{ usuario.nombreUsuario }}</small>
+                                    </td>
+                                    <td class="text-light">{{ usuario.email }}</td>
+                                    <td><span class="badge" style="background-color: #134642; color: var(--accent-mint);">{{ usuario.role_name }}</span></td>
+                                    <td class="text-light">{{ usuario.sector_name if usuario.sector_name else '-' }}</td>
+                                    <td>
+                                        {% if usuario.habilitado %}
+                                            <span class="badge bg-success bg-opacity-25 text-success border border-success">Habilitado</span>
+                                        {% else %}
+                                            <span class="badge bg-danger bg-opacity-25 text-danger border border-danger">Deshabilitado</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-end pe-4" onclick="event.stopPropagation();">
+                                        <div class="btn-group" role="group">
+                                            <!-- Botón Editar -->
+                                            <button type="button" class="btn btn-sm btn-outline-light border-secondary" 
+                                                    data-bs-toggle="modal" 
+                                                    data-bs-target="#modalUsuario"
+                                                    data-modo="edit"
+                                                    data-action="{{ url_for('users.update', user_id=usuario.id) }}"
+                                                    data-dni="{{ usuario.dni }}"
+                                                    data-nombreusuario="{{ usuario.nombreUsuario }}"
+                                                    data-nombrecompleto="{{ usuario.nombreCompleto }}"
+                                                    data-email="{{ usuario.email }}"
+                                                    data-role="{{ usuario.role_name }}"
+                                                    data-sector="{{ usuario.sector_id }}"
+                                                    title="Editar usuario">
+                                                <i class="bi bi-pencil" style="color: var(--accent-mint);"></i>
+                                            </button>
+
+                                            <!-- Botón Bloquear / Desbloquear -->
+                                            <button type="button" class="btn btn-sm btn-outline-light border-secondary"
+                                                    data-bs-toggle="modal"
+                                                    data-bs-target="#modalUsuario"
+                                                    data-modo="status"
+                                                    data-action="{{ url_for('users.toggle_status', user_id=usuario.id) }}"
+                                                    data-mensaje="¿Estás seguro de que deseas {% if usuario.habilitado %}bloquear{% else %}habilitar{% endif %} al usuario {{ usuario.nombreCompleto }}?"
+                                                    title="{% if usuario.habilitado %}Bloquear{% else %}Deshabilitar{% endif %}">
+                                                <i class="bi {% if usuario.habilitado %}bi-lock text-warning{% else %}bi-unlock text-success{% endif %}"></i>
+                                            </button>
+                                            
+                                            <!-- Botón Eliminar -->
+                                            <button type="button" class="btn btn-sm btn-outline-light border-secondary"
+                                                    data-bs-toggle="modal"
+                                                    data-bs-target="#modalUsuario"
+                                                    data-modo="delete"
+                                                    data-action="{{ url_for('users.delete', user_id=usuario.id) }}"
+                                                    data-mensaje="¿Estás completamente seguro de eliminar DEFINITIVAMENTE al usuario {{ usuario.nombreCompleto }}? Esta acción no se podrá deshacer."
+                                                    title="Eliminar definitivamente">
+                                                <i class="bi bi-trash-fill text-danger"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr>
+                                    <td colspan="7" class="text-center py-4 text-muted">
+                                        No se encontraron usuarios con los filtros aplicados.
+                                    </td>
+                                </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <!-- Pie de la tarjeta con Paginación -->
+            {{ pagination_footer(pagination.current_page, pagination.pages, per_page, 'personnel.index', query_args, 'users-per-page', 'form-select form-select-sm bg-secondary text-light border-0') }}
+        </section>
+    </article>
+</section>
+
+<!-- Modales -->
+{% include 'users/modal_user.html' %}
+{% include 'users/modal_view_user.html' %}
+
+<!-- Manejo del DOM -->
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        // Envio automático al cambiar filtros select
+        const selectsFiltros = document.querySelectorAll('form[method="GET"] select');
+        selectsFiltros.forEach(select => {
+            select.addEventListener('change', () => select.closest('form').submit());
+        });
+
+        // Configuración del modal de visualización 
+        const modalVerDetalle = document.getElementById('modalVerDetalle');
+        if (modalVerDetalle) {
+            modalVerDetalle.addEventListener('show.bs.modal', (event) => {
+                const row = event.relatedTarget;
+                if (!row) return;
+
+                document.getElementById('detDni').textContent = row.getAttribute('data-dni');
+                document.getElementById('detNombreUsuario').textContent = '@' + row.getAttribute('data-nombreusuario');
+                document.getElementById('detNombreCompleto').textContent = row.getAttribute('data-nombrecompleto');
+                document.getElementById('detEmail').textContent = row.getAttribute('data-email');
+                document.getElementById('detRole').textContent = row.getAttribute('data-role');
+                document.getElementById('detSector').textContent = row.getAttribute('data-sector');
+                document.getElementById('detEstado').textContent = row.getAttribute('data-estado');
+            });
+        }
+
+        // Lógica del modal 
+        const modalUsuario = document.getElementById('modalUsuario');
+        const inputRole = document.getElementById('inputRole');
+        const inputSector = document.getElementById('inputSector');
+
+        function actualizarEstadoSector() {
+            if (inputRole && inputSector) {
+                if (inputRole.value === 'Jefe de Servicio') {
+                    inputSector.disabled = false;
+                } else {
+                    inputSector.value = "";
+                    inputSector.disabled = true;
+                }
+            }
+        }
+
+        if (inputRole) {
+            inputRole.addEventListener('change', actualizarEstadoSector);
+        }
+
+        if (modalUsuario) {
+            modalUsuario.addEventListener('show.bs.modal', (event) => {
+                const button = event.relatedTarget;
+                if (!button) return;
+                
+                const modo = button.getAttribute('data-modo');
+                const form = document.getElementById('formModalUsuario');
+                const headerBg = document.getElementById('modalHeaderBg');
+                const iconoTitulo = document.getElementById('modalIconoTitulo');
+                const tituloTexto = document.getElementById('modalTituloTexto');
+                const botonSubmit = document.getElementById('modalBotonSubmit');
+                
+                const divMensaje = document.getElementById('contenedorMensajeEstado');
+                const divCampos = document.getElementById('contenedorCamposFormulario');
+                const grupoPassword = document.getElementById('grupoPassword');
+
+                if (modo === 'create') {
+                    form.action = "{{ url_for('users.create') }}";
+                    headerBg.style.backgroundColor = "#092b27";
+                    iconoTitulo.className = "bi bi-person-plus-fill me-2";
+                    tituloTexto.textContent = "Nuevo Usuario";
+                    botonSubmit.className = "btn btn-primary btn-sm";
+                    botonSubmit.textContent = "Guardar Usuario";
+
+                    divMensaje.classList.add('d-none');
+                    divCampos.classList.remove('d-none');
+                    grupoPassword.classList.remove('d-none');
+                    form.reset();
+                    actualizarEstadoSector();
+
+                } else if (modo === 'edit') {
+                    form.action = button.getAttribute('data-action');
+                    headerBg.style.backgroundColor = "#092b27";
+                    iconoTitulo.className = "bi bi-pencil-square me-2";
+                    tituloTexto.textContent = "Modificar Usuario";
+                    botonSubmit.className = "btn btn-primary btn-sm";
+                    botonSubmit.textContent = "Guardar Cambios";
+
+                    divMensaje.classList.add('d-none');
+                    divCampos.classList.remove('d-none');
+
+                    document.getElementById('inputDni').value = button.getAttribute('data-dni');
+                    document.getElementById('inputNombreUsuario').value = button.getAttribute('data-nombreusuario');
+                    document.getElementById('inputNombreCompleto').value = button.getAttribute('data-nombrecompleto');
+                    document.getElementById('inputEmail').value = button.getAttribute('data-email');
+                    document.getElementById('inputRole').value = button.getAttribute('data-role');
+                    document.getElementById('inputSector').value = button.getAttribute('data-sector') || "";
+                    document.getElementById('inputPassword').value = '';
+                    document.getElementById('passwordHelpText').style.display = 'block';
+                    actualizarEstadoSector();
+
+                } else if (modo === 'status') {
+                    form.action = button.getAttribute('data-action');
+                    headerBg.style.backgroundColor = "#2b2209";
+                    iconoTitulo.className = "bi bi-exclamation-triangle-fill me-2 text-warning";
+                    tituloTexto.textContent = "Confirmar Cambio de Estado";
+                    botonSubmit.className = "btn btn-warning btn-sm fw-bold text-dark";
+                    botonSubmit.textContent = "Confirmar";
+
+                    divMensaje.classList.remove('d-none');
+                    divCampos.classList.add('d-none');
+                    document.getElementById('textoConfirmacionEstado').textContent = button.getAttribute('data-mensaje');
+
+                } else if (modo === 'delete') {
+                    form.action = button.getAttribute('data-action');
+                    headerBg.style.backgroundColor = "#3b0d0d";
+                    iconoTitulo.className = "bi bi-trash-fill me-2 text-danger";
+                    tituloTexto.textContent = "Eliminar Usuario";
+                    botonSubmit.className = "btn btn-danger btn-sm fw-bold";
+                    botonSubmit.textContent = "Eliminar Definitivamente";
+
+                    divMensaje.classList.remove('d-none');
+                    divCampos.classList.add('d-none');
+                    document.getElementById('textoConfirmacionEstado').textContent = button.getAttribute('data-mensaje');
+                }
+            });
+        }
+    });
+</script>
+
+<style>
+    .card .form-control::placeholder {
+        color: #ffffff !important;
+        opacity: 0.9 !important;
+    }
+    .fila-usuario:hover {
+        background-color: rgba(59, 244, 199, 0.05) !important;
+    }
+</style>
+{% endblock %}

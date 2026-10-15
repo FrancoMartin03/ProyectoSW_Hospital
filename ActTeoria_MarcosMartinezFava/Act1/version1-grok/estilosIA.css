@@ -1,0 +1,175 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Helvetica, Arial, sans-serif;
+    background-color: #F7F3EC;
+    color: #1C1917;
+    line-height: 1.5;
+    min-height: 100vh;
+}
+
+a {
+    color: #1B4F72;
+}
+
+a:hover {
+    color: #C45C26;
+}
+
+.barra {
+    background-color: #1B4F72;
+    padding: 1rem 1.5rem;
+}
+
+.barra-titulo {
+    color: #F7F3EC;
+    font-size: 1.25rem;
+    margin-bottom: 0.75rem;
+}
+
+.barra a {
+    color: #F7F3EC;
+    text-decoration: none;
+    margin-right: 1.25rem;
+    display: inline-block;
+    padding: 0.25rem 0;
+}
+
+.barra a:hover,
+.barra a[aria-current="page"] {
+    color: #C45C26;
+    text-decoration: underline;
+}
+
+main {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 2rem 1.5rem 4rem;
+}
+
+h1 {
+    color: #1B4F72;
+    margin-bottom: 1rem;
+}
+
+h2 {
+    color: #1B4F72;
+    margin: 1.5rem 0 0.75rem;
+}
+
+p {
+    margin-bottom: 1rem;
+}
+
+.categorias {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-top: 1.5rem;
+}
+
+.categorias a {
+    display: block;
+    background-color: #1B4F72;
+    color: #F7F3EC;
+    text-decoration: none;
+    padding: 1rem 1.5rem;
+    border: 2px solid #1B4F72;
+    min-width: 10rem;
+    text-align: center;
+}
+
+.categorias a:hover {
+    background-color: #C45C26;
+    border-color: #C45C26;
+    color: #F7F3EC;
+}
+
+.cursos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.25rem;
+    margin-top: 1.5rem;
+}
+
+.curso {
+    border: 3px solid #1B4F72;
+    background-color: #E8DFD0;
+    padding: 1.25rem;
+    width: 100%;
+    max-width: 280px;
+}
+
+.curso h2 {
+    margin-top: 0;
+    font-size: 1.15rem;
+}
+
+.curso a {
+    display: inline-block;
+    margin-top: 0.5rem;
+    color: #C45C26;
+    font-weight: bold;
+}
+
+form {
+    max-width: 28rem;
+}
+
+label {
+    display: block;
+    margin-top: 1rem;
+    margin-bottom: 0.25rem;
+    font-weight: bold;
+}
+
+input[type="text"],
+input[type="email"],
+input[type="date"] {
+    width: 100%;
+    padding: 0.5rem;
+    border: 2px solid #1B4F72;
+    background-color: #fff;
+    font: inherit;
+}
+
+button {
+    margin-top: 1.25rem;
+    background-color: #C45C26;
+    color: #fff;
+    border: 0;
+    padding: 0.6rem 1.25rem;
+    font: inherit;
+    cursor: pointer;
+}
+
+button:hover {
+    background-color: #1B4F72;
+}
+
+.datos p {
+    margin-bottom: 0.4rem;
+}
+
+footer {
+    background-color: #1C1917;
+    color: #F7F3EC;
+    text-align: center;
+    padding: 1rem;
+    font-size: 0.9rem;
+}
+
+@media (max-width: 600px) {
+    .barra a {
+        display: block;
+        margin-right: 0;
+    }
+
+    .curso {
+        max-width: none;
+    }
+}

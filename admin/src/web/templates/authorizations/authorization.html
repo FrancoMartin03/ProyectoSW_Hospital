@@ -1,0 +1,224 @@
+{% extends "base.html" %}
+{% from "_pagination.html" import pagination_footer %}
+
+{% block title %}Autorización de pedidos - Hospital{% endblock %}
+{% block header_title %}Autorización de pedidos{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-start mb-4">
+    <div>
+        <h2 class="h3 text-white mb-1">Autorización de pedidos</h2>
+        <p class="text-secondary mb-0">Revisá y autorizá las solicitudes enviadas por los sectores.</p>
+    </div>
+</div>
+
+
+        <!-- FILTROS -->
+        <div class="card mb-4">
+            <div class="card-body">
+
+            <form
+                method="GET"
+                action="{{ url_for('authorizations.list_authorizations') }}"
+                class="row g-3"
+            >
+                <input type="hidden" name="per_page" value="{{ per_page }}">
+
+                <div class="col-12 col-md-6 col-xl-3">
+                    <label class="form-label">
+                        Desde
+                    </label>
+
+                    <input
+                        type="date"
+                        name="fecha_desde"
+                        value="{{ filters.fecha_desde }}"
+                        class="form-control"
+                    >
+                </div>
+
+
+                <div class="col-12 col-md-6 col-xl-3">
+                    <label class="form-label">
+                        Hasta
+                    </label>
+
+                    <input
+                        type="date"
+                        name="fecha_hasta"
+                        value="{{ filters.fecha_hasta }}"
+                        class="form-control"
+                    >
+                </div>
+
+
+                <div class="col-12 col-md-6 col-xl-3">
+                    <label class="form-label">
+                        Sector
+                    </label>
+
+                    <select
+                        name="sector"
+                        class="form-select"
+                    >
+                        <option value="">Todos</option>
+                        {% for sector in sectores %}
+                            <option
+                                value="{{ sector.nomb }}"
+                                {% if filters.sector == sector.nomb %}selected{% endif %}
+                            >
+                                {{ sector.nomb }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+
+                <div class="col-12 col-md-6 col-xl-3">
+                    <label class="form-label">
+                        Estado
+                    </label>
+
+                    <select
+                        name="estado"
+                        class="form-select"
+                    >
+                        <option value="">Todos</option>
+                        <option value="CONFIRMADO" {% if filters.estado == 'CONFIRMADO' %}selected{% endif %}>Confirmados</option>
+                        <option value="AUTORIZADO" {% if filters.estado == 'AUTORIZADO' %}selected{% endif %}>Autorizados</option>
+                        <option value="RECHAZADO" {% if filters.estado == 'RECHAZADO' %}selected{% endif %}>Rechazados</option>
+                    </select>
+                </div>
+
+
+
+
+                <div class="col-12 col-md-6 col-xl-3 d-flex align-items-end">
+                    <button
+                        type="submit"
+                        class="btn btn-primary w-100"
+                    >
+                        Filtrar
+                    </button>
+                </div>
+
+            </form>
+            </div>
+        </div>
+
+
+        <!-- LISTADO -->
+        <div class="card overflow-hidden">
+
+            <div class="card-header">
+                <h3 class="h5 mb-0">
+                    Pedidos
+                </h3>
+            </div>
+
+
+            <div class="table-responsive">
+
+                <table class="table table-hover align-middle mb-0">
+
+                    <thead>
+                        <tr>
+                            <th>Fecha</th>
+                            <th>Sector</th>
+                            <th>Solicitudes</th>
+                            <th>Autorizadas</th>
+                            <th>Estado</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+
+
+                    <tbody>
+
+                        {% for pedido in pedidos %}
+
+                        <tr>
+
+                            <td>
+                                {{ pedido.Fecha }}
+                            </td>
+
+                            <td>
+                                {{ pedido.sector.nombre }}
+                            </td>
+
+                            <td>
+                                {{ pedido.total_solicitudes }}
+                            </td>
+
+                            <td class="text-success">
+                                {{ pedido.total_autorizadas or 0 }}
+                            </td>
+
+                            <td>
+
+                                {% if pedido.estado.name == "CONFIRMADO" %}
+
+                                    <span class="badge text-bg-warning">
+                                        Confirmado
+                                    </span>
+
+                                {% elif pedido.estado.name == "AUTORIZADO" %}
+
+                                    <span class="badge text-bg-success">
+                                        Autorizado
+                                    </span>
+
+                                {% else %}
+
+                                    <span class="badge text-bg-danger">
+                                        Rechazado
+                                    </span>
+
+                                {% endif %}
+
+                            </td>
+
+
+                            <td class="text-end">
+
+                                <a
+                                    href="{{ url_for(
+                                        'authorizations.get_authorization_detail',
+                                        request_id=pedido.pedido_id
+                                    ) }}"
+                                    class="btn btn-sm btn-review"
+                                >
+                                    {% if pedido.estado.name == "CONFIRMADO" %}
+                                        Revisar
+                                    {% else %}
+                                        Ver detalle
+                                    {% endif %}
+                                </a>
+
+                            </td>
+
+                        </tr>
+
+                        {% else %}
+
+                        <tr>
+                            <td
+                                colspan="6"
+                                class="text-center py-5 text-secondary"
+                            >
+                                No hay pedidos para mostrar.
+                            </td>
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+            </div>
+            {{ pagination_footer(pagination.page, pagination.total_pages, per_page, 'authorizations.list_authorizations', query_args, 'authorizations-per-page') }}
+        </div>
+
+
+{% endblock %}

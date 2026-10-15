@@ -1,0 +1,228 @@
+-- ==========================================
+-- SCRIPT LIMPIO - INICIALIZACIÓN Y DATOS DEMO
+-- ==========================================
+
+BEGIN;
+
+-- 2. INSERTAR ROLES DEL SISTEMA
+INSERT INTO rol (nombre) 
+VALUES 
+    ('Administrador'), 
+    ('Jefe de Servicio'), 
+    ('Servicio de Alimentación'), 
+    ('Sector Comedor')
+ON CONFLICT (nombre) DO NOTHING;
+
+-- 3. INSERTAR PERMISOS GLOBALES DEL SISTEMA
+INSERT INTO permiso ("nombrePermiso") VALUES 
+    ('gestionar_usuarios'),
+    ('gestionar_sectores'),
+    ('gestionar_personal'),
+    ('gestionar_cupos'),
+    ('gestionar_pedidos'),
+    ('gestionar_entregas/pedidos'),
+    ('autorizar_pedidos'),
+    ('registrar_entregas'),
+    ('listar_entregas'),
+    ('ver_reportes'),
+    ('ver_configuracion_general'),
+    ('ver_resumenes'),
+    ('ver_resumen_entregas'),
+    ('ver_resumen_pedidos'),
+    ('ver_resumen_autorizaciones'),
+    ('ver_comidas_autorizadas'),
+    ('ver_cupos'),
+    ('listar_sectores'),
+    ('listar_sector_especifico'),
+    ('crear_sector'),
+    ('editar_sector'),
+    ('ver_personal_sector'),
+    ('eliminar_sector')
+ON CONFLICT ("nombrePermiso") DO NOTHING;
+
+-- 4. ASIGNAR PERMISOS A CADA ROL
+-- A. Administrador: Acceso total
+INSERT INTO rol_permiso (rol_id, permiso_id)
+SELECT r.rol_id, p.permiso_id
+FROM rol r, permiso p
+WHERE r.nombre = 'Administrador'
+ON CONFLICT DO NOTHING;
+
+-- B. Jefe de Servicio: Gestión de pedidos y personal de su sector
+INSERT INTO rol_permiso (rol_id, permiso_id)
+SELECT r.rol_id, p.permiso_id
+FROM rol r, permiso p
+WHERE r.nombre = 'Jefe de Servicio' 
+  AND p."nombrePermiso" IN (
+      'gestionar_personal', 'gestionar_pedidos', 'ver_reportes', 
+      'ver_configuracion_general', 'ver_cupos', 'ver_resumenes', 
+      'ver_resumen_pedidos', 'listar_sector_especifico', 'ver_personal_sector'
+  )
+ON CONFLICT DO NOTHING;
+
+-- C. Servicio de Alimentación: Gestión de cupos, autorización de pedidos y reportes consolidados
+INSERT INTO rol_permiso (rol_id, permiso_id)
+SELECT r.rol_id, p.permiso_id
+FROM rol r, permiso p
+WHERE r.nombre = 'Servicio de Alimentación' 
+  AND p."nombrePermiso" IN (
+      'gestionar_personal', 'gestionar_cupos', 'autorizar_pedidos', 'ver_reportes', 
+      'ver_configuracion_general', 'gestionar_entregas/pedidos', 'registrar_entregas', 
+      'listar_entregas', 'ver_resumen_entregas', 'ver_comidas_autorizadas', 'ver_cupos', 
+      'ver_resumenes', 'ver_resumen_autorizaciones', 'ver_resumen_pedidos', 
+      'listar_sectores', 'listar_sector_especifico', 'ver_personal_sector'
+  )
+ON CONFLICT DO NOTHING;
+
+-- D. Sector Comedor: Consulta, registro físico de entregas y resúmenes
+INSERT INTO rol_permiso (rol_id, permiso_id)
+SELECT r.rol_id, p.permiso_id
+FROM rol r, permiso p
+WHERE r.nombre = 'Sector Comedor' 
+  AND p."nombrePermiso" IN (
+      'registrar_entregas', 'ver_reportes', 'ver_configuracion_general', 
+      'gestionar_entregas/pedidos', 'listar_entregas', 'ver_resumen_entregas', 'ver_resumenes', 
+      'ver_comidas_autorizadas', 'ver_cupos', 'listar_sectores', 
+      'listar_sector_especifico', 'ver_personal_sector'
+  )
+ON CONFLICT DO NOTHING;
+
+-- 5. INSERTAR USUARIO ADMINISTRADOR POR DEFECTO
+INSERT INTO usuario (
+    dni, "nombreUsuario", "nombreCompleto", email, contrasena, 
+    habilitado, rol_id, sector_id, "fechaCreacion", "ultimaModificacion"
+)
+SELECT 
+    '12345678', 'admin', 'Super Administrador', 'admin@hospital.com', 
+    '$2b$12$Bt9TLQD9dLJfEpsqZrxlV.Dj3IPODEwgSqspunKgizgCTCEXp/wQy', 
+    true, rol_id, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+FROM rol WHERE nombre = 'Administrador'
+ON CONFLICT (email) DO NOTHING;
+
+-- 6. CATÁLOGOS BASE (Tipos de Personal, Menús y Comidas)
+INSERT INTO tipo_persona ("TipoPersona")
+VALUES ('Personal Fijo'), ('Residente')
+ON CONFLICT DO NOTHING;
+
+INSERT INTO tipo_menu (tipo)
+VALUES ('GENERAL'), ('VEGETARIANO'), ('CELIACO')
+ON CONFLICT DO NOTHING;
+
+-- 7. SECTORES DEMO FORMALES
+INSERT INTO sector (nombre, descripcion, activo, "fechaCreacion", "ultimaModificacion")
+VALUES 
+    ('Administración', 'Sector de gestión administrativa', TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('Cocina', 'Sector de preparación de alimentos', TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('Logística', 'Sector de distribución y suministros', TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('Mantenimiento', 'Sector de soporte técnico y edilicio', TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('Recepción', 'Sector de atención e ingreso', TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+ON CONFLICT (nombre) DO UPDATE
+SET activo = TRUE, "ultimaModificacion" = CURRENT_TIMESTAMP;
+
+-- 8. 10 USUARIOS REALES Y COHERENTES ASOCIADOS A SECTORES Y ROLES
+INSERT INTO usuario (
+    dni, "nombreUsuario", "nombreCompleto", email, contrasena, 
+    habilitado, rol_id, sector_id, "fechaCreacion", "ultimaModificacion"
+)
+SELECT 
+    v.dni, v.usuario, v.nombre, v.email, 
+    '$2b$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/LewdBPj4J08.4iS.S', 
+    true, r.rol_id, s.sector_id, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+FROM (
+    VALUES
+        ('32111222', 'jefe.admin', 'Carlos Gómez (Jefe Admin)', 'carlos.gomez@hospital.com', 'Jefe de Servicio', 'Administración'),
+        ('34222333', 'jefe.cocina', 'María Fernández (Jefa Cocina)', 'maria.fernandez@hospital.com', 'Jefe de Servicio', 'Cocina'),
+        ('35333444', 'jefe.logistica', 'Esteban Quito (Jefe Logística)', 'esteban.quito@hospital.com', 'Jefe de Servicio', 'Logística'),
+        ('36444555', 'jefe.mantenimiento', 'Ana Torres (Jefa Mantenimiento)', 'ana.torres@hospital.com', 'Jefe de Servicio', 'Mantenimiento'),
+        ('37555666', 'jefe.recepcion', 'Luis Ramirez (Jefe Recepción)', 'luis.ramirez@hospital.com', 'Jefe de Servicio', 'Recepción'),
+        ('38666777', 'alim.general', 'Sofía Benítez (Alimentación)', 'sofia.benitez@hospital.com', 'Servicio de Alimentación', 'Cocina'),
+        ('39777888', 'alim.control', 'Jorge Peréz (Alimentación)', 'jorge.perez@hospital.com', 'Servicio de Alimentación', 'Cocina'),
+        ('40888999', 'comedor.turno1', 'Valeria Rios (Comedor)', 'valeria.rios@hospital.com', 'Sector Comedor', 'Administración'),
+        ('41999000', 'comedor.turno2', 'Matías Sosa (Comedor)', 'matias.sosa@hospital.com', 'Sector Comedor', 'Logística'),
+        ('42000111', 'comedor.turno3', 'Lucía Acuña (Comedor)', 'lucia.acuna@hospital.com', 'Sector Comedor', 'Recepción')
+) AS v(dni, usuario, nombre, email, rol_nombre, sector_nombre)
+JOIN rol r ON r.nombre = v.rol_nombre
+JOIN sector s ON s.nombre = v.sector_nombre
+ON CONFLICT ("nombreUsuario") DO UPDATE
+SET "nombreCompleto" = EXCLUDED."nombreCompleto",
+    email = EXCLUDED.email,
+    rol_id = EXCLUDED.rol_id,
+    sector_id = EXCLUDED.sector_id,
+    "ultimaModificacion" = CURRENT_TIMESTAMP;
+
+-- 9. INSTANCIACIÓN DE PERSONAS (Personal Fijo y Residentes con datos coherentes por sector)
+INSERT INTO persona (
+    dni, "nombreCompleto", activo, "fechaCreacion", "ultimaModificacion", 
+    tipo_id, sector_id, "tipoMenu_id"
+)
+SELECT 
+    p.dni, p.nombre_completo, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP,
+    tp.tipo_persona_id, s.sector_id, tm.tipo_menu_id
+FROM (
+    VALUES
+        -- Administración
+        ('25111222', 'Roberto Sánchez', 'Personal Fijo', 'Administración', 'GENERAL'),
+        ('28333444', 'Claudia Mendez', 'Residente', 'Administración', 'VEGETARIANO'),
+        -- Cocina
+        ('22444555', 'Martín Albarracín', 'Personal Fijo', 'Cocina', 'GENERAL'),
+        ('30555666', 'Jimena Pintos', 'Residente', 'Cocina', 'CELIACO'),
+        -- Logística
+        ('27777888', 'Fernando Castro', 'Personal Fijo', 'Logística', 'GENERAL'),
+        ('33999000', 'Agustina Varela', 'Residente', 'Logística', 'VEGETARIANO'),
+        -- Mantenimiento
+        ('20123456', 'Héctor Maidana', 'Personal Fijo', 'Mantenimiento', 'GENERAL'),
+        ('31654321', 'Carla Navarro', 'Residente', 'Mantenimiento', 'GENERAL'),
+        -- Recepción
+        ('24987654', 'Mariana Rivas', 'Personal Fijo', 'Recepción', 'GENERAL'),
+        ('36123789', 'Lucas Benavidez', 'Residente', 'Recepción', 'VEGETARIANO')
+) AS p(dni, nombre_completo, tipo_persona_str, sector_nombre, tipo_menu_str)
+JOIN sector s ON s.nombre = p.sector_nombre
+JOIN tipo_persona tp ON tp."TipoPersona" = p.tipo_persona_str
+JOIN tipo_menu tm ON tm.tipo::text = p.tipo_menu_str
+ON CONFLICT (dni) DO UPDATE
+SET "nombreCompleto" = EXCLUDED."nombreCompleto",
+    activo = TRUE,
+    tipo_id = EXCLUDED.tipo_id,
+    sector_id = EXCLUDED.sector_id,
+    "tipoMenu_id" = EXCLUDED."tipoMenu_id",
+    "ultimaModificacion" = CURRENT_TIMESTAMP;
+
+-- 10. CATÁLOGO DE MENÚS POR USUARIO
+INSERT INTO menu ("tipoMenu_id", "tipoComida", usuario_id)
+SELECT tm.tipo_menu_id, c.tipo_comida::tipocomida, u.user_id
+FROM usuario u
+CROSS JOIN (
+    VALUES ('GENERAL', 'DESAYUNO'), ('GENERAL', 'ALMUERZO'), 
+           ('VEGETARIANO', 'ALMUERZO'), ('CELIACO', 'CENA')
+) AS c(tipo_menu, tipo_comida)
+JOIN tipo_menu tm ON tm.tipo::text = c.tipo_menu
+WHERE u."nombreUsuario" LIKE 'jefe.%' OR u."nombreUsuario" LIKE 'alim.%'
+ON CONFLICT DO NOTHING;
+
+-- 11. EJEMPLOS FORMALES DE PEDIDOS Y AUTORIZACIONES (4-5 Ejemplos)
+INSERT INTO pedido ("Fecha", usuario_id, sector_id, estado, "fechaCreacion", "ultimaModificacion")
+SELECT 
+    CURRENT_DATE + s.n, u.user_id, u.sector_id, 
+    CASE s.n 
+        WHEN 1 THEN 'CONFIRMADO'::estadopedido
+        WHEN 2 THEN 'AUTORIZADO'::estadopedido
+        WHEN 3 THEN 'RECHAZADO'::estadopedido
+        WHEN 4 THEN 'AUTORIZADO'::estadopedido
+        ELSE 'CONFIRMADO'::estadopedido
+    END,
+    CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+FROM generate_series(1, 5) AS s(n)
+JOIN usuario u ON u."nombreUsuario" = 'jefe.admin'
+ON CONFLICT (sector_id, "Fecha") DO NOTHING;
+
+-- Insertar autorizaciones correspondientes a los pedidos generados
+INSERT INTO autorizacion (resultado, fechahora, usuario_id, pedido_id)
+SELECT 
+    CASE WHEN p.estado = 'AUTORIZADO' THEN TRUE ELSE FALSE END,
+    CURRENT_TIMESTAMP, u.user_id, p.pedido_id
+FROM pedido p
+JOIN usuario u ON u."nombreUsuario" = 'alim.general'
+WHERE p.estado IN ('AUTORIZADO', 'RECHAZADO')
+ON CONFLICT (pedido_id) DO NOTHING;
+
+COMMIT;

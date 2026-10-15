@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}Solicitudes de {{ persona.nombreCompleto if persona else "persona" }} - Hospital{% endblock %}
+{% block header_title %}Solicitudes Autorizadas{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-start gap-3 mb-4">
+    <div>
+        <h2 class="h3 text-white mb-1">
+            {% if persona %}
+            Solicitudes de {{ persona.nombreCompleto if persona else "la persona" }}
+            {% else %}
+            {{ error_title }}
+            {% endif %}
+        </h2>
+        {% if persona %}
+        <p class="text-secondary mb-0">DNI: {{ persona.dni }}</p>
+        {% endif %}
+    </div>
+    <a href="{{ url_for('meals.index') }}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left me-1"></i> Todas las solicitudes
+    </a>
+</div>
+
+{% if persona %}
+<section class="card mb-4" aria-label="Filtrar solicitudes por fecha">
+    <div class="card-body">
+        <form id="person-meals-filters" method="GET" action="{{ url_for('meals.by_person', dni=persona.dni) }}" class="row g-3 align-items-end">
+            <div class="col-12 col-sm-6 col-md-4">
+                <label for="fecha" class="form-label">Fecha del pedido</label>
+                <input id="fecha" name="fecha" type="date" value="{{ fecha }}" class="form-control">
+            </div>
+            <div class="col-12 col-sm-6 col-md-4">
+                <a href="{{ url_for('meals.by_person', dni=persona.dni) }}" class="btn btn-outline-secondary">Hoy</a>
+            </div>
+        </form>
+    </div>
+</section>
+
+<script>
+    document.getElementById("person-meals-filters").addEventListener("change", (event) => {
+        if (event.target.matches("input[type='date']")) {
+            event.currentTarget.requestSubmit();
+        }
+    });
+</script>
+
+<section class="card overflow-hidden" aria-label="Solicitudes de la persona">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h3 class="h5 mb-0">Comidas del {{ fecha }}</h3>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th scope="col">Tipo de comida</th>
+                    <th scope="col">Tipo de menú</th>
+                    <th scope="col">Estado de entrega</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for comida in comidas %}
+                <tr>
+                    <td>{{ comida.tipo_comida }}</td>
+                    <td>{{ comida.tipo_menu }}</td>
+                    <td>
+                        {% if comida.entregada %}
+                        <span class="badge text-bg-success">Entregada</span>
+                        {% else %}
+                        <span class="badge text-bg-warning">Pendiente de entrega</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="3" class="text-center py-5 text-secondary">
+                        No hay comidas autorizadas para esta persona en la fecha seleccionada.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endif %}
+{% endblock %}

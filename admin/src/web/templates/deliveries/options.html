@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block title %}Pedidos y Entregas - Hospital{% endblock %}
+{% block header_title %}Pedidos y Entregas{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <h2 class="h3 text-white mb-1">Pedidos y Entregas</h2>
+    <p class="text-secondary mb-0">Seleccioná la operación que querés realizar.</p>
+</div>
+
+<div class="row g-4">
+    <div class="col-12 col-md-6 col-xl-4">
+        <article class="card h-100">
+            <div class="card-body d-flex flex-column">
+                <i class="bi bi-box-seam fs-2 mb-3" style="color: var(--accent-mint);"></i>
+                <h3 class="h5 text-white">Listar Entregas</h3>
+                <p class="text-secondary flex-grow-1">Consultá las entregas registradas y filtrá por fecha o sector.</p>
+                <a class="btn btn-primary align-self-start" href="{{ url_for('deliveries.list_deliveries') }}">Ver entregas</a>
+            </div>
+        </article>
+    </div>
+    <div class="col-12 col-md-6 col-xl-4">
+        <article class="card h-100">
+            <div class="card-body d-flex flex-column">
+                <i class="bi bi-clipboard2-check fs-2 mb-3" style="color: var(--accent-mint);"></i>
+                <h3 class="h5 text-white">Listar Pedidos</h3>
+                <p class="text-secondary flex-grow-1">Revisá los pedidos enviados por los sectores.</p>
+                <a class="btn btn-primary align-self-start" href="{{ url_for('requests_view.index') }}">Ver pedidos</a>
+            </div>
+        </article>
+    </div>
+    <div class="col-12 col-md-6 col-xl-4">
+        <article class="card h-100">
+            <div class="card-body d-flex flex-column">
+                <i class="bi bi-cart-check fs-2 mb-3" style="color: var(--accent-mint);"></i>
+                <h3 class="h5 text-white">Pedidos de mi sector</h3>
+                <p class="text-secondary flex-grow-1">Cargá, editá y consultá los pedidos de comida de tu sector.</p>
+                <a class="btn btn-primary align-self-start" href="{{ url_for('requests_view.index') }}">Gestionar pedidos</a>
+            </div>
+        </article>
+    </div>
+    <div class="col-12 col-md-6 col-xl-4">
+        <article class="card h-100">
+            <div class="card-body d-flex flex-column">
+                <i class="bi bi-person-check fs-2 mb-3" style="color: var(--accent-mint);"></i>
+                <h3 class="h5 text-white">Registrar Entregas</h3>
+                <p class="text-secondary flex-grow-1">Registrá la entrega de comidas autorizadas.</p>
+                <a class="btn btn-primary align-self-start" href="{{ url_for('deliveries.register_deliveries_page') }}">Registrar entrega</a>
+            </div>
+        </article>
+    </div>
+    <div class="col-12 col-md-6 col-xl-4">
+        <article class="card h-100">
+            <div class="card-body d-flex flex-column">
+                <i class="bi bi-bar-chart-line fs-2 mb-3" style="color: var(--accent-mint);"></i>
+                <h3 class="h5 text-white">Resumen de entregas</h3>
+                <p class="text-secondary flex-grow-1">Compará las comidas autorizadas con las entregadas por fecha, sector y tipo.</p>
+                <a class="btn btn-primary align-self-start" href="{{ url_for('deliveries.summary') }}">Ver resumen</a>
+            </div>
+        </article>
+    </div>
+</div>
+{% endblock %}

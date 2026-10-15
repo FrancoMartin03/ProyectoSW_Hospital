@@ -1,0 +1,217 @@
+{% extends "base.html" %}
+{% from "_pagination.html" import pagination_footer %}
+
+{% block title %}Sectores y Servicios - Servicio de Alimentación{% endblock %}
+
+{% block header_title %}Sectores y Servicios{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+
+    <!-- BARRA SUPERIOR DE ACCIONES Y FILTROS -->
+    <div class="card shadow-sm mb-4 border-0" style="background-color: #2b3035; color: #ffffff;">
+        <div class="card-body py-3">
+            <form method="GET" action="{{ url_for('sector.index') }}" class="row g-3 align-items-end">
+                
+                <!-- 1. Filtro Nombre del Sector -->
+                <div class="col-12 col-sm-6 col-md-3">
+                    <label for="filtro_nombre" class="form-label small mb-1 text-white fw-semibold">
+                        <i class="bi bi-search me-1"></i> Nombre:
+                    </label>
+                    <input type="text" 
+                           class="form-control form-control-sm bg-dark text-white border-secondary" 
+                           id="filtro_nombre" 
+                           name="nombre" 
+                           placeholder="Buscar por nombre..." 
+                           value="{{ nombre_actual or '' }}"
+                           maxlength="100"
+                           pattern="^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]*$"
+                           oninvalid="this.setCustomValidity('El nombre solo puede contener letras y espacios.')"
+                           oninput="this.setCustomValidity('')">
+                </div>
+
+                <!-- 2. Filtro Jefe de Servicio -->
+                <div class="col-12 col-sm-6 col-md-3">
+                    <label for="filtro_jefe" class="form-label small mb-1 text-white fw-semibold">
+                        <i class="bi bi-person-badge me-1"></i> Jefe de Servicio:
+                    </label>
+                    <select id="filtro_jefe" 
+                            name="jefe_id" 
+                            class="form-select form-select-sm bg-dark text-white border-secondary">
+                        <option value="">Todos los jefes</option>
+                        {% if jefes_filtro %}
+                            {% for jefe in jefes_filtro %}
+                                <option value="{{ jefe.user_id }}" {% if jefe_actual == jefe.user_id %}selected{% endif %}>
+                                    {{ jefe.nombreCompleto }} (DNI: {{ jefe.dni }})
+                                </option>
+                            {% endfor %}
+                        {% endif %}
+                    </select>
+                </div>
+
+                <!-- 3. Filtro Estado -->
+                <div class="col-6 col-md-2">
+                    <label for="filtro_estado" class="form-label small mb-1 text-white fw-semibold">
+                        <i class="bi bi-funnel me-1"></i> Estado:
+                    </label>
+                    <select id="filtro_estado" 
+                            name="estado" 
+                            class="form-select form-select-sm bg-dark text-white border-secondary">
+                        <option value="activo" {% if estado_actual == 'activo' %}selected{% endif %}>Activos</option>
+                        <option value="inactivo" {% if estado_actual == 'inactivo' %}selected{% endif %}>Inactivos</option>
+                        <option value="todos" {% if estado_actual == 'todos' %}selected{% endif %}>Todos</option>
+                    </select>
+                </div>
+
+                <!-- 4. Selector Criterio de Ordenamiento (Permite elegir fechaCreacion) -->
+                <div class="col-6 col-md-2">
+                    <label for="order_by" class="form-label small mb-1 text-white fw-semibold">
+                        <i class="bi bi-sort-down me-1"></i> Ordenar por:
+                    </label>
+                    <select id="order_by" 
+                            name="order_by" 
+                            class="form-select form-select-sm bg-dark text-white border-secondary">
+                        <option value="nombre" {% if order_by == 'nombre' %}selected{% endif %}>Nombre</option>
+                        <option value="fechacreacion" {% if order_by == 'fechacreacion' %}selected{% endif %}>Fecha de creación</option>
+                    </select>
+                </div>
+
+                <!-- 5. Selector Dirección del Orden -->
+                <div class="col-6 col-md-2">
+                    <label for="order_dir" class="form-label small mb-1 text-white fw-semibold">
+                        <i class="bi bi-arrow-down-up me-1"></i> Sentido:
+                    </label>
+                    <select id="order_dir" 
+                            name="order_dir" 
+                            class="form-select form-select-sm bg-dark text-white border-secondary">
+                        <option value="asc" {% if order_dir == 'asc' %}selected{% endif %}>Ascendente </option>
+                        <option value="desc" {% if order_dir == 'desc' %}selected{% endif %}>Descendente </option>
+                    </select>
+                </div>
+
+                <!-- 6. Botones de Filtrar y Limpiar -->
+                <div class="col-6 col-md-auto d-flex gap-2">
+                    <button type="submit" 
+                            class="btn btn-sm fw-semibold px-3" 
+                            style="background-color: var(--accent-mint, #3bf4c7); color: #061918;">
+                        <i class="bi bi-filter me-1"></i> Aplicar
+                    </button>
+                    <a href="{{ url_for('sector.index') }}" 
+                       class="btn btn-outline-secondary btn-sm" 
+                       title="Limpiar filtros">
+                        <i class="bi bi-arrow-counterclockwise"></i>
+                    </a>
+                </div>
+
+                <!-- 7. Botón Crear Sector -->
+                {% if has_permission('crear_sector') %}
+                <div class="col-12 col-md text-md-end ms-auto">
+                    <a href="{{ url_for('sector.create') }}" class="btn fw-semibold px-3 py-2 btn-sm" 
+                       style="background-color: var(--accent-mint, #3bf4c7); color: #061918; border-radius: 0.5rem; text-decoration: none; display: inline-flex; align-items: center;">
+                        <i class="bi bi-plus-circle me-1"></i> Crear Sector
+                    </a>
+                </div>
+                {% endif %}
+
+            </form>
+        </div>
+    </div>
+
+    <!-- TABLA DE SECTORES (Sin la columna visual de Fecha Creación) -->
+    <div class="card shadow-sm border-0" style="background-color: #24282d;">
+        <div class="card-header border-bottom border-secondary pb-3 d-flex justify-content-between align-items-center" style="background-color: #2b3035;">
+            <h5 class="fw-semibold text-white m-0">Listado de Sectores</h5>
+            {% if pagination and pagination.total is defined %}
+                <span class="badge" style="background-color: rgba(31, 224, 174, 0.15); color: #1fe0ae; border: 1px solid rgba(31, 224, 174, 0.3);">
+                    {{ pagination.total }} sector(es) en total
+                </span>
+            {% endif %}
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table align-middle mb-0" style="--bs-table-bg: transparent; border-collapse: separate; border-spacing: 0;">
+                    <!-- ENCABEZADO: 5 Columnas -->
+                    <thead style="background-color: #08231e; border-bottom: 2px solid #0f4337;">
+                        <tr>
+                            <th scope="col" class="py-3 ps-4 text-uppercase fw-bold" style="color: #1fe0ae; font-size: 0.85rem; letter-spacing: 0.5px; width: 90px;">ID</th>
+                            <th scope="col" class="py-3 text-uppercase fw-bold" style="color: #1fe0ae; font-size: 0.85rem; letter-spacing: 0.5px;">NOMBRE</th>
+                            <th scope="col" class="py-3 text-uppercase fw-bold" style="color: #1fe0ae; font-size: 0.85rem; letter-spacing: 0.5px;">DESCRIPCIÓN</th>
+                            <th scope="col" class="py-3 text-center text-uppercase fw-bold" style="color: #1fe0ae; font-size: 0.85rem; letter-spacing: 0.5px; width: 140px;">ESTADO</th>
+                            <th scope="col" class="py-3 text-end pe-4 text-uppercase fw-bold" style="color: #1fe0ae; font-size: 0.85rem; letter-spacing: 0.5px; width: 160px;">ACCIONES</th>
+                        </tr>
+                    </thead>
+                    <!-- CUERPO -->
+                    <tbody style="background-color: #23272d;">
+                        {% if sectores and sectores|length > 0 %}
+                            {% for sector in sectores %}
+                                <tr style="border-bottom: 1px solid #2f353d;">
+                                    <!-- ID -->
+                                    <td class="ps-4 fw-bold text-white">#{{ sector.sector_id }}</td>
+
+                                    <!-- NOMBRE -->
+                                    <td class="fw-bold text-white">
+                                        <i class="bi bi-building me-2" style="color: #1fe0ae;"></i>
+                                        {{ sector.nomb }}
+                                    </td>
+
+                                    <!-- DESCRIPCIÓN -->
+                                    <td class="text-white-50" style="font-size: 0.9rem;">
+                                        {{ sector.desc if sector.desc else '-' }}
+                                    </td>
+
+                                    <!-- ESTADO -->
+                                    <td class="text-center">
+                                        {% if sector.estado == 'Activo' %}
+                                            <span class="badge rounded-pill fw-normal px-3 py-1" style="background-color: rgba(31, 224, 174, 0.08); color: #1fe0ae; border: 1px solid #1fe0ae; font-size: 0.8rem;">
+                                                Activo
+                                            </span>
+                                        {% else %}
+                                            <span class="badge rounded-pill fw-normal px-3 py-1" style="background-color: rgba(220, 53, 69, 0.08); color: #ff6b6b; border: 1px solid #ff6b6b; font-size: 0.8rem;">
+                                                Inactivo
+                                            </span>
+                                        {% endif %}
+                                    </td>
+
+                                    <!-- ACCIONES -->
+                                    <td class="text-end pe-4">
+                                        <div class="d-inline-flex align-items-center rounded p-1 gap-1" style="border: 1px solid #3e444e; background-color: #1d2126;">
+                                            <!-- Ver Personal del Sector -->
+                                            <a href="{{ url_for('sector.get_sector_personnel', sector_id=sector.sector_id) }}" 
+                                               class="btn btn-sm border-0 p-1 px-2 text-decoration-none" 
+                                               style="color: #1fe0ae;" 
+                                               title="Ver personal del sector">
+                                                <i class="bi bi-people"></i>
+                                            </a>
+
+                                            <!-- Separador -->
+                                            <span style="border-left: 1px solid #3e444e; height: 16px;"></span>
+
+                                            <!-- Ver Detalle del Sector -->
+                                            <a href="{{ url_for('sector.get_sector', sector_id=sector.sector_id) }}" 
+                                               class="btn btn-sm border-0 p-1 px-2 text-decoration-none" 
+                                               style="color: #1fe0ae;" 
+                                               title="Ver detalle del sector">
+                                                <i class="bi bi-eye"></i>
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr>
+                                <td colspan="5" class="text-center py-5 text-white-50">
+                                    <i class="bi bi-building-slash fs-2 d-block mb-2 text-secondary"></i>
+                                    No se encontraron sectores para mostrar con los filtros seleccionados.
+                                </td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        {{ pagination_footer(pagination.current_page, pagination.pages, per_page, 'sector.index', query_args, 'sectors-per-page') }}
+    </div>
+
+</div>
+{% endblock %}

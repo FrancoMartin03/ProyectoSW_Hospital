@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Iniciar Sesión - Hospital</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    <style>
+        :root {
+            --bg-main: #051614;
+            --bg-card: #0d3330;
+            --bg-input: #061c1a;
+            --border-color: #164e4b;
+            --accent-mint: #3bf4c7;
+            --text-light: #e2e8f0;
+            --error-bg: #3b0d0d;
+            --error-border: #dc3545;
+            --error-text: #ffb3b3;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-light);
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 1rem;
+        }
+
+        .card-login {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            width: 100%;
+            max-width: 400px;
+            padding: 2rem;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+        }
+
+        .login-header {
+            text-align: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .login-header h3 {
+            font-weight: 700;
+            color: #ffffff;
+            margin: 0 0 0.25rem 0;
+            font-size: 1.5rem;
+        }
+
+        .login-header p {
+            color: var(--text-light);
+            font-size: 0.85rem;
+            opacity: 0.8;
+            margin: 0;
+        }
+
+        /* --- ALERTAS CON CSS3 PURO --- */
+        .alert-container {
+            margin-bottom: 1.25rem;
+        }
+
+        .custom-alert {
+            display: flex;
+            align-items: flex-start;
+            padding: 0.85rem 1rem;
+            border-radius: 8px;
+            margin-bottom: 0.75rem;
+            position: relative;
+            animation: fadeIn 0.3s ease-in-out;
+            background-color: #113f3b;
+            color: var(--accent-mint);
+            border-left: 4px solid var(--accent-mint);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+
+        .custom-alert.error, .custom-alert.danger {
+            background-color: var(--error-bg);
+            color: var(--error-text);
+            border-left-color: var(--error-border);
+        }
+
+        .custom-alert i {
+            font-size: 1.2rem;
+            margin-right: 0.75rem;
+            line-height: 1;
+        }
+
+        .alert-content {
+            flex-grow: 1;
+        }
+
+        .alert-title {
+            display: block;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            font-weight: 700;
+            margin-bottom: 0.15rem;
+            opacity: 0.9;
+        }
+
+        .alert-message {
+            font-size: 0.9rem;
+            margin: 0;
+            line-height: 1.4;
+        }
+
+        .alert-close {
+            background: transparent;
+            border: none;
+            color: inherit;
+            font-size: 1rem;
+            cursor: pointer;
+            padding: 0;
+            opacity: 0.7;
+            transition: opacity 0.2s;
+            margin-left: 0.5s;
+        }
+
+        .alert-close:hover {
+            opacity: 1;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* --------------------------- */
+
+        .form-group {
+            margin-bottom: 1.25rem;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: #ffffff;
+            margin-bottom: 0.4rem;
+        }
+
+        .form-control {
+            width: 100%;
+            background-color: var(--bg-input);
+            border: 1px solid var(--border-color);
+            color: var(--text-light);
+            border-radius: 6px;
+            padding: 0.65rem 0.85rem;
+            font-size: 0.95rem;
+            box-sizing: border-box;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--accent-mint);
+            box-shadow: 0 0 0 3px rgba(59, 244, 199, 0.2);
+        }
+
+        .form-control::placeholder {
+            color: #64748b;
+        }
+
+        .btn-submit {
+            width: 100%;
+            background-color: var(--accent-mint);
+            border: 1px solid var(--accent-mint);
+            color: #051614;
+            font-weight: 600;
+            padding: 0.75rem;
+            border-radius: 6px;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+            margin-top: 0.5rem;
+        }
+
+        .btn-submit:hover {
+            background-color: #22d3a7;
+        }
+
+        .btn-submit:active {
+            transform: scale(0.99);
+        }
+    </style>
+</head>
+<body>
+
+    <main class="card-login">
+        <header class="login-header">
+            <h3>Iniciar Sesión</h3>
+            <p>Gestión de Servicio de Alimentación</p>
+        </header>
+
+        <div class="alert-container">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="custom-alert {{ category }}" role="alert">
+                            <div>
+                                {% if category == 'success' %}
+                                    <i class="bi bi-check-circle-fill"></i>
+                                {% elif category == 'danger' or category == 'error' %}
+                                    <i class="bi bi-exclamation-triangle-fill"></i>
+                                {% else %}
+                                    <i class="bi bi-info-circle-fill"></i>
+                                {% endif %}
+                            </div>
+                            <div class="alert-content">
+                                <span class="alert-title">
+                                    {% if category == 'danger' or category == 'error' %}Atención / Error{% else %}Aviso del Sistema{% endif %}
+                                </span>
+                                <p class="alert-message">{{ message }}</p>
+                            </div>
+                            <button type="button" class="alert-close" onclick="this.parentElement.remove();" aria-label="Cerrar">&times;</button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+        </div>
+
+        <form action="{{ url_for('auth.login') }}" method="POST">
+            <div class="form-group">
+                <label for="email" class="form-label">Correo Electrónico</label>
+                <input type="email" class="form-control" id="email" name="email" required placeholder="ejemplo@gmail.com">
+            </div>
+            
+            <div class="form-group">
+                <label for="contrasena" class="form-label">Contraseña</label>
+                <input type="password" class="form-control" id="contrasena" name="contrasena" required placeholder="••••••••">
+            </div>
+
+            <button type="submit" class="btn-submit">Ingresar</button>
+        </form>
+    </main>
+
+</body>
+</html>

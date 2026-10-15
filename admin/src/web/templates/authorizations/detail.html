@@ -1,0 +1,283 @@
+{% extends "base.html" %}
+
+{% block title %}Detalle del pedido{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h2>Detalle del pedido</h2>
+    </div>
+
+    <div class="card-body">
+        <p>
+            <strong>Pedido:</strong>
+            {{ detalle.pedido_id }}
+        </p>
+
+        <p>
+            <strong>Fecha:</strong>
+            {{ detalle.fecha }}
+        </p>
+
+        <p>
+            <strong>Sector:</strong>
+            {{ detalle.sector }}
+        </p>
+
+        <p>
+            <strong>Estado:</strong>
+            {{ detalle.estado }}
+        </p>
+
+        {% if detalle.estado != "Confirmado" %}
+        <div class="alert alert-info" role="alert">
+            Este pedido ya fue procesado. Sus solicitudes se muestran en modo de solo lectura.
+        </div>
+        {% endif %}
+
+        <form
+            method="GET"
+            action="{{ url_for(
+                'authorizations.get_authorization_detail',
+                request_id=detalle.pedido_id
+            ) }}"
+            class="row g-3 mb-4"
+        >
+            <div class="col-md-5">
+                <label for="tipo_comida" class="form-label">Tipo de comida</label>
+                <select id="tipo_comida" name="tipo_comida" class="form-select">
+                    <option value="">Todas</option>
+                    <option value="DESAYUNO" {% if filters.tipo_comida == "DESAYUNO" %}selected{% endif %}>
+                        Desayuno
+                    </option>
+                    <option value="ALMUERZO" {% if filters.tipo_comida == "ALMUERZO" %}selected{% endif %}>
+                        Almuerzo
+                    </option>
+                    <option value="MERIENDA" {% if filters.tipo_comida == "MERIENDA" %}selected{% endif %}>
+                        Merienda
+                    </option>
+                    <option value="CENA" {% if filters.tipo_comida == "CENA" %}selected{% endif %}>
+                        Cena
+                    </option>
+                </select>
+            </div>
+
+            <div class="col-md-5">
+                <label for="tipo_menu" class="form-label">Tipo de menú</label>
+                <select id="tipo_menu" name="tipo_menu" class="form-select">
+                    <option value="">Todos</option>
+                    <option value="GENERAL" {% if filters.tipo_menu == "GENERAL" %}selected{% endif %}>
+                        General
+                    </option>
+                    <option value="VEGETARIANO" {% if filters.tipo_menu == "VEGETARIANO" %}selected{% endif %}>
+                        Vegetariano
+                    </option>
+                    <option value="CELIACO" {% if filters.tipo_menu == "CELIACO" %}selected{% endif %}>
+                        Celíaco
+                    </option>
+                </select>
+            </div>
+
+            <div class="col-md-2 d-flex align-items-end gap-2">
+                <button type="submit" class="btn btn-secondary">Filtrar</button>
+                <a
+                    href="{{ url_for(
+                        'authorizations.get_authorization_detail',
+                        request_id=detalle.pedido_id
+                    ) }}"
+                    class="btn btn-outline-secondary"
+                >
+                    Limpiar
+                </a>
+            </div>
+        </form>
+
+        <form
+            id="authorize-form"
+            method="POST"
+            action="{{ url_for('authorizations.authorize_request', request_id=detalle.pedido_id) }}"
+        >
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Persona</th>
+                        <th>DNI</th>
+                        <th>Comida</th>
+                        <th>Menú</th>
+                        <th>Autorizar</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for solicitud in detalle.solicitudes %}
+                    <tr>
+                        <td>{{ solicitud.persona_nombre }}</td>
+                        <td>{{ solicitud.persona_dni }}</td>
+                        <td>{{ solicitud.menu_nombre }}</td>
+                        <td>{{ solicitud.tipo_menu_nombre }}</td>
+                        <td>
+                            <input
+                                type="checkbox"
+                                name="autorizadas"
+                                value="{{ solicitud.solicitud_id }}"
+                                {% if solicitud.autorizada %}checked{% endif %}
+                                {% if detalle.estado != "Confirmado" %}disabled{% endif %}
+                            >
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+            {% if detalle.estado == "Confirmado" %}
+                <button type="submit" class="btn btn-primary">
+                    Guardar decisiones
+                </button>
+            {% endif %}
+        </form>
+
+        {% if detalle.estado == "Confirmado" %}
+            <form
+                id="reject-form"
+                method="POST"
+                action="{{ url_for('authorizations.reject_request', request_id=detalle.pedido_id) }}"
+                class="mt-2"
+            >
+                <button type="submit" class="btn btn-danger">
+                    Rechazar todas
+                </button>
+            </form>
+        {% elif 'autorizar_pedidos' in session.get('permissions', [])
+            and ('resumen_autorizaciones' in session.get('permissions', [])
+            or 'ver_resumen_autorizaciones' in session.get('permissions', [])) %}
+            <a
+                href="{{ url_for('summary.list_authorizations') }}"
+                class="btn btn-primary mt-2"
+            >
+                Ver resumen de autorizaciones
+            </a>
+        {% endif %}
+
+        <a
+            href="{{ url_for('authorizations.list_authorizations') }}"
+            class="btn btn-secondary mt-2"
+        >
+            Volver
+        </a>
+    </div>
+</div>
+
+<div
+    id="confirmation-modal"
+    class="d-none position-fixed top-0 start-0 w-100 h-100 bg-dark bg-opacity-75 p-3"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="confirmation-title"
+>
+    <div class="card shadow-lg mx-auto mt-5" style="max-width: 600px;">
+        <div class="card-header">
+            <h2 id="confirmation-title" class="h5 mb-0">
+                Confirmar acción
+            </h2>
+        </div>
+
+        <div class="card-body">
+            <p id="confirmation-message"></p>
+
+            <p>
+                Si no es así, podés
+                <a href="{{ url_for('authorizations.list_authorizations') }}">
+                    volver al menú de autorizaciones
+                </a>.
+            </p>
+
+            <div class="d-flex justify-content-end gap-2">
+                <button
+                    id="cancel-confirmation"
+                    type="button"
+                    class="btn btn-secondary"
+                >
+                    Cancelar
+                </button>
+
+                <button
+                    id="accept-confirmation"
+                    type="button"
+                    class="btn btn-primary"
+                >
+                    Confirmar
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const confirmationModal = document.getElementById("confirmation-modal");
+    const confirmationMessage = document.getElementById("confirmation-message");
+    const acceptConfirmationButton = document.getElementById("accept-confirmation");
+    const cancelConfirmationButton = document.getElementById("cancel-confirmation");
+    const authorizeForm = document.getElementById("authorize-form");
+    const rejectForm = document.getElementById("reject-form");
+
+    let pendingForm = null;
+
+    function openConfirmationModal(message, form) {
+        pendingForm = form;
+        confirmationMessage.textContent = message;
+        confirmationModal.classList.remove("d-none");
+    }
+
+    function closeConfirmationModal() {
+        confirmationModal.classList.add("d-none");
+        pendingForm = null;
+    }
+
+    if (authorizeForm && rejectForm) {
+        authorizeForm.addEventListener("submit", function (event) {
+            event.preventDefault();
+
+            const selectedRequests = authorizeForm.querySelectorAll(
+                'input[name="autorizadas"]:checked'
+            ).length;
+
+            if (selectedRequests === 0) {
+                openConfirmationModal(
+                    "¿Está seguro que desea rechazar el pedido? No seleccionó ninguna solicitud para autorizar.",
+                    authorizeForm
+                );
+                return;
+            }
+
+            openConfirmationModal(
+                "¿Está seguro que desea aceptar las solicitudes seleccionadas?",
+                authorizeForm
+            );
+        });
+
+        rejectForm.addEventListener("submit", function (event) {
+            event.preventDefault();
+
+            openConfirmationModal(
+                "¿Está seguro que desea rechazar el pedido completamente?",
+                rejectForm
+            );
+        });
+    }
+
+    acceptConfirmationButton.addEventListener("click", function () {
+        if (pendingForm) {
+            pendingForm.submit();
+        }
+    });
+
+    cancelConfirmationButton.addEventListener("click", closeConfirmationModal);
+
+    confirmationModal.addEventListener("click", function (event) {
+        if (event.target === confirmationModal) {
+            closeConfirmationModal();
+        }
+    });
+</script>
+
+{% endblock %}
