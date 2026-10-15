@@ -42,7 +42,7 @@
                     </li>
                     {% endif %}
 
-                    {% if session.get('role') == 'Servicio de Alimentación' or session.get('role') == 'Administrador' %}
+                    {% if session.get('role') in ['Administrador', 'Servicio de Alimentación'] %}
                     <li class="nav-item">
                         <a href="{{ url_for('authorizations.list_authorizations') }}" class="nav-link {% if request.endpoint and request.endpoint.startswith('authorizations.') %}active{% endif %}">
                             <i class="bi bi-check2-square me-2"></i> Autorizaciones
@@ -50,17 +50,21 @@
                     </li>
                     {% endif %}
 
-                    
+                    {% if session.get('role') in ['Administrador', 'Servicio de Alimentación', 'Sector Comedor'] %}
                     <li class="nav-item">
                         <a href="{{ url_for('meals.index') }}" class="nav-link {% if request.endpoint and request.endpoint.startswith('meals.') %}active{% endif %}">
                             <i class="bi bi-bag-check me-2"></i> Solicitudes Autorizadas
                         </a>
                     </li>
+                    {% endif %}
+
+                    {% if session.get('role') in ['Administrador', 'Servicio de Alimentación', 'Sector Comedor'] %}
                     <li class="nav-item">
                         <a href="{{ url_for('sector.index') }}" class="nav-link {% if request.endpoint and 'sector.' in request.endpoint %}active{% endif %}">
                             <i class="bi bi-building me-2"></i> Sectores o Servicios
                         </a>
                     </li>
+                    {% endif %}
 
                     {% if session.get('role') in ['Administrador', 'Servicio de Alimentación', 'Jefe de Servicio'] %}
                     <li class="nav-item">
@@ -78,8 +82,7 @@
                     </li>
                     {% endif %}
 
-                    <!-- SI TIENE PERMISO DE GESTIONAR PEDIDOS MUESTRA EL MENU DE PEDIDOS -->
-                    {% if 'gestionar_pedidos' in session.get('permissions', []) %}
+                    {% if session.get('role') in ['Administrador', 'Jefe de Servicio'] %}
                         <li class="nav-item">
                             <a class="nav-link d-flex justify-content-between align-items-center {% if request.endpoint and request.endpoint.startswith('requests_view.') %}active{% endif %}"
                                 data-bs-toggle="collapse" href="#requestsMenu" role="button"
@@ -105,7 +108,7 @@
                         </li>
                     {% endif %}
 
-                    {% if session.get('role') in ['Administrador', 'Servicio de Alimentación', 'Jefe de Servicio', 'Sector Comedor'] %}
+                    {% if session.get('role') in ['Administrador', 'Servicio de Alimentación', 'Sector Comedor'] %}
                     <li class="nav-item">
                         <a class="nav-link d-flex justify-content-between align-items-center {% if request.endpoint and request.endpoint.startswith('deliveries.') %}active{% endif %}"
                            data-bs-toggle="collapse" href="#deliveriesMenu" role="button"
@@ -138,20 +141,21 @@
 
                     {% if session.get('role') in ['Administrador', 'Servicio de Alimentación', 'Jefe de Servicio'] %}
                     <li class="nav-item">
-                        <a href="#" class="nav-link">
+                        <a href="{{ url_for('generalSettings.get_menu_types') }}" class="nav-link {% if request.endpoint == 'generalSettings.get_menu_types' %}active{% endif %}">
                             <i class="bi bi-journal-text me-2"></i> Menús
                         </a>
                     </li>
                     {% endif %}
 
-                    
+                    {% if session.get('role') in ['Administrador', 'Servicio de Alimentación', 'Jefe de Servicio', 'Sector Comedor'] %}
                     <li class="nav-item">
                         <a href="{{ url_for('summary.index') }}" class="nav-link {% if request.endpoint == 'summary.index' %}active{% endif %}">
                             <i class="bi bi-clipboard-check me-2"></i> Resumenes
                         </a>
                     </li>
+                    {% endif %}
                     
-                    {% if session.get('role') in ['Administrador', 'Servicio de Alimentación', 'Jefe de Servicio'] %}
+                    {% if session.get('role') in ['Administrador', 'Servicio de Alimentación'] %}
                     <h6 class="sidebar-heading px-3 mt-4 mb-1">Configuración</h6>
                     <li class="nav-item">
                         <a class="nav-link d-flex justify-content-between align-items-center {% if request.endpoint and request.endpoint.startswith('generalSettings.') %}active{% endif %}"
@@ -163,11 +167,6 @@
                         </a>
                         <div class="collapse {% if request.endpoint and request.endpoint.startswith('generalSettings.') %}show{% endif %}" id="generalSettingsMenu">
                             <ul class="nav flex-column ms-3 mt-1">
-                                <li class="nav-item">
-                                    <a href="{{ url_for('generalSettings.get_menu_types') }}" class="nav-link {% if request.endpoint == 'generalSettings.get_menu_types' %}active{% endif %}">
-                                        <i class="bi bi-list-ul me-2"></i> Tipos de Menú
-                                    </a>
-                                </li>
                                 <li class="nav-item">
                                     <a href="{{ url_for('generalSettings.get_personnel_types') }}" class="nav-link {% if request.endpoint == 'generalSettings.get_personnel_types' %}active{% endif %}">
                                         <i class="bi bi-person-lines-fill me-2"></i> Tipos de Personal
@@ -261,13 +260,12 @@
                {% endfor %}
            </dialog>
 
-           <!-- Script para abrir, cerrar y remover el diálogo del DOM -->
            <script>
                function cerrarYRemoverAlerta() {
                    const modal = document.getElementById('globalAlertModal');
                    if (modal) {
                        modal.close();
-                       modal.remove(); // Se borra del DOM para que no persista en memoria
+                       modal.remove();
                    }
                }
 
@@ -275,14 +273,12 @@
                    const modal = document.getElementById('globalAlertModal');
                    if (modal && !modal.open) {
                        modal.showModal();
-                       // Si el usuario presiona la tecla Escape nativa de <dialog>
                        modal.addEventListener('close', () => {
                            modal.remove();
                        });
                    }
                });
 
-               // Si el usuario vuelve hacia atrás usando las flechas del navegador (bfcache)
                window.addEventListener('pageshow', (event) => {
                    if (event.persisted) {
                        const modal = document.getElementById('globalAlertModal');
