@@ -80,5 +80,16 @@ def create_app(env_name='development'):
     app.register_blueprint(sector_bp)
     from src.web.controllers.generalSettingsController import generalSettings_bp
     app.register_blueprint(generalSettings_bp)
+
+    # Deshabilitar almacenamiento en caché para respuestas HTML dinámicas (para que no vuelva a aparecer el flash si volves para atras con flecha de navegador)
+    @app.after_request
+    def no_cache_html(response):
+        if "text/html" in response.headers.get("Content-Type", ""):
+            response.headers["Cache-Control"] = (
+                "no-store, no-cache, must-revalidate, max-age=0"
+            )
+        response.headers["Pragma"] = "no-cache"
+        response.headers["Expires"] = "0"
+        return response
     
     return app

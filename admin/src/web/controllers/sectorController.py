@@ -74,6 +74,15 @@ def index():
     #Filtro Jefe de Servicio
     jefe_id = request.args.get('jefe_id', type=int)
 
+    #parametros para ordenar
+    order_by = request.args.get('order_by', 'nombre').strip().lower()
+    order_dir = request.args.get('order_dir', 'asc').strip().lower()
+
+    if order_by not in ['nombre', 'fechacreacion']:
+        order_by = 'nombre'
+    if order_dir not in ['asc', 'desc']:
+        order_dir = 'asc'
+    
     page = max(request.args.get('page',1, type=int), 1)
     per_page=25
     filters = {
@@ -82,7 +91,7 @@ def index():
         'jefe_id': jefe_id if jefe_id else None
     }
     try:
-        result = SectorService.get_sectors(page=page, per_page=per_page,filters=filters)
+        result = SectorService.get_sectors(page=page, per_page=per_page,filters=filters,order_by=order_by,order_dir=order_dir)
         consulta_jefes=(
                 select(Usuario)
                 .join(Usuario.rol)
@@ -90,11 +99,11 @@ def index():
                 .order_by(Usuario.nombreCompleto.asc())
             )
         todos_los_jefes = db.session.scalars(consulta_jefes).all()
-    except Exception as err:
+    except Exception as err: 
         flash(str(err), 'danger')
         return redirect(url_for('home'))
     return render_template('sectors/index.html',sectores=result["sectores"],pagination=result,estado_actual=estado, has_permission=check_permission, 
-                           nombre_actual=nombre,jefe_actual=jefe_id,jefes_filtro=todos_los_jefes)
+                           nombre_actual=nombre,jefe_actual=jefe_id,jefes_filtro=todos_los_jefes,order_by=order_by, order_dir=order_dir)
 
 @sector_bp.route('/<int:sector_id>', methods=['GET'])
 @permission_required('listar_sectores')   

@@ -194,31 +194,52 @@
                            </h3>
                            <p class="modal-message">{{ message }}</p>
                        </div>
-                       <button type="button" class="modal-close-btn" onclick="document.getElementById('globalAlertModal').close();" aria-label="Cerrar">
+                       <button type="button" class="modal-close-btn" onclick="cerrarYRemoverAlerta();" aria-label="Cerrar">
                            &times;
                        </button>
                    </div>
                    <div class="modal-actions">
-                       <button type="button" class="btn-modal-action" onclick="document.getElementById('globalAlertModal').close();">
+                       <button type="button" class="btn-modal-action" onclick="cerrarYRemoverAlerta();">
                            Entendido
                        </button>
                    </div>
                {% endfor %}
            </dialog>
 
-           <!-- Script para abrir el modal automáticamente si existen mensajes -->
+           <!-- Script para abrir, cerrar y remover el diálogo del DOM -->
            <script>
+               function cerrarYRemoverAlerta() {
+                   const modal = document.getElementById('globalAlertModal');
+                   if (modal) {
+                       modal.close();
+                       modal.remove(); // Se borra del DOM para que no persista en memoria
+                   }
+               }
+
                document.addEventListener('DOMContentLoaded', () => {
                    const modal = document.getElementById('globalAlertModal');
                    if (modal && !modal.open) {
                        modal.showModal();
+                       // Si el usuario presiona la tecla Escape nativa de <dialog>
+                       modal.addEventListener('close', () => {
+                           modal.remove();
+                       });
                    }
+               });
 
+               // Si el usuario vuelve hacia atrás usando las flechas del navegador (bfcache)
+               window.addEventListener('pageshow', (event) => {
+                   if (event.persisted) {
+                       const modal = document.getElementById('globalAlertModal');
+                       if (modal) {
+                           modal.remove();
+                       }
+                   }
                });
            </script>
        {% endif %}
     {% endwith %}
-
+    
     <!-- Bootstrap 5 JS Bundle -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 </body>

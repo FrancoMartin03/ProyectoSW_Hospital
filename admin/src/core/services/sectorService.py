@@ -146,7 +146,7 @@ class SectorService:
             raise ValueError("Error al guardar el nuevo sector")
         return SectorResponseDTO.from_entity(new_sector)
     @staticmethod
-    def get_sectors(page=1, per_page=25 ,filters=None): #lo de la pagina capaz lo saco porque son pocos sectores
+    def get_sectors(page=1, per_page=25 ,filters=None, order_by="nombre", order_dir="asc"): #lo de la pagina capaz lo saco porque son pocos sectores
         """obtiene los sectores con el filtro de activo o inactivo"""
         if filters is None:
             filters ={}
@@ -172,8 +172,21 @@ class SectorService:
             consulta = consulta.join(Sector.usuarios).where(
                 Usuario.user_id == jefe_id
                 )
-        #pongo para que se ordene alfabeticamente
-        consulta = consulta.order_by(Sector.nombre.asc())
+
+        columnas_orden = {
+          "nombre": Sector.nombre,
+          "fechacreacion": Sector.fechaCreacion,
+        }
+
+        campo = order_by.lower().strip() if order_by else "nombre"
+        direccion = order_dir.lower().strip() if order_dir else "asc" #por default se pone de forma ascendente
+
+        columna = columnas_orden.get(campo, Sector.nombre)
+
+        if direccion == "desc":
+            consulta = consulta.order_by(columna.desc())
+        else:
+            consulta = consulta.order_by(columna.asc())
 
         try:
             consulta_total = select(func.count()).select_from(consulta.subquery())
