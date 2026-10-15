@@ -4,6 +4,7 @@ from src.core.services.summaryService import SummaryService
 from src.core.services.sectorService import SectorService
 from src.web.handlers.permisos import permission_required
 from src.core.services.generalSettingsService import generalSettingsService
+from src.web.handlers.pagination import parse_page_size
 
 def convertir_entero(clave):
     valor=request.args.get(clave,'').strip()
@@ -12,6 +13,14 @@ def convertir_entero(clave):
 def verificar_string(clave):
     valor=request.args.get(clave,'').strip()
     return valor if valor else None
+
+def obtener_query_args(agrupamiento, filters):
+    query_args = {"agrupamiento": agrupamiento, **filters}
+    return {
+        key: value
+        for key, value in query_args.items()
+        if value is not None and value != ""
+    }
 
 
 summary_bp = Blueprint('summary', __name__, url_prefix='/api/summaries')
@@ -38,7 +47,7 @@ def list_requests():
         sector=convertir_entero('sector')##sino hago una excepcion
 
     page = max(request.args.get('page',1, type=int), 1)
-    per_page=25
+    per_page = parse_page_size(request.args.get('per_page', 25))
     
     filters={
         "fecha_desde": verificar_string('fecha_desde'),
@@ -53,7 +62,18 @@ def list_requests():
     except ValueError as err:
         flash(str(err), 'danger')
         return redirect(url_for('summary.resumenes'))
-    return render_template('summary/resumen_pedidos.html',result=result["resumen"], pagination=result,filters=filters, agrupamiento=agrupamiento, usuario=usuario, sectores=sectores, tipo_menu=tipo_menu)
+    return render_template(
+        'summary/resumen_pedidos.html',
+        result=result["resumen"],
+        pagination=result,
+        filters=filters,
+        agrupamiento=agrupamiento,
+        usuario=usuario,
+        sectores=sectores,
+        tipo_menu=tipo_menu,
+        per_page=per_page,
+        query_args=obtener_query_args(agrupamiento, filters),
+    )
 
 @summary_bp.route('/authorizations', methods=['GET'])
 @permission_required('ver_resumen_autorizaciones')
@@ -64,7 +84,7 @@ def list_authorizations():
     tipo_menu=generalSettingsService.get_paginated_menu_types()
 
     page = max(request.args.get('page',1, type=int), 1)
-    per_page=25
+    per_page = parse_page_size(request.args.get('per_page', 25))
 
     filters = {
         "fecha_desde": verificar_string('fecha_desde'),
@@ -81,7 +101,17 @@ def list_authorizations():
         flash(str(err), 'danger')
         return redirect(url_for('summary.resumenes'))
         #return jsonify({"error":str(err)}), 400
-    return render_template ('summary/resumen_autorizados.html',result=result['resumen'],pagination=result,filters=filters, agrupamiento=agrupamiento, sectores=sectores, tipo_menu=tipo_menu)
+    return render_template(
+        'summary/resumen_autorizados.html',
+        result=result['resumen'],
+        pagination=result,
+        filters=filters,
+        agrupamiento=agrupamiento,
+        sectores=sectores,
+        tipo_menu=tipo_menu,
+        per_page=per_page,
+        query_args=obtener_query_args(agrupamiento, filters),
+    )
 
 
 @summary_bp.route('/deliveries', methods=['GET'])
@@ -93,7 +123,7 @@ def list_deliveries():
     tipo_menu=generalSettingsService.get_paginated_menu_types()
 
     page = max(request.args.get('page',1, type=int), 1)
-    per_page=25
+    per_page = parse_page_size(request.args.get('per_page', 25))
 
     filters={
         "fecha_desde": verificar_string('fecha_desde'),
@@ -111,6 +141,15 @@ def list_deliveries():
         return redirect(url_for('summary.resumenes'))
         #return jsonify({"error":str(error)}), 400
 
-    return render_template ('summary/resumen_entregas.html',result=result['resumen'],pagination=result,filters=filters, agrupamiento=agrupamiento, sectores=sectores, tipo_menu=tipo_menu)
+    return render_template(
+        'summary/resumen_entregas.html',
+        result=result['resumen'],
+        pagination=result,
+        filters=filters,
+        agrupamiento=agrupamiento,
+        sectores=sectores,
+        tipo_menu=tipo_menu,
+        per_page=per_page,
+        query_args=obtener_query_args(agrupamiento, filters),
+    )
     
-
