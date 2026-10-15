@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_pagination.html" import pagination_footer %}
 
 {% block title %}Entregas Registradas - Hospital{% endblock %}
 {% block header_title %}Entregas Registradas{% endblock %}
@@ -17,6 +18,7 @@
 <section class="card mb-4" aria-label="Filtros de entregas">
     <div class="card-body">
         <form id="delivery-filters" method="GET" action="{{ url_for('deliveries.list_deliveries') }}" class="row g-3">
+            <input type="hidden" name="per_page" value="{{ per_page }}">
             <div class="col-12 col-md-3">
                 <label for="fecha_desde" class="form-label">Fecha del retiro desde</label>
                 <input id="fecha_desde" name="fecha_desde" type="date" value="{{ filters.fecha_desde }}" class="form-control">
@@ -101,6 +103,7 @@
             </tbody>
         </table>
     </div>
+    {{ pagination_footer(pagination.current_page, pagination.pages, per_page, 'deliveries.list_deliveries', query_args, 'deliveries-per-page') }}
 </section>
 
 <style>
@@ -231,21 +234,4 @@
     });
 </script>
 
-{% if pagination.pages > 1 %}
-<nav class="mt-4" aria-label="Paginación de entregas">
-    <ul class="pagination justify-content-center flex-wrap">
-        <li class="page-item {% if pagination.current_page <= 1 %}disabled{% endif %}">
-            <a class="page-link" href="{{ url_for('deliveries.list_deliveries', page=pagination.current_page - 1, fecha_desde=filters.fecha_desde, fecha_hasta=filters.fecha_hasta, sector_id=filters.sector, tipo_comida=filters.tipo_comida) }}">Anterior</a>
-        </li>
-        {% for page_num in range(1, pagination.pages + 1) %}
-        <li class="page-item {% if page_num == pagination.current_page %}active{% endif %}">
-            <a class="page-link" href="{{ url_for('deliveries.list_deliveries', page=page_num, fecha_desde=filters.fecha_desde, fecha_hasta=filters.fecha_hasta, sector_id=filters.sector, tipo_comida=filters.tipo_comida) }}">{{ page_num }}</a>
-        </li>
-        {% endfor %}
-        <li class="page-item {% if pagination.current_page >= pagination.pages %}disabled{% endif %}">
-            <a class="page-link" href="{{ url_for('deliveries.list_deliveries', page=pagination.current_page + 1, fecha_desde=filters.fecha_desde, fecha_hasta=filters.fecha_hasta, sector_id=filters.sector, tipo_comida=filters.tipo_comida) }}">Siguiente</a>
-        </li>
-    </ul>
-</nav>
-{% endif %}
 {% endblock %}

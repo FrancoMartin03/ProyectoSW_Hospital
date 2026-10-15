@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_pagination.html" import pagination_footer %}
 
 {% block title %}Autorización de pedidos - Hospital{% endblock %}
 {% block header_title %}Autorización de pedidos{% endblock %}
@@ -24,6 +25,7 @@
                 action="{{ url_for('authorizations.list_authorizations') }}"
                 class="row g-3"
             >
+                <input type="hidden" name="per_page" value="{{ per_page }}">
 
                 <div class="col-12 col-md-6 col-xl-3">
                     <label class="form-label">
@@ -149,6 +151,7 @@
                         Filtrar
                     </button>
                 </div>
+
             </form>
             </div>
         </div>
@@ -260,8 +263,8 @@
                     </tbody>
 
                 </table>
-
             </div>
+            {{ pagination_footer(pagination.page, pagination.total_pages, per_page, 'authorizations.list_authorizations', query_args, 'authorizations-per-page') }}
         </div>
 
 <!-- DETALLE Y ACCIONES DE AUTORIZACIÓN -->

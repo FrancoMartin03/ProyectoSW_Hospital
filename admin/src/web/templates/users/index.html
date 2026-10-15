@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_pagination.html" import pagination_footer %}
 
 {% block title %}Gestión de Usuarios - Hospital{% endblock %}
 {% block header_title %}Gestión de Usuarios{% endblock %}
@@ -32,6 +33,7 @@
                     <!-- Mantener el orden actual al filtrar -->
                     <input type="hidden" name="sort_by" value="{{ request.args.get('sort_by', 'fechaCreacion') }}">
                     <input type="hidden" name="direction" value="{{ request.args.get('direction', 'desc') }}">
+                    <input type="hidden" name="per_page" value="{{ per_page }}">
 
                     <!-- Búsqueda por DNI -->
                     <div class="col-12 col-sm-6 col-md-3">
@@ -110,7 +112,7 @@
                                 <th scope="col" class="ps-4">DNI</th>
                                 <th scope="col">
                                     {% set next_dir = 'asc' if request.args.get('sort_by') == 'apellidoNombre' and request.args.get('direction') == 'desc' else 'desc' %}
-                                    <a href="{{ url_for('personnel.index', dni=request.args.get('dni'), nombre=request.args.get('nombre'), email=request.args.get('email'), role=request.args.get('role'), sector_id=request.args.get('sector_id'), enabled=request.args.get('enabled'), sort_by='apellidoNombre', direction=next_dir) }}" class="text-decoration-none text-white d-flex align-items-center">
+                                    <a href="{{ url_for('personnel.index', dni=request.args.get('dni'), nombre=request.args.get('nombre'), email=request.args.get('email'), role=request.args.get('role'), sector_id=request.args.get('sector_id'), enabled=request.args.get('enabled'), sort_by='apellidoNombre', direction=next_dir, per_page=per_page) }}" class="text-decoration-none text-white d-flex align-items-center">
                                         Usuario / Nombre Completo
                                         {% if request.args.get('sort_by') == 'apellidoNombre' %}
                                             <i class="bi bi-arrow-{% if request.args.get('direction') == 'asc' %}up{% else %}down{% endif %} ms-1" style="color: var(--accent-mint);"></i>
@@ -121,7 +123,7 @@
                                 </th>
                                 <th scope="col">
                                     {% set next_dir = 'asc' if request.args.get('sort_by') == 'email' and request.args.get('direction') == 'desc' else 'desc' %}
-                                    <a href="{{ url_for('personnel.index', dni=request.args.get('dni'), nombre=request.args.get('nombre'), email=request.args.get('email'), role=request.args.get('role'), sector_id=request.args.get('sector_id'), enabled=request.args.get('enabled'), sort_by='email', direction=next_dir) }}" class="text-decoration-none text-white d-flex align-items-center">
+                                    <a href="{{ url_for('personnel.index', dni=request.args.get('dni'), nombre=request.args.get('nombre'), email=request.args.get('email'), role=request.args.get('role'), sector_id=request.args.get('sector_id'), enabled=request.args.get('enabled'), sort_by='email', direction=next_dir, per_page=per_page) }}" class="text-decoration-none text-white d-flex align-items-center">
                                         Email
                                         {% if request.args.get('sort_by') == 'email' %}
                                             <i class="bi bi-arrow-{% if request.args.get('direction') == 'asc' %}up{% else %}down{% endif %} ms-1" style="color: var(--accent-mint);"></i>
@@ -207,27 +209,7 @@
             </div>
             
             <!-- Pie de la tarjeta con Paginación -->
-            {% if pagination and pagination.pages > 1 %}
-            <footer class="card-footer bg-dark py-3 border-top border-secondary">
-                <nav aria-label="Navegación de paginación">
-                    <ul class="pagination justify-content-center m-0 flex-wrap">
-                        <li class="page-item {% if pagination.current_page == 1 %}disabled{% endif %}">
-                            <a class="page-link bg-secondary text-light border-secondary" href="{{ url_for('personnel.index', page=pagination.current_page - 1, dni=request.args.get('dni'), nombre=request.args.get('nombre'), email=request.args.get('email'), role=request.args.get('role'), sector_id=request.args.get('sector_id'), enabled=request.args.get('enabled'), sort_by=request.args.get('sort_by'), direction=request.args.get('direction')) }}">Anterior</a>
-                        </li>
-                        
-                        {% for page_num in range(1, pagination.pages + 1) %}
-                            <li class="page-item {% if page_num == pagination.current_page %}active{% endif %}">
-                                <a class="page-link {% if page_num == pagination.current_page %}bg-primary border-primary text-white{% else %}bg-secondary text-light border-secondary{% endif %}" href="{{ url_for('personnel.index', page=page_num, dni=request.args.get('dni'), nombre=request.args.get('nombre'), email=request.args.get('email'), role=request.args.get('role'), sector_id=request.args.get('sector_id'), enabled=request.args.get('enabled'), sort_by=request.args.get('sort_by'), direction=request.args.get('direction')) }}">{{ page_num }}</a>
-                            </li>
-                        {% endfor %}
-
-                        <li class="page-item {% if pagination.current_page == pagination.pages %}disabled{% endif %}">
-                            <a class="page-link bg-secondary text-light border-secondary" href="{{ url_for('personnel.index', page=pagination.current_page + 1, dni=request.args.get('dni'), nombre=request.args.get('nombre'), email=request.args.get('email'), role=request.args.get('role'), sector_id=request.args.get('sector_id'), enabled=request.args.get('enabled'), sort_by=request.args.get('sort_by'), direction=request.args.get('direction')) }}">Siguiente</a>
-                        </li>
-                    </ul>
-                </nav>
-            </footer>
-            {% endif %}
+            {{ pagination_footer(pagination.current_page, pagination.pages, per_page, 'personnel.index', query_args, 'users-per-page', 'form-select form-select-sm bg-secondary text-light border-0') }}
         </section>
 
     </article>

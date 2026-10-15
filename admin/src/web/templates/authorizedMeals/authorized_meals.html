@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_pagination.html" import pagination_footer %}
 
 {% block title %}Solicitudes Autorizadas - Hospital{% endblock %}
 {% block header_title %}Solicitudes Autorizadas{% endblock %}
@@ -28,6 +29,7 @@
 <section class="card mb-4" aria-label="Filtros de comidas autorizadas">
     <div class="card-body">
         <form id="authorized-meals-filters" method="GET" action="{{ url_for('meals.index') }}" class="row g-3 align-items-end">
+            <input type="hidden" name="per_page" value="{{ per_page }}">
             <div class="col-12 col-sm-6 col-lg-2">
                 <label for="fecha" class="form-label">Fecha autorización</label>
                 <input id="fecha" name="fecha" type="date" value="{{ filters.fecha }}" class="form-control">
@@ -154,23 +156,6 @@
             </tbody>
         </table>
     </div>
+    {{ pagination_footer(pagination.current_page, pagination.pages, per_page, 'meals.index', query_args, 'authorized-meals-per-page') }}
 </section>
-
-{% if pagination.pages > 1 %}
-<nav class="mt-4" aria-label="Paginación de solicitudes autorizadas">
-    <ul class="pagination justify-content-center flex-wrap">
-        <li class="page-item {% if pagination.current_page <= 1 %}disabled{% endif %}">
-            <a class="page-link" href="{{ url_for('meals.index', page=pagination.current_page - 1, fecha=filters.fecha, dni=filters.dni, nya=filters.nombre_apellido, sector=filters.sector, tipo_comida=filters.tipo_comida) }}">Anterior</a>
-        </li>
-        {% for page_num in range(1, pagination.pages + 1) %}
-        <li class="page-item {% if page_num == pagination.current_page %}active{% endif %}">
-            <a class="page-link" href="{{ url_for('meals.index', page=page_num, fecha=filters.fecha, dni=filters.dni, nya=filters.nombre_apellido, sector=filters.sector, tipo_comida=filters.tipo_comida) }}">{{ page_num }}</a>
-        </li>
-        {% endfor %}
-        <li class="page-item {% if pagination.current_page >= pagination.pages %}disabled{% endif %}">
-            <a class="page-link" href="{{ url_for('meals.index', page=pagination.current_page + 1, fecha=filters.fecha, dni=filters.dni, nya=filters.nombre_apellido, sector=filters.sector, tipo_comida=filters.tipo_comida) }}">Siguiente</a>
-        </li>
-    </ul>
-</nav>
-{% endif %}
 {% endblock %}

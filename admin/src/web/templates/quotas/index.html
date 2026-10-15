@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_pagination.html" import page_size_selector %}
 
 {% block title %}Cupos - Servicio de Alimentación{% endblock %}
 
@@ -70,14 +71,17 @@
                 </table>
             </div>
         </div>
-        <div class="card-footer d-flex justify-content-between align-items-center border-secondary" style="background-color: #2b3035;">
-            <button type="button" id="btn-anterior" class="btn btn-sm btn-outline-light">
-                <i class="bi bi-chevron-left"></i> Anterior
-            </button>
-            <span id="texto-pagina" class="small text-white-50"></span>
-            <button type="button" id="btn-siguiente" class="btn btn-sm btn-outline-light">
-                Siguiente <i class="bi bi-chevron-right"></i>
-            </button>
+        <div class="card-footer bg-dark py-3 border-top border-secondary d-flex flex-column flex-md-row justify-content-between align-items-center gap-3">
+            {{ page_size_selector(25, "quotas-page-size", "form-select form-select-sm bg-secondary text-light border-0") }}
+            <nav class="d-flex align-items-center gap-1" aria-label="Navegación de cupos">
+                <button type="button" id="btn-anterior" class="page-link pagination-control" disabled>
+                    <i class="bi bi-chevron-left small me-1"></i>Anterior
+                </button>
+                <div id="paginas-cupos" class="d-flex gap-1"></div>
+                <button type="button" id="btn-siguiente" class="page-link pagination-control" disabled>
+                    Siguiente<i class="bi bi-chevron-right small ms-1"></i>
+                </button>
+            </nav>
         </div>
     </div>
 </div>
@@ -126,11 +130,11 @@
 
 <script>
     const API_CUPOS = "{{ url_for('quotas.list_quotas') }}";
-    const POR_PAGINA = 25;
     const SECTORES = {{ sectores | tojson }};
     const nombreSector = id => (SECTORES.find(s => s.id === id) || {}).nombre || `#${id}`;
 
     let paginaActual = 1;
+    let cantidadPorPagina = Number(document.getElementById('quotas-page-size').value);
     let modal;
 
     function mostrarAlerta(texto, tipo) {
@@ -147,7 +151,10 @@
     }
 
     async function cargarCupos(pagina = 1) {
-        const params = new URLSearchParams({ page: pagina });
+        const params = new URLSearchParams({
+            page: pagina,
+            per_page: cantidadPorPagina,
+        });
         const sector = document.getElementById('filtro-sector').value;
         const comida = document.getElementById('filtro-comida').value;
         if (sector) params.append('sector_id', sector);
@@ -194,11 +201,29 @@
             tbody.appendChild(tr);
         }
 
-        const totalPaginas = Math.max(1, Math.ceil(datos.total / POR_PAGINA));
+        cantidadPorPagina = datos.per_page;
+        const totalPaginas = Math.max(1, Math.ceil(datos.total / cantidadPorPagina));
         document.getElementById('badge-total').textContent = `${datos.total} cupo(s)`;
-        document.getElementById('texto-pagina').textContent = `Página ${paginaActual} de ${totalPaginas}`;
         document.getElementById('btn-anterior').disabled = paginaActual <= 1;
         document.getElementById('btn-siguiente').disabled = paginaActual >= totalPaginas;
+        const paginasCupos = document.getElementById('paginas-cupos');
+        paginasCupos.replaceChildren();
+        for (let numero = 1; numero <= totalPaginas; numero += 1) {
+            const item = document.createElement('span');
+            const botonPagina = document.createElement('button');
+            botonPagina.type = 'button';
+            botonPagina.className = `page-link pagination-control pagination-page ${
+                numero === paginaActual ? 'pagination-current' : ''
+            }`;
+            botonPagina.textContent = numero;
+            botonPagina.setAttribute('aria-label', `Ir a la página ${numero}`);
+            if (numero === paginaActual) {
+                botonPagina.setAttribute('aria-current', 'page');
+            }
+            botonPagina.addEventListener('click', () => cargarCupos(numero));
+            item.appendChild(botonPagina);
+            paginasCupos.appendChild(item);
+        }
     }
 
     function abrirModal(cupo = null) {
@@ -262,6 +287,10 @@
         });
         document.getElementById('btn-anterior').addEventListener('click', () => cargarCupos(paginaActual - 1));
         document.getElementById('btn-siguiente').addEventListener('click', () => cargarCupos(paginaActual + 1));
+        document.getElementById('quotas-page-size').addEventListener('change', evento => {
+            cantidadPorPagina = Number(evento.currentTarget.value);
+            cargarCupos(1);
+        });
         cargarCupos(1);
     });
 </script>
