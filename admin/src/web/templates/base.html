@@ -62,9 +62,55 @@
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a href="{{ url_for('deliveries.delivery_options') }}" class="nav-link {% if request.endpoint and (request.endpoint.startswith('deliveries.') or request.endpoint.startswith('requests_view.')) %}active{% endif %}">
-                            <i class="bi bi-person-badge me-2"></i> Pedidos/Entregas
+                        <a class="nav-link d-flex justify-content-between align-items-center {% if request.endpoint and request.endpoint.startswith('requests_view.') %}active{% endif %}"
+                           data-bs-toggle="collapse" href="#requestsMenu" role="button"
+                           aria-expanded="{{ 'true' if request.endpoint and request.endpoint.startswith('requests_view.') else 'false' }}"
+                           aria-controls="requestsMenu">
+                            <span><i class="bi bi-cart me-2"></i> Pedidos</span>
+                            <i class="bi bi-chevron-down small"></i>
                         </a>
+                        <div class="collapse {% if request.endpoint and request.endpoint.startswith('requests_view.') %}show{% endif %}" id="requestsMenu">
+                            <ul class="nav flex-column ms-3 mt-1">
+                                <li class="nav-item">
+                                    <a href="{{ url_for('requests_view.index') }}" class="nav-link {% if request.endpoint == 'requests_view.index' %}active{% endif %}">
+                                        <i class="bi bi-clipboard2-check me-2"></i> Listar Pedidos
+                                    </a>
+                                </li>
+                                <li class="nav-item">
+                                    <a href="{{ url_for('requests_view.index') }}" class="nav-link {% if request.endpoint == 'requests_view.index' %}active{% endif %}">
+                                        <i class="bi bi-cart-check me-2"></i> Pedidos de mi sector
+                                    </a>
+                                </li>
+                            </ul>
+                        </div>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link d-flex justify-content-between align-items-center {% if request.endpoint and request.endpoint.startswith('deliveries.') %}active{% endif %}"
+                           data-bs-toggle="collapse" href="#deliveriesMenu" role="button"
+                           aria-expanded="{{ 'true' if request.endpoint and request.endpoint.startswith('deliveries.') else 'false' }}"
+                           aria-controls="deliveriesMenu">
+                            <span><i class="bi bi-box-seam me-2"></i> Entregas</span>
+                            <i class="bi bi-chevron-down small"></i>
+                        </a>
+                        <div class="collapse {% if request.endpoint and request.endpoint.startswith('deliveries.') %}show{% endif %}" id="deliveriesMenu">
+                            <ul class="nav flex-column ms-3 mt-1">
+                                <li class="nav-item">
+                                    <a href="{{ url_for('deliveries.list_deliveries') }}" class="nav-link {% if request.endpoint == 'deliveries.list_deliveries' %}active{% endif %}">
+                                        <i class="bi bi-box-seam me-2"></i> Listar Entregas
+                                    </a>
+                                </li>
+                                <li class="nav-item">
+                                    <a href="{{ url_for('deliveries.register_deliveries_page') }}" class="nav-link {% if request.endpoint == 'deliveries.register_deliveries_page' %}active{% endif %}">
+                                        <i class="bi bi-person-check me-2"></i> Registrar Entregas
+                                    </a>
+                                </li>
+                                <li class="nav-item">
+                                    <a href="{{ url_for('deliveries.summary') }}" class="nav-link {% if request.endpoint == 'deliveries.summary' %}active{% endif %}">
+                                        <i class="bi bi-bar-chart-line me-2"></i> Resumen de entregas
+                                    </a>
+                                </li>
+                            </ul>
+                        </div>
                     </li>
                     <li class="nav-item">
                         <a href="#" class="nav-link">
