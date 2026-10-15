@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_pagination.html" import pagination_footer %}
 
 {% block title %}Sectores y Servicios - Servicio de Alimentación{% endblock %}
 
@@ -210,44 +211,7 @@
             </div>
         </div>
 
-        <!-- BARRA INFERIOR DE PAGINACIÓN -->
-        {% if pagination and pagination.pages > 1 %}
-        <div class="card-footer border-top border-secondary py-3 d-flex flex-wrap justify-content-between align-items-center" style="background-color: #2b3035;">
-            <div class="small text-white-50">
-                Página <span class="text-white fw-semibold">{{ pagination.current_page }}</span> de <span class="text-white fw-semibold">{{ pagination.pages }}</span>
-            </div>
-            <nav aria-label="Navegación de sectores">
-                <ul class="pagination pagination-sm mb-0">
-                    <!-- Anterior -->
-                    <li class="page-item {% if pagination.current_page <= 1 %}disabled{% endif %}">
-                        <a class="page-link bg-dark border-secondary text-white" 
-                           href="{{ url_for('sector.index', page=pagination.current_page - 1, estado=estado_actual, nombre=nombre_actual, jefe_id=jefe_actual or '', order_by=order_by, order_dir=order_dir) }}">
-                            &laquo; Anterior
-                        </a>
-                    </li>
-
-                    <!-- Números de Página -->
-                    {% for p in range(1, pagination.pages + 1) %}
-                        <li class="page-item {% if p == pagination.current_page %}active{% endif %}">
-                            <a class="page-link border-secondary {% if p == pagination.current_page %}bg-success text-white border-success{% else %}bg-dark text-white{% endif %}" 
-                               href="{{ url_for('sector.index', page=p, estado=estado_actual, nombre=nombre_actual, jefe_id=jefe_actual or '', order_by=order_by, order_dir=order_dir) }}">
-                                {{ p }}
-                            </a>
-                        </li>
-                    {% endfor %}
-
-                    <!-- Siguiente -->
-                    <li class="page-item {% if pagination.current_page >= pagination.pages %}disabled{% endif %}">
-                        <a class="page-link bg-dark border-secondary text-white" 
-                           href="{{ url_for('sector.index', page=pagination.current_page + 1, estado=estado_actual, nombre=nombre_actual, jefe_id=jefe_actual or '', order_by=order_by, order_dir=order_dir) }}">
-                            Siguiente &raquo;
-                        </a>
-                    </li>
-                </ul>
-            </nav>
-        </div>
-        {% endif %}
-
+        {{ pagination_footer(pagination.current_page, pagination.pages, per_page, 'sector.index', query_args, 'sectors-per-page') }}
     </div>
 
 </div>

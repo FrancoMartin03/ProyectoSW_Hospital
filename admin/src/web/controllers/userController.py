@@ -3,6 +3,7 @@ from dataclasses import asdict
 from src.core.services.userService import UserService
 from src.core.DTOs.user_dto import UserCreateDTO, UserUpdateDTO
 from src.web.handlers.permisos import permission_required
+from src.web.handlers.pagination import parse_page_size
 
 users_bp = Blueprint('users', __name__, url_prefix='/api/admin/users')
 
@@ -10,6 +11,7 @@ users_bp = Blueprint('users', __name__, url_prefix='/api/admin/users')
 @permission_required('gestionar_usuarios')                  #usamos el decorador que valida si el usuario logueado tiene ese permiso
 def index():
     page = request.args.get('page', 1, type=int)
+    per_page = parse_page_size(request.args.get('per_page', 25))
     
     estado = request.args.get('enabled')
     enabled_val = True
@@ -29,13 +31,22 @@ def index():
         'direction': request.args.get('direction', 'desc')
     }
 
-    # sigue las reglas de negocio, con 25 por pagina, y con los filtros pedidos
-    resultado = UserService.get_paginated_users(page=page, per_page=25, filters=filtros)
+    resultado = UserService.get_paginated_users(page=page, per_page=per_page, filters=filtros)
     # guarda los sectores que esten almacenados para usarlos en el select del front en el modal de crear usuario
     sectores = UserService.get_all_sectors()
 
     # renderiza la pagina html de manejo de usuarios, es decir todo el CRUD
-    return render_template('users/index.html', usuarios=resultado['users'], pagination=resultado, sectores=sectores)
+    query_args = request.args.to_dict()
+    query_args.pop('page', None)
+    query_args.pop('per_page', None)
+    return render_template(
+        'users/index.html',
+        usuarios=resultado['users'],
+        pagination=resultado,
+        sectores=sectores,
+        per_page=per_page,
+        query_args=query_args,
+    )
     
     # lo dejo comentado para la siguiente etapa que usamos el front independiente con VUE.JS 
     # entonces deberiamos devolver un JSON en lugar de renderizar el HTML 
@@ -53,10 +64,10 @@ def get_personnel(user_id):
     user_dto = UserService.get_user_by_id(user_id)
     if not user_dto:
         flash("Usuario no encontrado", "warning")
-        return redirect(url_for('personnel.index'))
+        return redirect(url_for('users.index'))
         #return jsonify({"error": "Usuario no encontrado."}), 404        
 
-    return redirect(url_for('personnel.index'))
+    return redirect(url_for('users.index'))
     #return jsonify(asdict(user_dto)), 200
 
 @users_bp.route('/new-user', methods=['POST'])
@@ -70,7 +81,7 @@ def create():
 
         # redirige a la pantalla de gestion de usuario
         flash("¡Usuario creado con éxito!", "success")
-        return redirect(url_for('personnel.index'))
+        return redirect(url_for('users.index'))
         
         #return jsonify({
         #    "message": "Usuario creado con éxito",
@@ -78,11 +89,11 @@ def create():
         #}), 201
     except ValueError as e:
         flash(str(e), "danger")             #captura el error de userService y lo pasa como alerta
-        return redirect(url_for('personnel.index'))
+        return redirect(url_for('users.index'))
         #return jsonify({"error": str(e)}), 400
     except Exception as e:
         flash("Error interno al crear el usuario.", "danger")
-        return redirect(url_for('personnel.index'))
+        return redirect(url_for('users.index'))
         #return jsonify({"error": "Error interno al crear el usuario."}), 500       
 
 @users_bp.route('/<int:user_id>/edit', methods=['POST', 'PUT'])
@@ -98,11 +109,11 @@ def update(user_id):
         #si en el servicio no se encontro el usuario, devuelve error
         if not updated_user_dto:
             flash("Usuario no encontrado.", "warning")
-            return redirect(url_for('personnel.index'))
+            return redirect(url_for('users.index'))
             #return jsonify({"error": "Usuario no encontrado."}), 404
 
         flash("¡Usuario actualizado correctamente!", "success")
-        return redirect(url_for('personnel.index'))
+        return redirect(url_for('users.index'))
     
         #return jsonify({
         #    "message": "Usuario actualizado correctamente",
@@ -110,7 +121,7 @@ def update(user_id):
         #}), 200
     except ValueError as e:
         flash(str(e), "danger")                         # Se obtiene el error del servicio
-        return redirect(url_for('personnel.index'))
+        return redirect(url_for('users.index'))
         #return jsonify({"error": str(e)}), 400
 
 @users_bp.route('/<int:user_id>/toggle-status', methods=['POST'])
@@ -124,14 +135,14 @@ def toggle_status(user_id):
             return redirect(url_for('personnel.index'))
             #return jsonify({"error": "Usuario no encontrado."}), 404
 
-        return redirect(url_for('personnel.index'))
+        return redirect(url_for('users.index'))
         #return jsonify({
         #    "message": "Estado actualizado con éxito",
         #    "user": asdict(user_dto)
         #}), 200
     except ValueError as e:
         flash(str(e), "danger")
-        return redirect(url_for('personnel.index'))
+        return redirect(url_for('users.index'))
         #return jsonify({"error": str(e)}), 400
 
 @users_bp.route('/<int:user_id>/delete', methods=['POST', 'DELETE'])
@@ -140,11 +151,11 @@ def delete(user_id):
     resultado = UserService.delete_user(user_id)
     if not resultado:
         flash("Usuario no encontrado.", "danger")
-        return redirect(url_for('personnel.index'))
+        return redirect(url_for('users.index'))
 
     if resultado["status"] == "deleted":
         flash("Usuario eliminado definitivamente con éxito.", "success")
     else:
         flash("El usuario tiene registros asociados; se ha aplicado desactivación lógica.", "warning")
         
-    return redirect(url_for('personnel.index'))
+    return redirect(url_for('users.index'))
