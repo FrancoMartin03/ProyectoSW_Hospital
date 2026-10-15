@@ -37,8 +37,6 @@
     </a>
 </div>
 
-<div id="delivery-alert" class="alert d-none shadow-sm border-0" role="alert" aria-live="polite"></div>
-
 <div class="row g-4">
     <section class="col-12">
         <div class="card h-100">
@@ -135,12 +133,6 @@
     const list = document.getElementById('people-list');
     const button = document.getElementById('submit-deliveries');
     const counter = document.getElementById('counter');
-    const alertBox = document.getElementById('delivery-alert');
-
-    function showAlert(message, isError) {
-        alertBox.textContent = message;
-        alertBox.className = `alert alert-${isError ? 'danger' : 'success'} shadow-sm border-0`;
-    }
 
     function renderPeople() {
         counter.textContent = `${people.length} ${people.length === 1 ? 'persona' : 'personas'}`;
@@ -179,7 +171,6 @@
 
     form.addEventListener('submit', (event) => {
         event.preventDefault();
-        alertBox.classList.add('d-none');
         people.push({
             dni: document.getElementById('dni').value.trim(),
             responsable_dni: document.getElementById('responsable-dni').value.trim(),
@@ -201,7 +192,6 @@
 
     button.addEventListener('click', async () => {
         button.disabled = true;
-        alertBox.classList.add('d-none');
         try {
             const response = await fetch("{{ url_for('deliveries.register_delivery') }}", {
                 method: 'POST',
@@ -209,22 +199,22 @@
                 body: JSON.stringify({ personas: people })
             });
             const responseText = await response.text();
-            let body;
             try {
-                body = JSON.parse(responseText);
+                JSON.parse(responseText);
             } catch {
                 throw new Error('El servidor devolvió una respuesta inválida.');
             }
 
             if (!response.ok) {
-                throw new Error(body.error || 'No se pudieron registrar las entregas.');
+                window.location.reload();
+                return;
             }
 
             people.splice(0, people.length);
             renderPeople();
-            showAlert(body.mensaje || 'Entregas registradas correctamente.', false);
+            window.location.reload();
         } catch (error) {
-            showAlert(error.message || 'No se pudo conectar con el servidor.', true);
+            window.showGlobalAlert('warning', error.message || 'No se pudo conectar con el servidor.');
         } finally {
             button.disabled = people.length === 0;
         }

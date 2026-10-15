@@ -14,10 +14,6 @@
     </a>
 </div>
 
-{% if error %}
-<div class="alert alert-danger shadow-sm border-0" role="alert">{{ error }}</div>
-{% endif %}
-
 <section class="card mb-4" aria-label="Filtros del resumen de entregas">
     <div class="card-body">
         <form id="delivery-summary-filters" method="GET" action="{{ url_for('deliveries.summary') }}" class="row g-3 align-items-end">

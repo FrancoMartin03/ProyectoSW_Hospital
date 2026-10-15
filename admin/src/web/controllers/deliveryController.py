@@ -89,10 +89,12 @@ def register_delivery():
 
     data = request.get_json(silent=True)
     if not isinstance(data, dict):
+        flash("El cuerpo debe ser un objeto JSON válido", "danger")
         return jsonify({"error": "El cuerpo debe ser un objeto JSON válido"}), 400
 
     personas = data.get("personas")
     if not isinstance(personas, list) or (len(personas) == 0 ):
+        flash("Se debe indicar al menos 1 persona", "warning")
         return jsonify({"error":"Se debe indicar al menos 1 persona"}), 400
     
     try: 
@@ -103,21 +105,33 @@ def register_delivery():
         DeliveryService.register_deliveries(user_id,registro_dto)
 
     except TypeError as e:
-        return jsonify({"error":"Formato de datos de persona inválido","detalles": str(e)}), 400 #flash(str(error)
+        message = "Formato de datos de persona inválido"
+        flash(message, "danger")
+        return jsonify({"error": message, "detalles": str(e)}), 400
     
     except MealNotAuthorizedError as error:
-        return jsonify({"error": f"{error.dni} no tiene autorización vigente para esa comida"}), 400
+        message = f"{error.dni} no tiene autorización vigente para esa comida"
+        flash(message, "warning")
+        return jsonify({"error": message}), 400
 
     except MealAlreadyDeliveredError as error:
-        return jsonify({"error": f"La comida de {error.dni} ya fue entregada o está duplicada"}), 409
+        message = f"La comida de {error.dni} ya fue entregada o está duplicada"
+        flash(message, "warning")
+        return jsonify({"error": message}), 409
 
     except InvalidMealTypeError as error:
-        return jsonify({"error": f"Tipo de comida o menú inválido para {error.dni}"}), 400
+        message = f"Tipo de comida o menú inválido para {error.dni}"
+        flash(message, "danger")
+        return jsonify({"error": message}), 400
 
     except InvalidResponsibleDNIError as error:
-        return jsonify({"error": f"No existe una persona responsable con DNI {error.dni}"}), 400
+        message = f"No existe una persona responsable con DNI {error.dni}"
+        flash(message, "warning")
+        return jsonify({"error": message}), 400
 
-    return jsonify({"mensaje":"Entregas registradas existosamente"}),201
+    message = "Entregas registradas exitosamente"
+    flash(message, "success")
+    return jsonify({"mensaje": message}), 200
 
 @delivery_bp.route('/<int:delivery_id>', methods=['GET'])
 @permission_required('listar_entregas')
@@ -129,7 +143,9 @@ def get_delivery(delivery_id):
 
     detalle = DeliveryService.get_delivery_detail(delivery_id)
     if detalle is None:
-        return jsonify({"error": "Entrega no encontrada"}), 404
+        message = "Entrega no encontrada"
+        flash(message, "warning")
+        return jsonify({"error": message}), 404
 
     return jsonify(asdict(detalle)), 200
 
@@ -151,19 +167,19 @@ def summary():
         "tipo_comida": request.args.get("tipo_comida", "").strip(),
         "sector": request.args.get("sector", "").strip(),
     }
-    error = None
     resumen = []
 
     try:
         resumen = DeliveryService.get_delivery_summary(filters)
+        sectores = DeliveryService.get_delivery_sectors()
     except ValueError as exception:
-        error = str(exception)
+        flash(str(exception), "danger")
+        return redirect(url_for("deliveries.summary"))
 
     return render_template(
         "deliveries/summary.html",
         resumen=resumen,
         filters=filters,
-        sectores=DeliveryService.get_delivery_sectors(),
+        sectores=sectores,
         tipos_comida=[tipo.value for tipo in TipoComida],
-        error=error,
     )

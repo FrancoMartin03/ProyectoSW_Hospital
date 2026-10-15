@@ -82,13 +82,5 @@
         </table>
     </div>
 </section>
-{% else %}
-<section class="card mx-auto text-center" style="max-width: 640px;" aria-label="Error al buscar persona">
-    <div class="card-body py-5">
-        <i class="bi bi-person-exclamation display-4 text-secondary" aria-hidden="true"></i>
-        <h3 class="h5 text-white mt-3">{{ error_title }}</h3>
-        <p class="text-secondary mb-0" role="alert">{{ error }}</p>
-    </div>
-</section>
 {% endif %}
 {% endblock %}

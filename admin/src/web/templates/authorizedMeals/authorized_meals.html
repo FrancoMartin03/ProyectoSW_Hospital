@@ -22,10 +22,6 @@
     </a>
 </div>
 
-{% if error %}
-<div class="alert alert-danger shadow-sm border-0" role="alert">{{ error }}</div>
-{% endif %}
-
 <section class="card mb-4" aria-label="Filtros de comidas autorizadas">
     <div class="card-body">
         <form id="authorized-meals-filters" method="GET" action="{{ url_for('meals.index') }}" class="row g-3 align-items-end">
@@ -149,11 +145,7 @@
                 {% else %}
                 <tr>
                     <td colspan="7" class="text-center py-5 text-secondary">
-                        {% if error %}
-                        Corregí los filtros para consultar las solicitudes.
-                        {% else %}
                         No hay solicitudes autorizadas para los filtros seleccionados.
-                        {% endif %}
                     </td>
                 </tr>
                 {% endfor %}

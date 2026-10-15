@@ -1,4 +1,5 @@
-from flask import Blueprint, render_template, request, session, redirect, url_for
+from flask import Blueprint, flash, render_template, request, session, redirect, url_for
+from datetime import date
 from src.core.enums.tipoComida_enum import TipoComida
 from src.core.services.authorizedMealsService import MealsService
 from src.web.handlers.permisos import permission_required
@@ -29,31 +30,24 @@ def index():
         "tipo_comida": request.args.get("tipo_comida", "").strip(),
     }
 
-    error = None
     try:
         resultado = MealsService.get_paginated_meals(
             page=page,
             per_page=per_page,
             filters=filters,
         )
+        sectores = MealsService.get_sectors()
     except ValueError as exception:
-        resultado = {
-            "total": 0,
-            "pages": 1,
-            "current_page": page,
-            "per_page": per_page,
-            "solicitudesComida": [],
-        }
-        error = str(exception)
+        flash(str(exception), "danger")
+        return redirect(url_for("meals.index", fecha=date.today().isoformat()))
 
     response = render_template(
         "authorizedMeals/authorized_meals.html",
         comidas=resultado["solicitudesComida"],
         pagination=resultado,
         filters=filters,
-        sectores=MealsService.get_sectors(),
+        sectores=sectores,
         tipos_comida=[tipo.value for tipo in TipoComida],
-        error=error,
         per_page=per_page,
         query_args={
             "fecha": filters["fecha"],
@@ -63,7 +57,7 @@ def index():
             "tipo_comida": filters["tipo_comida"],
         },
     )
-    return response, 400 if error else 200
+    return response, 200
 
 @meals_bp.route('/<string:dni>', methods=['GET'])
 @permission_required('ver_comidas_autorizadas')
@@ -78,29 +72,16 @@ def by_person(dni):
             request.args.get("fecha", "").strip(),
         )
     except ValueError as error:
-        return render_template(
-            "authorizedMeals/person_meals.html",
-            persona=None,
-            fecha=request.args.get("fecha", ""),
-            comidas=[],
-            error=str(error),
-            error_title="No se pudieron cargar las solicitudes",
-        ), 400
+        flash(str(error), "danger")
+        return redirect(url_for("meals.index", fecha=date.today().isoformat()))
 
     if resultado is None:
-        return render_template(
-            "authorizedMeals/person_meals.html",
-            persona=None,
-            fecha="",
-            comidas=[],
-            error=f"No existe una persona registrada con DNI {dni}.",
-            error_title="Persona no encontrada",
-        ), 404
+        flash(f"No existe una persona registrada con DNI {dni}.", "warning")
+        return redirect(url_for("meals.index", fecha=date.today().isoformat()))
 
     return render_template(
         "authorizedMeals/person_meals.html",
         persona=resultado["persona"],
         fecha=resultado["fecha"],
         comidas=resultado["solicitudes"],
-        error=None,
     )

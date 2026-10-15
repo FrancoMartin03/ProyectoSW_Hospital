@@ -160,7 +160,6 @@
             </div>
             <div class="modal-body">
                 <div id="delivery-detail-loading" class="text-secondary" role="status">Seleccioná una entrega para ver sus datos.</div>
-                <div id="delivery-detail-error" class="alert alert-danger d-none" role="alert"></div>
                 <dl id="delivery-detail-fields" class="row mb-0 d-none"></dl>
             </div>
         </div>
@@ -172,7 +171,6 @@
         const modalElement = document.getElementById("delivery-detail-modal");
         const detailModal = new bootstrap.Modal(modalElement);
         const loading = document.getElementById("delivery-detail-loading");
-        const errorBox = document.getElementById("delivery-detail-error");
         const fields = document.getElementById("delivery-detail-fields");
 
         const detailLabels = [
@@ -188,7 +186,6 @@
             button.addEventListener("click", async () => {
                 loading.textContent = "Cargando detalle…";
                 loading.classList.remove("d-none");
-                errorBox.classList.add("d-none");
                 fields.classList.add("d-none");
                 fields.replaceChildren();
                 detailModal.show();
@@ -199,7 +196,8 @@
                     });
                     const detail = await response.json();
                     if (!response.ok) {
-                        throw new Error(detail.error || "No se pudo obtener el detalle.");
+                        window.location.reload();
+                        return;
                     }
 
                     detailLabels.forEach(([key, label], index) => {
@@ -226,8 +224,8 @@
                     fields.classList.remove("d-none");
                 } catch (error) {
                     loading.classList.add("d-none");
-                    errorBox.textContent = error.message;
-                    errorBox.classList.remove("d-none");
+                    detailModal.hide();
+                    window.showGlobalAlert("warning", error.message || "No se pudo obtener el detalle.");
                 }
             });
         });
