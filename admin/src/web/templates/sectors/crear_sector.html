@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+
+{% block title %}Crear Sector - Servicio de Alimentación{% endblock %}
+
+{% block header_title %}Sectores o Servicios{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+
+    <!-- BOTÓN VOLVER -->
+    <div class="mb-3">
+        <a href="{{ url_for('sector.index') }}" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-arrow-left me-1"></i> Volver al panel de sectores
+        </a>
+    </div>
+
+    <!-- TARJETA DEL FORMULARIO -->
+    <div class="card shadow-sm border-0 mx-auto" style="max-width: 650px; background-color: #0b2524; border-radius: 1rem;">
+        <div class="card-header border-0 pb-0 pt-4 px-4 bg-transparent">
+            <h4 class="fw-bold text-white mb-1">
+                <i class="bi bi-plus-circle me-2" style="color: var(--accent-mint, #3bf4c7);"></i>Crear Nuevo Sector
+            </h4>
+            <p class="text-secondary small mb-0">Completá los datos requeridos para registrar el sector.</p>
+        </div>
+
+        <div class="card-body p-4">
+            <form method="POST" action="{{ url_for('sector.create') }}">
+
+                <!-- CAMPO NOMBRE -->
+                <div class="mb-3">
+                    <label for="nombre" class="form-label text-light small fw-semibold">
+                        Nombre del sector <span class="text-danger">*</span>
+                    </label> <!-- en onivadility lo que hago es poner que si no coincide con el formato muestre un mensaje-->
+                    <input type="text" 
+                           id="nombre" 
+                           name="nombre" 
+                           class="form-control" 
+                           placeholder="Ej. Terapia Intensiva, Guardia, Pediatría..." 
+                           maxlength="100" 
+                           required 
+                           pattern="[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+"
+                           oninvalid="this.validity.patternMismatch ? this.setCustomValidity('Solo se permiten letras y espacios (sin números ni caracteres especiales).') : this.setCustomValidity('Completá este campo con el nombre del sector.')"
+                           value="{{ (form_data.nombre if form_data is defined and form_data else '') or (form_data.nomb if form_data is defined and form_data else '') }}">
+                    <div class="form-text text-secondary small">
+                        Máximo 100 caracteres. Solo letras y espacios (sin números ni caracteres especiales).
+                    </div>
+                </div>
+
+                <!-- CAMPO DESCRIPCIÓN -->
+                <div class="mb-3">
+                    <label for="descripcion" class="form-label text-light small fw-semibold">
+                        Descripción (Opcional)
+                    </label>
+                    <textarea id="descripcion" 
+                              name="descripcion" 
+                              class="form-control" 
+                              rows="3" 
+                              maxlength="255" 
+                              placeholder="Detalles sobre la ubicación, piso o servicio...">{{ (form_data.descripcion if form_data is defined and form_data else '') or (form_data.desc if form_data is defined and form_data else '') }}</textarea>
+                    <div class="form-text text-secondary small">
+                        Máximo 255 caracteres.
+                    </div>
+                </div>
+
+                <!-- CAMPO ASOCIACIÓN DE JEFES DE SERVICIO CON CHECKBOXES -->
+                <div class="mb-4">
+                    <label class="form-label text-light small fw-semibold d-block">
+                        Asignar Jefes de Servicio (Opcional)
+                    </label>
+    
+                    <!-- Contenedor con borde y scroll -->
+                    <div class="border border-secondary rounded p-3 bg-dark" style="max-height: 180px; overflow-y: auto;">
+                    {% if jefes_disponibles %}
+                    {% for jefe in jefes_disponibles %}
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" 
+                            type="checkbox" 
+                            name="jefes_ids" 
+                            value="{{ jefe.user_id }}" 
+                            id="jefe_{{ jefe.user_id }}"
+                            {% if selected_jefes is defined and jefe.user_id in selected_jefes %}checked{% endif %}>
+                        <label class="form-check-label text-white small" for="jefe_{{ jefe.user_id }}">
+                            {{ jefe.nombreCompleto }} <span class="text-secondary">(DNI: {{ jefe.dni }})</span>
+                        </label>
+                    </div>
+                {% endfor %}
+            {% else %}
+                <p class="text-secondary fst-italic small mb-0">
+                    No hay jefes de servicio disponibles sin asignar.
+                </p>
+            {% endif %}
+        </div>
+    
+        <div class="form-text text-secondary small mt-1">
+            Marcá los casilleros de los jefes que pertenecerán a este sector.
+        </div>
+    </div>
+
+                <!-- ACCIONES -->
+                <div class="d-flex justify-content-end gap-2 pt-2">
+                    <a href="{{ url_for('sector.index') }}" class="btn btn-outline-secondary px-4">
+                        Cancelar
+                    </a>
+                    <button type="submit" class="btn fw-semibold px-4" 
+                            style="background-color: var(--accent-mint, #3bf4c7); color: #061918; border: none;">
+                        <i class="bi bi-check-lg me-1"></i> Guardar sector
+                    </button>
+                </div>
+
+            </form>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

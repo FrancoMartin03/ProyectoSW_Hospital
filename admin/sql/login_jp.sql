@@ -143,7 +143,8 @@ INSERT INTO permiso ("nombrePermiso") VALUES
     ('ver_resumen_pedidos'),
     ('ver_resumen_autorizaciones'),
     ('ver_comidas_autorizadas'),
-    ('ver_cupos')
+    ('ver_cupos'),
+    ('listar_sectores')
 ON CONFLICT ("nombrePermiso") DO NOTHING;
 
 -- ==========================================
@@ -216,7 +217,7 @@ ON CONFLICT (email) DO NOTHING;
 -- ==========================================
 -- Usuario: demo_autorizador
 -- Contraseña: admin123
--- Se crean 10 pedidos confirmados, con 5 solicitudes cada uno.
+-- Se crean 10 pedidos pendientes, con 5 solicitudes cada uno.
 
 INSERT INTO sector (nombre, descripcion, activo, "fechaCreacion", "ultimaModificacion")
 VALUES (

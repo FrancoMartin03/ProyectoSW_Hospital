@@ -1,4 +1,4 @@
-from flask import Blueprint, render_template, request, jsonify, session
+from flask import Blueprint, render_template, request, jsonify, session, flash, redirect, url_for
 from src.core.services.userService import UserService
 from src.core.services.summaryService import SummaryService
 from src.core.services.sectorService import SectorService
@@ -30,13 +30,15 @@ def list_requests():
     tipo_menu=generalSettingsService.get_paginated_menu_types() #para poder hacer select y enviar como filtro
     
     usuario_id = session.get('user_id')
-
     usuario=UserService.get_user_by_id(usuario_id)
     
     if usuario.role_name == "Jefe de Servicio": # verificación para restriccion de sector
         sector=usuario.sector_id
     else:
         sector=convertir_entero('sector')##sino hago una excepcion
+
+    page = max(request.args.get('page',1, type=int), 1)
+    per_page=25
     
     filters={
         "fecha_desde": verificar_string('fecha_desde'),
@@ -47,10 +49,11 @@ def list_requests():
         "tipo_menu": convertir_entero('tipo_menu'),
     }
     try:
-        result = SummaryService.get_requests_summary(agrupamiento=agrupamiento, filters=filters)
-    except ValueError as error:
-        return jsonify({"error":str(error)}), 400
-    return render_template('summary/resumen_pedidos.html',result=result,filters=filters, agrupamiento=agrupamiento, usuario=usuario, sectores=sectores, tipo_menu=tipo_menu)
+        result = SummaryService.get_requests_summary(agrupamiento=agrupamiento, filters=filters, page=page, per_page=per_page)
+    except ValueError as err:
+        flash(str(err), 'danger')
+        return redirect(url_for('summary.resumenes'))
+    return render_template('summary/resumen_pedidos.html',result=result["resumen"], pagination=result,filters=filters, agrupamiento=agrupamiento, usuario=usuario, sectores=sectores, tipo_menu=tipo_menu)
 
 @summary_bp.route('/authorizations', methods=['GET'])
 @permission_required('ver_resumen_autorizaciones')
@@ -59,6 +62,9 @@ def list_authorizations():
     agrupamiento = request.args.get('agrupamiento')
     sectores= SectorService.get_sectors()
     tipo_menu=generalSettingsService.get_paginated_menu_types()
+
+    page = max(request.args.get('page',1, type=int), 1)
+    per_page=25
 
     filters = {
         "fecha_desde": verificar_string('fecha_desde'),
@@ -70,11 +76,12 @@ def list_authorizations():
     }
 
     try:
-        result = SummaryService.get_authorizations_summary(agrupamiento=agrupamiento, filters=filters)
-    except ValueError as error:
-        return jsonify({"error":str(error)}), 400
-    
-    return render_template ('summary/resumen_autorizados.html',result=result,filters=filters, agrupamiento=agrupamiento, sectores=sectores, tipo_menu=tipo_menu)
+        result = SummaryService.get_authorizations_summary(agrupamiento=agrupamiento, filters=filters, page=page, per_page=per_page)
+    except ValueError as err:
+        flash(str(err), 'danger')
+        return redirect(url_for('summary.resumenes'))
+        #return jsonify({"error":str(err)}), 400
+    return render_template ('summary/resumen_autorizados.html',result=result['resumen'],pagination=result,filters=filters, agrupamiento=agrupamiento, sectores=sectores, tipo_menu=tipo_menu)
 
 
 @summary_bp.route('/deliveries', methods=['GET'])
@@ -84,6 +91,9 @@ def list_deliveries():
     agrupamiento = request.args.get('agrupamiento')
     sectores= SectorService.get_sectors()
     tipo_menu=generalSettingsService.get_paginated_menu_types()
+
+    page = max(request.args.get('page',1, type=int), 1)
+    per_page=25
 
     filters={
         "fecha_desde": verificar_string('fecha_desde'),
@@ -95,10 +105,12 @@ def list_deliveries():
     }
 
     try:
-        result = SummaryService.get_deliveries_summary(agrupamiento=agrupamiento, filters=filters)
-    except ValueError as error:
-        return jsonify({"error":str(error)}), 400
+        result = SummaryService.get_deliveries_summary(agrupamiento=agrupamiento, filters=filters, page=page, per_page=per_page)
+    except ValueError as err:
+        flash(str(err), 'danger')
+        return redirect(url_for('summary.resumenes'))
+        #return jsonify({"error":str(error)}), 400
 
-    return render_template ('summary/resumen_entregas.html',result=result,filters=filters, agrupamiento=agrupamiento, sectores=sectores, tipo_menu=tipo_menu)
+    return render_template ('summary/resumen_entregas.html',result=result['resumen'],pagination=result,filters=filters, agrupamiento=agrupamiento, sectores=sectores, tipo_menu=tipo_menu)
     
 

@@ -117,7 +117,7 @@
                     <label for="estado" class="form-label small">Estado</label>
                     <select id="estado" name="estado" class="form-select form-select-sm">
                         <option value="">Todos</option>
-                        <option value="True"{% if filters.estado|string|lower in ['true', '1'] %}selected{% endif %}> Autorizada</option>
+                        <option value="True" {% if filters.estado|string|lower in ['true', '1'] %}selected{% endif %}>Autorizada</option>
                         <option value="false" {% if filters.estado|string|lower in ['false', '0'] %}selected{% endif %}>Rechazada</option>
                     </select>
                 </div>
@@ -138,7 +138,11 @@
     <div class="card shadow-sm">
         <div class="card-header border-0 pb-0 d-flex justify-content-between align-items-center">
             <h5 class="fw-semibold text-white m-0">Totales: Autorizados vs. Entregados</h5>
-            {% if result %}
+            {% if pagination and pagination.total is defined %}
+                <span class="badge" style="background-color: rgba(59, 244, 199, 0.15); color: var(--accent-mint);">
+                    {{ pagination.total }} registros totales
+                </span>
+            {% elif result %}
                 <span class="badge" style="background-color: rgba(59, 244, 199, 0.15); color: var(--accent-mint);">
                     {{ result|length }} registros
                 </span>
@@ -230,7 +234,7 @@
                                         {{ row.total_entregas }}
                                     </td>
 
-                                    <!-- DIFERENCIA (Autorizados no entregados aún) -->
+                                    <!-- DIFERENCIA -->
                                     <td class="text-end fw-bold">
                                         {% if row.diferencia > 0 %}
                                             <span class="badge rounded-pill" style="background-color: rgba(255, 193, 7, 0.15); color: #ffc107; border: 1px solid rgba(255, 193, 7, 0.3);">
@@ -253,6 +257,42 @@
                     </tbody>
                 </table>
             </div>
+
+            <!-- CONTROLES DE PAGINACIÓN -->
+            {% if pagination and pagination.pages > 1 %}
+            <div class="d-flex justify-content-between align-items-center mt-3 pt-3 border-top border-secondary">
+                <small class="text-muted">
+                    Página {{ pagination.current_page }} de {{ pagination.pages }} ({{ pagination.total }} registros)
+                </small>
+                <nav aria-label="Navegación de páginas">
+                    <ul class="pagination pagination-sm mb-0">
+                        <!-- Botón Anterior -->
+                        <li class="page-item {% if pagination.current_page <= 1 %}disabled{% endif %}">
+                            <a class="page-link" href="{{ url_for('summary.list_deliveries', page=pagination.current_page - 1, agrupamiento=agrupamiento, fecha_desde=filters.fecha_desde, fecha_hasta=filters.fecha_hasta, sector=filters.sector, tipo_comida=filters.tipo_comida, estado=filters.estado, tipo_menu=filters.tipo_menu) }}">
+                                Anterior
+                            </a>
+                        </li>
+
+                        <!-- Números de Página -->
+                        {% for p in range(1, pagination.pages + 1) %}
+                            <li class="page-item {% if p == pagination.current_page %}active{% endif %}">
+                                <a class="page-link" href="{{ url_for('summary.list_deliveries', page=p, agrupamiento=agrupamiento, fecha_desde=filters.fecha_desde, fecha_hasta=filters.fecha_hasta, sector=filters.sector, tipo_comida=filters.tipo_comida, estado=filters.estado, tipo_menu=filters.tipo_menu) }}">
+                                    {{ p }}
+                                </a>
+                            </li>
+                        {% endfor %}
+
+                        <!-- Botón Siguiente -->
+                        <li class="page-item {% if pagination.current_page >= pagination.pages %}disabled{% endif %}">
+                            <a class="page-link" href="{{ url_for('summary.list_deliveries', page=pagination.current_page + 1, agrupamiento=agrupamiento, fecha_desde=filters.fecha_desde, fecha_hasta=filters.fecha_hasta, sector=filters.sector, tipo_comida=filters.tipo_comida, estado=filters.estado, tipo_menu=filters.tipo_menu) }}">
+                                Siguiente
+                            </a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+            {% endif %}
+
         </div>
     </div>
 
