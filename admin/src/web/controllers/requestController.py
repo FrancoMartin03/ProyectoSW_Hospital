@@ -28,8 +28,17 @@ def index():
         periodicidades=[p.value for p in Periodicidad],
     )
 
+@requests_view_bp.route('/nuevo', methods=['GET'])
+def new():
+    "Muestra la pantalla de alta de pedidos."
+    if 'user_id' not in session:
+        return redirect(url_for('auth.login_form'))
 
-
+    return render_template(
+        'requests/new.html',
+        tipos_comida=[t.value for t in TipoComida],
+        periodicidades=[p.value for p in Periodicidad],
+    )
 
 @requests_bp.route('/', methods=['POST'])
 @permission_required('gestionar_pedidos')
