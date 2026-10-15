@@ -79,6 +79,7 @@ class AuthorizationService:
         filters = filters or {}
 
         pedido = AuthorizationService._get_request_model(request_id)
+        AuthorizationService.validate_request_exists(pedido)
 
         solicitudes = list(pedido.solicitudes)
 
@@ -98,8 +99,6 @@ class AuthorizationService:
                 if solicitud.tipoMenu.tipo.value.casefold() == tipo_menu
                 or solicitud.tipoMenu.tipo.name.casefold() == tipo_menu
             ]
-
-        AuthorizationService.validate_request_status(pedido)
 
         return AuthorizationService.build_request_detail_dto(pedido, solicitudes)
 
@@ -211,10 +210,14 @@ class AuthorizationService:
     # Si el pedido no existe o no está CONFIRMADO, lanzamos excepción para que el controlador devuelva un error 404 o 400 según corresponda
     @staticmethod
     def validate_request_status(pedido: Pedido | None):
-        if pedido is None:
-            raise ValueError("Pedido no encontrado.")
+        AuthorizationService.validate_request_exists(pedido)
         if pedido.estado != EstadoPedido.CONFIRMADO:
             raise ValueError("El pedido no está en estado CONFIRMADO.")
+
+    @staticmethod
+    def validate_request_exists(pedido: Pedido | None):
+        if pedido is None:
+            raise ValueError("Pedido no encontrado.")
 
 
     #validar las decisiones recibidas para autorizar o rechazar un pedido, 
@@ -322,7 +325,7 @@ class AuthorizationService:
                 persona_dni=solicitud.persona.dni,
                 persona_nombre=solicitud.persona.nombreCompleto,
                 menu_nombre=solicitud.menu.tipoComida.value,
-                tipo_menu_nombre=solicitud.menu.tipoMenu.tipo,
+                tipo_menu_nombre=solicitud.menu.tipoMenu.tipo.value,
                 condicion=solicitud.condicion.value,
                 autorizada=solicitud.estado == EstadoSolicitud.AUTORIZADA
             )
