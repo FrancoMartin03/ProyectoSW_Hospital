@@ -74,12 +74,12 @@ def index():
     #Filtro Jefe de Servicio
     jefe_id = request.args.get('jefe_id', type=int)
 
-    #parametros para ordenar
-    order_by = request.args.get('order_by', 'nombre').strip().lower()
+    #parametros para ordenar, por defecto por id de forma ascendente
+    order_by = request.args.get('order_by', 'sector_id').strip().lower()
     order_dir = request.args.get('order_dir', 'asc').strip().lower()
 
-    if order_by not in ['nombre', 'fechacreacion']:
-        order_by = 'nombre'
+    if order_by not in ['nombre', 'fechacreacion', 'sector_id']:
+        order_by = 'sector_id'
     if order_dir not in ['asc', 'desc']:
         order_dir = 'asc'
     

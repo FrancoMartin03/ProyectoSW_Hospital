@@ -174,11 +174,12 @@ class SectorService:
                 )
 
         columnas_orden = {
+          "sector_id":Sector.sector_id,
           "nombre": Sector.nombre,
-          "fechacreacion": Sector.fechaCreacion,
+          "fechacreacion": Sector.fechaCreacion
         }
 
-        campo = order_by.lower().strip() if order_by else "nombre"
+        campo = order_by.lower().strip() if order_by else "sector_id"
         direccion = order_dir.lower().strip() if order_dir else "asc" #por default se pone de forma ascendente
 
         columna = columnas_orden.get(campo, Sector.nombre)
@@ -330,6 +331,7 @@ class SectorService:
         # A los marcados que no pertenecían, les asignamos este sector
         for jefe in usuarios_nuevos:
             jefe.sector_id = dto.sector_id
+        sector.ultimaModificacion = datetime.now()
         try:
             db.session.commit()
             db.session.refresh(sector)

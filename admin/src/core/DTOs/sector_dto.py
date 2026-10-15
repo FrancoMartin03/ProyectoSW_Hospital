@@ -10,6 +10,8 @@ class SectorEntregaDTO:
     estado:str
     activo: bool
     jefes: list = (None)
+    fechacreacion: Optional[str] = None
+    fecha_modificacion: Optional[str] = None
     @staticmethod
     def from_entity(sector : Sector) -> 'SectorEntregaDTO':
         todos_los_usuarios = sector.usuarios if sector.usuarios else []
@@ -24,6 +26,8 @@ class SectorEntregaDTO:
             estado="Activo" if sector.activo else "Inactivo",
             activo=sector.activo,
             jefes=jefes_asignados,
+            fechacreacion=sector.fechaCreacion.strftime("%d/%m/%Y %H:%M"),
+            fecha_modificacion=sector.ultimaModificacion.strftime("%d/%m/%Y %H:%M")
         )
         
 
