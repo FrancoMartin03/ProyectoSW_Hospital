@@ -127,3 +127,53 @@ def delete(dni):
     except Exception as e:
         flash("Error interno al procesar la baja del personal.", "danger")
         return redirect(url_for('personnel.index'))
+
+@personnel_bp.route('/import-preview', methods=['POST'])
+@permission_required('gestionar_personal')
+def import_preview():
+    """Endpoint para recibir el CSV, analizarlo y retornar el JSON con la previsualización."""
+    if 'archivo_csv' not in request.files:
+        flash("No se ha seleccionado ningun archivo", "warning")
+        return redirect(url_for('personnel.index'))
+        #return jsonify({"error": "No se ha proporcionado ningún archivo."}), 400
+    
+    file = request.files['archivo_csv']
+    if file.filename == '':
+        flash("Error en el archivo seleccionado.", "warning")
+        return redirect(url_for('personnel.index'))
+        #return jsonify({"error": "Archivo seleccionado inválido."}), 400
+
+    try:
+        analisis = PersonnelService.preview_csv_import(file)
+        return jsonify(analisis), 200
+    except ValueError as e:
+        flash({"Error ": str(e)}, "danger")
+        return redirect(url_for('personnel.index'))
+        #return jsonify({"error": str(e)}), 400
+    except Exception as e:
+        flash("Error interno al procesar el archivo", "danger")
+        return redirect(url_for('personnel.index'))
+        #return jsonify({"error": "Error interno al procesar el archivo."}), 500
+
+@personnel_bp.route('/import-confirm', methods=['POST'])
+@permission_required('gestionar_personal')
+def import_confirm():
+    """Endpoint que recibe los registros tildados por el usuario y efectúa la importación masiva."""
+    import json
+    data = request.form.get('registros_seleccionados')
+    
+    if not data:
+        flash("No se seleccionó ningún registro para importar.", "warning")
+        return redirect(url_for('personnel.index'))
+
+    try:
+        registros = json.loads(data)
+        user_role = session.get('role')
+        user_sector_id = session.get('sector_id')
+
+        importados = PersonnelService.process_confirm_import(registros, user_role=user_role, user_sector_id=user_sector_id)
+        flash(f"¡Importación exitosa! Se registraron {importados} personas correctamente.", "success")
+    except Exception as e:
+        flash("Ocurrió un error al procesar la importación masiva.", "danger")
+
+    return redirect(url_for('personnel.index'))

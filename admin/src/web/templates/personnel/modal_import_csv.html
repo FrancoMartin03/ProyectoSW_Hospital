@@ -1,0 +1,39 @@
+<div class="modal fade" id="modalInstruccionesCsv" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg" style="background-color: var(--bg-card); color: var(--text-light);">
+            <header class="modal-header border-bottom border-secondary opacity-75" style="background-color: #071f1d;">
+                <h5 class="modal-title text-white fw-semibold">
+                    <i class="bi bi-file-earmark-arrow-up-fill me-2" style="color: var(--accent-mint);"></i> Importación Masiva de Personal
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </header>
+            <div class="modal-body p-4">
+                <p class="small text-light">El archivo debe estar en formato <strong>CSV</strong> y contener los nombres exactos (texto) en la primera línea:</p>
+                <div class="bg-black p-2 rounded small font-monospace text-success mb-3 border border-secondary">
+                    DNI, Nombre Completo, Tipo Persona, Tipo Menu, Sector
+                </div>
+                <ul class="small text-white ps-3 mb-4">
+                    <li><strong>DNI:</strong> 7 u 8 dígitos numéricos.</li>
+                    <li><strong>NombreCompleto:</strong> Nombre y apellido.</li>
+                    <li><strong>Tipo Persona:</strong> Nombre del tipo (ej: Médico, Enfermero, Residente).</li>
+                    <li><strong>Tipo Menu:</strong> Nombre del menú (ej: General, Vegano, Celíaco).</li>
+                    <li><strong>Sector:</strong> Nombre del sector (opcional si es Residente).</li>
+                </ul>
+                <form id="formUploadCsv" enctype="multipart/form-data">
+                    <div class="mb-3">
+                        <label for="archivoCsvInput" class="form-label small fw-bold">Seleccionar archivo CSV:</label>
+                        <input type="file" class="form-control form-control-sm bg-secondary text-light border-0" id="archivoCsvInput" name="archivo_csv" accept=".csv" required>
+                    </div>
+                </form>
+                <div id="loadingCsv" class="d-none text-center py-2">
+                    <div class="spinner-border spinner-border-sm text-light me-2" role="status"></div>
+                    <span class="small text-light">Analizando archivo y mapeando datos...</span>
+                </div>
+            </div>
+            <footer class="modal-footer border-top border-secondary opacity-75" style="background-color: #071f1d;">
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btnAnalizarCsv">Analizar Archivo</button>
+            </footer>
+        </div>
+    </div>
+</div>

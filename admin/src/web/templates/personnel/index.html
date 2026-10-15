@@ -14,12 +14,17 @@
                     <h5 class="card-title mb-1 text-white fw-bold">Listado de Personal</h5>
                     <p class="text-white small mb-0">Administración del personal del hospital, tipos, sectores y menús asignados.</p>
                 </div>
-                <button type="button" class="btn btn-primary" 
-                        data-bs-toggle="modal" 
-                        data-bs-target="#modalPersonal"
-                        data-modo="create">
-                    <i class="bi bi-person-plus-fill me-1"></i> Nuevo Personal
-                </button>
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-outline-light" data-bs-toggle="modal" data-bs-target="#modalInstruccionesCsv">
+                        <i class="bi bi-file-earmark-arrow-up-fill me-1"></i> Importar Personal
+                    </button>
+                    <button type="button" class="btn btn-primary" 
+                            data-bs-toggle="modal" 
+                            data-bs-target="#modalPersonal"
+                            data-modo="create">
+                        <i class="bi bi-person-plus-fill me-1"></i> Nuevo Personal
+                    </button>
+                </div>
             </div>
         </header>
 
@@ -254,6 +259,8 @@
 <!-- Inclusión de los Modales -->
 {% include 'personnel/modal_personnel.html' %}
 {% include 'personnel/modal_view_personnel.html' %}
+{% include 'personnel/modal_import_csv.html' %}
+{% include 'personnel/modal_import_preview.html' %}
 
 <!-- Manejo del DOM para Filtros Automáticos y Modales -->
 <script>
@@ -265,7 +272,7 @@
     }
 
     document.addEventListener('DOMContentLoaded', () => {
-        // --- Filtros Automáticos se mandan automaticamente ---
+        // --- Filtros Automáticos ---
         const formFiltros = document.getElementById('formFiltros');
         const autoSubmitElements = document.querySelectorAll('.auto-submit');
 
@@ -283,6 +290,130 @@
                 });
             }
         });
+
+        // --- Lógica para Importación Masiva de CSV ---
+        const btnAnalizar = document.getElementById('btnAnalizarCsv');
+        const archivoInput = document.getElementById('archivoCsvInput');
+        const loadingCsv = document.getElementById('loadingCsv');
+
+        if (btnAnalizar) {
+            btnAnalizar.addEventListener('click', async () => {
+                if (!archivoInput.files || archivoInput.files.length === 0) {
+                    alert('Por favor seleccione un archivo CSV primero.');
+                    return;
+                }
+
+                const formData = new FormData();
+                formData.append('archivo_csv', archivoInput.files[0]);
+
+                loadingCsv.classList.remove('d-none');
+                btnAnalizar.disabled = true;
+
+                try {
+                    const response = await fetch("{{ url_for('personnel.import_preview') }}", {
+                        method: 'POST',
+                        body: formData
+                    });
+
+                    const data = await response.json();
+                    loadingCsv.classList.add('d-none');
+                    btnAnalizar.disabled = false;
+
+                    if (!response.ok) {
+                        alert(data.error || 'Error al analizar el archivo.');
+                        return;
+                    }
+
+                    // Rellenar contadores de las pestañas
+                    document.getElementById('countNuevos').textContent = data.nuevos.length;
+                    document.getElementById('countExistentes').textContent = data.existentes.length;
+                    document.getElementById('countErrores').textContent = data.errores.length;
+
+                    // Poblar tabla de Nuevos
+                    const tbodyNuevos = document.getElementById('tbodyNuevos');
+                    tbodyNuevos.innerHTML = '';
+                    data.nuevos.forEach((item) => {
+                        tbodyNuevos.innerHTML += `
+                            <tr>
+                                <td><input type="checkbox" class="form-check-input check-nuevo" value='${JSON.stringify(item)}' checked></td>
+                                <td>${item.dni}</td>
+                                <td>${item.nombreCompleto}</td>
+                                <td>${item.nombre_tipo}</td>
+                                <td>${item.nombre_menu}</td>
+                                <td>${item.nombre_sector}</td>
+                            </tr>
+                        `;
+                    });
+
+                    // Poblar tabla de Existentes
+                    const tbodyExistentes = document.getElementById('tbodyExistentes');
+                    tbodyExistentes.innerHTML = '';
+                    data.existentes.forEach(item => {
+                        tbodyExistentes.innerHTML += `
+                            <tr>
+                                <td>${item.dni}</td>
+                                <td>${item.nombreCompleto}</td>
+                                <td>${item.nombre_tipo}</td>
+                                <td>${item.nombre_menu}</td>
+                            </tr>
+                        `;
+                    });
+
+                    // Poblar tabla de Errores
+                    const tbodyErrores = document.getElementById('tbodyErrores');
+                    tbodyErrores.innerHTML = '';
+                    data.errores.forEach(err => {
+                        tbodyErrores.innerHTML += `
+                            <tr>
+                                <td>${err.fila}</td>
+                                <td>${err.dni}</td>
+                                <td>${err.nombre}</td>
+                                <td class="text-danger">${err.motivo}</td>
+                            </tr>
+                        `;
+                    });
+
+                    // Cerrar modal de instrucciones y abrir modal de resultados
+                    const modalInstruccionesEl = document.getElementById('modalInstruccionesCsv');
+                    const modalInstrucciones = bootstrap.Modal.getInstance(modalInstruccionesEl) || new bootstrap.Modal(modalInstruccionesEl);
+                    modalInstrucciones.hide();
+                    
+                    new bootstrap.Modal(document.getElementById('modalResultadoCsv')).show();
+
+                } catch (error) {
+                    loadingCsv.classList.add('d-none');
+                    btnAnalizar.disabled = false;
+                    alert('Error de conexión al procesar la solicitud.');
+                }
+            });
+        }
+
+        // Checkbox Master para seleccionar/deseleccionar todos los nuevos
+        const selectAllNuevos = document.getElementById('selectAllNuevos');
+        if (selectAllNuevos) {
+            selectAllNuevos.addEventListener('change', (e) => {
+                document.querySelectorAll('.check-nuevo').forEach(chk => chk.checked = e.target.checked);
+            });
+        }
+
+        // Serializar los registros tildados antes de confirmar la importación final
+        const formConfirmar = document.getElementById('formConfirmarImportacion');
+        if (formConfirmar) {
+            formConfirmar.addEventListener('submit', (e) => {
+                const seleccionados = [];
+                document.querySelectorAll('.check-nuevo:checked').forEach(chk => {
+                    seleccionados.push(JSON.parse(chk.value));
+                });
+
+                if (seleccionados.length === 0) {
+                    e.preventDefault();
+                    alert('Debe seleccionar al menos un registro para importar.');
+                    return;
+                }
+
+                document.getElementById('inputRegistrosSeleccionados').value = JSON.stringify(seleccionados);
+            });
+        }
 
         // --- Lógica para el Modal de Ver Detalle ---
         const modalVerDetalle = document.getElementById('modalVerDetallePersonal');
