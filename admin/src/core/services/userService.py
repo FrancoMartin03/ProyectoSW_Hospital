@@ -186,14 +186,23 @@ class UserService:
         #  raise ValueError("El usuario que intentas actualizar no existe.")
 
         # -------------------- VALIDACIONES SOBRE EL DNI --------------------------
-        if dto.dni and dto.dni != user.dni:
-            if db.session.scalar(select(Usuario).filter_by(dni=dto.dni)):
-                raise ValueError("El DNI ingresado ya está en uso por otro usuario.")
-            user.dni = dto.dni
-        
-        dni_limpio = re.sub(r'\D', '', str(dto.dni))
-        if len(dni_limpio) > 12:
-            raise ValueError("El DNI ingresado no es válido. Debe contener entre 7 y 8 digitos.")
+        if dto.dni:
+            dni_str = str(dto.dni).strip()
+            
+            # Valida que solo tiene numeros
+            if not dni_str.isdigit():
+                raise ValueError("El DNI ingresado debe contener únicamente números.")
+                
+            dni_limpio = re.sub(r'\D', '', dni_str)
+            
+            # Valida rango (entre 7 y 8 dígitos)
+            if not (7 <= len(dni_limpio) <= 8):
+                raise ValueError("El DNI ingresado no es válido. Debe contener entre 7 y 8 dígitos.")
+
+            if dni_limpio != user.dni:
+                if db.session.scalar(select(Usuario).filter_by(dni=dni_limpio)):
+                    raise ValueError("El DNI ingresado ya está en uso por otro usuario.")
+                user.dni = dni_limpio
 
         if dto.email and dto.email != user.email:
             if db.session.scalar(select(Usuario).filter_by(email=dto.email)):
