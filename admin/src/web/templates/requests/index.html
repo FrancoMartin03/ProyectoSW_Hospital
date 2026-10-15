@@ -64,9 +64,9 @@
                     </button>
                 </div>
                 <div class="col-12 col-md text-md-end">
-                    <button type="button" id="btn-nuevo" class="btn btn-sm fw-semibold" style="background-color: #1fe0ae; color: #08231e;">
+                    <a href="{{ url_for('requests_view.new') }}" class="btn btn-sm fw-semibold" style="background-color: #1fe0ae; color: #08231e;">
                         <i class="bi bi-plus-lg me-1"></i> Nuevo pedido
-                    </button>
+                    </a>
                 </div>
             </form>
         </div>
@@ -395,14 +395,6 @@
         document.querySelectorAll('.input-dnis').forEach(input => input.value = '');
     }
 
-    function abrirAlta() {
-        limpiarFormulario();
-        document.getElementById('modal-pedido-titulo').textContent = 'Nuevo pedido';
-        document.getElementById('seccion-fechas').classList.remove('d-none');
-        document.getElementById('texto-fecha-edicion').classList.add('d-none');
-        modalPedido.show();
-    }
-
     async function abrirEdicion(id) {
         const detalle = await obtenerDetalle(id);
         if (!detalle) return;
@@ -512,7 +504,6 @@
     document.addEventListener('DOMContentLoaded', () => {
         modalPedido = new bootstrap.Modal(document.getElementById('modal-pedido'));
         modalDetalle = new bootstrap.Modal(document.getElementById('modal-detalle'));
-        document.getElementById('btn-nuevo').addEventListener('click', abrirAlta);
         document.getElementById('form-pedido').addEventListener('submit', guardarPedido);
         document.getElementById('form-filtros').addEventListener('submit', evento => {
             evento.preventDefault();
