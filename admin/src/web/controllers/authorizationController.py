@@ -4,6 +4,7 @@ from flask import Blueprint, jsonify, render_template, request, session
 
 from src.core.services.authorizationService import AuthorizationService
 from src.web.handlers.permisos import permission_required
+from src.web.handlers.pagination import parse_page_size
 
 
 authorizations_bp = Blueprint("authorizations", __name__, url_prefix="/api/v1/authorizations")
@@ -17,7 +18,7 @@ def _authorization_to_dict(authorization):
 def list_authorizations():
     """Lista los pedidos y acepta filtros por query string."""
     page = request.args.get("page", 1, type=int)
-    per_page = request.args.get("per_page", 25, type=int)
+    per_page = parse_page_size(request.args.get("per_page", 25))
     filters = {
         "fecha_desde": request.args.get("fecha_desde", ""),
         "fecha_hasta": request.args.get("fecha_hasta", ""),
@@ -39,6 +40,8 @@ def list_authorizations():
         pedidos=resultado["authorizations"],
         pagination=resultado["pagination"],
         filters=filters,
+        per_page=per_page,
+        query_args=filters,
     )
 
 

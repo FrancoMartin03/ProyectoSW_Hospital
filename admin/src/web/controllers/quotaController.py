@@ -5,6 +5,7 @@ from src.core.enums.tipoComida_enum import TipoComida
 from src.core.exceptions import ForbiddenSectorError
 from src.web.handlers.sesion import sector_del_usuario
 from src.web.handlers.permisos import permission_required
+from src.web.handlers.pagination import parse_page_size
 
 
 
@@ -80,6 +81,7 @@ def list_quotas():
     page = request.args.get('page', default=1, type=int)
     if page < 1:
         page = 1
+    per_page = parse_page_size(request.args.get('per_page', 25))
     filters = {
         'sector_id': request.args.get('sector_id', type=int),
         'tipo_comida': request.args.get('tipo_comida', type=str)
@@ -87,7 +89,12 @@ def list_quotas():
 
     #2. Llama al servicio para obtener los cupos y el total.
     try:
-        cuotas, total = QuotaService.get_paginated_quotas(page=page, filters=filters, sector_usuario=sector_usuario)
+        cuotas, total = QuotaService.get_paginated_quotas(
+            page=page,
+            per_page=per_page,
+            filters=filters,
+            sector_usuario=sector_usuario,
+        )
     except ValueError as e:
         return jsonify({'error': str(e)}), 400
     except ForbiddenSectorError:
@@ -98,4 +105,5 @@ def list_quotas():
         'items': cuotas,
         'total': total,
         'page': page,
+        'per_page': per_page,
     }), 200

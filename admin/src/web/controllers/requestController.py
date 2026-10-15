@@ -8,6 +8,7 @@ from src.core.enums.pedido_enum import EstadoPedido
 from src.core.enums.periodicidad_enum import Periodicidad
 from src.web.handlers.sesion import sector_del_usuario
 from src.web.handlers.permisos import permission_required
+from src.web.handlers.pagination import parse_page_size
 
 requests_bp = Blueprint('requests', __name__, url_prefix='/api/requests')
 requests_view_bp = Blueprint('requests_view', __name__, url_prefix='/pedidos')
@@ -100,6 +101,7 @@ def list_requests():
     page = request.args.get('page', default=1, type=int)
     if page < 1:
         page = 1
+    per_page = parse_page_size(request.args.get('per_page', 25))
     filters = {
         'fechainicio': request.args.get('fechainicio', type=str),
         'fechafin': request.args.get('fechafin', type=str),
@@ -113,7 +115,7 @@ def list_requests():
 
     #2. Llama al servicio para obtener los pedidos.
     try:
-        pedidos, total = RequestService.get_paginated_requests(sector_usuario, page=page, filters=filters)
+        pedidos, total = RequestService.get_paginated_requests(sector_usuario,page=page,per_page=per_page,filters=filters,)
     except ValueError as e:
         return jsonify({'error': str(e)}), 400
 
@@ -123,6 +125,7 @@ def list_requests():
         'items': pedidos,
         'total': total,
         'page': page,
+        'per_page': per_page,
     }), 200
 
 
@@ -142,4 +145,3 @@ def delete_request(request_id):
     if pedido is None:
         return jsonify({'error': 'Pedido no encontrado'}), 404
     return '', 204
-

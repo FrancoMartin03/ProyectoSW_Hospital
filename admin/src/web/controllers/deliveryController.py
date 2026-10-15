@@ -11,6 +11,7 @@ from src.core.services.deliveryService import (
 from src.core.DTOs.delivery_dto import RegistrarEntregasDTO, PersonaEntregaDTO
 from src.core.enums.tipoComida_enum import TipoComida
 from src.web.handlers.permisos import permission_required
+from src.web.handlers.pagination import parse_page_size
 
 delivery_bp = Blueprint('deliveries', __name__, url_prefix='/api/deliveries')
 
@@ -31,7 +32,7 @@ def list_deliveries():
         return redirect(url_for("auth.login_form"))
 
     page = max(request.args.get('page', 1, type=int), 1)
-    per_page = 25
+    per_page = parse_page_size(request.args.get("per_page", 25))
     filters = {
         "fecha_desde": request.args.get("fecha_desde", ""),
         "fecha_hasta": request.args.get("fecha_hasta", ""),
@@ -56,6 +57,13 @@ def list_deliveries():
         filters=filters,
         sectores=sectores,
         tipos_comida=tipos_comida,
+        per_page=per_page,
+        query_args={
+            "fecha_desde": filters["fecha_desde"],
+            "fecha_hasta": filters["fecha_hasta"],
+            "sector_id": filters["sector"],
+            "tipo_comida": filters["tipo_comida"],
+        },
     )
 
 

@@ -1,5 +1,6 @@
 from flask import Blueprint, render_template, request,jsonify, abort, session
 from src.web.handlers.permisos import permission_required
+from src.web.handlers.pagination import parse_page_size
 from src.core.services.sectorService import SectorService
 from src.core.services.userService import UserService
 from datetime import date
@@ -18,12 +19,19 @@ def index():
     else:
         estado_bool = True
     page = max(request.args.get('page',1, type=int), 1)
-    per_page=25
+    per_page = parse_page_size(request.args.get('per_page', 25))
     filters = {
         "estado": estado_bool
     }
     result = SectorService.get_sectors(page=page, per_page=per_page,filters=filters)
-    return render_template('sectors/index.html',sectores=result["sectores"],pagination=result,estado_actual=estado)
+    return render_template(
+        'sectors/index.html',
+        sectores=result["sectores"],
+        pagination=result,
+        estado_actual=estado,
+        per_page=per_page,
+        query_args={"estado": estado},
+    )
 
 @sector_bp.route('/<int:sector_id>', methods=['GET'])
 @permission_required('listar_sectores')   
@@ -50,7 +58,7 @@ def get_sector_personnel():
     else:
         fecha=request.args.get('fecha')
     page = max(request.args.get('page',1, type=int), 1)
-    per_page=25
+    per_page = parse_page_size(request.args.get('per_page', 25))
     filters={
         "sector":sector_id,
         "fecha": fecha

@@ -2,6 +2,7 @@ from flask import Blueprint, render_template, request, session, redirect, url_fo
 from src.core.enums.tipoComida_enum import TipoComida
 from src.core.services.authorizedMealsService import MealsService
 from src.web.handlers.permisos import permission_required
+from src.web.handlers.pagination import parse_page_size
 
 meals_bp = Blueprint('meals', __name__, url_prefix='/api/authorized-meals')
 
@@ -13,6 +14,7 @@ def index():
         return redirect(url_for("auth.login_form"))
 
     page = max(request.args.get("page", 1, type=int), 1)
+    per_page = parse_page_size(request.args.get("per_page", 25))
     filters = {
         "fecha": request.args.get(
             "fecha", request.args.get("fecha_autorizada", "")
@@ -31,7 +33,7 @@ def index():
     try:
         resultado = MealsService.get_paginated_meals(
             page=page,
-            per_page=25,
+            per_page=per_page,
             filters=filters,
         )
     except ValueError as exception:
@@ -39,7 +41,7 @@ def index():
             "total": 0,
             "pages": 1,
             "current_page": page,
-            "per_page": 25,
+            "per_page": per_page,
             "solicitudesComida": [],
         }
         error = str(exception)
@@ -52,6 +54,14 @@ def index():
         sectores=MealsService.get_sectors(),
         tipos_comida=[tipo.value for tipo in TipoComida],
         error=error,
+        per_page=per_page,
+        query_args={
+            "fecha": filters["fecha"],
+            "dni": filters["dni"],
+            "nya": filters["nombre_apellido"],
+            "sector": filters["sector"],
+            "tipo_comida": filters["tipo_comida"],
+        },
     )
     return response, 400 if error else 200
 

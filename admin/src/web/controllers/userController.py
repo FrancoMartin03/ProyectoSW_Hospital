@@ -3,6 +3,7 @@ from dataclasses import asdict
 from src.core.services.userService import UserService
 from src.core.DTOs.user_dto import UserCreateDTO, UserUpdateDTO
 from src.web.handlers.permisos import permission_required
+from src.web.handlers.pagination import parse_page_size
 
 personnel_bp = Blueprint('personnel', __name__, url_prefix='/api/admin/users')
 
@@ -10,6 +11,7 @@ personnel_bp = Blueprint('personnel', __name__, url_prefix='/api/admin/users')
 @permission_required('gestionar_usuarios')                  #usamos el decorador que valida si el usuario logueado tiene ese permiso
 def index():
     page = request.args.get('page', 1, type=int)
+    per_page = parse_page_size(request.args.get('per_page', 25))
     
     estado = request.args.get('enabled')
     enabled_val = True
@@ -29,13 +31,22 @@ def index():
         'direction': request.args.get('direction', 'desc')
     }
 
-    # sigue las reglas de negocio, con 25 por pagina, y con los filtros pedidos
-    resultado = UserService.get_paginated_users(page=page, per_page=25, filters=filtros)
+    resultado = UserService.get_paginated_users(page=page, per_page=per_page, filters=filtros)
     # guarda los sectores que esten almacenados para usarlos en el select del front en el modal de crear usuario
     sectores = UserService.get_all_sectors()
 
     # renderiza la pagina html de manejo de usuarios, es decir todo el CRUD
-    return render_template('users/index.html', usuarios=resultado['users'], pagination=resultado, sectores=sectores)
+    query_args = request.args.to_dict()
+    query_args.pop('page', None)
+    query_args.pop('per_page', None)
+    return render_template(
+        'users/index.html',
+        usuarios=resultado['users'],
+        pagination=resultado,
+        sectores=sectores,
+        per_page=per_page,
+        query_args=query_args,
+    )
     
     # lo dejo comentado para la siguiente etapa que usamos el front independiente con VUE.JS 
     # entonces deberiamos devolver un JSON en lugar de renderizar el HTML 
