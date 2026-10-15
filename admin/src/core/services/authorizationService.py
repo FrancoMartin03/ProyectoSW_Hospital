@@ -12,6 +12,7 @@ from src.core.modelos.sectores.sector import Sector
 from src.core.modelos.solicitudes.menu import Menu
 from src.core.modelos.solicitudes.solicitudComida import SolicitudComida
 from src.core.modelos.solicitudes.tipoMenu import TipoMenu
+from src.core.enums.solicitud_enum import EstadoSolicitud
 
 
 class AuthorizationService:
@@ -58,7 +59,8 @@ class AuthorizationService:
            for pedido in pedidos:
                pedido.total_solicitudes = len(pedido.solicitudes)
                pedido.total_autorizadas = sum(
-                   solicitud.autorizacion_id is not None for solicitud in pedido.solicitudes
+                   solicitud.estado == EstadoSolicitud.AUTORIZADA
+                     for solicitud in pedido.solicitudes
                )
    
            return {
@@ -254,6 +256,7 @@ class AuthorizationService:
     def reject_all_solicitations(solicitudes: list[SolicitudComida]):
         for solicitud in solicitudes:
             solicitud.autorizacion = None
+            solicitud.estado = EstadoSolicitud.RECHAZADA
         return solicitudes
 
     #aplicamos cada decision validada (que sean booleanas y pertenezcan al pedido) a cada solicitud del pedido.
@@ -267,9 +270,12 @@ class AuthorizationService:
         for solicitud in solicitudes:
             if decisiones[solicitud.solicitud_id]:
                 solicitud.autorizacion = autorizacion
+                solicitud.estado = EstadoSolicitud.AUTORIZADA
                 autorizadas.append(solicitud)
             else:
                 solicitud.autorizacion = None
+                solicitud.estado = EstadoSolicitud.RECHAZADA
+
         return autorizadas
 
     @staticmethod
@@ -318,7 +324,7 @@ class AuthorizationService:
                 menu_nombre=solicitud.menu.tipoComida.value,
                 tipo_menu_nombre=solicitud.menu.tipoMenu.tipo,
                 condicion=solicitud.condicion.value,
-                autorizada=solicitud.autorizacion_id is not None,
+                autorizada=solicitud.estado == EstadoSolicitud.AUTORIZADA
             )
             for solicitud in solicitudes
         ]

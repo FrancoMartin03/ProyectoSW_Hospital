@@ -4,6 +4,7 @@ from datetime import date
 from sqlalchemy import case, func, or_, select
 from sqlalchemy.orm import joinedload
 from src.core.enums.pedido_enum import EstadoPedido
+from src.core.enums.solicitud_enum import EstadoSolicitud
 from src.core.enums.tipoMenu_enum import TipoMenuEnum
 from src.core.enums.solicitud_enum import EstadoSolicitud
 from src.core.enums.tipoComida_enum import TipoComida
