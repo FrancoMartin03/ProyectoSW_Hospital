@@ -102,6 +102,10 @@ class PersonnelService:
         tipo_menu_id = data.get('tipoMenu_id') or data.get('tipo_menu_id')
         sector_id = data.get('sector_id')
 
+        dni_str = str(dni).strip()
+        if not dni_str.isdigit():
+            raise ValueError("El DNI ingresado debe contener únicamente números.")
+
         if not dni or not nombre_completo:
             raise ValueError("El DNI y el nombre completo son obligatorios.")
         
