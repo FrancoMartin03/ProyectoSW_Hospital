@@ -140,3 +140,254 @@ header.topbar {
     color: #475569;
     border-color: var(--border-color);
 }
+
+@media (max-width: 768px) {
+    /* Ajustamos el contenedor principal en mobile */
+    .container-fluid {
+        padding-left: 0.5rem !important;
+        padding-right: 0.5rem !important;
+    }
+
+    /* El sidebar se comporta como un panel desplegable fluido y limpio */
+    #sidebar {
+        background-color: var(--bg-sidebar, #082220) !important;
+        border-right: none !important;
+        border-bottom: 1px solid var(--border-color, #164e4b);
+        padding: 1.25rem !important;
+        margin-bottom: 1rem;
+        border-radius: 0 0 12px 12px;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+    }
+
+    /* Aseguramos que los textos y enlaces se muestren completos y cómodos para tocar en el desplegable */
+    #sidebar .nav-link {
+        padding: 12px 16px !important;
+        font-size: 1rem !important;
+        display: flex !important;
+        align-items: center !important;
+        color: var(--text-light) !important;
+    }
+
+    #sidebar .nav-link span {
+        display: inline !important;
+    }
+
+    #sidebar .nav-link i {
+        font-size: 1.25rem !important;
+        margin-right: 12px !important;
+    }
+
+    #sidebar .nav-link:hover, 
+    #sidebar .nav-link.active {
+        background-color: #134642 !important;
+        color: var(--accent-mint) !important;
+    }
+
+    /* Estilo para los títulos de secciones dentro del menú desplegable */
+    #sidebar .sidebar-heading,
+    #sidebar h6 {
+        display: block !important;
+        color: var(--accent-mint) !important;
+        font-size: 0.8rem !important;
+        margin-top: 1.2rem !important;
+        margin-bottom: 0.5rem !important;
+        letter-spacing: 0.05rem;
+    }
+
+    #sidebar header,
+    #sidebar hr {
+        display: block !important;
+    }
+
+    /* Optimizamos la barra superior para mobile */
+    main {
+        width: 100% !important;
+        margin-left: 0 !important;
+        padding-left: 0.5rem !important;
+        padding-right: 0.5rem !important;
+    }
+
+    .topbar {
+        background-color: var(--bg-card, #0d3330);
+        padding: 10px 15px !important;
+        border-radius: 10px;
+        margin-bottom: 1rem !important;
+        border: 1px solid var(--border-color, #164e4b);
+    }
+}
+
+/* ----------------------- Estilos para el modal de errores ------------------- */
+.modern-modal-dialog {
+    background-color: #1a1d20;
+    color: #f8f9fa;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 12px;
+    padding: 24px;
+    width: 90%;
+    max-width: 420px;
+    box-shadow: 0 25px 50px rgba(0, 0, 0, 0.7);
+    
+    margin: auto;
+    position: fixed;
+    inset: 0;
+    
+    animation: modalScaleIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Fondo oscuro difuminado */
+.modern-modal-dialog::backdrop {
+    background-color: rgba(5, 22, 20, 0.85);
+    backdrop-filter: blur(5px);
+    animation: backdropFadeIn 0.3s ease forwards;
+}
+
+.modern-modal-content {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    position: relative;
+}
+
+/* Contenedor de iconos */
+.modal-icon-container {
+    font-size: 2.2rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    line-height: 1;
+}
+
+.modal-icon-success { color: #198754; }
+.modal-icon-danger, .modal-icon-error { color: #dc3545; }
+.modal-icon-warning { color: #ffc107; }
+
+/* Textos del modal */
+.modal-text-content {
+    flex-grow: 1;
+    padding-right: 15px;
+}
+
+.modal-title {
+    margin: 0 0 6px 0;
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: #ffffff;
+}
+
+.modal-message {
+    margin: 0;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    color: #adb5bd;
+}
+
+/* Botón de cierre superior */
+.modal-close-btn {
+    position: absolute;
+    top: -10px;
+    right: -6px;
+    background: transparent;
+    border: none;
+    color: #adb5bd;
+    font-size: 1.5rem;
+    cursor: pointer;
+    line-height: 1;
+    transition: color 0.2s ease;
+}
+
+.modal-close-btn:hover {
+    color: #ffffff;
+}
+
+/* Botón de acción inferior */
+.modal-actions {
+    margin-top: 22px;
+    display: flex;
+    justify-content: flex-end;
+}
+
+.btn-modal-action {
+    background-color: var(--accent-mint, #3bf4c7);
+    color: #051614;
+    border: none;
+    border-radius: 6px;
+    padding: 8px 20px;
+    font-weight: 600;
+    font-size: 0.875rem;
+    cursor: pointer;
+    transition: opacity 0.2s ease, transform 0.1s ease;
+}
+
+.btn-modal-action:hover {
+    opacity: 0.9;
+}
+
+.btn-modal-action:active {
+    transform: scale(0.98);
+}
+
+/* Animaciones  */
+@keyframes modalScaleIn {
+    from {
+        opacity: 0;
+        transform: scale(0.95);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+@keyframes backdropFadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+
+/* Estilos los botones de la paginación */
+.custom-page-btn {
+    background-color: #061c1a !important;
+    border: 1px solid #164e4b !important;
+    color: var(--text-light) !important;
+    transition: all 0.2s ease-in-out;
+}
+/* Efecto hover para los botones de paginación */
+.custom-page-btn:hover {
+    background-color: #113f3b !important;
+    border-color: var(--accent-mint) !important;
+    color: var(--accent-mint) !important;
+}
+/* Estilo específico para la página activa */
+.custom-page-btn.active-page {
+    background-color: var(--accent-mint) !important;
+    border-color: var(--accent-mint) !important;
+    color: #051614 !important;
+}
+
+
+/* --- Personalización del Scrollbar*/
+.table-responsive::-webkit-scrollbar {
+    width: 8px;  /* Ancho del scroll vertical */
+    height: 8px; /* Alto del scroll horizontal */
+}
+
+.table-responsive::-webkit-scrollbar-track {
+    background: #061c1a; /* Fondo de la pista del scroll (tono oscuro de inputs) */
+    border-radius: 4px;
+}
+
+.table-responsive::-webkit-scrollbar-thumb {
+    background: #164e4b; /* Color de la barra deslizante */
+    border-radius: 4px;
+}
+
+.table-responsive::-webkit-scrollbar-thumb:hover {
+    background: var(--accent-mint); /* Color mint institucional al pasar el cursor */
+}
+
+/* --- Personalización del Scrollbar para Firefox --- */
+.table-responsive {
+    scrollbar-width: thin;
+    scrollbar-color: #164e4b #061c1a; /* [barra deslizante] [pista] */
+}

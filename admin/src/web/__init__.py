@@ -25,6 +25,12 @@ def create_app(env_name='development'):
     # Inicializar FlaskSession y la base de datos
     server_session.init_app(app)
     init_db(app)
+
+    from src.web.handlers.error import error_401, error_403, error_404, error_500
+    app.register_error_handler(401, error_401)
+    app.register_error_handler(403, error_403)
+    app.register_error_handler(404, error_404)
+    app.register_error_handler(500, error_500)
     
     with app.app_context():
         from src.core.modelos.users.user import Usuario

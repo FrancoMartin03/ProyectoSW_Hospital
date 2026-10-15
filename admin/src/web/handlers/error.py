@@ -21,7 +21,12 @@ def error_500(error):
 
 def error_401(error):
     error = Error(code=401,
-    message='No autorizado',
-    description='Lo sentimos, no tienes permisos para acceder a esta página.')
+    message='Sesión no iniciada',
+    description='Debes iniciar sesión para acceder a esta página.')
     return render_template('error.html', error=error), 401
 
+def error_403(error):
+    error = Error(code=403,
+    message='Acceso denegado',
+    description='No tienes permisos suficientes para acceder a esta página.')
+    return render_template('error.html', error=error), 401
