@@ -5,7 +5,7 @@ from src.core.modelos.pedidos.pedido import Pedido
 from src.core.modelos.solicitudes.solicitudComida import SolicitudComida
 from src.core.modelos.solicitudes.menu import Menu
 from src.core.modelos.solicitudes.tipoMenu import TipoMenu
-from src.core.DTOs.pedido_dto import PedidoDTO
+from src.core.DTOs.pedido_dto import PedidoDTO, PedidoDetalleDTO, PedidoListadoDTO
 from src.core.modelos.pedidos.pedido import EstadoPedido
 from src.core.exceptions import AlreadyAuthorizedError, ForbiddenSectorError, DuplicatedRequestError
 from src.core.enums.tipoComida_enum import TipoComida as TipoComidaEnum
@@ -13,6 +13,7 @@ from src.core.enums.tipoMenu_enum import TipoMenuEnum
 from src.core.enums.periodicidad_enum import Periodicidad
 from src.core.modelos.cuotas.cuota import Cuota
 from src.core.enums.solicitud_enum import CondicionSolicitud
+
 
 
 from datetime import date, timedelta
@@ -27,7 +28,7 @@ class RequestService:
 
     @staticmethod
     def get_paginated_requests(sector_usuario, page=1, per_page=25, filters=None):
-        """Devuelve lista de pedidos."""
+        """Lista los pedidos del sector del usuario, con filtros opcionales y paginado."""
 
         if filters is None:
             filters = {}
@@ -35,7 +36,7 @@ class RequestService:
         #1. Consulta por todos los pedidos.
         consulta = select(Pedido)
 
-        #2. Filtra por sector del usuario
+        #2. Filtra por sector del usuario: un Jefe solo ve los pedidos de su sector.
         consulta = consulta.where(Pedido.sector_id == sector_usuario)
 
         #3. Filtra por fecha de inicio y fin si es que hay filtro.
@@ -49,6 +50,8 @@ class RequestService:
             consulta = consulta.where(Pedido.Fecha <= fechafin)
 
         #4 y 5. Filtra por tipo de comida y menu si es que hay.
+        #   El pedido no tiene comida ni menú: están en sus solicitudes, por eso se hace join.
+        #   El distinct evita que un pedido aparezca repetido una vez por cada solicitud que coincide.
         tipo_comida = filters.get('tipo_comida')
         tipo_menu = filters.get('tipo_menu')
         if tipo_comida or tipo_menu: 
@@ -77,7 +80,7 @@ class RequestService:
         #7. Ordeno por fecha de creación descendente.
         consulta = consulta.order_by(Pedido.fechaCreacion.desc())
         
-        #8. Cuento el total para el paginado. 
+        #8. Cuento el total para el paginado, antes del limit, así se sabe cuántas páginas hay.
         total = db.session.scalar(select(func.count()).select_from(consulta.subquery()))
 
         #9. Limit y offset para el paginado.
@@ -86,11 +89,12 @@ class RequestService:
         #10. Ejecuto la consulta y devuelvo los resultados.
         pedidos = db.session.scalars(consulta).all()
         
-        return [PedidoDTO.from_entity(p) for p in pedidos], total
+        return [PedidoListadoDTO.from_entity(p) for p in pedidos], total
 
     @staticmethod
     def sumar_mes(fecha, semana, dia_semana):
-        """Devuelve la fecha del mismo día de la semana, en la misma semana del mes siguiente."""
+        """Devuelve el mismo día de la semana en la misma semana del mes siguiente (ej: 2.º martes)."""
+        #1. Calculo el mes y año siguientes (diciembre pasa a enero del año que viene).
         mes = fecha.month
         year = fecha.year
         if fecha.month == 12:
@@ -99,8 +103,13 @@ class RequestService:
         else:
             mes = fecha.month + 1
         
+        #2. monthrange devuelve en qué día de la semana arranca el mes y cuántos días tiene.
         primer_dia_semana, dia_del_mes = calendar.monthrange(year, mes)
+
+        #3. Primer día del mes que cae en dia_semana, y le sumo las semanas que correspondan.
         dia = 1 + (dia_semana - primer_dia_semana) % 7 + (semana - 1) * 7
+
+        #4. Si el mes siguiente no tiene esa 5.ª semana (ej: no hay 5.º martes), uso la última.
         if dia > dia_del_mes:
             dia -= 7
 
@@ -110,8 +119,8 @@ class RequestService:
 
     @staticmethod
     def _generar_fechas(periodicidad, desde, hasta=None):
-        """Genera las fechas de un pedido según la preiodicidad"""
-        
+        """Genera las fechas en las que hay que crear un pedido, según la periodicidad."""
+        #1. Sin fecha de fin, el pedido es de un solo día.
         if hasta is None:
             hasta = desde
         if hasta < desde:
@@ -122,6 +131,8 @@ class RequestService:
         
         fechas = []
 
+        #2. Avanzo desde "desde" hasta "hasta" según la periodicidad:
+        #   diario de a 1 día, semanal de a 7 días, mensual al mismo día de la semana del mes siguiente.
         if periodicidad == Periodicidad.DIARIO:
             actual = desde
             while actual <= hasta:
@@ -133,6 +144,8 @@ class RequestService:
                 fechas.append(actual)
                 actual += timedelta(weeks=1)
         elif periodicidad == Periodicidad.MENSUAL:
+            # Se repite el mismo día de la semana (ej: 2.º martes) y no el mismo número de día,
+            # que podría caer en fin de semana. De la fecha inicial saco esa semana y ese día.
             semana = (desde.day - 1) // 7 + 1
             dia_semana = desde.weekday()
             actual = desde
@@ -144,10 +157,11 @@ class RequestService:
 
     @staticmethod
     def _validar_detalle(detalle):
-        """Valida el detalle por comida y devuelve el conjunto de todos los DNIs incluidos."""
+        """Valida el detalle de comidas y devuelve todos los DNIs incluidos, sin repetir."""
         comidas_vistas = set()
         todos_los_dnis = set()
 
+        #1. Recorro cada comida del detalle y valido su formato.
         for item in detalle:
             tipo_comida = item.get('tipoComida')
             personas = item.get('personas')
@@ -161,6 +175,8 @@ class RequestService:
             if len(set(personas)) != len(personas):
                 raise ValueError("Hay DNIS repetidos en la misma comida.")
 
+            #2. Guardo la comida para detectar repetidas y junto los DNIs de todas las comidas.
+            #   Es un set para buscar cada persona una sola vez, aunque esté en varias comidas.
             comidas_vistas.add(tipo_comida)
             todos_los_dnis.update(personas)
 
@@ -168,19 +184,19 @@ class RequestService:
 
     @staticmethod
     def _validar_personas(dnis, sector_usuario):
-        """Valida que cada persona exista, esté activa y pueda incluirse en un pedido del sector.
-
-        Devuelve un diccionario {dni: persona}.
-        """
+        """Valida que cada persona exista, esté activa y pueda incluirse en un pedido del sector."""
         personas_validadas = {}
 
         for dni in dnis:
+            #1. Busco la persona por su DNI (es la clave primaria).
             persona = db.session.get(Persona, dni)
 
             if persona is None:
                 raise ValueError(f"La persona con DNI {dni} no existe.")
             if not persona.activo:
                 raise ValueError(f"La persona con DNI {dni} no está activa.")
+            #2. Los Residentes rotan entre sectores, así que la consigna permite incluirlos en
+            #   pedidos de cualquier sector. El resto tiene que ser del sector del Jefe.
             if persona.tipo.TipoPersona != "Residente" and persona.sector_id != sector_usuario:
                 raise ValueError(f"La persona con DNI {dni} no pertenece al sector.")
 
@@ -190,7 +206,8 @@ class RequestService:
 
     @staticmethod
     def _verificar_fechas_libres(sector_usuario, fechas):
-        """Lanza DuplicatedRequestError si el sector ya tiene un pedido en alguna de las fechas."""
+        """Verifica que el sector no tenga ya un pedido en ninguna de las fechas."""
+        #1. Busco pedidos del sector en cualquiera de las fechas a crear.
         consulta = select(Pedido).where(
             Pedido.sector_id == sector_usuario,
             Pedido.Fecha.in_(fechas)
@@ -198,19 +215,24 @@ class RequestService:
 
         pedidos_repetidos = db.session.scalars(consulta).all()
 
+        #2. Hay un único pedido por sector y fecha: si una sola fecha está ocupada no se crea
+        #   ninguna, e informo todas las repetidas juntas en el mensaje.
         if pedidos_repetidos:
             fechas_repetidas = ", ".join(str(p.Fecha) for p in pedidos_repetidos)
             raise DuplicatedRequestError(f"Ya existe un pedido para el mismo sector en las fechas: {fechas_repetidas}.")
 
     @staticmethod
     def _buscar_menus(detalle, personas_validadas):
-        """Busca los menus para cada comida y persona."""
+        """Busca el menú que le corresponde a cada persona en cada comida."""
         menus = {}
         for item in detalle:
             tipo_comida = item.get('tipoComida')
             for dni in item.get('personas'):
                 persona = personas_validadas[dni]
+                #1. El tipo de menú no lo elige el Jefe: sale de la ficha de la persona.
+                #   Un Menu es tipo de menú + comida (ej: Celíaco + Almuerzo), esa es la clave.
                 clave = (persona.tipoMenu_id, tipo_comida)
+                #2. Si ya busqué ese menú para otra persona, lo reuso y no vuelvo a consultar la base.
                 if clave not in menus:
                     menu = db.session.scalar(select(Menu).where(
                         Menu.tipoMenu_id == clave[0], Menu.tipoComida == clave[1]))
@@ -221,19 +243,24 @@ class RequestService:
 
     @staticmethod
     def _calcular_condiciones(detalle, sector_usuario):
-        """Devuelve la condición (Regular o Excepción) de cada persona en cada comida según el cupo del sector."""
+        """Calcula si cada persona queda Regular o Excepción, según el cupo del sector."""
         condiciones = {}
 
         for item in detalle:
             tipo_comida = item.get('tipoComida')
             personas = item.get('personas')
 
+            #1. Busco el cupo del sector para esa comida.
             cuota = db.session.scalar(select(Cuota).where(
                 Cuota.sector_id == sector_usuario,
                 Cuota.tipoComida == tipo_comida
             ))
+            #2. Si el sector no tiene cupo cargado para esa comida, el cupo es 0:
+            #   todas las personas quedan como Excepción.
             cupo = cuota.cupo_maximo if cuota else 0
 
+            #3. enumerate da la posición de cada persona (0, 1, 2...): las primeras hasta llenar
+            #   el cupo son Regular y el resto Excepción. El tipo de menú no cuenta para el cupo.
             for posicion, dni in enumerate(personas):
                 if posicion < cupo:
                     condiciones[(tipo_comida, dni)] = CondicionSolicitud.REGULAR
@@ -245,8 +272,9 @@ class RequestService:
 
     @staticmethod
     def create_request(data, sector_usuario, usuario_id):
-        """Crea los pedidos de un sector según la periodicidad indicada."""
+        """Crea un pedido por cada fecha de la periodicidad, todos con el mismo detalle."""
 
+        #1. Leo los datos del request y valido que estén los obligatorios.
         periodicidad = data.get('periodicidad')
         desde = data.get('desde')
         hasta = data.get('hasta')
@@ -259,10 +287,13 @@ class RequestService:
         if not detalle:
             raise ValueError("El detalle de comida es requerido.")
 
+        #2. Las fechas llegan como texto "AAAA-MM-DD": las paso a date.
         desde = date.fromisoformat(desde)
         if hasta:
             hasta = date.fromisoformat(hasta)
 
+        #3. Hago TODAS las validaciones antes de escribir en la base: si algo falla,
+        #   no queda ningún pedido creado a medias.
         todos_los_dnis = RequestService._validar_detalle(detalle)
         fechas = RequestService._generar_fechas(periodicidad, desde, hasta)
         personas_validadas = RequestService._validar_personas(todos_los_dnis, sector_usuario)
@@ -271,12 +302,94 @@ class RequestService:
         condiciones = RequestService._calcular_condiciones(detalle, sector_usuario)
 
         pedidos_creados = []
+        try:
+            #4. Un pedido por fecha, y adentro una solicitud por cada persona de cada comida.
+            for fecha in fechas:
+                pedido = Pedido(Fecha=fecha, usuario_id=usuario_id, sector_id=sector_usuario)
+                db.session.add(pedido)
+                pedidos_creados.append(pedido)
 
-        for fecha in fechas:
-            pedido = Pedido(Fecha=fecha, usuario_id=usuario_id, sector_id=sector_usuario)
-            db.session.add(pedido)
-            pedidos_creados.append(pedido)
+                for item in detalle:
+                    tipo_comida = item.get('tipoComida')
+                    for dni in item.get('personas'):
+                        persona = personas_validadas[dni]
+                        solicitud = SolicitudComida(
+                            pedido = pedido,
+                            persona_dni = dni,
+                            menu_id = menus[(persona.tipoMenu_id, tipo_comida)].menu_id,
+                            tipoMenu_id = persona.tipoMenu_id,
+                            condicion = condiciones[(tipo_comida, dni)]
+                        )
+                        db.session.add(solicitud)
 
+            #5. Un solo commit para todos los pedidos: se guardan todos o ninguno.
+            db.session.commit()
+        except Exception:
+            #6. Si algo falla al guardar, rollback: no queda ningún pedido a medias.
+            db.session.rollback()
+            raise 
+        
+        return [PedidoDTO.from_entity(p) for p in pedidos_creados]
+
+
+    @staticmethod
+    def get_request_by_id(request_id, sector_usuario):
+        """Devuelve el detalle de un pedido del sector del usuario, o None si no existe."""
+        #1. Busco el pedido. Si no existe devuelvo None: el service no sabe de HTTP.
+        pedido = db.session.get(Pedido, request_id)
+        
+        if pedido is None:
+            return None
+
+        #2. Un Jefe solo puede ver pedidos de su sector (403).
+        if sector_usuario != pedido.sector_id:
+            raise ForbiddenSectorError("No tiene permisos para acceder a este pedido")
+            
+
+        return PedidoDetalleDTO.from_entity(pedido) 
+        
+
+
+    @staticmethod
+    def update_request(request_id, data, sector_usuario ):
+        """Reemplaza las personas de un pedido confirmado del sector del usuario."""
+        #1. Busco el pedido. Si no existe devuelvo None (404 en el controller).
+        pedido = db.session.get(Pedido, request_id)
+
+        if pedido is None:
+            return None
+
+        #2. Solo el sector dueño puede editarlo (403).
+        if sector_usuario != pedido.sector_id:
+            raise ForbiddenSectorError("No tiene permisos para acceder a este pedido")
+
+        #3. Solo se edita si está CONFIRMADO: autorizado o rechazado ya no se toca (409).
+        if pedido.estado != EstadoPedido.CONFIRMADO:
+            raise AlreadyAuthorizedError("El pedido ya fue autorizado o rechazado")
+
+        # Solo se edita el detalle: cada pedido es de un sector y una fecha,
+        # y la periodicidad solo sirve al crear (no se guarda en el pedido).
+        detalle = data.get('detalle')
+
+        if not detalle:
+            raise ValueError("El detalle de comida es requerido.")
+
+        #4. Valido todo ANTES de tocar la base, así si algo falla no hay nada que deshacer.
+        todos_los_dnis = RequestService._validar_detalle(detalle)
+        personas_validadas = RequestService._validar_personas(todos_los_dnis, sector_usuario)
+        menus = RequestService._buscar_menus(detalle, personas_validadas)
+        #5. Recalculo Regular/Excepción con el cupo actual del sector (lo pide la consigna al modificar).
+        condiciones = RequestService._calcular_condiciones(detalle, sector_usuario)
+
+        try:
+            #6. Borro las solicitudes viejas. El flush manda los DELETE a la base antes que los
+            #   INSERT de las nuevas; si no, la misma persona chocaría con el UniqueConstraint.
+            for solicitud in pedido.solicitudes:
+                db.session.delete(solicitud)
+
+            db.session.flush()
+
+            #7. Creo las solicitudes nuevas con el menú y la condición ya calculados.
             for item in detalle:
                 tipo_comida = item.get('tipoComida')
                 for dni in item.get('personas'):
@@ -290,71 +403,14 @@ class RequestService:
                     )
                     db.session.add(solicitud)
 
-        db.session.commit()
-        return [PedidoDTO.from_entity(p) for p in pedidos_creados]
-        
-
-
-    @staticmethod
-    def get_request_by_id(request_id, sector_usuario):
-        """Devuelve un pedido por su id, o None si no existe."""
-        pedido = db.session.get(Pedido, request_id)
-        
-        if pedido is None:
-            return None
-       
-        if sector_usuario != pedido.sector_id:
-            raise ForbiddenSectorError("No tiene permisos para acceder a este pedido")
-        
-        return PedidoDTO.from_entity(pedido)
-        
-
-
-    @staticmethod
-    def update_request(request_id, data, sector_usuario ):
-        """Actualiza un pedido existente."""
-        
-        pedido = db.session.get(Pedido, request_id)
-
-        if pedido is None:
-            return None
-        
-        if sector_usuario != pedido.sector_id:
-            raise ForbiddenSectorError("No tiene permisos para acceder a este pedido")
-        
-        if pedido.estado != EstadoPedido.CONFIRMADO:
-            raise AlreadyAuthorizedError("El pedido ya fue autorizado o rechazado")
-
-        detalle = data.get('detalle')
-
-        if not detalle:
-            raise ValueError("El detalle de comida es requerido.")
-
-        todos_los_dnis = RequestService._validar_detalle(detalle)
-        personas_validadas = RequestService._validar_personas(todos_los_dnis, sector_usuario)
-        menus = RequestService._buscar_menus(detalle, personas_validadas)
-        condiciones = RequestService._calcular_condiciones(detalle, sector_usuario)
-
-        for solicitud in pedido.solicitudes:
-            db.session.delete(solicitud)
-        
-        db.session.flush()
-
-        for item in detalle:
-            tipo_comida = item.get('tipoComida')
-            for dni in item.get('personas'):
-                persona = personas_validadas[dni]
-                solicitud = SolicitudComida(
-                    pedido = pedido,
-                    persona_dni = dni,
-                    menu_id = menus[(persona.tipoMenu_id, tipo_comida)].menu_id,
-                    tipoMenu_id = persona.tipoMenu_id,
-                    condicion = condiciones[(tipo_comida, dni)]
-                )
-                db.session.add(solicitud)
-
-        pedido.ultimaModificacion = func.now()
-        db.session.commit()
+            #8. Actualizo la fecha de modificación y guardo todo junto.
+            pedido.ultimaModificacion = func.now()
+            db.session.commit()
+        except Exception:
+            #9. Si algo falla, rollback: también se deshacen los DELETE del flush
+            #   y el pedido queda con sus solicitudes de antes.
+            db.session.rollback()
+            raise 
 
         return PedidoDTO.from_entity(pedido)
         
@@ -366,22 +422,32 @@ class RequestService:
 
     @staticmethod
     def delete_request(request_id, sector_usuario):
-        """Elimina un pedido existente."""   
+        """Elimina un pedido confirmado del sector del usuario, junto con sus solicitudes."""
+        #1. Busco el pedido. Si no existe devuelvo None (404 en el controller).
         pedido = db.session.get(Pedido, request_id)
-        
+
         if pedido is None:
             return None
-        
+
+        #2. Solo el sector dueño puede eliminarlo (403).
         if sector_usuario != pedido.sector_id:
             raise ForbiddenSectorError("No tiene permisos para acceder a este pedido")
-        
+
+        #3. Solo se elimina si está CONFIRMADO: los revisados por Alimentación se conservan (409).
         if pedido.estado != EstadoPedido.CONFIRMADO:
             raise AlreadyAuthorizedError("El pedido ya fue autorizado o rechazado")
-        
-        for solicitud in pedido.solicitudes:
-            db.session.delete(solicitud)
 
-        db.session.delete(pedido)
-        db.session.commit()
+        try:
+            #4. Primero las solicitudes y después el pedido: las solicitudes apuntan al pedido
+            #   con una clave foránea, así que no puede quedar ninguna "huérfana".
+            for solicitud in pedido.solicitudes:
+                db.session.delete(solicitud)
+
+            db.session.delete(pedido)
+            db.session.commit()
+        except Exception:
+            #5. Si algo falla, rollback: no queda el pedido sin sus solicitudes.
+            db.session.rollback()
+            raise 
         
         return True

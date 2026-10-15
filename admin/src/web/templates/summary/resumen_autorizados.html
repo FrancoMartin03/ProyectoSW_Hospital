@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_pagination.html" import pagination_footer %}
 
 {% block title %}Resumen de Autorizaciones - Servicio de Alimentación{% endblock %}
 
@@ -47,6 +48,7 @@
         <div class="card-body">
             <form method="GET" action="{{ url_for('summary.list_authorizations') }}" class="row g-3 align-items-end">
                 {# Mantiene el agrupamiento seleccionado al filtrar #}
+                <input type="hidden" name="per_page" value="{{ per_page }}">
                 {% if agrupamiento %}
                     <input type="hidden" name="agrupamiento" value="{{ agrupamiento }}">
                 {% endif %}
@@ -260,42 +262,8 @@
                 </table>
             </div>
 
-            <!-- CONTROLES DE PAGINACIÓN -->
-            {% if pagination and pagination.pages > 1 %}
-            <div class="d-flex justify-content-between align-items-center mt-3 pt-3 border-top border-secondary">
-                <small class="text-muted">
-                    Página {{ pagination.current_page }} de {{ pagination.pages }} ({{ pagination.total }} registros)
-                </small>
-                <nav aria-label="Navegación de páginas">
-                    <ul class="pagination pagination-sm mb-0">
-                        <!-- Botón Anterior -->
-                        <li class="page-item {% if pagination.current_page <= 1 %}disabled{% endif %}">
-                            <a class="page-link" href="{{ url_for('summary.list_authorizations', page=pagination.current_page - 1, agrupamiento=agrupamiento, fecha_desde=filters.fecha_desde, fecha_hasta=filters.fecha_hasta, sector=filters.sector, tipo_comida=filters.tipo_comida, estado=filters.estado, tipo_menu=filters.tipo_menu) }}">
-                                Anterior
-                            </a>
-                        </li>
-
-                        <!-- Números de Página -->
-                        {% for p in range(1, pagination.pages + 1) %}
-                            <li class="page-item {% if p == pagination.current_page %}active{% endif %}">
-                                <a class="page-link" href="{{ url_for('summary.list_authorizations', page=p, agrupamiento=agrupamiento, fecha_desde=filters.fecha_desde, fecha_hasta=filters.fecha_hasta, sector=filters.sector, tipo_comida=filters.tipo_comida, estado=filters.estado, tipo_menu=filters.tipo_menu) }}">
-                                    {{ p }}
-                                </a>
-                            </li>
-                        {% endfor %}
-
-                        <!-- Botón Siguiente -->
-                        <li class="page-item {% if pagination.current_page >= pagination.pages %}disabled{% endif %}">
-                            <a class="page-link" href="{{ url_for('summary.list_authorizations', page=pagination.current_page + 1, agrupamiento=agrupamiento, fecha_desde=filters.fecha_desde, fecha_hasta=filters.fecha_hasta, sector=filters.sector, tipo_comida=filters.tipo_comida, estado=filters.estado, tipo_menu=filters.tipo_menu) }}">
-                                Siguiente
-                            </a>
-                        </li>
-                    </ul>
-                </nav>
-            </div>
-            {% endif %}
-
         </div>
+        {{ pagination_footer(pagination.current_page, pagination.pages, per_page, 'summary.list_authorizations', query_args, 'summary-authorizations-per-page') }}
     </div>
 
 </div>

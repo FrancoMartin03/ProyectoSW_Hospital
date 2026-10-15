@@ -1,5 +1,6 @@
 from flask import Blueprint, render_template, request,jsonify, session, redirect, flash, url_for
 from src.web.handlers.permisos import permission_required, check_permission
+from src.web.handlers.pagination import parse_page_size
 from src.core.modelos.users.user import Usuario
 from src.core.modelos.users.rol import Rol
 from src.core.services.sectorService import SectorService
@@ -84,12 +85,17 @@ def index():
         order_dir = 'asc'
     
     page = max(request.args.get('page',1, type=int), 1)
-    per_page=25
+    per_page = parse_page_size(request.args.get('per_page', 25))
     filters = {
         "estado": estado_bool,
         'nombre': nombre if nombre else None,
         'jefe_id': jefe_id if jefe_id else None
     }
+    query_args = {"estado": estado}
+    if nombre:
+        query_args["nombre"] = nombre
+    if jefe_id:
+        query_args["jefe_id"] = jefe_id
     try:
         result = SectorService.get_sectors(page=page, per_page=per_page,filters=filters,order_by=order_by,order_dir=order_dir)
         consulta_jefes=(
@@ -103,10 +109,11 @@ def index():
         flash(str(err), 'danger')
         return redirect(url_for('home'))
     return render_template('sectors/index.html',sectores=result["sectores"],pagination=result,estado_actual=estado, has_permission=check_permission, 
-                           nombre_actual=nombre,jefe_actual=jefe_id,jefes_filtro=todos_los_jefes,order_by=order_by, order_dir=order_dir)
+                           nombre_actual=nombre,jefe_actual=jefe_id,jefes_filtro=todos_los_jefes,order_by=order_by, order_dir=order_dir,
+                           per_page=per_page,query_args=query_args)
 
 @sector_bp.route('/<int:sector_id>', methods=['GET'])
-@permission_required('listar_sectores')   
+@permission_required('listar_sector_especifico')   
 def get_sector(sector_id):
     """obtener un sector específico"""
     try:
@@ -152,7 +159,7 @@ def get_sector_personnel(sector_id):
         fecha=date.today().strftime("%Y-%m-%d")
 
     page = max(request.args.get('page',1, type=int), 1)
-    per_page=25
+    per_page = parse_page_size(request.args.get('per_page', 25))
     filters={
         "sector":sector_id,
         "fecha": fecha

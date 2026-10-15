@@ -1,19 +1,20 @@
 import math
-
 from src.core.database import db
 from datetime import date
-from sqlalchemy import func, select
+from sqlalchemy import case, func, or_, select
 from sqlalchemy.orm import joinedload
 from src.core.enums.pedido_enum import EstadoPedido
 from src.core.enums.tipoMenu_enum import TipoMenuEnum
+from src.core.enums.solicitud_enum import EstadoSolicitud
 from src.core.enums.tipoComida_enum import TipoComida
 from src.core.modelos.autorizaciones.autorizacion import Autorizacion
 from src.core.modelos.solicitudes.solicitudComida import SolicitudComida
 from src.core.modelos.pedidos.pedido import Pedido
 from src.core.modelos.entregas.entrega import Entrega
+from src.core.modelos.personas.persona import Persona
 from src.core.modelos.solicitudes.menu import Menu
 from src.core.modelos.solicitudes.tipoMenu import TipoMenu
-from src.core.DTOs.delivery_dto import EntregaListadoDTO
+from src.core.DTOs.delivery_dto import EntregaDetalleDTO, EntregaListadoDTO
 from src.core.modelos.sectores.sector import Sector
 
 
@@ -47,15 +48,27 @@ class DeliveryService:
             raise ValueError("La fecha inicial no puede ser posterior a la fecha final.")
 
         if filters.get("sector"):
-            stmt = stmt.where(Sector.nombre.ilike(f"%{filters['sector']}%"))
+            stmt = stmt.where(Sector.sector_id == filters["sector"])
+
+        tipo_comida = filters.get("tipo_comida")
+        if tipo_comida:
+            if tipo_comida not in {tipo.value for tipo in TipoComida}:
+                raise ValueError("El tipo de comida seleccionado no es válido.")
+            stmt = stmt.where(
+                Entrega.solicitud.has(
+                    SolicitudComida.menu.has(
+                        Menu.tipoComida == TipoComida(tipo_comida)
+                    )
+                )
+            )
 
         total = db.session.scalar(
             select(func.count()).select_from(stmt.order_by(None).subquery())
         ) or 0
         items = db.session.scalars(
             stmt.options(
-                joinedload(Entrega.persona),
-                joinedload(Entrega.usuario),
+                joinedload(Entrega.responsable),
+                joinedload(Entrega.solicitud).joinedload(SolicitudComida.menu),
                 joinedload(Entrega.autorizacion)
                 .joinedload(Autorizacion.pedido)
                 .joinedload(Pedido.sector),
@@ -68,12 +81,13 @@ class DeliveryService:
         entregas_dto = [
             EntregaListadoDTO(
                 entrega_id=entrega.entrega_id,
-                persona_dni=entrega.persona.dni,
-                persona_nombre=entrega.persona.nombreCompleto,
-                usuario_nombre=entrega.usuario.nombreCompleto,
-                fecha_pedido=entrega.autorizacion.pedido.Fecha.isoformat(),
-                fechahora=entrega.fechahora.isoformat(),
+                fecha_retiro=entrega.autorizacion.pedido.Fecha.isoformat(),
                 sector=entrega.autorizacion.pedido.sector.nombre,
+                tipo_comida=(
+                    entrega.solicitud.menu.tipoComida.value
+                    if entrega.solicitud is not None else None
+                ),
+                responsable_dni=entrega.responsable_dni,
             )
             for entrega in items
         ]
@@ -85,6 +99,137 @@ class DeliveryService:
             "current_page": page,
             "deliveries": entregas_dto
         }
+
+    @staticmethod
+    def get_delivery_sectors():
+        """Devuelve todos los sectores para el filtro del listado de entregas."""
+        stmt = select(Sector).order_by(Sector.nombre.asc())
+        return db.session.scalars(stmt).all()
+
+    @staticmethod
+    def get_delivery_summary(filters=None):
+        """Cuenta solicitudes autorizadas y entregadas por comida y tipo de menú."""
+        filters = filters or {}
+        fecha = filters.get("fecha")
+        tipo_comida = filters.get("tipo_comida")
+        sector_id = filters.get("sector")
+        if sector_id == "":
+            sector_id = None
+
+        if fecha:
+            try:
+                fecha = date.fromisoformat(fecha)
+            except (TypeError, ValueError) as error:
+                raise ValueError("La fecha debe tener el formato AAAA-MM-DD.") from error
+
+        if tipo_comida:
+            try:
+                tipo_comida = TipoComida(tipo_comida)
+            except (TypeError, ValueError) as error:
+                raise ValueError("El tipo de comida seleccionado no es válido.") from error
+
+        if sector_id not in (None, ""):
+            try:
+                sector_id = int(sector_id)
+            except (TypeError, ValueError) as error:
+                raise ValueError("El sector seleccionado no es válido.") from error
+            if sector_id < 1:
+                raise ValueError("El sector seleccionado no es válido.")
+
+        estados_autorizados = [
+            EstadoSolicitud.AUTORIZADA,
+            EstadoSolicitud.ENTREGADA,
+        ]
+        estado_entregada = or_(
+            SolicitudComida.estado == EstadoSolicitud.ENTREGADA,
+            Entrega.entrega_id.is_not(None),
+        )
+        total_autorizados = func.count(
+            func.distinct(
+                case(
+                    (SolicitudComida.estado.in_(estados_autorizados), SolicitudComida.solicitud_id),
+                    else_=None,
+                )
+            )
+        ).label("total_autorizados")
+        total_entregados = func.count(
+            func.distinct(
+                case(
+                    (estado_entregada, SolicitudComida.solicitud_id),
+                    else_=None,
+                )
+            )
+        ).label("total_entregados")
+
+        stmt = (
+            select(
+                Menu.tipoComida,
+                TipoMenu.tipo,
+                total_autorizados,
+                total_entregados,
+            )
+            .select_from(SolicitudComida)
+            .join(Pedido, SolicitudComida.pedido_id == Pedido.pedido_id)
+            .join(Menu, SolicitudComida.menu_id == Menu.menu_id)
+            .join(TipoMenu, SolicitudComida.tipoMenu_id == TipoMenu.tipo_menu_id)
+            .outerjoin(Entrega, Entrega.solicitud_id == SolicitudComida.solicitud_id)
+            .where(SolicitudComida.estado.in_(estados_autorizados))
+        )
+
+        if fecha:
+            stmt = stmt.where(Pedido.Fecha == fecha)
+        if tipo_comida:
+            stmt = stmt.where(Menu.tipoComida == tipo_comida)
+        if sector_id is not None:
+            stmt = stmt.where(Pedido.sector_id == sector_id)
+
+        stmt = stmt.group_by(Menu.tipoComida, TipoMenu.tipo).order_by(
+            Menu.tipoComida,
+            TipoMenu.tipo,
+        )
+
+        return [
+            {
+                "tipo_comida": tipo_comida.value,
+                "tipo_menu": tipo_menu.value,
+                "total_autorizados": total_autorizados,
+                "total_entregados": total_entregados,
+            }
+            for tipo_comida, tipo_menu, total_autorizados, total_entregados
+            in db.session.execute(stmt)
+        ]
+
+    @staticmethod
+    def get_delivery_detail(delivery_id):
+        """Obtiene el detalle de una entrega, o None si no existe."""
+        stmt = (
+            select(Entrega)
+            .options(
+                joinedload(Entrega.persona),
+                joinedload(Entrega.responsable),
+                joinedload(Entrega.autorizacion)
+                .joinedload(Autorizacion.pedido)
+                .joinedload(Pedido.sector),
+            )
+            .where(Entrega.entrega_id == delivery_id)
+        )
+        entrega = db.session.scalar(stmt)
+        if entrega is None:
+            return None
+
+        autorizacion = entrega.autorizacion
+        pedido = autorizacion.pedido
+        return EntregaDetalleDTO(
+            fecha_hora_entrega=entrega.fechahora.isoformat(),
+            persona_dni=entrega.persona.dni,
+            persona_nombre=entrega.persona.nombreCompleto,
+            responsable_dni=entrega.responsable_dni,
+            responsable_nombre=(
+                entrega.responsable.nombreCompleto
+                if entrega.responsable is not None else None
+            ),
+            sector_nombre=pedido.sector.nombre,
+        )
 
     @staticmethod
     def register_deliveries(user_id,registro_dto):
@@ -106,16 +251,24 @@ class DeliveryService:
                 if solicitud is None:
                     raise MealNotAuthorizedError(dni)
 
+                if solicitud.estado == EstadoSolicitud.ENTREGADA:
+                    raise MealAlreadyDeliveredError(dni)
+                
+                if solicitud.estado != EstadoSolicitud.AUTORIZADA:
+                    raise MealNotAuthorizedError(dni)
+
                 if solicitud.solicitud_id in solicitudes_procesadas:
                     raise MealAlreadyDeliveredError(dni)
 
-                if solicitud.estado:
-                    raise MealAlreadyDeliveredError(dni)
+                responsable = db.session.get(Persona, persona.responsable_dni)
+                if responsable is None:
+                    raise InvalidResponsibleDNIError(persona.responsable_dni)
 
                 solicitudes_procesadas.add(solicitud.solicitud_id)
 
                 validaciones.append({
                     "dni": dni,
+                    "responsable_dni": responsable.dni,
                     "solicitud": solicitud
                     })
 
@@ -125,10 +278,12 @@ class DeliveryService:
                 entrega = Entrega(
                     autorizacion_id = solicitud.autorizacion_id,
                     usuario_id = user_id,
-                    persona_dni = v["dni"]
+                    persona_dni = v["dni"],
+                    responsable_dni = v["responsable_dni"],
+                    solicitud_id = solicitud.solicitud_id,
                 )
                 db.session.add(entrega)
-                solicitud.estado = True
+                solicitud.estado = EstadoSolicitud.ENTREGADA
                 entregas.append(entrega)
 
             db.session.commit()
@@ -143,12 +298,11 @@ class DeliveryService:
         """Validar SolicitudComida autorizada para X persona"""
         stmt= (
              select(SolicitudComida)
-             .join(SolicitudComida.autorizacion)
              .join(SolicitudComida.pedido)
              .join(SolicitudComida.menu)
              .join(SolicitudComida.tipoMenu)
              .where(
-                 Autorizacion.resultado.is_(True),
+                 SolicitudComida.estado.in_([EstadoSolicitud.AUTORIZADA, EstadoSolicitud.ENTREGADA]),
                  SolicitudComida.persona_dni == dni,
                  TipoMenu.tipo == tipoMenu,
                  Menu.tipoComida == tipoComida,
@@ -175,5 +329,9 @@ class MealAlreadyDeliveredError(Exception):
 
 # Tipo de comida inválido
 class InvalidMealTypeError(Exception):
+    def __init__(self, dni):
+        self.dni = dni
+
+class InvalidResponsibleDNIError(Exception):
     def __init__(self, dni):
         self.dni = dni

@@ -1,6 +1,7 @@
 ﻿from core.services.generalSettingsService import generalSettingsService
 from src.web.handlers.permisos import permission_required
 from flask import Blueprint, jsonify, render_template, request, session
+from src.web.handlers.pagination import parse_page_size
 
 # en el doc de la consigna en realidad los endpoints son:
 # GET /api/sectors ; GET /api/sectors/{sector_id} ; GET /api/menu-types y GET /api/personnel-types
@@ -13,7 +14,7 @@ generalSettings_bp = Blueprint("generalSettings", __name__, url_prefix="/api/v1/
 @permission_required("ver_configuracion_general")
 def get_menu_types():
     page = request.args.get("page", 1, type=int)
-    per_page = request.args.get("per_page", 25, type=int)
+    per_page = parse_page_size(request.args.get("per_page", 25))
 
     try:
         resultado = generalSettingsService.get_paginated_menu_types(page=page, per_page=per_page)
@@ -34,7 +35,7 @@ def get_menu_types():
 @permission_required("ver_configuracion_general")
 def get_personnel_types():
     page = request.args.get("page", 1, type=int)        
-    per_page = request.args.get("per_page", 25, type=int)
+    per_page = parse_page_size(request.args.get("per_page", 25))
 
     try:
         resultado = generalSettingsService.get_paginated_personnel_types(page=page, per_page=per_page)
@@ -48,4 +49,3 @@ def get_personnel_types():
         personnel_types=resultado["personnel_types"], # retorna el listado de tipos de personal
         pagination=resultado["pagination"], # retorna la informaciÃ³n de paginacion
     )
-

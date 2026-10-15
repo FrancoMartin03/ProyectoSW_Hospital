@@ -1,5 +1,14 @@
 from dataclasses import dataclass
 from src.core.modelos.pedidos.pedido import Pedido
+from src.core.DTOs.solicitud_dto import SolicitudDTO
+
+def calcular_totales(solicitudes):
+    totales = {}
+    for s in solicitudes:
+        if s.tipoComida not in totales:
+            totales[s.tipoComida] = {}
+        totales[s.tipoComida][s.tipoMenu] = totales[s.tipoComida].get(s.tipoMenu, 0) + 1
+    return totales
 
 @dataclass
 class PedidoDTO:
@@ -21,4 +30,34 @@ class PedidoDTO:
             estado=pedido.estado.value,
             fechaCreacion=pedido.fechaCreacion.isoformat(),
             ultimaModificacion=pedido.ultimaModificacion.isoformat()
+        )
+
+@dataclass
+class PedidoDetalleDTO:
+    pedido: PedidoDTO
+    solicitudes: list[SolicitudDTO]
+    totales: dict
+
+    @staticmethod
+    def from_entity(pedido: Pedido) -> 'PedidoDetalleDTO':
+        solicitudes = [SolicitudDTO.from_entity(s) for s in pedido.solicitudes]
+        totales = calcular_totales(solicitudes)
+        return PedidoDetalleDTO(
+            pedido = PedidoDTO.from_entity(pedido),
+            solicitudes = solicitudes,     
+            totales = totales
+        )
+
+@dataclass
+class PedidoListadoDTO:
+    pedido: PedidoDTO
+    totales: dict
+
+    @staticmethod
+    def from_entity(pedido: Pedido) -> 'PedidoListadoDTO':
+        solicitudes = [SolicitudDTO.from_entity(s) for s in pedido.solicitudes]
+        totales = calcular_totales(solicitudes)
+        return PedidoListadoDTO(
+            pedido = PedidoDTO.from_entity(pedido),
+            totales = totales
         )

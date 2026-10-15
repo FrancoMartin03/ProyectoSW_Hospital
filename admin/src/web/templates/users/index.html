@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_pagination.html" import pagination_footer %}
 
 {% block title %}Gestión de Usuarios - Hospital{% endblock %}
 {% block header_title %}Gestión de Usuarios{% endblock %}
@@ -234,41 +235,8 @@
                 </div>
             </div>
             
-            <!--  Paginación  -->
-            {% if pagination and pagination.pages > 1 %}
-            <footer class="card-footer bg-dark py-3 border-top border-secondary">
-                <nav aria-label="Navegación de paginación">
-                    <ul class="pagination pagination-sm justify-content-center m-0 gap-1 flex-wrap">
-                        
-                        <!-- Botón Anterior -->
-                        <li class="page-item {% if pagination.current_page == 1 %}disabled{% endif %}">
-                            <a class="page-link custom-page-btn px-3 rounded-2 text-decoration-none {% if pagination.current_page == 1 %}opacity-50 pointer-event-none{% endif %}" 
-                               href="{{ url_for('users.index', page=pagination.current_page - 1, dni=request.args.get('dni'), nombre=request.args.get('nombre'), email=request.args.get('email'), role=request.args.get('role'), sector_id=request.args.get('sector_id'), enabled=request.args.get('enabled'), sort_by=request.args.get('sort_by'), direction=request.args.get('direction')) }}">
-                                <i class="bi bi-chevron-left small me-1"></i> Anterior
-                            </a>
-                        </li>
-                        
-                        <!-- Números de página -->
-                        {% for page_num in range(1, pagination.pages + 1) %}
-                            <li class="page-item">
-                                <a class="page-link custom-page-btn px-3 rounded-2 fw-bold text-decoration-none {% if page_num == pagination.current_page %}active-page{% endif %}" 
-                                   href="{{ url_for('users.index', page=page_num, dni=request.args.get('dni'), nombre=request.args.get('nombre'), email=request.args.get('email'), role=request.args.get('role'), sector_id=request.args.get('sector_id'), enabled=request.args.get('enabled'), sort_by=request.args.get('sort_by'), direction=request.args.get('direction')) }}">
-                                    {{ page_num }}
-                                </a>
-                            </li>
-                        {% endfor %}
-
-                        <!-- Botón Siguiente -->
-                        <li class="page-item {% if pagination.current_page == pagination.pages %}disabled{% endif %}">
-                            <a class="page-link custom-page-btn px-3 rounded-2 text-decoration-none {% if pagination.current_page == pagination.pages %}opacity-50 pointer-event-none{% endif %}" 
-                               href="{{ url_for('users.index', page=pagination.current_page + 1, dni=request.args.get('dni'), nombre=request.args.get('nombre'), email=request.args.get('email'), role=request.args.get('role'), sector_id=request.args.get('sector_id'), enabled=request.args.get('enabled'), sort_by=request.args.get('sort_by'), direction=request.args.get('direction')) }}">
-                                Siguiente <i class="bi bi-chevron-right small ms-1"></i>
-                            </a>
-                        </li>
-                    </ul>
-                </nav>
-            </footer>
-            {% endif %}
+            <!-- Pie de la tarjeta con Paginación -->
+            {{ pagination_footer(pagination.current_page, pagination.pages, per_page, 'personnel.index', query_args, 'users-per-page', 'form-select form-select-sm bg-secondary text-light border-0') }}
         </section>
     </article>
 </section>
