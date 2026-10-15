@@ -1,4 +1,4 @@
-﻿from core.services.generalSettingsService import generalSettingsService
+from src.core.services.generalSettingsService import generalSettingsService
 from src.web.handlers.permisos import permission_required
 from flask import Blueprint, jsonify, render_template, request, session
 from src.web.handlers.pagination import parse_page_size

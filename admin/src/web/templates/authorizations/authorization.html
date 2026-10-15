@@ -185,7 +185,11 @@
                                     ) }}"
                                     class="btn btn-sm btn-review"
                                 >
-                                    Revisar
+                                    {% if pedido.estado.name == "CONFIRMADO" %}
+                                        Revisar
+                                    {% else %}
+                                        Ver detalle
+                                    {% endif %}
                                 </a>
 
                             </td>
