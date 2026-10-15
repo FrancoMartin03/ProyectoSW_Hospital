@@ -1,0 +1,17 @@
+{% macro page_size_selector(selected=25, selector_id="page-size", classes="form-select form-select-sm", submit_on_change=false) %}
+<div class="d-inline-flex align-items-center gap-2">
+    <label for="{{ selector_id }}" class="form-label small mb-0 text-nowrap text-white">Por página</label>
+    <select
+        id="{{ selector_id }}"
+        name="per_page"
+        class="{{ classes }}"
+        aria-label="Elementos por página"
+        style="min-width: 5rem;"
+        {% if submit_on_change %}onchange="this.form.requestSubmit()"{% endif %}
+    >
+        {% for amount in (5, 10, 15, 20, 25) %}
+        <option value="{{ amount }}" {% if selected|int == amount %}selected{% endif %}>{{ amount }}</option>
+        {% endfor %}
+    </select>
+</div>
+{% endmacro %}
