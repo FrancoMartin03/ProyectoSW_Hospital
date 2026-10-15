@@ -116,9 +116,9 @@
                 <div class="col-12 col-sm-6 col-md-4 col-lg-2">
                     <label for="estado" class="form-label small">Estado</label>
                     <select id="estado" name="estado" class="form-select form-select-sm">
-                        <option value="">Todos</option>
-                        <option value="True" {% if filters.estado|string|lower in ['true', '1'] %}selected{% endif %}>Autorizada</option>
-                        <option value="false" {% if filters.estado|string|lower in ['false', '0'] %}selected{% endif %}>Rechazada</option>
+                        <option value="" {% if not filters.estado %}selected{% endif %}>Todos</option>
+                        <option value="autorizada" {% if filters.estado == 'autorizada' %}selected{% endif %}>Autorizada</option>
+                        <option value="entregada" {% if filters.estado == 'entregada' %}selected{% endif %}>Entregada</option>
                     </select>
                 </div>
 

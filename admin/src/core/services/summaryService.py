@@ -196,7 +196,8 @@ class SummaryService:
 
         condicion_entregada = case(
             (
-                (SolicitudComida.estado == EstadoSolicitud.AUTORIZADA) & (Entrega.entrega_id.isnot(None)),
+                (SolicitudComida.estado == EstadoSolicitud.ENTREGADA)
+                | ((SolicitudComida.estado == EstadoSolicitud.AUTORIZADA) & (Entrega.entrega_id.isnot(None))),
                 SolicitudComida.solicitud_id
             ),
             else_=None
@@ -213,12 +214,13 @@ class SummaryService:
         total_autorizados=func.count(func.distinct(condicion_autorizada)).label('total_autorizados')
         diferencia=(total_autorizados - total_entregas).label('diferencia')
 
+
         consulta = (
             select(columna_agrupamiento.label('grupo'),total_autorizados,total_entregas,diferencia)
             .select_from(SolicitudComida)
             .join(Pedido, SolicitudComida.pedido_id == Pedido.pedido_id)
             .join(Menu, SolicitudComida.menu_id == Menu.menu_id)
-            .outerjoin(Autorizacion, Pedido.pedido_id == Autorizacion.pedido_id)
+            .join(Autorizacion, Pedido.pedido_id == Autorizacion.pedido_id)
             .outerjoin(Entrega, Autorizacion.autorizacion_id == Entrega.autorizacion_id) 
         ) 
 
@@ -231,14 +233,24 @@ class SummaryService:
         if filters.get("tipo_comida"):
             consulta = consulta.where(Menu.tipoComida== filters["tipo_comida"])
         
-        if filters.get("estado") is not None and filters["estado"] != "": #filtro por el estado de autorizacion 
-            estado_bool= str(filters["estado"]).lower() in ("true","1")
-            if estado_bool:
-                consulta = consulta.where((SolicitudComida.estado == EstadoSolicitud.AUTORIZADA) | Autorizacion.resultado.is_(True))
-            else:
+        estado_filtro = filters.get("estado")
+        if estado_filtro:
+            estado_str = str(estado_filtro).strip().lower()
+
+            if estado_str == "entregada":
+                # Solo las que efectivamente se entregaron
                 consulta = consulta.where(
-                    (SolicitudComida.estado == EstadoSolicitud.RECHAZADA) | (Autorizacion.resultado.is_(False)) 
+                    (SolicitudComida.estado == EstadoSolicitud.ENTREGADA) |
+                    ((SolicitudComida.estado == EstadoSolicitud.AUTORIZADA) & (Entrega.entrega_id.isnot(None)))
                 )
+
+            elif estado_str == "autorizada":
+                # Todas las aprobadas (incluye las entregadas o por retirar)
+                consulta = consulta.where(
+                    SolicitudComida.estado.in_([EstadoSolicitud.AUTORIZADA,EstadoSolicitud.ENTREGADA])
+                )
+        else:# Por defecto (Todos)
+            consulta = consulta.where(SolicitudComida.estado != EstadoSolicitud.PENDIENTE)
         if filters.get("tipo_menu"):
             consulta = consulta.where(SolicitudComida.tipoMenu_id== filters["tipo_menu"])
 
