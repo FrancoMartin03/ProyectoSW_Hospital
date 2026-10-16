@@ -146,9 +146,8 @@ class SectorService:
         nombre = filters.get("nombre")
         if nombre:
             nombre_limpio=nombre.strip()
-            if not re.match(r"^[A-Za-zÁÉÍÓÚáéíóúñÑ0-9\s]+$", nombre_limpio):
-                raise ValueError("El filtro de nombre solo puede contener letras, números y espacios.")
-            consulta = consulta.where(Sector.nombre.ilike(f"%{nombre.strip()}%"))
+            if not nombre_limpio.replace(" ", "").isalpha(): #valida formato
+                        raise ValueError("El nombre del sector solo puede contener letras y espacios.")
 
         jefe_id = filters.get("jefe_id")
         if jefe_id is not None: #valido que el id de jefe exista y que el

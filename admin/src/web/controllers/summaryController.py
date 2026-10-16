@@ -8,7 +8,12 @@ from src.web.handlers.pagination import parse_page_size
 
 def convertir_entero(clave):
     valor=request.args.get(clave,'').strip()
-    return int(valor) if valor.isdigit() else None
+    if not valor:
+        return None
+    # si tiene valor pero no es entero y es menor 0 igual a cero
+    if not valor.isdigit() or int(valor) <= 0:
+        raise ValueError(f"El filtro '{clave}' debe ser un número entero válido.")
+    return int(valor)
 
 def verificar_string(clave):
     valor=request.args.get(clave,'').strip()
@@ -40,28 +45,30 @@ def list_requests():
     
     usuario_id = session.get('user_id')
     usuario=UserService.get_user_by_id(usuario_id)
-    
-    if usuario.role_name == "Jefe de Servicio": # verificación para restriccion de sector
-        sector=usuario.sector_id
-    else:
-        sector=convertir_entero('sector')##sino hago una excepcion
 
-    page = max(request.args.get('page',1, type=int), 1)
-    per_page = parse_page_size(request.args.get('per_page', 25))
+    try:    
+        if usuario.role_name == "Jefe de Servicio": # verificación para restriccion de sector
+            sector=usuario.sector_id
+        else:
+            sector=convertir_entero('sector')##sino hago una excepcion
+
+
+        page = max(request.args.get('page',1, type=int), 1)
+        per_page = parse_page_size(request.args.get('per_page', 25))
+
     
-    filters={
-        "fecha_desde": verificar_string('fecha_desde'),
-        "fecha_hasta": verificar_string('fecha_hasta'),
-        "sector": sector,
-        "tipo_comida": verificar_string('tipo_comida'),
-        "estado": verificar_string('estado'),
-        "tipo_menu": convertir_entero('tipo_menu'),
+        filters={
+            "fecha_desde": verificar_string('fecha_desde'),
+            "fecha_hasta": verificar_string('fecha_hasta'),
+            "sector": sector,
+            "tipo_comida": verificar_string('tipo_comida'),
+            "estado": verificar_string('estado'),
+            "tipo_menu": convertir_entero('tipo_menu'),
     }
-    try:
         result = SummaryService.get_requests_summary(agrupamiento=agrupamiento, filters=filters, page=page, per_page=per_page)
     except ValueError as err:
         flash(str(err), 'danger')
-        return redirect(url_for('summary.resumenes'))
+        return redirect(url_for('summary.list_requests'))
     return render_template(
         'summary/resumen_pedidos.html',
         result=result["resumen"],
@@ -85,21 +92,20 @@ def list_authorizations():
 
     page = max(request.args.get('page',1, type=int), 1)
     per_page = parse_page_size(request.args.get('per_page', 25))
-
-    filters = {
-        "fecha_desde": verificar_string('fecha_desde'),
-        "fecha_hasta": verificar_string('fecha_hasta'),
-        "sector": convertir_entero('sector'),
-       "tipo_comida": verificar_string('tipo_comida'),
-        "estado": verificar_string('estado'),
-        "tipo_menu": convertir_entero('tipo_menu'),
-    }
-
+    #empiezo el try ahi porque hay funciones que pueden dar un error
     try:
+        filters = {
+            "fecha_desde": verificar_string('fecha_desde'),
+            "fecha_hasta": verificar_string('fecha_hasta'),
+            "sector": convertir_entero('sector'),
+            "tipo_comida": verificar_string('tipo_comida'),
+            "estado": verificar_string('estado'),
+            "tipo_menu": convertir_entero('tipo_menu'),
+        }
         result = SummaryService.get_authorizations_summary(agrupamiento=agrupamiento, filters=filters, page=page, per_page=per_page)
     except ValueError as err:
         flash(str(err), 'danger')
-        return redirect(url_for('summary.resumenes'))
+        return redirect(url_for('summary.list_authorizations'))
         #return jsonify({"error":str(err)}), 400
     return render_template(
         'summary/resumen_autorizados.html',
@@ -114,7 +120,7 @@ def list_authorizations():
     )
 
 
-@summary_bp.route('/deliveries', methods=['GET'])
+@summary_bp.route('/deliveries', methods=['GET']) 
 @permission_required('ver_resumen_entregas')
 def list_deliveries():
     """obtener el resumen de entregas"""
@@ -124,21 +130,20 @@ def list_deliveries():
 
     page = max(request.args.get('page',1, type=int), 1)
     per_page = parse_page_size(request.args.get('per_page', 25))
-
-    filters={
-        "fecha_desde": verificar_string('fecha_desde'),
-        "fecha_hasta": verificar_string('fecha_hasta'),
-        "sector": convertir_entero('sector'),
-        "tipo_comida": verificar_string('tipo_comida'),
-        "estado": request.args.get('estado'),
-        "tipo_menu": convertir_entero('tipo_menu'),
-    }
-
     try:
+        filters={
+            "fecha_desde": verificar_string('fecha_desde'),
+            "fecha_hasta": verificar_string('fecha_hasta'),
+            "sector": convertir_entero('sector'),
+            "tipo_comida": verificar_string('tipo_comida'),
+            "estado": request.args.get('estado'),
+            "tipo_menu": convertir_entero('tipo_menu'),
+        }
+
         result = SummaryService.get_deliveries_summary(agrupamiento=agrupamiento, filters=filters, page=page, per_page=per_page)
     except ValueError as err:
         flash(str(err), 'danger')
-        return redirect(url_for('summary.resumenes'))
+        return redirect(url_for('summary.list_deliveries'))
         #return jsonify({"error":str(error)}), 400
 
     return render_template(

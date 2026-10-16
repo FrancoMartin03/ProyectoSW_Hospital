@@ -28,13 +28,12 @@ def create():
             new_sector_dto=SectorService.create_sector(create_dto)
             #da mensaje de exito y redirige a pantalla de sectores
             flash(f"Sector '{new_sector_dto.nomb}' creado exitosamente.", "success")
-            return redirect(url_for("sector.index"))
-            #return jsonify ({"mensaje":"Sector creado exitosamente"}),200
+            return redirect(url_for('sector.index'))
+            #return jsonify({"success":"sector creado correctamente"}), 200
         except ValueError as err:
             flash(str(err), 'danger')
-            return (render_template("sectors/crear_sector.html",form_data=info_sector,jefes_disponibles=jefes_disponibles,jef_seleccionado=jefes_ids,),
-            400,)
-            #return jsonify({"error":str(err)}),400
+            return redirect(url_for('sector.create'))
+            #return jsonofy({"error": error al crear el sector}). 400
     return render_template('sectors/crear_sector.html', form_data={}, jefes_disponibles=jefes_disponibles,jef_seleccionado=[])
 
 @sector_bp.route('/<int:sector_id>/edit', methods=['POST', 'PUT'])
@@ -49,13 +48,14 @@ def update(sector_id):
         if not update_sector_dto:
             flash("Sector no encontrado.", "warning")
             return redirect(url_for('sector.index'))
+            #return jsonify({"error": " sector no encontrado"})
         flash("Sector modificado correctamente", "success")
-        return redirect(url_for('sector.index'))
-        #return jsonify({"message": "Sector actualizado correctamente"}), 200
+        return redirect(url_for('sector.get_sector', sector_id=sector_id))
+        #return jsonify({"success": "sector creado correctamente"}), 200
     except ValueError as err:
         flash(str(err), "danger")
-        return redirect(url_for("sector.get_sector", sector_id=sector_id))
-        #return jsonify({"error": str(err)}), 400
+        return redirect(url_for('sector.get_sector', sector_id=sector_id))
+        #return jsonify ({"error": "error al editar el sector"})
 
 
 @sector_bp.route('/', methods=['GET'])
@@ -83,7 +83,7 @@ def index():
     nombre_ver = request.args.get('nombre', '').strip()
     nombre=None
     if nombre_ver:
-        if not re.match(r"^[A-Za-zÁÉÍÓÚáéíóúñÑ0-9\s]+$", nombre_ver):
+        if not nombre_ver.replace(" ", "").isalpha(): #valida formato
             flash('El filtro de nombre solo puede contener letras, números y espacios.','warning',)
             return redirect(url_for("sector.index"))
         nombre=nombre_ver
@@ -140,7 +140,7 @@ def index():
         todos_los_jefes = db.session.scalars(consulta_jefes).all()
     except Exception as err: 
         flash(str(err), 'danger')
-        return redirect(url_for('home'))
+        return redirect(url_for('sector.index'))
     return render_template('sectors/index.html',sectores=result["sectores"],pagination=result,estado_actual=estado, has_permission=check_permission, 
                            nombre_actual=nombre,jefe_actual=jefe_id,jefes_filtro=todos_los_jefes,order_by=order_by, order_dir=order_dir,
                            per_page=per_page,query_args=query_args)
@@ -182,14 +182,14 @@ def get_sector_personnel(sector_id):
     try:
         if SectorService.get_sector_by_id(sector_id) == None:
             flash("El sector solicitado no existe.","warning")
-            return redirect(url_for("home"))
+            return redirect(url_for("sector.index"))
     except ValueError as err:
         flash(str(err), "danger")
-        return redirect(url_for("home"))
+        return redirect(url_for("sector.index"))
     
-    fecha=request.args.get('fecha')
-    if fecha == None:
-        fecha=date.today().strftime("%Y-%m-%d")
+    fecha = request.args.get('fecha', '').strip() or None
+    if not fecha:
+        fecha = date.today().strftime('%Y-%m-%d')
 
     page = max(request.args.get('page',1, type=int), 1)
     per_page = parse_page_size(request.args.get('per_page', 25))
@@ -201,8 +201,7 @@ def get_sector_personnel(sector_id):
         result = SectorService.get_sector_personnel(page=page, per_page=per_page, filters=filters)
     except ValueError as err:
         flash(str(err), "warning")
-        return redirect(url_for('home'))
-        #return jsonify({"error":str(error)}), 400
+        return redirect(url_for("sector.get_sector_personnel", sector_id=sector_id))
     return render_template('sectors/personal_sector.html',personal=result)
 @sector_bp.route('/<int:sector_id>/delete', methods=['POST','DELETE'])
 @permission_required('eliminar_sector')
@@ -220,6 +219,6 @@ def delete(sector_id):
             return redirect(url_for('sector.get_sector', sector_id=sector_id))
     except ValueError as err:
         flash(str(err), "danger")
-        return redirect(url_for('sector.index'))
+        return redirect(url_for('sector.get_sector', sector_id=sector_id))
 
     
