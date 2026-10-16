@@ -12,6 +12,9 @@ meals_bp = Blueprint('meals', __name__, url_prefix='/api/authorized-meals')
 def index():
     """Muestra las solicitudes autorizadas o entregadas que coinciden con los filtros."""
     if session.get("user_id") is None:
+        error_payload = {"error": "Debés iniciar sesión para ver las solicitudes autorizadas.", "status": 401}
+        print(f"[API CONSOLE LOG] 401 Unauthorized (UI redirect: 302 Found): {error_payload}")
+        flash(error_payload["error"], "warning")
         return redirect(url_for("auth.login_form"))
 
     page = max(request.args.get("page", 1, type=int), 1)
@@ -38,7 +41,9 @@ def index():
         )
         sectores = MealsService.get_sectors()
     except ValueError as exception:
-        flash(str(exception), "danger")
+        error_payload = {"error": str(exception), "status": 400}
+        print(f"[API CONSOLE LOG] 400 Bad Request (UI redirect: 302 Found): {error_payload}")
+        flash(error_payload["error"], "danger")
         return redirect(url_for("meals.index", fecha=date.today().isoformat()))
 
     response = render_template(
@@ -57,6 +62,8 @@ def index():
             "tipo_comida": filters["tipo_comida"],
         },
     )
+    success_payload = {"message": "Solicitudes autorizadas cargadas con éxito.","status": 200,}
+    print(f"[API CONSOLE LOG] 200 OK: {success_payload}")
     return response, 200
 
 @meals_bp.route('/<string:dni>', methods=['GET'])
@@ -64,6 +71,9 @@ def index():
 def by_person(dni):
     """Muestra las solicitudes autorizadas de una persona para una fecha."""
     if session.get("user_id") is None:
+        error_payload = {"error": "Debés iniciar sesión para ver las solicitudes autorizadas.", "status": 401}
+        print(f"[API CONSOLE LOG] 401 Unauthorized (UI redirect: 302 Found): {error_payload}")
+        flash(error_payload["error"], "warning")
         return redirect(url_for("auth.login_form"))
 
     try:
@@ -72,16 +82,23 @@ def by_person(dni):
             request.args.get("fecha", "").strip(),
         )
     except ValueError as error:
-        flash(str(error), "danger")
+        error_payload = {"error": str(error), "status": 400}
+        print(f"[API CONSOLE LOG] 400 Bad Request (UI redirect: 302 Found): {error_payload}")
+        flash(error_payload["error"], "danger")
         return redirect(url_for("meals.index", fecha=date.today().isoformat()))
 
     if resultado is None:
-        flash(f"No existe una persona registrada con DNI {dni}.", "warning")
+        error_payload = {"error": f"No existe una persona registrada con DNI {dni}.","status": 404,}
+        print(f"[API CONSOLE LOG] 404 Not Found (UI redirect: 302 Found): {error_payload}")
+        flash(error_payload["error"], "warning")
         return redirect(url_for("meals.index", fecha=date.today().isoformat()))
 
-    return render_template(
+    response = render_template(
         "authorizedMeals/person_meals.html",
         persona=resultado["persona"],
         fecha=resultado["fecha"],
         comidas=resultado["solicitudes"],
     )
+    success_payload = {"message": f"Solicitudes autorizadas de la persona {dni} cargadas con éxito.","status": 200,}
+    print(f"[API CONSOLE LOG] 200 OK: {success_payload}")
+    return response, 200

@@ -133,8 +133,6 @@ class DeliveryService:
                 sector_id = int(sector_id)
             except (TypeError, ValueError) as error:
                 raise ValueError("El sector seleccionado no es válido.") from error
-            if sector_id < 1:
-                raise ValueError("El sector seleccionado no es válido.")
 
         estados_autorizados = [
             EstadoSolicitud.AUTORIZADA,

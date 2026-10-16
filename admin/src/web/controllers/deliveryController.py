@@ -1,171 +1,230 @@
-from flask import Blueprint, flash, render_template, request, session, redirect, url_for
+from flask import Blueprint, render_template, request, redirect, url_for, flash, session, jsonify
+from dataclasses import asdict
 from datetime import date
+from src.core.services.deliveryService import (
+    DeliveryService,
+    InvalidMealTypeError,
+    InvalidResponsibleDNIError,
+    MealAlreadyDeliveredError,
+    MealNotAuthorizedError,
+)
+from src.core.DTOs.delivery_dto import RegistrarEntregasDTO, PersonaEntregaDTO
 from src.core.enums.tipoComida_enum import TipoComida
-from src.core.services.deliveryService import DeliveryService
-from src.core.services.sectorService import SectorService
 from src.web.handlers.permisos import permission_required
 from src.web.handlers.pagination import parse_page_size
-
-def obtener_query_args(agrupamiento, filters):
-    """Construye y limpia los argumentos de consulta para la paginación y filtros."""
-    query_args = {"agrupamiento": agrupamiento, **filters}
-    return {
-        key: value
-        for key, value in query_args.items()
-        if value is not None and value != ""
-    }
 
 delivery_bp = Blueprint('deliveries', __name__, url_prefix='/api/deliveries')
 
 @delivery_bp.route('/', methods=['GET'])
-@permission_required('ver_entregas')
+@permission_required('listar_entregas')
 def list_deliveries():
-    """Lista las entregas registradas filtradas por fecha, sector, DNI, etc."""
+    """Listar las entregas con filtros y paginación (máximo 25 por pág.)"""
     if session.get("user_id") is None:
         error_payload = {"error": "Usuario no autenticado.", "status": 401}
         print(f"[API CONSOLE LOG] 401 Unauthorized: {error_payload}")
         flash("Debés iniciar sesión para ver las entregas.", "warning")
         return redirect(url_for("auth.login_form"))
 
-    agrupamiento = request.args.get('agrupamiento', '')
-    page = max(request.args.get("page", 1, type=int), 1)
+    page = max(request.args.get('page', 1, type=int), 1)
     per_page = parse_page_size(request.args.get("per_page", 25))
     filters = {
-        "fecha_desde": request.args.get("fecha_desde", "").strip(),
-        "fecha_hasta": request.args.get("fecha_hasta", "").strip(),
-        "dni": request.args.get("dni", "").strip(),
-        "sector": request.args.get("sector", "").strip(),
-        "tipo_comida": request.args.get("tipo_comida", "").strip(),
+        "fecha_desde": request.args.get("fecha_desde", ""),
+        "fecha_hasta": request.args.get("fecha_hasta", ""),
+        "sector": request.args.get("sector_id", type=int),
+        "tipo_comida": request.args.get("tipo_comida", ""),
     }
 
     try:
         resultado = DeliveryService.get_paginated_deliveries(
-            page=page,
-            per_page=per_page,
-            filters=filters
+            page=page, per_page=per_page, filters=filters
         )
-        
-        success_payload = {
-            "message": "Entregas obtenidas con éxito.",
-            "status": 200,
-            "total_registros": len(resultado.get("deliveries", []))
-        }
-        print(f"[API CONSOLE LOG] 200 OK: {success_payload}")
-
-    except ValueError as e:
-        error_payload = {"error": str(e), "status": 400}
-        print(f"[API CONSOLE LOG] 400 Bad Request: {error_payload}")
-        flash(str(e), "danger")
+        sectores = DeliveryService.get_delivery_sectors()
+        tipos_comida = [tipo.value for tipo in TipoComida]
+    except ValueError as error:
+        error_payload = {"error": str(error), "status": 400}
+        print(f"[API CONSOLE LOG] 400 Bad Request (UI redirect: 302 Found): {error_payload}")
+        flash(str(error), "danger")
         return redirect(url_for("deliveries.list_deliveries"))
 
-    return render_template(
+    response = render_template(
         "deliveries/list_deliveries.html",
-        entregas=resultado.get("deliveries", []),
+        entregas=resultado["deliveries"],
         pagination=resultado,
         filters=filters,
+        sectores=sectores,
+        tipos_comida=tipos_comida,
         per_page=per_page,
-        agrupamiento=agrupamiento,
-        query_args=obtener_query_args(agrupamiento, filters)
+        query_args={
+            "fecha_desde": filters["fecha_desde"],
+            "fecha_hasta": filters["fecha_hasta"],
+            "sector_id": filters["sector"],
+            "tipo_comida": filters["tipo_comida"],
+        },
     )
+    success_payload = {
+        "message": "Entregas obtenidas con éxito.",
+        "status": 200,
+        "total_registros": len(resultado.get("deliveries", [])),
+    }
+    print(f"[API CONSOLE LOG] 200 OK: {success_payload}")
+    return response, 200
+    # jsonify({
+    #    "total": resultado["total"],
+    #    "pages": resultado["pages"],
+    #    "current_page": resultado["current_page"],
+    #    "deliveries": [asdict(d) for d in resultado["deliveries"]]
+    # }), 200
 
-@delivery_bp.route('/register', methods=['GET', 'POST'])
-@permission_required('registrar_entrega')
+
+@delivery_bp.route('/register', methods=['GET'])
+@permission_required('registrar_entregas')
 def register_deliveries_page():
-    """Pantalla/Endpoint para registrar la entrega de viandas/comidas a personal."""
+    """Muestra el formulario para registrar entregas."""
     if session.get("user_id") is None:
         error_payload = {"error": "Usuario no autenticado.", "status": 401}
         print(f"[API CONSOLE LOG] 401 Unauthorized: {error_payload}")
         flash("Debés iniciar sesión para registrar entregas.", "warning")
         return redirect(url_for("auth.login_form"))
 
-    if request.method == 'POST':
-        solicitud_id = request.form.get('solicitud_id')
-        dni_retira = request.form.get('dni_retira')
-        user_id = session.get('user_id')
+    return render_template("deliveries/register_deliveries.html"), 200
 
-        try:
-            entrega = DeliveryService.register_deliveries(
-                user_id=user_id,
-                registro_dto=request.form
-            )
 
-            success_payload = {
-                "message": "Entrega registrada con éxito.",
-                "status": 200,
-                "solicitud_id": solicitud_id
-            }
-            print(f"[API CONSOLE LOG] 200 OK: {success_payload}")
-            flash("Entrega registrada con éxito.", "success")
-            return redirect(url_for("deliveries.register_deliveries"))
+@delivery_bp.route('/', methods=['POST'])
+@permission_required('registrar_entregas')
+def register_delivery():
+    """Registrar una entrega (con id de cada persona incluida, tipo_comida, etc.)"""
+    """Retorna la entrega registrada con fecha, hora, usuario del sector comedor que la efectuó, etc."""
+    """+ info en pág 32 y 33"""
 
-        except ValueError as e:
-            error_payload = {"error": str(e), "status": 400}
-            print(f"[API CONSOLE LOG] 400 Bad Request: {error_payload}")
-            flash(str(e), "danger")
-            return redirect(url_for("deliveries.register_deliveries"))
-
-    sectores = SectorService.get_sectors()
-    per_page = parse_page_size(request.args.get("per_page", 25))
-    pagination_mock = {"current_page": 1, "pages": 1, "total": 0}
-    filters = {"fecha": date.today().isoformat(), "sector": ""}
-
-    success_payload = {
-        "message": "Pantalla de registro de entregas cargada con éxito.",
-        "status": 200
-    }
-    print(f"[API CONSOLE LOG] 200 OK: {success_payload}")
-
-    return render_template(
-        "authorizedMeals/authorized_meals.html",
-        sectores=sectores,
-        filters=filters,
-        pagination=pagination_mock,
-        per_page=per_page,
-        query_args=obtener_query_args("", filters)
-    )
-
-@delivery_bp.route('/summary', methods=['GET'])
-@permission_required('ver_entregas')
-def summary():
-    """Muestra el resumen de entregas utilizando la plantilla summary.html."""
-    if session.get("user_id") is None:
+    user_id = session.get("user_id")
+    if user_id is None:
         error_payload = {"error": "Usuario no autenticado.", "status": 401}
         print(f"[API CONSOLE LOG] 401 Unauthorized: {error_payload}")
-        flash("Debés iniciar sesión para ver el resumen.", "warning")
+        flash("Debés iniciar sesión para registrar entregas.", "warning")
         return redirect(url_for("auth.login_form"))
 
-    fecha = request.args.get("fecha", date.today().isoformat()).strip()
-    tipo_comida = request.args.get("tipo_comida", "").strip()
-    sector = request.args.get("sector", "").strip()
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        message = "El cuerpo debe ser un objeto JSON válido"
+        error_payload = {"error": message, "status": 400}
+        print(f"[API CONSOLE LOG] 400 Bad Request: {error_payload}")
+        flash(message, "danger")
+        return jsonify(error_payload), 400
 
+    personas = data.get("personas")
+    if not isinstance(personas, list) or not personas:
+        message = "Se debe indicar al menos 1 persona"
+        error_payload = {"error": message, "status": 400}
+        print(f"[API CONSOLE LOG] 400 Bad Request: {error_payload}")
+        flash(message, "warning")
+        return jsonify(error_payload), 400
+    try:
+        lista_personas_dto = [PersonaEntregaDTO(**p) for p in personas]
+
+        registro_dto = RegistrarEntregasDTO(personas=lista_personas_dto)
+
+        DeliveryService.register_deliveries(user_id,registro_dto)
+
+        success_payload = {"mensaje": "Entregas registradas exitosamente", "status": 200}
+        print(f"[API CONSOLE LOG] 200 OK: {success_payload}")
+        flash(success_payload["mensaje"], "success")
+        return jsonify(success_payload), 200
+
+    except TypeError as e:
+        message = "Formato de datos de persona inválido"
+        error_payload = {"error": message, "detalles": str(e), "status": 400}
+        print(f"[API CONSOLE LOG] 400 Bad Request: {error_payload}")
+        flash(message, "danger")
+        return jsonify(error_payload), 400
+
+    except MealNotAuthorizedError as error:
+        error_payload = {"error": f"El DNI {error.dni} no posee autorización vigente para esa comida.","status": 400,}
+        print(f"[API CONSOLE LOG] 400 Bad Request: {error_payload}")
+        flash(error_payload["error"], "warning")
+        return jsonify(error_payload), 400
+
+    except MealAlreadyDeliveredError as error:
+        error_payload = {"error": f"La comida de {error.dni} ya fue entregada o está duplicada.","status": 409,}
+        print(f"[API CONSOLE LOG] 409 Conflict: {error_payload}")
+        flash(error_payload["error"], "warning")
+        return jsonify(error_payload), 409
+
+    except InvalidMealTypeError as error:
+        error_payload = {"error": f"Tipo de comida o menú inválido para {error.dni}.","status": 400,}
+        print(f"[API CONSOLE LOG] 400 Bad Request: {error_payload}")
+        flash(error_payload["error"], "warning")
+        return jsonify(error_payload), 400
+
+    except InvalidResponsibleDNIError as error:
+        error_payload = {"error": f"No existe una persona responsable con DNI {error.dni}.","status": 400,}
+        print(f"[API CONSOLE LOG] 400 Bad Request: {error_payload}")
+        flash(error_payload["error"], "warning")
+        return jsonify(error_payload), 400
+
+@delivery_bp.route('/<int:delivery_id>', methods=['GET'])
+@permission_required('listar_entregas')
+def get_delivery(delivery_id):
+    """Obtiene el detalle de una entrega para los roles autorizados."""
+    user_id = session.get("user_id")
+    if user_id is None:
+        error_payload = {"error": "Usuario no autenticado.", "status": 401}
+        print(f"[API CONSOLE LOG] 401 Unauthorized: {error_payload}")
+        flash("Debés iniciar sesión para registrar entregas.", "warning")
+        return redirect(url_for("auth.login_form"))
+
+    detalle = DeliveryService.get_delivery_detail(delivery_id)
+    if detalle is None:
+        error_payload = {"error": "Entrega no encontrada.", "status": 404}
+        print(f"[API CONSOLE LOG] 404 Not Found: {error_payload}")
+        flash(error_payload["error"], "warning")
+        return jsonify(error_payload), 404
+
+    success_payload = {"message": "Detalle de entrega obtenido exitosamente.", "status": 200}
+    print(f"[API CONSOLE LOG] 200 OK: {success_payload}")
+    return jsonify(asdict(detalle)), 200
+
+@delivery_bp.route('/summary',methods=['GET'])
+@permission_required('ver_resumen_entregas')
+def summary():
+    """Muestra el resumen de solicitudes autorizadas y entregas realizadas."""
+    user_id = session.get("user_id")
+    if user_id is None:
+        error_payload = {"error": "Usuario no autenticado.", "status": 401}
+        print(f"[API CONSOLE LOG] 401 Unauthorized (UI redirect: 302 Found): {error_payload}")
+        flash("Debés iniciar sesión para ver el resumen de entregas.", "warning")
+        return redirect(url_for("auth.login_form"))
+
+    fecha_solicitada = request.args.get("fecha")
     filters = {
-        "fecha": fecha,
-        "tipo_comida": tipo_comida,
-        "sector": sector,
+        "fecha": (
+            fecha_solicitada.strip()
+            if fecha_solicitada is not None
+            else date.today().isoformat()
+        ),
+        "tipo_comida": request.args.get("tipo_comida", "").strip(),
+        "sector": request.args.get("sector", "").strip(),
     }
+    resumen = []
 
     try:
-        resumen = DeliveryService.get_delivery_summary(filters=filters)
-        sectores = SectorService.get_sectors()
-        tipos_comida = [tipo.value for tipo in TipoComida]
+        resumen = DeliveryService.get_delivery_summary(filters)
+        sectores = DeliveryService.get_delivery_sectors()
+    except ValueError as exception:
+        error_payload = {"error": str(exception), "status": 400}
+        print(f"[API CONSOLE LOG] 400 Bad Request (UI redirect: 302 Found): {error_payload}")
+        flash(error_payload["error"], "danger")
+        return redirect(url_for("deliveries.summary"))
 
-        success_payload = {
-            "message": "Resumen de entregas obtenido con éxito.",
-            "status": 200,
-            "total_registros": len(resumen)
-        }
-        print(f"[API CONSOLE LOG] 200 OK: {success_payload}")
-
-    except ValueError as e:
-        error_payload = {"error": str(e), "status": 400}
-        print(f"[API CONSOLE LOG] 400 Bad Request: {error_payload}")
-        flash(str(e), "danger")
-        return redirect(url_for("deliveries.list_deliveries"))
-
-    return render_template(
+    response = render_template(
         "deliveries/summary.html",
         resumen=resumen,
         filters=filters,
         sectores=sectores,
-        tipos_comida=tipos_comida
+        tipos_comida=[tipo.value for tipo in TipoComida],
     )
+    success_payload = {
+        "message": "Resumen de entregas obtenido exitosamente.",
+        "status": 200,
+    }
+    print(f"[API CONSOLE LOG] 200 OK: {success_payload}")
+    return response, 200
