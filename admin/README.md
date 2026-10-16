@@ -14,6 +14,15 @@ DB_PORT=5432
 DB_NAME=proyecto_grupo19
 SECRET_KEY=clave_secreta
 
+### configuración del token para más adelante
+ACCESS_TOKEN_SECRET=secreto_compartido_para_tokens_hs256
+
+`ACCESS_TOKEN_SECRET` debe ser un secreto aleatorio fuerte, compartido por las interfaces que firman JWT HS256. Los tokens deben incluir el ID numérico del usuario en `sub` y una fecha de expiración Unix en `exp`.
+
+El endpoint `GET /api/auth/me` recibe el token en `Authorization: Bearer <token>` y devuelve los datos del usuario autenticado. Los tokens faltantes, inválidos o vencidos reciben HTTP 401.
+
+###
+
 ### si es la primera vez que cargas las tablas
 ### crear la BD en pgAdmin
 
