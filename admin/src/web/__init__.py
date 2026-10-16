@@ -36,7 +36,7 @@ def create_app(env_name='production', env=None, **kwargs):
             except Exception as e:
                 print(f"No se pudo limpiar el archivo de sesión {file_path}: {e}")
     
-    # Inicializar FlaskSession y la base de datos
+    # Inicializar FlaskSession y la base de datos (Única vez)
     server_session.init_app(app)
     init_db(app)
 
@@ -46,7 +46,12 @@ def create_app(env_name='production', env=None, **kwargs):
     app.register_error_handler(404, error_404)
     app.register_error_handler(500, error_500)
     
+    # Cargar modelos y crear las tablas automáticamente si no existen
     with app.app_context():
+        from src.core.database import load_models, BaseModel
+        load_models()
+        
+        # Importación explícita de modelos por seguridad dentro del contexto
         from src.core.modelos.users.user import Usuario
         from src.core.modelos.users.rol import Rol
         from src.core.modelos.users.permiso import Permiso
@@ -61,9 +66,12 @@ def create_app(env_name='production', env=None, **kwargs):
         from src.core.modelos.personas.persona import Persona
         from src.core.modelos.personas.tipoPersona import TipoPersona
         
+        engine = db.engines["default"]
+        BaseModel.metadata.create_all(engine)
+        
     @app.route('/')
     def home():
-        if 'user_id' not in session:                            #si no esta logueado, redirige al formulario de login
+        if 'user_id' not in session:                            # si no esta logueado, redirige al formulario de login
             return redirect(url_for('auth.login_form'))
         return render_template('home.html')
 
@@ -93,16 +101,6 @@ def create_app(env_name='production', env=None, **kwargs):
     app.register_blueprint(sector_bp)
     from src.web.controllers.generalSettingsController import generalSettings_bp
     app.register_blueprint(generalSettings_bp)
-
-    server_session.init_app(app)
-    init_db(app)
-
-    # Crear las tablas automáticamente si no existen
-    with app.app_context():
-        from src.core.database import load_models, BaseModel
-        load_models()
-        engine = db.engines["default"]
-        BaseModel.metadata.create_all(engine)
 
     # Deshabilitar almacenamiento en caché para respuestas HTML dinámicas
     @app.after_request
