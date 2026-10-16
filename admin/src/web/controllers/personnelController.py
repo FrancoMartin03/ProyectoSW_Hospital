@@ -8,6 +8,11 @@ personnel_bp = Blueprint('personnel', __name__, url_prefix='/api/admin/personnel
 @personnel_bp.route('/', methods=['GET'])
 @permission_required('gestionar_personal')
 def index():
+    """
+    Lista el personal del hospital de manera paginada aplicando filtros de búsqueda
+    (DNI, nombre, estado, tipo y sector), considerando restricciones de rol y sector del usuario,
+    y renderiza la vista principal de gestión de personal.
+    """
     page = request.args.get('page', 1, type=int)
     per_page = request.args.get('per_page', 25, type=int)
 
@@ -59,7 +64,7 @@ def index():
 @personnel_bp.route('/personnel-types', methods=['GET'])
 @permission_required('gestionar_personal')
 def get_personnel_types():
-    """Endpoint requerido: lista los tipos de personal predefinidos a través del servicio."""
+    """Endpoint requerido: lista los tipos de personal predefinidos a través del servicio en formato JSON."""
     tipos = PersonnelService.get_all_personnel_types()
     return jsonify([
         {
@@ -71,6 +76,10 @@ def get_personnel_types():
 @personnel_bp.route('/new', methods=['POST'])
 @permission_required('gestionar_personal')
 def create():
+    """
+    Procesa el formulario de registro de un nuevo personal,
+    validando los datos y aplicando los permisos correspondientes según la sesión.
+    """
     info_persona = request.form
     user_role = session.get('role')
     user_sector_id = session.get('sector_id')
@@ -100,6 +109,10 @@ def create():
 @personnel_bp.route('/<string:dni>/edit', methods=['POST', 'PUT'])
 @permission_required('gestionar_personal')
 def update(dni):
+    """
+    Actualiza la información de un miembro del personal existente identificado por su DNI
+    a partir de los datos recibidos por formulario.
+    """
     info_persona = request.form
     user_role = session.get('role')
     user_sector_id = session.get('sector_id')
@@ -134,6 +147,10 @@ def update(dni):
 @personnel_bp.route('/<string:dni>/delete', methods=['POST', 'DELETE'])
 @permission_required('gestionar_personal')
 def delete(dni):
+    """
+    Procesa la baja (eliminación definitiva o desactivación lógica) de un registro
+    de personal según su DNI y las políticas de negocio.
+    """
     user_role = session.get('role')
     user_sector_id = session.get('sector_id')
 
@@ -161,7 +178,7 @@ def delete(dni):
 @personnel_bp.route('/import-preview', methods=['POST'])
 @permission_required('gestionar_personal')
 def import_preview():
-    """Endpoint para recibir el CSV, analizarlo y retornar el JSON con la previsualización."""
+    """Endpoint para recibir el archivo CSV, analizarlo y retornar un JSON con la previsualización de importación."""
     if 'archivo_csv' not in request.files:
         error_payload = {"error": "No se ha proporcionado ningún archivo.", "status": 400}
         print(f"[API CONSOLE LOG] 400 Bad Request: {error_payload}")
@@ -199,7 +216,7 @@ def import_preview():
 @personnel_bp.route('/import-confirm', methods=['POST'])
 @permission_required('gestionar_personal')
 def import_confirm():
-    """Endpoint que recibe los registros tildados por el usuario y efectúa la importación masiva."""
+    """Endpoint que recibe los registros seleccionados por el usuario y efectúa la importación masiva de personal."""
     import json
     data = request.form.get('registros_seleccionados')
     

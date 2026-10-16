@@ -10,6 +10,11 @@ users_bp = Blueprint('users', __name__, url_prefix='/api/admin/users')
 @users_bp.route('/', methods=['GET'])
 @permission_required('gestionar_usuarios')                  #usamos el decorador que valida si el usuario logueado tiene ese permiso
 def index():
+    """
+    Lista los usuarios del sistema de forma paginada aplicando filtros opcionales
+    de búsqueda (email, nombre, DNI, estado, rol, sector y ordenamiento),
+    renderizando la vista principal de gestión de usuarios en HTML.
+    """
     page = request.args.get('page', 1, type=int)
     per_page = parse_page_size(request.args.get('per_page', 25))
     
@@ -60,6 +65,10 @@ def index():
 @users_bp.route('/<int:user_id>', methods=['GET'])
 @permission_required('gestionar_usuarios')
 def get_personnel(user_id):
+    """
+    Obtiene la información detallada de un usuario específico según su ID.
+    Redirige al listado principal informando si no es encontrado.
+    """
 
     user_dto = UserService.get_user_by_id(user_id)
     if not user_dto:
@@ -75,6 +84,10 @@ def get_personnel(user_id):
 @users_bp.route('/new-user', methods=['POST'])
 @permission_required('gestionar_usuarios')
 def create():   
+    """
+    Procesa el formulario de creación de un nuevo usuario en el sistema,
+    validando los datos recibidos mediante DTOs y registrándolo en la base de datos.
+    """
     # en la prox etapa seria: info_user = request.get_json(silent=True)     
     info_user =  request.form
     try:
@@ -101,6 +114,10 @@ def create():
 @users_bp.route('/<int:user_id>/edit', methods=['POST', 'PUT'])
 @permission_required('gestionar_usuarios')
 def update(user_id):
+    """
+    Actualiza la información de un usuario existente identificado por su ID
+    a partir de los datos enviados en el formulario.
+    """
     # en la prox etapa seria: info_user = request.get_json(silent=True)     
     info_user =  request.form
 
@@ -133,6 +150,10 @@ def update(user_id):
 @users_bp.route('/<int:user_id>/toggle-status', methods=['POST'])
 @permission_required('gestionar_usuarios')
 def toggle_status(user_id):
+    """
+    Alterna el estado de habilitación (activo/inactivo) de un usuario
+    específico según su ID.
+    """
     try:
         user_dto = UserService.toggle_user_status(user_id)
         if not user_dto:            
@@ -165,6 +186,10 @@ def toggle_status(user_id):
 @users_bp.route('/<int:user_id>/delete', methods=['POST', 'DELETE'])
 @permission_required('gestionar_usuarios')
 def delete(user_id):
+    """
+    Elimina un usuario del sistema de forma definitiva o aplica desactivación
+    lógica en caso de poseer registros asociados.
+    """
     resultado = UserService.delete_user(user_id)
     if not resultado:
         # JSON y código de error para la consola (404 Not Found)
