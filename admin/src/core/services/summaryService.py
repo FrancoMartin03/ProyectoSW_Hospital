@@ -6,7 +6,7 @@ from src.core.modelos.autorizaciones.autorizacion import Autorizacion
 from src.core.modelos.entregas.entrega import Entrega
 from src.core.enums.solicitud_enum import EstadoSolicitud
 from datetime import datetime
-from sqlalchemy import select, func, case, distinct
+from sqlalchemy import or_, select, func, case, distinct
 
 def parsear_fecha(valor, nombrecampo):
     """ve si vino un valor, sino devuelve None, en caso de que haya valor lo pasa al formato de fecha adecuado y si no tiene ese formato devuelve error"""
@@ -220,9 +220,9 @@ class SummaryService:
             "sector": Pedido.sector_id,
             "tipo_comida": Menu.tipoComida,
             "tipo_menu": SolicitudComida.tipoMenu_id,
-            "dia": func.date_trunc('day', Pedido.Fecha),
-            "mes": func.date_trunc('month', Pedido.Fecha),
-            "semana": func.date_trunc('week', Pedido.Fecha),
+            "dia": func.date_trunc('day', Autorizacion.fechahora),
+            "mes": func.date_trunc('month', Autorizacion.fechahora),
+            "semana": func.date_trunc('week', Autorizacion.fechahora),
         }
         if agrupamiento and agrupamiento not in mapa_agrupamiento:
             raise ValueError(f"El criterio de agrupamiento '{agrupamiento}' no es válido.")
@@ -230,7 +230,7 @@ class SummaryService:
 
         condicion_entregada = case(
             ((SolicitudComida.estado == EstadoSolicitud.ENTREGADA)
-            |((SolicitudComida.estado == EstadoSolicitud.AUTORIZADA) & (Entrega.entrega_id.is_not(None))),
+            |((SolicitudComida.estado == EstadoSolicitud.AUTORIZADA) & (Entrega.entrega_id.isnot(None))),
             SolicitudComida.solicitud_id
             ),
             else_=None
@@ -252,13 +252,13 @@ class SummaryService:
             .join(Pedido, SolicitudComida.pedido_id == Pedido.pedido_id)
             .join(Menu, SolicitudComida.menu_id == Menu.menu_id)
             .join(Autorizacion, Pedido.pedido_id == Autorizacion.pedido_id)
-            .outerjoin(Entrega, Entrega.solicitud_id == SolicitudComida.solicitud_id)
+            .outerjoin(Entrega, Autorizacion.autorizacion_id == Entrega.autorizacion_id) 
         ) 
 
         if fecha_desde:
-            consulta = consulta.where(Pedido.Fecha >= fecha_desde)
+            consulta = consulta.where(Autorizacion.fechahora >= fecha_desde)
         if fecha_hasta:
-            consulta = consulta.where(Pedido.Fecha <= fecha_hasta)
+            consulta = consulta.where(Autorizacion.fechahora <= fecha_hasta)
         if filters.get("sector"):
             consulta = consulta.where(Pedido.sector_id== filters["sector"])
         if filters.get("tipo_comida"):
@@ -272,7 +272,7 @@ class SummaryService:
                 # Solo las que efectivamente se entregaron
                 consulta = consulta.where(
                     (SolicitudComida.estado == EstadoSolicitud.ENTREGADA) |
-                    ((SolicitudComida.estado == EstadoSolicitud.AUTORIZADA) & (Entrega.entrega_id.is_not(None)))
+                    ((SolicitudComida.estado == EstadoSolicitud.AUTORIZADA) & (Entrega.entrega_id.isnot(None)))
                 )
 
             elif estado_str == "autorizada":
