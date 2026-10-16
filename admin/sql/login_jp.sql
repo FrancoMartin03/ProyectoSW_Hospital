@@ -37,7 +37,9 @@ INSERT INTO permiso ("nombrePermiso") VALUES
     ('crear_sector'),
     ('editar_sector'),
     ('ver_personal_sector'),
-    ('eliminar_sector')
+    ('eliminar_sector'),
+    ('ver_entregas'),
+    ('registrar_entrega')
 ON CONFLICT ("nombrePermiso") DO NOTHING;
 
 -- 4. ASIGNAR PERMISOS A CADA ROL
@@ -70,7 +72,7 @@ WHERE r.nombre = 'Servicio de Alimentación'
       'ver_configuracion_general', 'gestionar_entregas/pedidos', 'registrar_entregas', 
       'listar_entregas', 'ver_resumen_entregas', 'ver_comidas_autorizadas', 'ver_cupos', 
       'ver_resumenes', 'ver_resumen_autorizaciones', 'ver_resumen_pedidos', 
-      'listar_sectores', 'listar_sector_especifico', 'ver_personal_sector'
+      'listar_sectores', 'listar_sector_especifico', 'ver_personal_sector', 'ver_entregas'
   )
 ON CONFLICT DO NOTHING;
 
@@ -83,7 +85,8 @@ WHERE r.nombre = 'Sector Comedor'
       'registrar_entregas', 'ver_reportes', 'ver_configuracion_general', 
       'gestionar_entregas/pedidos', 'listar_entregas', 'ver_resumen_entregas', 'ver_resumenes', 
       'ver_comidas_autorizadas', 'ver_cupos', 'listar_sectores', 
-      'listar_sector_especifico', 'ver_personal_sector'
+      'listar_sector_especifico', 'ver_personal_sector', 'ver_entregas',
+      'registrar_entrega'
   )
 ON CONFLICT DO NOTHING;
 

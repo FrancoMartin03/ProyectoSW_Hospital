@@ -160,8 +160,9 @@ def index():
         print(f"[API CONSOLE LOG] 500 Internal Error: {error_payload}")
 
         flash(str(err), 'danger')
-        #return redirect(url_for('sector.index'))
-        return render_template('sectors/index.html',sectores=result["sectores"],pagination=result,estado_actual=estado, has_permission=check_permission, 
+        return redirect(url_for('sector.index'))
+    
+    return render_template('sectors/index.html',sectores=result["sectores"],pagination=result,estado_actual=estado, has_permission=check_permission, 
                            nombre_actual=nombre,jefe_actual=jefe_id,jefes_filtro=todos_los_jefes,order_by=order_by, order_dir=order_dir,
                            per_page=per_page,query_args=query_args)
 
