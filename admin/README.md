@@ -62,6 +62,10 @@ flask --app "src.web:create_app" run      o          python main.py
 
 - Ver ejemplo en userController.py
 
+--------------------------------------------------------
+### MODO MANTENIMIENTO
+- Para activar el modo mantenimiento:
+   - MAINTENACE_MODE = True en config.py
 ----------------------------------------------------
 # Aclaraciones
 

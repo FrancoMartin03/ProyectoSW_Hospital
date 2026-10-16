@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sitio en Mantenimiento - Servicio de Alimentación</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Iconos -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    <!-- Estilos personalizados -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    
+    <style>
+        :root {
+            --accent-mint: #20c997;
+            --bg-dark: #0f172a;
+            --bg-card: #1e293b;
+        }
+        body {
+            background-color: var(--bg-dark, #0f172a);
+            color: #f8fafc;
+            min-height: 100vh;
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+        .maintenance-card {
+            background-color: var(--bg-card, #1e293b);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 1rem;
+            max-width: 550px;
+            width: 100%;
+        }
+        .icon-circle {
+            width: 80px;
+            height: 80px;
+            background-color: rgba(32, 201, 151, 0.15);
+            color: var(--accent-mint, #20c997);
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5rem;
+            margin-bottom: 1.5rem;
+        }
+        .accent-text {
+            color: var(--accent-mint, #20c997);
+        }
+    </style>
+</head>
+<body class="d-flex align-items-center justify-content-center p-3">
+
+    <main class="maintenance-card p-4 p-md-5 text-center shadow-lg">
+        <header>
+            <div class="icon-circle">
+                <i class="bi bi-tools"></i>
+            </div>
+            <h1 class="h3 fw-bold text-white mb-1">Mantenimiento Programado</h1>
+            <p class="small accent-text fw-semibold text-uppercase tracking-wide mb-4">Gestión Hospital - Servicio de Alimentación</p>
+        </header>
+
+        <section class="my-4 py-2">
+            <p class="fs-5 text-light mb-0" style="line-height: 1.6;">
+                {{ mensaje }}
+            </p>
+        </section>
+
+        <hr class="border-secondary opacity-25 my-4">
+
+        <footer>
+            <p class="small text-white mb-0">
+                <i class="bi bi-info-circle me-1"></i> Volveremos a estar disponibles en breve.
+            </p>
+        </footer>
+    </main>
+
+</body>
+</html>

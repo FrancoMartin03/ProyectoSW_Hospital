@@ -24,13 +24,14 @@
         </div>
 
         <div class="card-body p-4">
-            <form method="POST" action="{{ url_for('sector.create') }}">
+            <!-- Agregamos id="sector-form" -->
+            <form id="sector-form" method="POST" action="{{ url_for('sector.create') }}">
 
                 <!-- CAMPO NOMBRE -->
                 <div class="mb-3">
                     <label for="nombre" class="form-label text-light small fw-semibold">
                         Nombre del sector <span class="text-danger">*</span>
-                    </label> <!-- en onivadility lo que hago es poner que si no coincide con el formato muestre un mensaje-->
+                    </label>
                     <input type="text" 
                            id="nombre" 
                            name="nombre" 
@@ -39,8 +40,9 @@
                            maxlength="100" 
                            required 
                            pattern="[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+"
+                           oninput="this.setCustomValidity('')"
                            oninvalid="this.validity.patternMismatch ? this.setCustomValidity('Solo se permiten letras y espacios (sin números ni caracteres especiales).') : this.setCustomValidity('Completá este campo con el nombre del sector.')"
-                           value="{{ (form_data.nombre if form_data is defined and form_data else '') or (form_data.nomb if form_data is defined and form_data else '') }}">
+                           value="{{ form_data.nombre if form_data is defined and form_data.nombre else (form_data.nomb if form_data is defined and form_data.nomb else '') }}">
                     <div class="form-text text-secondary small">
                         Máximo 100 caracteres. Solo letras y espacios (sin números ni caracteres especiales).
                     </div>
@@ -56,7 +58,7 @@
                               class="form-control" 
                               rows="3" 
                               maxlength="255" 
-                              placeholder="Detalles sobre la ubicación, piso o servicio...">{{ (form_data.descripcion if form_data is defined and form_data else '') or (form_data.desc if form_data is defined and form_data else '') }}</textarea>
+                              placeholder="Detalles sobre la ubicación, piso o servicio...">{{ form_data.descripcion if form_data is defined and form_data.descripcion else (form_data.desc if form_data is defined and form_data.desc else '') }}</textarea>
                     <div class="form-text text-secondary small">
                         Máximo 255 caracteres.
                     </div>
@@ -68,40 +70,39 @@
                         Asignar Jefes de Servicio (Opcional)
                     </label>
     
-                    <!-- Contenedor con borde y scroll -->
                     <div class="border border-secondary rounded p-3 bg-dark" style="max-height: 180px; overflow-y: auto;">
-                    {% if jefes_disponibles %}
-                    {% for jefe in jefes_disponibles %}
-                    <div class="form-check mb-2">
-                        <input class="form-check-input" 
-                            type="checkbox" 
-                            name="jefes_ids" 
-                            value="{{ jefe.user_id }}" 
-                            id="jefe_{{ jefe.user_id }}"
-                            {% if selected_jefes is defined and jefe.user_id in selected_jefes %}checked{% endif %}>
-                        <label class="form-check-label text-white small" for="jefe_{{ jefe.user_id }}">
-                            {{ jefe.nombreCompleto }} <span class="text-secondary">(DNI: {{ jefe.dni }})</span>
-                        </label>
+                        {% if jefes_disponibles %}
+                            {% for jefe in jefes_disponibles %}
+                            <div class="form-check mb-2">
+                                <input class="form-check-input" 
+                                       type="checkbox" 
+                                       name="jefes_ids" 
+                                       value="{{ jefe.user_id }}" 
+                                       id="jefe_{{ jefe.user_id }}"
+                                       {% if (jef_seleccionado is defined and (jefe.user_id|string in jef_seleccionado or jefe.user_id in jef_seleccionado)) or (selected_jefes is defined and (jefe.user_id|string in selected_jefes or jefe.user_id in selected_jefes)) %}checked{% endif %}>
+                                <label class="form-check-label text-white small" for="jefe_{{ jefe.user_id }}">
+                                    {{ jefe.nombreCompleto }} <span class="text-secondary">(DNI: {{ jefe.dni }})</span>
+                                </label>
+                            </div>
+                            {% endfor %}
+                        {% else %}
+                            <p class="text-secondary fst-italic small mb-0">
+                                No hay jefes de servicio disponibles sin asignar.
+                            </p>
+                        {% endif %}
                     </div>
-                {% endfor %}
-            {% else %}
-                <p class="text-secondary fst-italic small mb-0">
-                    No hay jefes de servicio disponibles sin asignar.
-                </p>
-            {% endif %}
-        </div>
     
-        <div class="form-text text-secondary small mt-1">
-            Marcá los casilleros de los jefes que pertenecerán a este sector.
-        </div>
-    </div>
+                    <div class="form-text text-secondary small mt-1">
+                        Marcá los casilleros de los jefes que pertenecerán a este sector.
+                    </div>
+                </div>
 
                 <!-- ACCIONES -->
                 <div class="d-flex justify-content-end gap-2 pt-2">
                     <a href="{{ url_for('sector.index') }}" class="btn btn-outline-secondary px-4">
                         Cancelar
                     </a>
-                    <button type="submit" class="btn fw-semibold px-4" 
+                    <button id="submit-btn" type="submit" class="btn fw-semibold px-4" 
                             style="background-color: var(--accent-mint, #3bf4c7); color: #061918; border: none;">
                         <i class="bi bi-check-lg me-1"></i> Guardar sector
                     </button>

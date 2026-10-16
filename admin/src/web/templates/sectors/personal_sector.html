@@ -17,10 +17,14 @@
         </div>
     </div>
 
+    <!-- CONTENEDOR PARA ALERTAS DINÁMICAS (FLASH / JSON) -->
+    <div id="alert-container"></div>
+
     <!-- Barra de Filtros -->
     <div class="card shadow-sm border-0 mb-4">
         <div class="card-body">
-            <form method="GET" class="row g-3 align-items-end">
+            <!-- Agregamos id="filter-form" y la acción explícita -->
+            <form id="filter-form" method="GET" action="{{ url_for('sector.get_sector_personnel', sector_id=request.view_args.sector_id) }}" class="row g-3 align-items-end">
                 <div class="col-12 col-sm-6 col-md-4">
                     <label for="fecha" class="form-label small fw-semibold">Fecha de consulta</label>
                     <input 
@@ -33,8 +37,9 @@
                     >
                 </div>
                 <div class="col-12 col-sm-6 col-md-4 d-flex gap-2">
-                    <button type="submit" class="btn btn-primary btn-sm">
-                        Filtrar
+                    <button id="filter-btn" type="submit" class="btn btn-primary btn-sm">
+                        <span id="btn-spinner" class="spinner-border spinner-border-sm me-1 d-none" role="status" aria-hidden="true"></span>
+                        <span id="btn-text">Filtrar</span>
                     </button>
                     <a href="{{ url_for('sector.get_sector_personnel', sector_id=request.view_args.sector_id) }}" class="btn btn-outline-secondary btn-sm">
                         Limpiar
@@ -104,7 +109,6 @@
 
                         <!-- Números de Página -->
                         {% for p in range(1, personal.pages + 1) %}
-                            {# Ventana de páginas visibles cercanas a la actual #}
                             {% if p == 1 or p == personal.pages or (p >= personal.current_page - 2 and p <= personal.current_page + 2) %}
                                 <li class="page-item {% if p == personal.current_page %}active{% endif %}">
                                     <a class="page-link" href="{{ url_for('sector.get_sector_personnel', sector_id=request.view_args.sector_id, page=p, fecha=request.args.get('fecha', '')) }}">
@@ -129,4 +133,5 @@
         {% endif %}
     </div>
 </div>
+
 {% endblock %}

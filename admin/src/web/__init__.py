@@ -1,10 +1,9 @@
-from flask import Flask, redirect, url_for, session, render_template
+from flask import Flask, redirect, url_for, session, render_template, request, jsonify  
 from flask_session import Session
 from src.core.database import db, init_app as init_db
 from src.web.config import config  
 import os
 import shutil
-
 
 # Inicializar la extensión de FlaskSession
 server_session = Session()
@@ -94,7 +93,6 @@ def create_app(env_name='production', env=None, **kwargs):
     from src.web.controllers.quotaController import quotas_bp, quotas_view_bp
     app.register_blueprint(quotas_bp)
     app.register_blueprint(quotas_view_bp)
-
     from src.web.controllers.summaryController import summary_bp         
     app.register_blueprint(summary_bp)
     from src.web.controllers.sectorController import sector_bp           
@@ -113,4 +111,24 @@ def create_app(env_name='production', env=None, **kwargs):
         response.headers["Expires"] = "0"
         return response
     
+    # Para el modo mantenimiento
+    @app.before_request
+    def check_maintenance_mode():
+        if request.endpoint and request.endpoint.startswith('static'):
+            return
+
+        if app.config.get("MAINTENANCE_MODE", False):
+            # Permitir que los administradores sigan ingresando para operar o desactivar el mantenimiento
+            if session.get('role') == 'Administrador':
+                return
+
+            mensaje = app.config.get("MAINTENANCE_MESSAGE", "Sitio en mantenimiento.")
+            
+            # Devuelve json en la consola
+            if request.is_json or request.headers.get('Accept') == 'application/json':
+                print(f"[API CONSOLE LOG] 503 Service Unavailable: {{'error': '{mensaje}', 'status': 503}}")
+                return jsonify({"error": mensaje, "status": 503}), 503
+            
+            return render_template('mantenimiento.html', mensaje=mensaje), 503
+
     return app
