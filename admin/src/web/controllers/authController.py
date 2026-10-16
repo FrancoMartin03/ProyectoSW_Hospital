@@ -1,8 +1,43 @@
-from flask import Blueprint, render_template, request, redirect, url_for, flash, session
+from flask import Blueprint, jsonify, render_template, request, redirect, url_for, flash, session
 from src.core.services.authService import AuthService
 
 # Blueprint para autenticación 
 auth_bp = Blueprint('auth', __name__, url_prefix='/auth')
+
+@auth_bp.route('/me', methods=['GET'])
+def get_authenticated_user():
+    """Devuelve los datos del usuario autenticado mediante un token Bearer."""
+    authorization = request.headers.get("Authorization", "").strip().split()
+    if len(authorization) != 2 or authorization[0].lower() != "bearer":
+        return jsonify({
+            "error": "Se requiere un token de acceso Bearer válido.",
+            "status": 401,
+        }), 401
+
+    try:
+        user = AuthService.get_user_from_access_token(authorization[1])
+    except ValueError:
+        return jsonify({
+            "error": "El token de acceso es inválido o expiró.",
+            "status": 401,
+        }), 401
+
+    name_parts = user.nombreCompleto.split(maxsplit=1)
+    nombre = name_parts[0] if name_parts else ""
+    apellido = name_parts[1] if len(name_parts) > 1 else ""
+
+    return jsonify({
+        "id": user.user_id,
+        "nombre": nombre,
+        "apellido": apellido,
+        "email": user.email,
+        "rol": user.rol.nombre if user.rol else None,
+        "sector": (
+            {"id": user.sector.sector_id, "nombre": user.sector.nombre}
+            if user.sector
+            else None
+        ),
+    }), 200
 
 @auth_bp.route('/login', methods=['GET'])
 def login_form():

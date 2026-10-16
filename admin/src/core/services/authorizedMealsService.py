@@ -36,8 +36,8 @@ class MealsService:
         if sector == "":
             sector = None
 
-        #if not any((fecha, dni, nombre_apellido, sector is not None, tipo_comida)):
-        #    raise ValueError("Debe especificar al menos un filtro para consultar las comidas autorizadas.")
+        if not any((fecha, dni, nombre_apellido, sector is not None, tipo_comida)):
+            raise ValueError("Debe especificar al menos un filtro para consultar las comidas autorizadas.")
 
         if fecha:
             try:
