@@ -94,7 +94,7 @@ def create():
         create_dto = UserCreateDTO.from_dict(info_user)
         new_user_dto = UserService.create_user(create_dto)  #se retorna el dto, que en este caso no se usa
 
-        code_json = asdict(UserCreateDTO)
+        code_json = asdict(new_user_dto)
         print(f"[API CONSOLE LOG] 200 OK: {code_json}")
 
         # redirige a la pantalla de gestion de usuario
@@ -134,7 +134,7 @@ def update(user_id):
             return redirect(url_for('users.index'))
             #return jsonify({"error": "Usuario no encontrado."}), 404
 
-        code_json = asdict(UserCreateDTO)
+        code_json = asdict(updated_user_dto)
         print(f"[API CONSOLE LOG] 200 OK: {code_json}")
 
         flash("¡Usuario actualizado correctamente!", "success")
