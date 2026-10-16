@@ -61,3 +61,8 @@ flask --app "src.web:create_app" run      o          python main.py
 - SEGUIDO DEL Flash, redirigir el template
 
 - Ver ejemplo en userController.py
+
+----------------------------------------------------
+# Aclaraciones
+
+- El TipoMenu no tiene CRUD porque es un tipo de dato Enum

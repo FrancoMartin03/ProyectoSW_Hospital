@@ -30,9 +30,6 @@
                 Elegí las fechas, agregá a las personas de tu sector una por una y revisá el resumen antes de crear.
             </p>
         </div>
-        <a href="{{ url_for('requests_view.index') }}" class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-left me-1"></i> Pedidos del sector
-        </a>
     </div>
 
     <div id="alerta" class="alert d-none shadow-sm border-0" role="alert" aria-live="polite"></div>
@@ -175,7 +172,7 @@
     const API_PEDIDOS = "{{ url_for('requests.list_requests') }}";
     const API_CUPOS = "{{ url_for('quotas.list_quotas') }}";
     const URL_LISTADO = "{{ url_for('requests_view.index') }}";
-    const COMIDAS = {{ tipos_comida | tojson }};
+    const COMIDAS = "{{ tipos_comida | tojson }}";
 
     // Estado: una lista ordenada de DNIs por comida, y el cupo de cada comida (si se pudo cargar).
     const personasPorComida = Object.fromEntries(COMIDAS.map(c => [c, []]));
