@@ -9,16 +9,16 @@ from datetime import datetime
 from sqlalchemy import or_, select, func, case, distinct
 
 def parsear_fecha(valor, nombrecampo):
+    """ve si vino un valor, sino devuelve None, en caso de que haya valor lo pasa al formato de fecha adecuado y si no tiene ese formato devuelve error"""
     if valor is None or str(valor).strip() == '':
         return None
     try:
-        return datetime.strptime( 
-            str(valor).strip(), "%Y-%m-%d"
-        ).date()
+        return datetime.strptime( str(valor).strip(), "%Y-%m-%d").date()
     except ValueError:
         raise ValueError( f"La '{nombrecampo}' tiene un formato inválido (formato valido: AAAA-MM-DD).")
 
 def verificar_orden_fechas(fecha_desde, fecha_hasta):
+    """Verifica que la decha desde no sea posterior a la fecha hasta"""
     if fecha_hasta and fecha_desde and fecha_desde > fecha_hasta:
          raise ValueError( "La fecha 'Desde' no puede ser posterior a la fecha 'Hasta'.")
 
@@ -38,7 +38,7 @@ def parsear_estado_solicitud(valor, opciones: list, nombre_campo: str="estado"):
        raise ValueError(f"El estado de solicitud '{valor_str}' no es válido.")
 def validar_filtro_select(valor:str | None,opciones: list[str], nombre_campo: str, default: str | None = None):
     """Valida que un valor pertenezca a una lista de opciones permitidas.
-    Si es None o string vacío, retorna `default`.
+    Si es None o string vacío, retorna default.
     Si no coincide con las opciones, lanza ValueError."""
     if valor is not None:
         valor_limpio = str(valor).strip().upper()
@@ -54,7 +54,9 @@ def validar_filtro_select(valor:str | None,opciones: list[str], nombre_campo: st
 class SummaryService:
     @staticmethod
     def get_requests_summary(agrupamiento=None, filters=None, page=1, per_page=25):
-        """Obtiene un resumen de los pedidos realizados con los filtros """
+        """Obtiene un resumen de los pedidos realizados con los filtros, dentro realiza paginacion, se validan los datos pasados en los filtros
+         luego se realiza una consilta base y se va armando en base a los filtros que se pasaron.
+          Una vez que se finaliza de armar la consulta se la hace a la base de datos y se devuelven los datos obtenidos y de paginacion  """
         if filters is None:
             filters = {}
 
@@ -123,7 +125,9 @@ class SummaryService:
         
     @staticmethod
     def get_authorizations_summary(agrupamiento=None, filters=None, page=1, per_page=25):
-        """Obtiene un resumen de las autorizaciones realizadas, con filtros"""
+        """Obtiene un resumen de las autorizaciones realizadas, con filtros pasados, para estos se realiza una validacion antes de realizar la consulta
+        tambien se calcula la paginacion, se calcula la diferencia entre pedidos y autorizados, y se va armando la consulta en base a los filtros pasados, luego se realiza la consulta a la base de datos
+        y se devuelven los datos obtenidos"""
         if filters is None:
             filters = {}
 
@@ -197,7 +201,9 @@ class SummaryService:
         }
     @staticmethod
     def get_deliveries_summary(agrupamiento=None, filters=None, page=1, per_page=25):
-        """Obtiene un resumen de las entregas realizadas, con filtros """
+        """Obtiene un resumen de las entregas realizadas, con filtros, estos se validan antes de realizar la consulta
+         se realiza la paginacion y se va armando la consulta, donde se calcula la diferencia entre autorizados y entregados
+         luego se realiza la consulta y se devuelven los datos solicitados """
         if filters is None:
             filters = {}
         page= max(page or 1, 1)
