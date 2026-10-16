@@ -130,7 +130,7 @@ def list_authorizations():
         print(f"[API CONSOLE LOG] 400 Bad Request: {error_payload}")
 
         flash(str(err), 'danger')
-        return redirect(url_for('summary.resumenes'))
+        return redirect(url_for('summary.list_authorizations'))
         
     return render_template(
         'summary/resumen_autorizados.html',
@@ -177,7 +177,7 @@ def list_deliveries():
         print(f"[API CONSOLE LOG] 400 Bad Request: {error_payload}")
 
         flash(str(err), 'danger')
-        return redirect(url_for('summary.resumenes'))
+        return redirect(url_for('summary.list_deliveries'))
 
     return render_template(
         'summary/resumen_entregas.html',
