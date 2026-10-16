@@ -8,9 +8,6 @@
 {% block content %}
 <div class="container-fluid px-0">
 
-    <!-- MENSAJES DE LA API -->
-    <div id="alerta" class="alert d-none shadow-sm border-0" role="alert"></div>
-
     <!-- FILTROS Y BOTÓN DE ALTA -->
     <div class="card shadow-sm mb-4 border-0" style="background-color: #2b3035; color: #ffffff;">
         <div class="card-body py-3">
@@ -33,6 +30,13 @@
                         {% for t in tipos_comida %}
                             <option value="{{ t }}">{{ t }}</option>
                         {% endfor %}
+                    </select>
+                </div>
+                <div class="col-12 col-md-2">
+                    <label for="filtro-orden" class="form-label small mb-1 text-white">Orden</label>
+                    <select id="filtro-orden" class="form-select form-select-sm bg-dark text-white border-secondary">
+                        <option value="asc">Ascendente</option>
+                        <option value="desc">Descendente</option>
                     </select>
                 </div>
                 <div class="col-12 col-md-auto">
@@ -138,9 +142,7 @@
     let modal;
 
     function mostrarAlerta(texto, tipo) {
-        const alerta = document.getElementById('alerta');
-        alerta.className = `alert alert-${tipo} shadow-sm border-0`;
-        alerta.textContent = texto;
+        mostrarAlertaGlobal(texto, tipo);
     }
 
     function celda(texto, clases = '') {
@@ -157,8 +159,10 @@
         });
         const sector = document.getElementById('filtro-sector').value;
         const comida = document.getElementById('filtro-comida').value;
+        const sort = document.getElementById('filtro-orden').value;
         if (sector) params.append('sector_id', sector);
         if (comida) params.append('tipo_comida', comida);
+        params.append('sort', sort);
 
         const respuesta = await fetch(`${API_CUPOS}?${params}`);
         const datos = await respuesta.json();
@@ -187,7 +191,7 @@
             tr.appendChild(celda(cupo.cupo_maximo, 'text-center fw-bold text-white'));
             tr.appendChild(celda(new Date(cupo.ultimaModificacion).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short', hour12: false }), 'text-white-50 small'));
 
-            const acciones = celda('', 'text-end pe-4');
+            const acciones = celda('', 'text-end pe-4 text-nowrap');
             const botonEditar = document.createElement('button');
             botonEditar.type = 'button';
             botonEditar.className = 'btn btn-sm border-0 p-1 px-2';
@@ -196,6 +200,15 @@
             botonEditar.innerHTML = '<i class="bi bi-pencil"></i>';
             botonEditar.addEventListener('click', () => abrirModal(cupo));
             acciones.appendChild(botonEditar);
+
+            const botonBorrar = document.createElement('button');
+            botonBorrar.type = 'button';
+            botonBorrar.className = 'btn btn-sm border-0 p-1 px-2';
+            botonBorrar.style.color = '#ff6b6b';
+            botonBorrar.title = 'Eliminar cupo';
+            botonBorrar.innerHTML = '<i class="bi bi-trash"></i>';
+            botonBorrar.addEventListener('click', () => eliminarCupo(cupo));
+            acciones.appendChild(botonBorrar);
             tr.appendChild(acciones);
 
             tbody.appendChild(tr);
@@ -234,6 +247,29 @@
         document.getElementById('cupo-comida').value = cupo ? cupo.tipoComida : '';
         document.getElementById('cupo-cantidad').value = cupo ? cupo.cupo_maximo : '';
         modal.show();
+    }
+
+    async function eliminarCupo(cupo) {
+        const sector = nombreSector(cupo.sector_id);
+        if (!confirm(`¿Eliminar el cupo de ${cupo.tipoComida} de ${sector}?`)) {
+            return;
+        }
+
+        const respuesta = await fetch(`${API_CUPOS}${cupo.id}`, { method: 'DELETE' });
+        if (!respuesta.ok) {
+            let mensaje = 'No se pudo eliminar el cupo.';
+            try {
+                const datos = await respuesta.json();
+                if (datos.error) mensaje = datos.error;
+            } catch {
+                // El 204 no trae cuerpo; un error sí puede traer JSON.
+            }
+            mostrarAlerta(mensaje, 'danger');
+            return;
+        }
+
+        mostrarAlerta('Cupo eliminado.', 'success');
+        cargarCupos(paginaActual);
     }
 
     async function guardarCupo(evento) {

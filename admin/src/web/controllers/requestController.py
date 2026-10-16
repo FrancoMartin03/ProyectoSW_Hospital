@@ -35,9 +35,10 @@ def index():
         periodicidades=[p.value for p in Periodicidad],
     )
 
+
 @requests_view_bp.route('/nuevo', methods=['GET'])
 def new():
-    "Muestra la pantalla de alta de pedidos."
+    """Muestra la pantalla de alta de pedidos."""
     if 'user_id' not in session:
         error_payload = {'error': 'Usuario no autenticado.', 'status': 401}
         print(f"[API CONSOLE LOG] 401 Unauthorized: {error_payload}")
@@ -52,7 +53,31 @@ def new():
         'requests/new.html',
         tipos_comida=[t.value for t in TipoComida],
         periodicidades=[p.value for p in Periodicidad],
+        pedido_id=None,
     )
+
+
+@requests_view_bp.route('/<int:request_id>/editar', methods=['GET'])
+def edit(request_id):
+    """Muestra la pantalla de edición de un pedido."""
+    if 'user_id' not in session:
+        error_payload = {'error': 'Usuario no autenticado.', 'status': 401}
+        print(f"[API CONSOLE LOG] 401 Unauthorized: {error_payload}")
+
+        flash('Tenés que iniciar sesión para editar un pedido.', 'warning')
+        return redirect(url_for('auth.login_form'))
+
+
+    success_payload = {'message': 'Pantalla de edición de pedido cargada con éxito.', 'status': 200}
+    print(f"[API CONSOLE LOG] 200 OK: {success_payload}")
+
+    return render_template(
+        'requests/new.html',
+        tipos_comida=[t.value for t in TipoComida],
+        periodicidades=[p.value for p in Periodicidad],
+        pedido_id=request_id,
+    )
+
 
 @requests_bp.route('/', methods=['POST'])
 @permission_required('gestionar_pedidos')

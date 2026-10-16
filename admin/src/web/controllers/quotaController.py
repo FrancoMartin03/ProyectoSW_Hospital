@@ -12,6 +12,13 @@ quotas_bp = Blueprint('quotas', __name__, url_prefix='/api/quotas')
 quotas_view_bp = Blueprint('quotas_view', __name__, url_prefix='/cupos')
 
 
+def _sector_para_cupos():
+    """Devuelve el sector al que se restringe la consulta, o None si no hay restricción."""
+    if 'gestionar_cupos' in session.get('permissions', []):
+        return None
+    return sector_del_usuario()
+
+
 @quotas_view_bp.route('/', methods=['GET'])
 def index():
     "Muestra la pantalla de gestión de cupos, que consume la API de cupos."
@@ -50,7 +57,7 @@ def index():
 @permission_required('ver_cupos')
 def get_quota(quota_id):
     "Devuelve un cupo por su id."
-    sector_usuario = sector_del_usuario()
+    sector_usuario = _sector_para_cupos()
     try:
         cuota = QuotaService.get_quota_by_id(quota_id, sector_usuario=sector_usuario)
     except ForbiddenSectorError:
@@ -111,7 +118,7 @@ def update_quota(quota_id):
 @permission_required('ver_cupos')
 def list_quotas():
     "Devuelve una lista de cupos con paginación y filtros opcionales."
-    sector_usuario = sector_del_usuario()
+    sector_usuario = _sector_para_cupos()
     # Lee los filtros de la url.
     page = request.args.get('page', default=1, type=int)
     if page < 1:
@@ -121,7 +128,8 @@ def list_quotas():
         'sector_id': request.args.get('sector_id', type=int),
         'tipo_comida': request.args.get('tipo_comida', type=str)
     }
-
+    sort = request.args.get('sort', 'asc')
+    
     # Llama al servicio para obtener los cupos y el total.
     try:
         cuotas, total = QuotaService.get_paginated_quotas(
@@ -129,6 +137,7 @@ def list_quotas():
             per_page=per_page,
             filters=filters,
             sector_usuario=sector_usuario,
+            sort=sort,
         )
 
         success_payload = {
@@ -156,3 +165,16 @@ def list_quotas():
         'page': page,
         'per_page': per_page,
     }), 200
+
+
+@quotas_bp.route('/<int:quota_id>', methods=['DELETE'])
+@permission_required('gestionar_cupos')
+def delete_quota(quota_id):
+    "Elimina un cupo existente."
+    if not QuotaService.delete_quota(quota_id):
+        error_payload = {'error': 'Cupo no encontrado.', 'status': 404}
+        print(f"[API CONSOLE LOG] 404 Not Found: {error_payload}")
+        return jsonify({'error': 'Cupo no encontrado.'}), 404
+
+    print("[API CONSOLE LOG] 204 No Content: {'message': 'Cupo eliminado exitosamente.', 'status': 204}")
+    return '', 204
