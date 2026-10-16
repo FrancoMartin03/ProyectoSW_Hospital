@@ -94,13 +94,15 @@ def create_app(env_name='production', env=None, **kwargs):
     from src.web.controllers.generalSettingsController import generalSettings_bp
     app.register_blueprint(generalSettings_bp)
 
-    # Comando CLI para inicializar / resetear las tablas en producción
-    @app.cli.command("init-db")
-    def init_db_command():
-        """Crea o resetea las tablas de la base de datos."""
-        from src.core.database import reset_db
-        reset_db()
-        print("¡Tablas inicializadas exitosamente en la base de datos!")
+    server_session.init_app(app)
+    init_db(app)
+
+    # Crear las tablas automáticamente si no existen
+    with app.app_context():
+        from src.core.database import load_models, BaseModel
+        load_models()
+        engine = db.engines["default"]
+        BaseModel.metadata.create_all(engine)
 
     # Deshabilitar almacenamiento en caché para respuestas HTML dinámicas
     @app.after_request
