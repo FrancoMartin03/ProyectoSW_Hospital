@@ -8,7 +8,7 @@ import shutil
 # Inicializar la extensión de FlaskSession
 server_session = Session()
 
-def create_app(env_name='development'):
+def create_app(env_name='production'):
     app = Flask(__name__, static_folder=os.path.abspath(
         os.path.join(os.path.dirname(__file__), "..", "..", "static")
     ),)

@@ -11,6 +11,7 @@ from datetime import date,datetime,time
 import math
 from src.core.DTOs.sector_dto import SectorEntregaDTO, SectorCreateDTO, SectorResponseDTO, SectorUpdateDTO
 from src.core.DTOs.persona_dto import PersonaDTO
+import re
 
 def parsear_fecha(valor, nombrecampo): #despues poner en otro archivo e importar
     if valor is None or str(valor).strip() == '':
@@ -22,43 +23,23 @@ def parsear_fecha(valor, nombrecampo): #despues poner en otro archivo e importar
     except ValueError:
         raise ValueError( f"La '{nombrecampo}' tiene un formato inválido (AAAA-MM-DD).")
 
-def validar_sin_activos_para_desactivar(sector_id: int, nuevos_ids: set[int] | list[int] | None = None) -> None:
+def validar_sin_activos_para_desactivar(sector_id: int, nuevos_ids: set[int] | list[int] | None = None) -> None: #despues lo ponemos en otro archivo y lo importamos
   """Verifica que el sector no tenga usuarios o personal activos antes de permitir su desactivación.
   Lanza ValueError si se incumple la regla de negocio.
   """
   ids_set = set(nuevos_ids or [])
   # Verificamos si hay al menos un usuario activo asignado al sector
-  hay_usuarios_activos = (
-      select(1)
-      .where(
-          Usuario.sector_id == sector_id,
-          Usuario.habilitado.is_(True),
-      )
-      .exists()
-  )
+  hay_usuarios_activos = (select(1).where(Usuario.sector_id == sector_id,Usuario.habilitado.is_(True),).exists())
   # Verificamos si hay al menos una persona activa asignada al sector
-  hay_personas_activas = (
-      select(1)
-      .where(
-          Persona.sector_id == sector_id,
-          Persona.activo.is_(True),
-      )
-      .exists()
-  )
+  hay_personas_activas = (select(1).where(Persona.sector_id == sector_id,Persona.activo.is_(True),).exists())
   # Consulta optimizada que evalúa en una sola pasada si existe alguno
-  tiene_activos = db.session.scalar(
-      select(or_(hay_usuarios_activos, hay_personas_activas))
-  )
+  tiene_activos = db.session.scalar(select(or_(hay_usuarios_activos, hay_personas_activas)))
   if tiene_activos or len(ids_set) > 0:
-    raise ValueError(
-        "No se puede desactivar ni eliminar el sector porque tiene usuarios"
-        " y/o personal activos asignados. Desasigne o inhabilite al personal"
-        " antes de desactivarlo."
-    )
+    raise ValueError( "No se puede desactivar ni eliminar el sector porque tiene usuarios y/o personal activos asignados. Desasigne o inhabilite al personal antes de desactivarlo.")
 
 class SectorService:
     @staticmethod
-    def get_jefes_disponibles():
+    def get_jefes_disponibles(): #despues lo ponemos en otro archivo y lo importamos
         """Trae todos los usuarios con rol 'Jefe de Servicio' sin sector asignado."""
         consulta = (
             select(Usuario)
@@ -72,7 +53,7 @@ class SectorService:
         )
         resultado= list(db.session.scalars(consulta).all())
         return resultado
-    @staticmethod
+    @staticmethod #despues lo ponemos en otro archivo y lo importamos
     def get_jefes_para_edicion(sector_id: int) -> list[Usuario]:
         """Trae los jefes habilitados que estén libres (sin sector) O que ya pertenezcan a este sector puntual."""
         consulta = (
@@ -102,7 +83,8 @@ class SectorService:
         if control is not None:
             raise ValueError("Este nombre de sector ya está siendo utilizado")
         # --Validacion descripcion --#
-        if dto.desc and len(dto.desc) > 255:
+        desc_limpia = dto.desc.strip() if dto.desc else None
+        if desc_limpia and len(desc_limpia) > 255:
             raise ValueError("La descripcion supera los caracteres maximos(255)")
         # -- Validacion jefes de servicio --#
         usuarios_jefes: list[Usuario] = []
@@ -125,6 +107,9 @@ class SectorService:
                 #  Validar que tengan rol 'Jefe de Servicio'
                 if us.rol.nombre.strip().lower() != "jefe de servicio":
                     raise ValueError(f"El usuario '{us.nombreCompleto}' no posee el rol de Jefe de Servicio.")
+                #para ver si el jefe no está deshabilitado
+                if not us.habilitado:
+                    raise ValueError(f"El usuario '{us.nombreCompleto}' está deshabilitado y no puede ser asignado.")
 
                 #  Validar que no pertenezcan ya a otro sector
                 if us.sector_id is not None:
@@ -161,24 +146,27 @@ class SectorService:
         nombre = filters.get("nombre")
         if nombre:
             nombre_limpio=nombre.strip()
-            if nombre_limpio:
-                #valido que no tenga caracteres raros
-                if not nombre_limpio.replace(" ", "").isalpha():
-                    raise ValueError("El filtro de nombre solo puede contener letras y espacios.")
-            consulta = consulta.where(Sector.nombre.ilike(f"%{nombre.strip()}%"))
+            if not nombre_limpio.replace(" ", "").isalpha(): #valida formato
+                        raise ValueError("El nombre del sector solo puede contener letras y espacios.")
 
         jefe_id = filters.get("jefe_id")
-        if jefe_id:
+        if jefe_id is not None: #valido que el id de jefe exista y que el
+            jefe = db.session.scalar(select(Usuario).join(Usuario.rol)
+            .where(Usuario.user_id == jefe_id,func.trim(func.lower(Rol.nombre)) == "jefe de servicio",)
+            )
+            if not jefe:
+                raise ValueError("El Jefe de Servicio seleccionado no existe.")
             consulta = consulta.join(Sector.usuarios).where(
                 Usuario.user_id == jefe_id
-                )
+            )
 
         columnas_orden = {
+          "sector_id":Sector.sector_id,
           "nombre": Sector.nombre,
-          "fechacreacion": Sector.fechaCreacion,
+          "fechacreacion": Sector.fechaCreacion
         }
 
-        campo = order_by.lower().strip() if order_by else "nombre"
+        campo = order_by.lower().strip() if order_by else "sector_id"
         direccion = order_dir.lower().strip() if order_dir else "asc" #por default se pone de forma ascendente
 
         columna = columnas_orden.get(campo, Sector.nombre)
@@ -271,7 +259,7 @@ class SectorService:
         """Actualiza los datos del sector y sincroniza la asignación de sus jefes de servicio."""
         sector = db.session.get(Sector, dto.sector_id)
         if not sector:
-            raise ValueError("El sector solicitado no existe.")
+            return None
         # -- Validaciones del Nombre -- 
         if not dto.nomb or not dto.nomb.strip():
             raise ValueError("Debe ingresar un nombre de sector.")
@@ -303,16 +291,16 @@ class SectorService:
                 .where(Usuario.user_id.in_(list(nuevos_ids)))
             )
             usuarios_nuevos = list(db.session.scalars(consulta).all())
-        if len(usuarios_nuevos) != len(nuevos_ids):
-            raise ValueError("Uno o más jefes seleccionados no existen.")
-        for usr in usuarios_nuevos:
-            if not usr.habilitado:
-                raise ValueError(f"El usuario '{usr.nombreCompleto}' está deshabilitado.")
-            if usr.rol.nombre.strip().lower() != "jefe de servicio":
-                raise ValueError(f"El usuario '{usr.nombreCompleto}' no posee el rol 'Jefe de Servicio'.")
-            # Un jefe no puede pertenecer a OTRO sector que no sea este
-            if usr.sector_id is not None and usr.sector_id != dto.sector_id:
-                raise ValueError(f"El usuario '{usr.nombreCompleto}' ya pertenece a otro sector.")
+            if len(usuarios_nuevos) != len(nuevos_ids):
+                raise ValueError("Uno o más jefes seleccionados no existen.")
+            for usr in usuarios_nuevos:
+                if not usr.habilitado:
+                    raise ValueError(f"El usuario '{usr.nombreCompleto}' está deshabilitado.")
+                if usr.rol.nombre.strip().lower() != "jefe de servicio":
+                    raise ValueError(f"El usuario '{usr.nombreCompleto}' no posee el rol 'Jefe de Servicio'.")
+                # Un jefe no puede pertenecer a OTRO sector que no sea este
+                if usr.sector_id is not None and usr.sector_id != dto.sector_id:
+                    raise ValueError(f"El usuario '{usr.nombreCompleto}' ya pertenece a otro sector.")
         # -- Verificacion para activos -- 
         if sector.activo and not dto.activo:
             validar_sin_activos_para_desactivar(dto.sector_id,usuarios_nuevos)
@@ -330,6 +318,7 @@ class SectorService:
         # A los marcados que no pertenecían, les asignamos este sector
         for jefe in usuarios_nuevos:
             jefe.sector_id = dto.sector_id
+        sector.ultimaModificacion = datetime.now()
         try:
             db.session.commit()
             db.session.refresh(sector)
@@ -354,10 +343,14 @@ class SectorService:
             validar_sin_activos_para_desactivar(sector_id)
             if not sector.activo:
                 raise ValueError("El sector ya se encuentra inactivo y no se puede eliminar definitivamente porque posee registros históricos asociados.")
-
-            sector.activo = False
-            db.session.commit()
-            return {"status": "success", "accion": "desactivado"}
+            try:
+                sector.activo = False
+                sector.ultimaModificacion = datetime.now()
+                db.session.commit()
+                return {"status": "success", "accion": "desactivado"}
+            except:
+                db.session.rollback()
+                raise ValueError("Ocurrió un error al intentar desactivar el sector.")
         try:
             db.session.delete(sector)
             db.session.commit()

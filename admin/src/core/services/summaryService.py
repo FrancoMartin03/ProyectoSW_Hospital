@@ -12,24 +12,44 @@ def parsear_fecha(valor, nombrecampo):
     if valor is None or str(valor).strip() == '':
         return None
     try:
-        return datetime.strptime(
+        return datetime.strptime( 
             str(valor).strip(), "%Y-%m-%d"
         ).date()
     except ValueError:
-        raise ValueError( f"La '{nombrecampo}' tiene un formato inválido (AAAA-MM-DD).")
+        raise ValueError( f"La '{nombrecampo}' tiene un formato inválido (formato valido: AAAA-MM-DD).")
 
 def verificar_orden_fechas(fecha_desde, fecha_hasta):
     if fecha_hasta and fecha_desde and fecha_desde > fecha_hasta:
          raise ValueError( "La fecha 'Desde' no puede ser posterior a la fecha 'Hasta'.")
 
-def parsear_estado_solicitud(valor):
+def parsear_estado_solicitud(valor, opciones: list, nombre_campo: str="estado"):
+    """Valida que valor pertenezca a un conjunto de opciones permitidas"""
     if valor is None or str(valor).strip() == "":
         return None
     valor_str = str(valor).strip()
+    #normalizo para comparar con mayusculas
+    opciones_normalizadas = [str(op).strip().upper() for op in opciones]
+    if valor_str.upper() not in opciones_normalizadas:
+        opciones_visibles = ", ".join(str(op) for op in opciones)
+        raise ValueError(f"El {nombre_campo} '{valor_str}' no es válido. Opciones permitidas: {opciones_visibles}.")
     try:
         return EstadoSolicitud[valor_str.upper()]
     except KeyError:
        raise ValueError(f"El estado de solicitud '{valor_str}' no es válido.")
+def validar_filtro_select(valor:str | None,opciones: list[str], nombre_campo: str, default: str | None = None):
+    """Valida que un valor pertenezca a una lista de opciones permitidas.
+    Si es None o string vacío, retorna `default`.
+    Si no coincide con las opciones, lanza ValueError."""
+    if valor is not None:
+        valor_limpio = str(valor).strip().upper()
+        if not valor_limpio:
+            return default
+        mapa_opciones = {str(op).strip().upper(): op for op in opciones}
+        if valor_limpio not in mapa_opciones:
+            opciones_str = ", ".join(str(op) for op in opciones)
+            raise ValueError(f"El {nombre_campo} '{valor}' no es válido. Opciones permitidas: {opciones_str}.")
+        return mapa_opciones[valor_limpio]
+    return default
 
 class SummaryService:
     @staticmethod
@@ -45,7 +65,8 @@ class SummaryService:
         fecha_hasta = parsear_fecha(filters.get('fecha_hasta'), "Fecha 'Hasta'")
 
         verificar_orden_fechas(fecha_desde,fecha_hasta)
-        estado_filtro=parsear_estado_solicitud(filters.get("estado"))
+        estados_posibles= ['Pendiente', 'Autorizada', 'Rechazada', 'Entregada']
+        estado_filtro=parsear_estado_solicitud(filters.get("estado"),opciones=estados_posibles,nombre_campo="estado de solicitud")
 
         #mapeo los posibles agrupamientos a las columnas que le corresponden
         mapa_agrupamiento = {
@@ -58,6 +79,9 @@ class SummaryService:
         }
         if agrupamiento and agrupamiento not in mapa_agrupamiento:
             raise ValueError(f"El criterio de agrupamiento '{agrupamiento}' no es válido.")
+
+        opciones_comida = ["Desayuno", "Almuerzo", "Merienda", "Cena"]
+        tipo_comida = validar_filtro_select(valor=filters.get("tipo_comida"),opciones=opciones_comida,nombre_campo="tipo de comida",default=None,)
         #si no se agrupo por nada, pongo que se agrupe por sector por defecto
         columna_agrupamiento = mapa_agrupamiento.get(agrupamiento,Pedido.sector_id)
         consulta = (
@@ -75,7 +99,7 @@ class SummaryService:
         if filters.get("sector"):
             consulta = consulta.where(Pedido.sector_id== filters["sector"])
         if filters.get("tipo_comida"):
-            consulta = consulta.where(Menu.tipoComida== filters["tipo_comida"])
+            consulta = consulta.where(Menu.tipoComida== tipo_comida)
         if estado_filtro:
             consulta = consulta.where(SolicitudComida.estado==estado_filtro)
         if filters.get("tipo_menu"):
@@ -110,8 +134,12 @@ class SummaryService:
         fecha_hasta = parsear_fecha(filters.get('fecha_hasta'), "Fecha 'Hasta'")
         
         verificar_orden_fechas(fecha_desde,fecha_hasta)
-        estado_filtro=parsear_estado_solicitud(filters.get("estado"))
+        #aca verifico que el filtro de estado este correcto
+        estados_posibles = ["Pendiente", "Autorizada", "Rechazada", "Entregada"]
+        estado_filtro = parsear_estado_solicitud(filters.get("estado"),opciones=estados_posibles,nombre_campo="estado de solicitud")
 
+        opciones_comida = ["Desayuno", "Almuerzo", "Merienda", "Cena"]
+        tipo_comida = validar_filtro_select(valor=filters.get("tipo_comida"),opciones=opciones_comida,nombre_campo="tipo de comida",default=None)
         mapa_agrupamiento = {
             "sector": Pedido.sector_id,
             "tipo_comida": Menu.tipoComida,
@@ -146,7 +174,7 @@ class SummaryService:
         if filters.get("sector"):
             consulta = consulta.where(Pedido.sector_id== filters["sector"])
         if filters.get("tipo_comida"):
-            consulta = consulta.where(Menu.tipoComida== filters["tipo_comida"])
+            consulta = consulta.where(Menu.tipoComida== tipo_comida)
         if estado_filtro:
             consulta = consulta.where(SolicitudComida.estado== estado_filtro)
         if filters.get("tipo_menu"):
@@ -172,53 +200,52 @@ class SummaryService:
         """Obtiene un resumen de las entregas realizadas, con filtros """
         if filters is None:
             filters = {}
-
         page= max(page or 1, 1)
         per_page= min(max(per_page or 25, 1), 25)
-
         fecha_desde = parsear_fecha(filters.get('fecha_desde'), "Fecha 'Desde'")
-        fecha_hasta = parsear_fecha(filters.get('fecha_hasta'), "Fecha 'Hasta'")
-                
+        fecha_hasta = parsear_fecha(filters.get('fecha_hasta'), "Fecha 'Hasta'")         
         verificar_orden_fechas(fecha_desde,fecha_hasta)
- 
+        opciones_comida = ["Desayuno", "Almuerzo", "Merienda", "Cena"]
+        tipo_comida = validar_filtro_select(valor=filters.get("tipo_comida"),opciones=opciones_comida,nombre_campo="tipo de comida",default=None)
+        #  Validación de estado
+        estados_entregas = ["Autorizada", "Entregada"]
+        estado_filtro = validar_filtro_select(valor=filters.get("estado"),opciones=estados_entregas,nombre_campo="estado de entrega",default=None)
         mapa_agrupamiento = {
             "sector": Pedido.sector_id,
             "tipo_comida": Menu.tipoComida,
             "tipo_menu": SolicitudComida.tipoMenu_id,
-            "dia": func.date_trunc('day', Autorizacion.fechahora), #por cual fecha se quiere agrupar? Autorizacion o entrega?
+            "dia": func.date_trunc('day', Autorizacion.fechahora),
             "mes": func.date_trunc('month', Autorizacion.fechahora),
             "semana": func.date_trunc('week', Autorizacion.fechahora),
         }
-
         if agrupamiento and agrupamiento not in mapa_agrupamiento:
             raise ValueError(f"El criterio de agrupamiento '{agrupamiento}' no es válido.")
         columna_agrupamiento = mapa_agrupamiento.get(agrupamiento, Pedido.sector_id)
 
         condicion_entregada = case(
-            (
-                (SolicitudComida.estado == EstadoSolicitud.AUTORIZADA) & (Entrega.entrega_id.isnot(None)),
-                SolicitudComida.solicitud_id
+            ((SolicitudComida.estado == EstadoSolicitud.ENTREGADA)
+            |((SolicitudComida.estado == EstadoSolicitud.AUTORIZADA) & (Entrega.entrega_id.isnot(None))),
+            SolicitudComida.solicitud_id
             ),
             else_=None
         )
         total_entregas=func.count(func.distinct(condicion_entregada)).label('total_entregas')
 
-        condicion_autorizada = case(
-            (
-                SolicitudComida.estado.in_([EstadoSolicitud.AUTORIZADA, getattr(EstadoSolicitud, 'ENTREGADA', EstadoSolicitud.AUTORIZADA)]),
-                SolicitudComida.solicitud_id
-            ),
-            else_=None
-        )
+        condicion_autorizada = case((SolicitudComida.estado.in_([EstadoSolicitud.AUTORIZADA, getattr(EstadoSolicitud, 'ENTREGADA', EstadoSolicitud.AUTORIZADA)]),
+                                    SolicitudComida.solicitud_id
+                                    ),
+                                    else_=None
+                                    )
         total_autorizados=func.count(func.distinct(condicion_autorizada)).label('total_autorizados')
         diferencia=(total_autorizados - total_entregas).label('diferencia')
+
 
         consulta = (
             select(columna_agrupamiento.label('grupo'),total_autorizados,total_entregas,diferencia)
             .select_from(SolicitudComida)
             .join(Pedido, SolicitudComida.pedido_id == Pedido.pedido_id)
             .join(Menu, SolicitudComida.menu_id == Menu.menu_id)
-            .outerjoin(Autorizacion, Pedido.pedido_id == Autorizacion.pedido_id)
+            .join(Autorizacion, Pedido.pedido_id == Autorizacion.pedido_id)
             .outerjoin(Entrega, Autorizacion.autorizacion_id == Entrega.autorizacion_id) 
         ) 
 
@@ -229,16 +256,26 @@ class SummaryService:
         if filters.get("sector"):
             consulta = consulta.where(Pedido.sector_id== filters["sector"])
         if filters.get("tipo_comida"):
-            consulta = consulta.where(Menu.tipoComida== filters["tipo_comida"])
+            consulta = consulta.where(Menu.tipoComida== tipo_comida)
         
-        if filters.get("estado") is not None and filters["estado"] != "": #filtro por el estado de autorizacion 
-            estado_bool= str(filters["estado"]).lower() in ("true","1")
-            if estado_bool:
-                consulta = consulta.where((SolicitudComida.estado == EstadoSolicitud.AUTORIZADA) | Autorizacion.resultado.is_(True))
-            else:
+        estado_filtro = filters.get("estado")
+        if estado_filtro:
+            estado_str = str(estado_filtro).strip().lower()
+
+            if estado_str == "entregada":
+                # Solo las que efectivamente se entregaron
                 consulta = consulta.where(
-                    (SolicitudComida.estado == EstadoSolicitud.RECHAZADA) | (Autorizacion.resultado.is_(False)) 
+                    (SolicitudComida.estado == EstadoSolicitud.ENTREGADA) |
+                    ((SolicitudComida.estado == EstadoSolicitud.AUTORIZADA) & (Entrega.entrega_id.isnot(None)))
                 )
+
+            elif estado_str == "autorizada":
+                # Todas las aprobadas (incluye las entregadas o por retirar)
+                consulta = consulta.where(
+                    SolicitudComida.estado.in_([EstadoSolicitud.AUTORIZADA,EstadoSolicitud.ENTREGADA])
+                )
+        else:# Por defecto (Todos)
+            consulta = consulta.where(SolicitudComida.estado != EstadoSolicitud.PENDIENTE)
         if filters.get("tipo_menu"):
             consulta = consulta.where(SolicitudComida.tipoMenu_id== filters["tipo_menu"])
 

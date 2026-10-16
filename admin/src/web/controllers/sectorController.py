@@ -9,6 +9,7 @@ from src.core.DTOs.sector_dto import SectorCreateDTO, SectorUpdateDTO
 from datetime import date
 from sqlalchemy import func, select 
 from src.core.database import db
+import re
 
 sector_bp = Blueprint('sector', __name__, url_prefix='/api/sectors')
 
@@ -31,17 +32,16 @@ def create():
 
             # da mensaje de exito y redirige a pantalla de sectores
             flash(f"Sector '{new_sector_dto.nomb}' creado exitosamente.", "success")
-            # ahora vuelvo a obtener los jefes para cuando se vuelva a hacer el render template
-            jefes_actualizados = SectorService.get_jefes_disponibles()
-            return render_template('sectors/crear_sector.html', form_data={}, jefes_disponibles=jefes_actualizados) # vuelvo a la misma pag con los input limpios
+            return redirect(url_for('sector.index'))
+            #return jsonify({"success":"sector creado correctamente"}), 200
         except ValueError as err:
             error_payload = {"error": str(err), "status": 400}
             print(f"[API CONSOLE LOG] 400 Bad Request: {error_payload}")
 
             flash(str(err), 'danger')
-            return redirect(url_for('sector.index'))
-            
-    return render_template('sectors/crear_sector.html', form_data={}, jefes_disponibles=jefes_disponibles, jef_seleccionado=[])
+            return redirect(url_for('sector.create'))
+            #return jsonofy({"error": error al crear el sector}). 400
+    return render_template('sectors/crear_sector.html', form_data={}, jefes_disponibles=jefes_disponibles,jef_seleccionado=[])
 
 @sector_bp.route('/<int:sector_id>/edit', methods=['POST', 'PUT'])
 @permission_required('editar_sector')
@@ -58,42 +58,76 @@ def update(sector_id):
 
             flash("Sector no encontrado.", "warning")
             return redirect(url_for('sector.index'))
-        
-        success_payload = {"message": "Sector modificado correctamente", "status": 200, "sector_id": sector_id}
-        print(f"[API CONSOLE LOG] 200 OK: {success_payload}")
-
+            #return jsonify({"error": " sector no encontrado"})
         flash("Sector modificado correctamente", "success")
         return redirect(url_for('sector.get_sector', sector_id=sector_id))
+        #return jsonify({"success": "sector creado correctamente"}), 200
     except ValueError as err:
         error_payload = {"error": str(err), "status": 400}
         print(f"[API CONSOLE LOG] 400 Bad Request: {error_payload}")
 
         flash(str(err), "danger")
         return redirect(url_for('sector.get_sector', sector_id=sector_id))
+        #return jsonify ({"error": "error al editar el sector"})
 
 
 @sector_bp.route('/', methods=['GET'])
 @permission_required('listar_sectores') 
 def index():
     """obtener el listado de sectores"""
-    estado = request.args.get('estado', 'activo').strip().lower()  # Por defecto muestra los activos
-    if estado == 'todos': 
+    estados_validos=['activo', 'inactivo', 'todos'] #aca lo uso para ver que se pase una opcion valida por el filtro
+    estado_ver =request.args.get('estado')
+    if estado_ver is not None:
+        estado=estado_ver.strip().lower() 
+        if estado not in estados_validos:
+            flash(f"El estado '{estado_ver}' no es válido. Opciones permitidas: activo, inactivo, todos.","warning",)
+            return redirect(url_for('sector.index'))
+    else:
+        estado = 'activo' #por defecto activo
+
+    if estado == 'todos': #Por defecto muestra los activos
         estado_bool = None
+    elif estado == 'inactivo':
+        estado_bool=False
     else:
         estado_bool = True
 
-    # Filtro Nombre
-    nombre = request.args.get('nombre', '').strip()
-    # Filtro Jefe de Servicio
-    jefe_id = request.args.get('jefe_id', type=int)
+    #Filtro Nombre
+    nombre_ver = request.args.get('nombre', '').strip()
+    nombre=None
+    if nombre_ver:
+        if not nombre_ver.replace(" ", "").isalpha(): #valida formato
+            flash('El filtro de nombre solo puede contener letras, números y espacios.','warning',)
+            return redirect(url_for("sector.index"))
+        nombre=nombre_ver
+    #Filtro Jefe de Servicio
+    jefe_id_ver = request.args.get('jefe_id', "").strip()
+    jefe_id= None
+    if jefe_id_ver:
+        if not jefe_id_ver.isdigit():
+            flash("El identificador del jefe debe ser numérico.", "warning")
+            return redirect(url_for("sector.index"))
+        jefe_id = int(jefe_id_ver)
+    #verificacion de orden
+    campos_orden_validos=['nombre','fechacreacion', 'sector_id']
+    order_by_ver = request.args.get('order_by')
+    if order_by_ver is not None:
+        order_by = order_by_ver.strip().lower()
+        if order_by not in campos_orden_validos:
+            flash(f"El campo de ordenamiento '{order_by_ver}' no es válido. Opciones: nombre, fechacreacion, sector_id.","warning")
+            return redirect(url_for('sector.index'))
+    else:
+        order_by = 'sector_id'
 
-    # parametros para ordenar
-    order_by = request.args.get('order_by', 'nombre').strip().lower()
-    order_dir = request.args.get('order_dir', 'asc').strip().lower()
+    dir_validas= ['asc', 'desc']
+    order_dir_ver = request.args.get('order_dir')
 
-    if order_by not in ['nombre', 'fechacreacion']:
-        order_by = 'nombre'
-    if order_dir not in ['asc', 'desc']:
+    if order_dir_ver is not None:
+        order_dir = order_dir_ver.strip().lower()
+        if order_dir not in dir_validas:
+            flash(f"La dirección de ordenamiento '{order_dir_ver}' no es válida. Opciones: asc, desc.","warning",)
+            return redirect(url_for('sector.index'))
+    else:
         order_dir = 'asc'
     
     page = max(request.args.get('page', 1, type=int), 1)
@@ -126,11 +160,10 @@ def index():
         print(f"[API CONSOLE LOG] 500 Internal Error: {error_payload}")
 
         flash(str(err), 'danger')
-        return redirect(url_for('home'))
-        
-    return render_template('sectors/index.html', sectores=result["sectores"], pagination=result, estado_actual=estado, has_permission=check_permission, 
-                           nombre_actual=nombre, jefe_actual=jefe_id, jefes_filtro=todos_los_jefes, order_by=order_by, order_dir=order_dir,
-                           per_page=per_page, query_args=query_args)
+        #return redirect(url_for('sector.index'))
+        return render_template('sectors/index.html',sectores=result["sectores"],pagination=result,estado_actual=estado, has_permission=check_permission, 
+                           nombre_actual=nombre,jefe_actual=jefe_id,jefes_filtro=todos_los_jefes,order_by=order_by, order_dir=order_dir,
+                           per_page=per_page,query_args=query_args)
 
 @sector_bp.route('/<int:sector_id>', methods=['GET'])
 @permission_required('listar_sector_especifico')   
@@ -180,21 +213,18 @@ def get_sector_personnel(sector_id):
             
     try:
         if SectorService.get_sector_by_id(sector_id) == None:
-            error_payload = {"error": "El sector solicitado no existe.", "status": 404}
-            print(f"[API CONSOLE LOG] 404 Not Found: {error_payload}")
-
-            flash("El sector solicitado no existe.", "warning")
-            return redirect(url_for("home"))
+            flash("El sector solicitado no existe.","warning")
+            return redirect(url_for("sector.index"))
     except ValueError as err:
         error_payload = {"error": str(err), "status": 400}
         print(f"[API CONSOLE LOG] 400 Bad Request: {error_payload}")
 
         flash(str(err), "danger")
-        return redirect(url_for("home"))
+        return redirect(url_for("sector.index"))
     
-    fecha = request.args.get('fecha')
-    if fecha == None:
-        fecha = date.today().strftime("%Y-%m-%d")
+    fecha = request.args.get('fecha', '').strip() or None
+    if not fecha:
+        fecha = date.today().strftime('%Y-%m-%d')
 
     page = max(request.args.get('page', 1, type=int), 1)
     per_page = parse_page_size(request.args.get('per_page', 25))
@@ -213,9 +243,9 @@ def get_sector_personnel(sector_id):
         print(f"[API CONSOLE LOG] 400 Bad Request: {error_payload}")
 
         flash(str(err), "warning")
-        return redirect(url_for('home'))
-
-    return render_template('sectors/personal_sector.html', personal=result)
+        return redirect(url_for("sector.get_sector_personnel", sector_id=sector_id))
+    
+    return render_template('sectors/personal_sector.html',personal=result)
 
 @sector_bp.route('/<int:sector_id>/delete', methods=['POST','DELETE'])
 @permission_required('eliminar_sector')
@@ -234,6 +264,7 @@ def delete(sector_id):
             print(f"[API CONSOLE LOG] 200 OK: {success_payload}")
 
             flash("El sector ha sido eliminado definitivamente.", "success")
+            return redirect(url_for('sector.index'))
         elif resultado.get("accion") == "desactivado":
             success_payload = {"message": "El sector ha sido desactivado.", "status": 200, "result": resultado}
             print(f"[API CONSOLE LOG] 200 OK: {success_payload}")

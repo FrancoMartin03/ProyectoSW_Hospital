@@ -71,6 +71,7 @@
                     <select id="order_by" 
                             name="order_by" 
                             class="form-select form-select-sm bg-dark text-white border-secondary">
+                        <option value="sector_id" {% if order_by == 'sector_id' %}selected{% endif %}>ID</option>
                         <option value="nombre" {% if order_by == 'nombre' %}selected{% endif %}>Nombre</option>
                         <option value="fechacreacion" {% if order_by == 'fechacreacion' %}selected{% endif %}>Fecha de creación</option>
                     </select>

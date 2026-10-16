@@ -10,6 +10,7 @@ from flask import (
     url_for,
 )
 from src.core.services.authorizationService import AuthorizationService
+from src.core.services.sectorService import SectorService
 from src.web.handlers.permisos import permission_required
 from src.web.handlers.pagination import parse_page_size
 
@@ -31,6 +32,7 @@ def list_authorizations():
     }
 
     try:
+        sectores = SectorService.get_sectors()["sectores"]
         resultado = AuthorizationService.get_paginated_requests(
             page=page, per_page=per_page, filters=filters
         )
@@ -46,6 +48,7 @@ def list_authorizations():
         pedidos=resultado["authorizations"],
         pagination=resultado["pagination"],
         filters=filters,
+        sectores=sectores,
         per_page=per_page,
         query_args=filters,
     )

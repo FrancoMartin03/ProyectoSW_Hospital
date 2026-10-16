@@ -66,3 +66,7 @@ flask --app "src.web:create_app" run      o          python main.py
 ### MODO MANTENIMIENTO
 - Para activar el modo mantenimiento:
    - MAINTENACE_MODE = True en config.py
+----------------------------------------------------
+# Aclaraciones
+
+- El TipoMenu no tiene CRUD porque es un tipo de dato Enum

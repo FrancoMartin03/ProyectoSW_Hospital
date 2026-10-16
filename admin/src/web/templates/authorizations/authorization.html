@@ -57,13 +57,20 @@
                         Sector
                     </label>
 
-                    <input
-                        type="text"
+                    <select
                         name="sector"
-                        placeholder="Ej. Guardia"
-                        value="{{ filters.sector }}"
-                        class="form-control"
+                        class="form-select"
                     >
+                        <option value="">Todos</option>
+                        {% for sector in sectores %}
+                            <option
+                                value="{{ sector.nomb }}"
+                                {% if filters.sector == sector.nomb %}selected{% endif %}
+                            >
+                                {{ sector.nomb }}
+                            </option>
+                        {% endfor %}
+                    </select>
                 </div>
 
 
