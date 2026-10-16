@@ -5,9 +5,9 @@ from src.core.DTOs.user_dto import UserCreateDTO, UserUpdateDTO
 from src.web.handlers.permisos import permission_required
 from src.web.handlers.pagination import parse_page_size
 
-personnel_bp = Blueprint('personnel', __name__, url_prefix='/api/admin/users')
+users_bp = Blueprint('users', __name__, url_prefix='/api/admin/users')
 
-@personnel_bp.route('/', methods=['GET'])
+@users_bp.route('/', methods=['GET'])
 @permission_required('gestionar_usuarios')                  #usamos el decorador que valida si el usuario logueado tiene ese permiso
 def index():
     page = request.args.get('page', 1, type=int)
@@ -57,20 +57,22 @@ def index():
     #     "users": [asdict(u) for u in resultado["users"]]
     # }), 200
 
-@personnel_bp.route('/<int:user_id>', methods=['GET'])
+@users_bp.route('/<int:user_id>', methods=['GET'])
 @permission_required('gestionar_usuarios')
 def get_personnel(user_id):
 
     user_dto = UserService.get_user_by_id(user_id)
     if not user_dto:
-        flash("Usuario no encontrado", "warning")
-        return redirect(url_for('personnel.index'))
-        #return jsonify({"error": "Usuario no encontrado."}), 404        
+        error_json = {"error", "Usuario no encontrado", "status", 404}
+        print(f"[API CONSOLE LOG] 404 not found {error_json}")
 
-    return redirect(url_for('personnel.index'))
+        flash("Usuario no encontrado", "warning")
+        return redirect(url_for('users.index'))
+
+    return redirect(url_for('users.index'))
     #return jsonify(asdict(user_dto)), 200
 
-@personnel_bp.route('/new-user', methods=['POST'])
+@users_bp.route('/new-user', methods=['POST'])
 @permission_required('gestionar_usuarios')
 def create():   
     # en la prox etapa seria: info_user = request.get_json(silent=True)     
@@ -79,24 +81,24 @@ def create():
         create_dto = UserCreateDTO.from_dict(info_user)
         new_user_dto = UserService.create_user(create_dto)  #se retorna el dto, que en este caso no se usa
 
+        code_json = asdict(UserCreateDTO)
+        print(f"[API CONSOLE LOG] 200 OK: {code_json}")
+
         # redirige a la pantalla de gestion de usuario
         flash("¡Usuario creado con éxito!", "success")
-        return redirect(url_for('personnel.index'))
+        return redirect(url_for('users.index'))
         
-        #return jsonify({
-        #    "message": "Usuario creado con éxito",
-        #    "user": asdict(new_user_dto)
-        #}), 201
+       
     except ValueError as e:
         flash(str(e), "danger")             #captura el error de userService y lo pasa como alerta
-        return redirect(url_for('personnel.index'))
+        return redirect(url_for('users.index'))
         #return jsonify({"error": str(e)}), 400
     except Exception as e:
         flash("Error interno al crear el usuario.", "danger")
-        return redirect(url_for('personnel.index'))
+        return redirect(url_for('users.index'))
         #return jsonify({"error": "Error interno al crear el usuario."}), 500       
 
-@personnel_bp.route('/<int:user_id>/edit', methods=['POST', 'PUT'])
+@users_bp.route('/<int:user_id>/edit', methods=['POST', 'PUT'])
 @permission_required('gestionar_usuarios')
 def update(user_id):
     # en la prox etapa seria: info_user = request.get_json(silent=True)     
@@ -108,54 +110,89 @@ def update(user_id):
 
         #si en el servicio no se encontro el usuario, devuelve error
         if not updated_user_dto:
+            error_json = {"error", "Usuario no encontrado", "status", 404}
+            print(f"[API CONSOLE LOG] 404 not found {error_json}")
+
             flash("Usuario no encontrado.", "warning")
-            return redirect(url_for('personnel.index'))
+            return redirect(url_for('users.index'))
             #return jsonify({"error": "Usuario no encontrado."}), 404
 
-        flash("¡Usuario actualizado correctamente!", "success")
-        return redirect(url_for('personnel.index'))
-    
-        #return jsonify({
-        #    "message": "Usuario actualizado correctamente",
-        #    "user": asdict(updated_user_dto)
-        #}), 200
-    except ValueError as e:
-        flash(str(e), "danger")                         # Se obtiene el error del servicio
-        return redirect(url_for('personnel.index'))
-        #return jsonify({"error": str(e)}), 400
+        code_json = asdict(UserCreateDTO)
+        print(f"[API CONSOLE LOG] 200 OK: {code_json}")
 
-@personnel_bp.route('/<int:user_id>/toggle-status', methods=['POST'])
+        flash("¡Usuario actualizado correctamente!", "success")
+        return redirect(url_for('users.index'))
+    
+    except ValueError as e:
+        error_payload = {"error": str(e), "status": 400}
+        print(f"[API CONSOLE LOG] 400 Bad Request: {error_payload}")
+
+        flash(str(e), "danger")                         # Se obtiene el error del servicio
+        return redirect(url_for('users.index'))
+
+@users_bp.route('/<int:user_id>/toggle-status', methods=['POST'])
 @permission_required('gestionar_usuarios')
 def toggle_status(user_id):
-
     try:
         user_dto = UserService.toggle_user_status(user_id)
         if not user_dto:            
+            # JSON y código de error para la consola (404 Not Found)
+            error_payload = {"error": "Usuario no encontrado.", "status": 404}
+            print(f"[API CONSOLE LOG] 404 Not Found: {error_payload}")
+
             flash("Usuario no encontrado.", "warning")
             return redirect(url_for('personnel.index'))
-            #return jsonify({"error": "Usuario no encontrado."}), 404
 
-        return redirect(url_for('personnel.index'))
-        #return jsonify({
-        #    "message": "Estado actualizado con éxito",
-        #    "user": asdict(user_dto)
-        #}), 200
+        # JSON y código de éxito para la consola (200 OK)
+        success_payload = {
+            "message": "Estado actualizado con éxito",
+            "status": 200,
+            "user": asdict(user_dto)
+        }
+        print(f"[API CONSOLE LOG] 200 OK: {success_payload}")
+
+        flash("Estado actualizado con éxito", "success")
+        return redirect(url_for('users.index'))
+
     except ValueError as e:
-        flash(str(e), "danger")
-        return redirect(url_for('personnel.index'))
-        #return jsonify({"error": str(e)}), 400
+        # JSON y código de error para la consola (400 Bad Request)
+        error_payload = {"error": str(e), "status": 400}
+        print(f"[API CONSOLE LOG] 400 Bad Request: {error_payload}")
 
-@personnel_bp.route('/<int:user_id>/delete', methods=['POST', 'DELETE'])
+        flash(str(e), "danger")
+        return redirect(url_for('users.index'))
+
+@users_bp.route('/<int:user_id>/delete', methods=['POST', 'DELETE'])
 @permission_required('gestionar_usuarios')
 def delete(user_id):
     resultado = UserService.delete_user(user_id)
     if not resultado:
+        # JSON y código de error para la consola (404 Not Found)
+        error_payload = {"error": "Usuario no encontrado.", "status": 404}
+        print(f"[API CONSOLE LOG] 404 Not Found: {error_payload}")
+
         flash("Usuario no encontrado.", "danger")
-        return redirect(url_for('personnel.index'))
+        return redirect(url_for('users.index'))
 
     if resultado["status"] == "deleted":
+        # JSON y código de éxito para la consola (200 OK)
+        success_payload = {
+            "message": "Usuario eliminado definitivamente con éxito.",
+            "status": 200,
+            "result": resultado
+        }
+        print(f"[API CONSOLE LOG] 200 OK: {success_payload}")
+
         flash("Usuario eliminado definitivamente con éxito.", "success")
     else:
+        # JSON y código para la consola cuando se aplica desactivación lógica (200 OK)
+        warning_payload = {
+            "message": "El usuario tiene registros asociados; se ha aplicado desactivación lógica.",
+            "status": 200,
+            "result": resultado
+        }
+        print(f"[API CONSOLE LOG] 200 OK: {warning_payload}")
+
         flash("El usuario tiene registros asociados; se ha aplicado desactivación lógica.", "warning")
         
-    return redirect(url_for('personnel.index'))
+    return redirect(url_for('users.index'))

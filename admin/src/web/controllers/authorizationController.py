@@ -10,6 +10,7 @@ from flask import (
     url_for,
 )
 from src.core.services.authorizationService import AuthorizationService
+from src.core.services.sectorService import SectorService
 from src.web.handlers.permisos import permission_required
 from src.web.handlers.pagination import parse_page_size
 
@@ -31,10 +32,14 @@ def list_authorizations():
     }
 
     try:
+        sectores = SectorService.get_sectors()["sectores"]
         resultado = AuthorizationService.get_paginated_requests(
             page=page, per_page=per_page, filters=filters
         )
     except ValueError as exc:
+        error_payload = {"error": "No se pudieron obtener los pedidos: " + str(exc), "status": 400}
+        print(f"[API CONSOLE LOG] 400 Bad Request: {error_payload}")
+
         flash("No se pudieron obtener los pedidos: " + str(exc), "danger")
         return redirect(url_for("authorizations.list_authorizations"))
 
@@ -43,6 +48,7 @@ def list_authorizations():
         pedidos=resultado["authorizations"],
         pagination=resultado["pagination"],
         filters=filters,
+        sectores=sectores,
         per_page=per_page,
         query_args=filters,
     )
@@ -58,6 +64,9 @@ def get_authorization_detail(request_id):
     try:
         detalle = AuthorizationService.get_request_detail(request_id, filters=filters)
     except ValueError as exc:
+        error_payload = {"error": "No se pudo obtener el detalle del pedido: " + str(exc), "status": 404}
+        print(f"[API CONSOLE LOG] 404 Not Found: {error_payload}")
+
         flash("No se pudo obtener el detalle del pedido: " + str(exc), "warning")
         return redirect(url_for("authorizations.list_authorizations"))
     
@@ -76,14 +85,16 @@ def authorize_request(request_id):
     user_id = session.get("user_id")
     
     if user_id is None:
+        error_payload = {"error": "Usuario no autenticado.", "status": 401}
+        print(f"[API CONSOLE LOG] 401 Unauthorized: {error_payload}")
         return redirect((url_for("auth.login_form")))
 
     detalle = AuthorizationService.get_request_detail(request_id)
 
-    #el checkbox del frontend manda solo las seleccionadas, necesito el detalle para conocer todas las solicitudes
+    # el checkbox del frontend manda solo las seleccionadas, necesito el detalle para conocer todas las solicitudes
     ids_autorizadas = {
         int(solicitud_id) # esto es para convertir los ids de string a int
-        for solicitud_id in request.form.getlist("autorizadas") #request recupera los ids, y lo parseo a int para compararlo con el detalle
+        for solicitud_id in request.form.getlist("autorizadas") # request recupera los ids, y lo parseo a int para compararlo con el detalle
     }
 
     decisions = [
@@ -97,12 +108,21 @@ def authorize_request(request_id):
     try:
         pedidoActualizadoDTO = AuthorizationService.authorize_request(request_id, user_id, decisions)
     except ValueError as exc:
+        error_payload = {"error": "No se pudo autorizar el pedido: " + str(exc), "status": 400}
+        print(f"[API CONSOLE LOG] 400 Bad Request: {error_payload}")
+
         flash("No se pudo autorizar el pedido: " + str(exc), "warning")
         return redirect(url_for("authorizations.list_authorizations"))
 
     if pedidoActualizadoDTO.resultado == "Autorizado":
+        success_payload = {"message": "Pedido autorizado correctamente.", "status": 200, "pedido": asdict(pedidoActualizadoDTO) if hasattr(pedidoActualizadoDTO, '__dataclass_fields__') else str(pedidoActualizadoDTO)}
+        print(f"[API CONSOLE LOG] 200 OK: {success_payload}")
+
         flash("Pedido autorizado correctamente.", "success")
     else:
+        success_payload = {"message": "Pedido rechazado correctamente.", "status": 200, "pedido": str(pedidoActualizadoDTO)}
+        print(f"[API CONSOLE LOG] 200 OK: {success_payload}")
+
         flash("Pedido rechazado correctamente.", "success")
    
     return redirect(url_for("authorizations.list_authorizations"))
@@ -114,14 +134,23 @@ def reject_request(request_id):
 
     user_id = session.get("user_id")
     if user_id is None:
+        error_payload = {"error": "Debés iniciar sesión para rechazar pedidos.", "status": 401}
+        print(f"[API CONSOLE LOG] 401 Unauthorized: {error_payload}")
+
         flash("Debés iniciar sesión para rechazar pedidos.", "warning")
         return redirect(url_for("auth.login_form"))
 
     try:
         resultado = AuthorizationService.reject_request(request_id, user_id)
     except ValueError as exc:
+        error_payload = {"error": "No se pudo rechazar el pedido: " + str(exc), "status": 400}
+        print(f"[API CONSOLE LOG] 400 Bad Request: {error_payload}")
+
         flash("No se pudo rechazar el pedido: " + str(exc), "warning")
         return redirect(url_for("authorizations.list_authorizations"))
+
+    success_payload = {"message": "Pedido rechazado correctamente.", "status": 200, "resultado": str(resultado)}
+    print(f"[API CONSOLE LOG] 200 OK: {success_payload}")
 
     flash("Pedido rechazado correctamente.", "success")
     return redirect(url_for("authorizations.list_authorizations"))

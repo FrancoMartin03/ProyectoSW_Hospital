@@ -10,6 +10,8 @@ class SectorEntregaDTO:
     estado:str
     activo: bool
     jefes: list = (None)
+    fechacreacion: Optional[str] = None
+    fecha_modificacion: Optional[str] = None
     @staticmethod
     def from_entity(sector : Sector) -> 'SectorEntregaDTO':
         todos_los_usuarios = sector.usuarios if sector.usuarios else []
@@ -24,6 +26,8 @@ class SectorEntregaDTO:
             estado="Activo" if sector.activo else "Inactivo",
             activo=sector.activo,
             jefes=jefes_asignados,
+            fechacreacion=sector.fechaCreacion.strftime("%d/%m/%Y %H:%M"),
+            fecha_modificacion=sector.ultimaModificacion.strftime("%d/%m/%Y %H:%M")
         )
         
 
@@ -76,7 +80,10 @@ class SectorUpdateDTO:
     def from_dict(sector_id:int,data:dict, jefes_ids: list[int] = None) -> SectorUpdateDTO:
         if jefes_ids is not None:
             ids_j=jefes_ids 
-        verificar_ids=[int(jef_id) for jef_id in ids_j if str(jef_id).strip().isdigit()] #convierte a entero y ve que no haya lugar vacio
+        try:
+            verificar_ids = [int(str(jef_id).strip()) for jef_id in (ids_j or [])]
+        except (ValueError, TypeError):
+            raise ValueError("Uno o más identificadores de Jefe de Servicio tienen un formato inválido.")
         activo_val = data.get("activo") in [True, "true", "True", "on", "1", 1]
         return SectorUpdateDTO(
             sector_id=sector_id,

@@ -15,10 +15,13 @@ def login_form():
 @auth_bp.route('/login', methods=['POST'])
 def login():
     """Procesa las credenciales enviadas desde el formulario HTML."""
-    email = request.form.get('email').strip()                      
-    password = request.form.get('contrasena') or request.form.get('password')    #se pone password para que se evite posible fallo
+    email = request.form.get('email', '').strip()                      
+    password = request.form.get('contrasena') or request.form.get('password')    # se pone password para evitar posible fallo
 
     if not email or not password:
+        error_payload = {"error": "Se debe ingresar correo electrónico y contraseña.", "status": 400}
+        print(f"[API CONSOLE LOG] 400 Bad Request: {error_payload}")
+
         flash("Se debe ingresar correo electrónico y contraseña.", "danger")
         return redirect(url_for('auth.login_form'))
 
@@ -26,7 +29,7 @@ def login():
         # Se llama al servicio para autenticar
         user = AuthService.authenticate(email, password)
 
-        #se limpian los errores anteriores
+        # se limpian los errores anteriores
         session.pop('_flashes', None)                           # es decir, por fallos de credenciales por ejemplo
         
         # Carga los datos en FlaskSession
@@ -35,17 +38,30 @@ def login():
             session[key] = value
         session.modified = True
         
-        # muestra los datos de la sesion en la consola
-        print("Datos guardados en session:", dict(session))
+        # Muestra los datos de éxito en formato JSON en la consola
+        success_payload = {
+            "message": "Autenticación exitosa",
+            "status": 200,
+            "session": dict(session)
+        }
+        print(f"[API CONSOLE LOG] 200 OK: {success_payload}")
+
         return redirect(url_for('home')) 
 
-    except ValueError as e:                                 #si da error se informa, y recarga el formulario de inicio de sesion
+    except ValueError as e:                                 # si da error de credenciales/validación se informa
+        error_payload = {"error": str(e), "status": 401}
+        print(f"[API CONSOLE LOG] 401 Unauthorized: {error_payload}")
+
         flash(str(e), "danger")
         return redirect(url_for('auth.login_form'))
 
 @auth_bp.route('/logout', methods=['GET', 'POST'])
 def logout():
     """Cierra la sesión y redirige al login."""
-    session.clear()                                             #se limpia la session
+    session.clear()                                             # se limpia la session
+    
+    success_payload = {"message": "Sesión cerrada correctamente.", "status": 200}
+    print(f"[API CONSOLE LOG] 200 OK: {success_payload}")
+
     flash("Sesión cerrada correctamente.", "info")
     return redirect(url_for('auth.login_form'))

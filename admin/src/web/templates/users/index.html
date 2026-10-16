@@ -37,7 +37,7 @@
             
             <div class="collapse show" id="collapseFiltros">
                 <div class="card-body rounded">
-                    <form method="GET" action="{{ url_for('personnel.index') }}" class="row g-3 align-items-end">
+                    <form method="GET" action="{{ url_for('users.index') }}" class="row g-3 align-items-end">
                         
                         <input type="hidden" name="sort_by" value="{{ request.args.get('sort_by', 'fechaCreacion') }}">
                         <input type="hidden" name="direction" value="{{ request.args.get('direction', 'desc') }}">
@@ -96,7 +96,7 @@
 
                         <!-- Botones de Acción de Filtros -->
                         <div class="col-12 col-md-8 col-lg-4 d-flex gap-2 ms-auto justify-content-end mt-3">
-                            <a href="{{ url_for('personnel.index') }}" class="btn btn-outline-light btn-sm flex-fill">
+                            <a href="{{ url_for('users.index') }}" class="btn btn-outline-light btn-sm flex-fill">
                                 <i class="bi bi-x-circle me-1"></i> Limpiar
                             </a>
                             <button type="submit" class="btn btn-primary btn-sm flex-fill">
@@ -114,37 +114,41 @@
                 <div class="table-responsive">
                     <table class="table table-dark table-hover align-middle mb-0" style="cursor: pointer;">
                         <caption class="visually-hidden">Listado general de usuarios registrados en el hospital</caption>
-                        <thead class="text-uppercase fs-7 bg-black text-light">
+                        <thead class="text-uppercase fs-8 bg-black text-light">
                             <tr>
-                                <th scope="col" class="ps-4">DNI</th>
-                                <!-- Ordena columna usuario / nombre completo en asc o desc -->
-                                <th scope="col">
-                                    {% set next_dir = 'asc' if request.args.get('sort_by') == 'apellidoNombre' and request.args.get('direction') == 'desc' else 'desc' %}
-                                    <a href="{{ url_for('personnel.index', dni=request.args.get('dni'), nombre=request.args.get('nombre'), email=request.args.get('email'), role=request.args.get('role'), sector_id=request.args.get('sector_id'), enabled=request.args.get('enabled'), sort_by='apellidoNombre', direction=next_dir, per_page=per_page) }}" class="text-decoration-none text-white d-flex align-items-center">
-                                        Usuario / Nombre Completo
-                                        {% if request.args.get('sort_by') == 'apellidoNombre' %}
-                                            <i class="bi bi-arrow-{% if request.args.get('direction') == 'asc' %}up{% else %}down{% endif %} ms-1" style="color: var(--accent-mint);"></i>
-                                        {% else %}
-                                            <i class="bi bi-arrow-down-up ms-1 text-muted small"></i>
-                                        {% endif %}
-                                    </a>
+                                <th scope="col" class="ps-4" style="width: 10%;">DNI</th>
+                                <!-- Ordena columna usuario en asc o desc -->
+                                <th scope="col" style="width: 25%;">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <span>Usuario</span>
+                                        <div class="btn-group btn-group-sm ms-1" role="group">
+                                            <a href="{{ url_for('users.index', dni=request.args.get('dni'), nombre=request.args.get('nombre'), email=request.args.get('email'), role=request.args.get('role'), sector_id=request.args.get('sector_id'), enabled=request.args.get('enabled'), sort_by='apellidoNombre', direction='asc') }}" class="btn btn-outline-secondary py-0 px-1 {% if request.args.get('sort_by') == 'apellidoNombre' and request.args.get('direction') == 'asc' %}active border-light{% endif %}" title="Ordenar ascendente">
+                                                <i class="bi bi-arrow-up small text-light"></i>
+                                            </a>
+                                            <a href="{{ url_for('users.index', dni=request.args.get('dni'), nombre=request.args.get('nombre'), email=request.args.get('email'), role=request.args.get('role'), sector_id=request.args.get('sector_id'), enabled=request.args.get('enabled'), sort_by='apellidoNombre', direction='desc') }}" class="btn btn-outline-secondary py-0 px-1 {% if request.args.get('sort_by') == 'apellidoNombre' and request.args.get('direction') == 'desc' %}active border-light{% endif %}" title="Ordenar descendente">
+                                                <i class="bi bi-arrow-down small text-light"></i>
+                                            </a>
+                                        </div>
+                                    </div>
                                 </th>
                                 <!-- Ordena columna email en asc o desc -->
-                                <th scope="col">
-                                    {% set next_dir = 'asc' if request.args.get('sort_by') == 'email' and request.args.get('direction') == 'desc' else 'desc' %}
-                                    <a href="{{ url_for('personnel.index', dni=request.args.get('dni'), nombre=request.args.get('nombre'), email=request.args.get('email'), role=request.args.get('role'), sector_id=request.args.get('sector_id'), enabled=request.args.get('enabled'), sort_by='email', direction=next_dir, per_page=per_page) }}" class="text-decoration-none text-white d-flex align-items-center">
-                                        Email
-                                        {% if request.args.get('sort_by') == 'email' %}
-                                            <i class="bi bi-arrow-{% if request.args.get('direction') == 'asc' %}up{% else %}down{% endif %} ms-1" style="color: var(--accent-mint);"></i>
-                                        {% else %}
-                                            <i class="bi bi-arrow-down-up ms-1 text-muted small"></i>
-                                        {% endif %}
-                                    </a>
+                                <th scope="col" style="width: 25%;">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <span>Email</span>
+                                        <div class="btn-group btn-group-sm ms-1" role="group">
+                                            <a href="{{ url_for('users.index', dni=request.args.get('dni'), nombre=request.args.get('nombre'), email=request.args.get('email'), role=request.args.get('role'), sector_id=request.args.get('sector_id'), enabled=request.args.get('enabled'), sort_by='email', direction='asc') }}" class="btn btn-outline-secondary py-0 px-1 {% if request.args.get('sort_by') == 'email' and request.args.get('direction') == 'asc' %}active border-light{% endif %}" title="Ordenar ascendente">
+                                                <i class="bi bi-arrow-up small text-light"></i>
+                                            </a>
+                                            <a href="{{ url_for('users.index', dni=request.args.get('dni'), nombre=request.args.get('nombre'), email=request.args.get('email'), role=request.args.get('role'), sector_id=request.args.get('sector_id'), enabled=request.args.get('enabled'), sort_by='email', direction='desc') }}" class="btn btn-outline-secondary py-0 px-1 {% if request.args.get('sort_by') == 'email' and request.args.get('direction') == 'desc' %}active border-light{% endif %}" title="Ordenar descendente">
+                                                <i class="bi bi-arrow-down small text-light"></i>
+                                            </a>
+                                        </div>
+                                    </div>
                                 </th>
-                                <th scope="col">Rol</th>
-                                <th scope="col">Sector</th>
-                                <th scope="col">Estado</th>
-                                <th scope="col" class="text-end pe-4">Acciones</th>
+                                <th scope="col" style="width: 15%;">Rol</th>
+                                <th scope="col" style="width: 12%;">Sector</th>
+                                <th scope="col" style="width: 13%;">Estado</th>
+                                <th scope="col" class="text-end pe-4" style="width: 10%;">Acciones</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -183,7 +187,7 @@
                                                     data-bs-toggle="modal" 
                                                     data-bs-target="#modalUsuario"
                                                     data-modo="edit"
-                                                    data-action="{{ url_for('personnel.update', user_id=usuario.id) }}"
+                                                    data-action="{{ url_for('users.update', user_id=usuario.id) }}"
                                                     data-dni="{{ usuario.dni }}"
                                                     data-nombreusuario="{{ usuario.nombreUsuario }}"
                                                     data-nombrecompleto="{{ usuario.nombreCompleto }}"
@@ -199,7 +203,7 @@
                                                     data-bs-toggle="modal"
                                                     data-bs-target="#modalUsuario"
                                                     data-modo="status"
-                                                    data-action="{{ url_for('personnel.toggle_status', user_id=usuario.id) }}"
+                                                    data-action="{{ url_for('users.toggle_status', user_id=usuario.id) }}"
                                                     data-mensaje="¿Estás seguro de que deseas {% if usuario.habilitado %}bloquear{% else %}habilitar{% endif %} al usuario {{ usuario.nombreCompleto }}?"
                                                     title="{% if usuario.habilitado %}Bloquear{% else %}Deshabilitar{% endif %}">
                                                 <i class="bi {% if usuario.habilitado %}bi-lock text-warning{% else %}bi-unlock text-success{% endif %}"></i>
@@ -210,7 +214,7 @@
                                                     data-bs-toggle="modal"
                                                     data-bs-target="#modalUsuario"
                                                     data-modo="delete"
-                                                    data-action="{{ url_for('personnel.delete', user_id=usuario.id) }}"
+                                                    data-action="{{ url_for('users.delete', user_id=usuario.id) }}"
                                                     data-mensaje="¿Estás completamente seguro de eliminar DEFINITIVAMENTE al usuario {{ usuario.nombreCompleto }}? Esta acción no se podrá deshacer."
                                                     title="Eliminar definitivamente">
                                                 <i class="bi bi-trash-fill text-danger"></i>
@@ -304,7 +308,7 @@
                 const grupoPassword = document.getElementById('grupoPassword');
 
                 if (modo === 'create') {
-                    form.action = "{{ url_for('personnel.create') }}";
+                    form.action = "{{ url_for('users.create') }}";
                     headerBg.style.backgroundColor = "#092b27";
                     iconoTitulo.className = "bi bi-person-plus-fill me-2";
                     tituloTexto.textContent = "Nuevo Usuario";

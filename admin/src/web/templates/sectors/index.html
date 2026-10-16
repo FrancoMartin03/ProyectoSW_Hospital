@@ -26,7 +26,8 @@
                            value="{{ nombre_actual or '' }}"
                            maxlength="100"
                            pattern="^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]*$"
-                           oninvalid="this.setCustomValidity('El nombre solo puede contener letras y espacios.')">
+                           oninvalid="this.setCustomValidity('El nombre solo puede contener letras y espacios.')"
+                           oninput="this.setCustomValidity('')">
                 </div>
 
                 <!-- 2. Filtro Jefe de Servicio -->
@@ -62,7 +63,34 @@
                     </select>
                 </div>
 
-                <!-- 4. Botones de Filtrar y Limpiar -->
+                <!-- 4. Selector Criterio de Ordenamiento (Permite elegir fechaCreacion) -->
+                <div class="col-6 col-md-2">
+                    <label for="order_by" class="form-label small mb-1 text-white fw-semibold">
+                        <i class="bi bi-sort-down me-1"></i> Ordenar por:
+                    </label>
+                    <select id="order_by" 
+                            name="order_by" 
+                            class="form-select form-select-sm bg-dark text-white border-secondary">
+                        <option value="sector_id" {% if order_by == 'sector_id' %}selected{% endif %}>ID</option>
+                        <option value="nombre" {% if order_by == 'nombre' %}selected{% endif %}>Nombre</option>
+                        <option value="fechacreacion" {% if order_by == 'fechacreacion' %}selected{% endif %}>Fecha de creación</option>
+                    </select>
+                </div>
+
+                <!-- 5. Selector Dirección del Orden -->
+                <div class="col-6 col-md-2">
+                    <label for="order_dir" class="form-label small mb-1 text-white fw-semibold">
+                        <i class="bi bi-arrow-down-up me-1"></i> Sentido:
+                    </label>
+                    <select id="order_dir" 
+                            name="order_dir" 
+                            class="form-select form-select-sm bg-dark text-white border-secondary">
+                        <option value="asc" {% if order_dir == 'asc' %}selected{% endif %}>Ascendente </option>
+                        <option value="desc" {% if order_dir == 'desc' %}selected{% endif %}>Descendente </option>
+                    </select>
+                </div>
+
+                <!-- 6. Botones de Filtrar y Limpiar -->
                 <div class="col-6 col-md-auto d-flex gap-2">
                     <button type="submit" 
                             class="btn btn-sm fw-semibold px-3" 
@@ -76,7 +104,7 @@
                     </a>
                 </div>
 
-                <!-- 5. Botón Crear Sector -->
+                <!-- 7. Botón Crear Sector -->
                 {% if has_permission('crear_sector') %}
                 <div class="col-12 col-md text-md-end ms-auto">
                     <a href="{{ url_for('sector.create') }}" class="btn fw-semibold px-3 py-2 btn-sm" 
@@ -90,7 +118,7 @@
         </div>
     </div>
 
-    <!-- TABLA DE SECTORES -->
+    <!-- TABLA DE SECTORES (Sin la columna visual de Fecha Creación) -->
     <div class="card shadow-sm border-0" style="background-color: #24282d;">
         <div class="card-header border-bottom border-secondary pb-3 d-flex justify-content-between align-items-center" style="background-color: #2b3035;">
             <h5 class="fw-semibold text-white m-0">Listado de Sectores</h5>
@@ -103,14 +131,14 @@
         <div class="card-body p-0">
             <div class="table-responsive">
                 <table class="table align-middle mb-0" style="--bs-table-bg: transparent; border-collapse: separate; border-spacing: 0;">
-                    <!-- ENCABEZADO -->
+                    <!-- ENCABEZADO: 5 Columnas -->
                     <thead style="background-color: #08231e; border-bottom: 2px solid #0f4337;">
                         <tr>
-                            <th scope="col" class="py-3 ps-4 text-uppercase fw-bold" style="color: #1fe0ae; font-size: 0.85rem; letter-spacing: 0.5px; width: 100px;">ID</th>
+                            <th scope="col" class="py-3 ps-4 text-uppercase fw-bold" style="color: #1fe0ae; font-size: 0.85rem; letter-spacing: 0.5px; width: 90px;">ID</th>
                             <th scope="col" class="py-3 text-uppercase fw-bold" style="color: #1fe0ae; font-size: 0.85rem; letter-spacing: 0.5px;">NOMBRE</th>
                             <th scope="col" class="py-3 text-uppercase fw-bold" style="color: #1fe0ae; font-size: 0.85rem; letter-spacing: 0.5px;">DESCRIPCIÓN</th>
                             <th scope="col" class="py-3 text-center text-uppercase fw-bold" style="color: #1fe0ae; font-size: 0.85rem; letter-spacing: 0.5px; width: 140px;">ESTADO</th>
-                            <th scope="col" class="py-3 text-end pe-4 text-uppercase fw-bold" style="color: #1fe0ae; font-size: 0.85rem; letter-spacing: 0.5px; width: 180px;">ACCIONES</th>
+                            <th scope="col" class="py-3 text-end pe-4 text-uppercase fw-bold" style="color: #1fe0ae; font-size: 0.85rem; letter-spacing: 0.5px; width: 160px;">ACCIONES</th>
                         </tr>
                     </thead>
                     <!-- CUERPO -->
@@ -145,7 +173,7 @@
                                         {% endif %}
                                     </td>
 
-                                    <!-- ACCIONES: Ver Personal y Detalle -->
+                                    <!-- ACCIONES -->
                                     <td class="text-end pe-4">
                                         <div class="d-inline-flex align-items-center rounded p-1 gap-1" style="border: 1px solid #3e444e; background-color: #1d2126;">
                                             <!-- Ver Personal del Sector -->
