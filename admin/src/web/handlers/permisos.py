@@ -24,6 +24,9 @@ def permission_required(permission_name):
             
             # se valida si el permiso que llego como parametro esta en el listado de la sesion
             if permission_name not in user_permissions:
+                error_payload = {"error": "No posee los permisos necesarios para realizar esta acción.", "status": 403}
+                print(f"[API CONSOLE LOG] 403 Forbidden: {error_payload}")
+                
                 flash("No tienes permisos suficientes para realizar esta acción.", "danger")
                 return redirect(url_for("home"))
 

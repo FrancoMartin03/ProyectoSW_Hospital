@@ -180,20 +180,31 @@ def index():
 @sector_bp.route('/<int:sector_id>', methods=['GET'])
 @permission_required('listar_sector_especifico')   
 def get_sector(sector_id):
-    """obtener un sector específico, se envia a service el id de sector, en caso de error se levanta una excepcion
+    """obtener un sector específico, se verifica que si es jefe de servicio solo pueda entrar al suyo
+     se envia a service el id de sector, en caso de error se levanta una excepcion
     si devuelve un dto vacio se informa un 404 y si se pudo obtener el sector se informa el exito"""
+    usuario_id = session.get('user_id')
+    usuario = UserService.get_user_by_id(usuario_id)
+
+    if usuario.role_name == "Jefe de Servicio":
+        if usuario.sector_id != sector_id:
+            error_payload = {"error": "Usted no es jefe de servicio de este sector", "status": 403}
+            print(f"[API CONSOLE LOG] 403 Forbidden: {error_payload}")
+
+            flash("Usted no es jefe de servicio de este sector", "warning")
+            return redirect(url_for('home'))
     try:
         sector_dto = SectorService.get_sector_by_id(sector_id)
     except ValueError as err:
         error_payload = {"error": str(err), "status": 500}
-        print(f"[API CONSOLE LOG] 404 Not Found: {error_payload}")
+        print(f"[API CONSOLE LOG] 500 Not Found: {error_payload}")
 
         flash(str(err), "warning")
         return redirect(url_for('sector.index'))
     
     if sector_dto is None:
         error_payload = {"error": "Sector no encontrado.", "status": 404}
-        print(f"[API CONSOLE LOG] 404 Not Found: {error_payload}")
+        print(f"[API CONSOLE LOG] 404 Not Found: {error_payload}", flush=True)
 
         flash("Sector no encontrado", "warning")
         return redirect(url_for('sector.index'))
@@ -231,7 +242,7 @@ def get_sector_personnel(sector_id):
     try:
         if SectorService.get_sector_by_id(sector_id) == None:
             error_payload = {"error": "Sector no encontrado.", "status": 404}
-            print(f"[API CONSOLE LOG] 404 Not Found: {error_payload}")
+            print(f"[API CONSOLE LOG] 404 Not Found: {error_payload}", flush=True) #flush para que lo muestre en consola
             flash("El sector solicitado no existe.","warning")
             return redirect(url_for("sector.index"))
     except ValueError as err:
