@@ -279,4 +279,103 @@ WHERE s.nombre = 'Quirófano'
   AND u."nombreUsuario" = 'admin'
 ON CONFLICT (sector_id, "Fecha") DO NOTHING;
 
+-- 13. SOLICITUDES DEMO PARA PROBAR EL REGISTRO DE ENTREGAS
+-- Crea pedidos autorizados para hoy y mañana en Cocina.
+INSERT INTO pedido ("Fecha", usuario_id, sector_id, estado, "fechaCreacion", "ultimaModificacion")
+SELECT
+    fechas.fecha,
+    jefe.user_id,
+    s.sector_id,
+    'AUTORIZADO'::estadopedido,
+    CURRENT_TIMESTAMP,
+    CURRENT_TIMESTAMP
+FROM (
+    VALUES (CURRENT_DATE), (CURRENT_DATE + 1)
+) AS fechas(fecha)
+JOIN sector s ON s.nombre = 'Cocina'
+JOIN usuario jefe ON jefe."nombreUsuario" = 'jefe.cocina'
+ON CONFLICT (sector_id, "Fecha") DO UPDATE
+SET usuario_id = EXCLUDED.usuario_id,
+    estado = EXCLUDED.estado,
+    "ultimaModificacion" = CURRENT_TIMESTAMP;
+
+-- Autoriza ambos pedidos para que sus solicitudes sean elegibles.
+INSERT INTO autorizacion (resultado, fechahora, usuario_id, pedido_id)
+SELECT TRUE, CURRENT_TIMESTAMP, alim.user_id, p.pedido_id
+FROM pedido p
+JOIN sector s ON s.sector_id = p.sector_id
+JOIN usuario alim ON alim."nombreUsuario" = 'alim.general'
+WHERE s.nombre = 'Cocina'
+  AND p."Fecha" IN (CURRENT_DATE, CURRENT_DATE + 1)
+ON CONFLICT (pedido_id) DO UPDATE
+SET resultado = TRUE,
+    fechahora = CURRENT_TIMESTAMP,
+    usuario_id = EXCLUDED.usuario_id;
+
+-- Incluye dos solicitudes autorizadas para hoy/mañana y una ya entregada.
+INSERT INTO solicitud_comida (
+    pedido_id, persona_dni, menu_id, "tipoMenu_id", autorizacion_id, condicion, estado
+)
+SELECT
+    p.pedido_id,
+    casos.persona_dni,
+    m.menu_id,
+    m."tipoMenu_id",
+    a.autorizacion_id,
+    'REGULAR'::condicionsolicitud,
+    casos.estado::estadosolicitud
+FROM (
+    VALUES
+        (CURRENT_DATE, '22444555', 'GENERAL', 'DESAYUNO', 'AUTORIZADA'),
+        (CURRENT_DATE + 1, '22444555', 'GENERAL', 'ALMUERZO', 'AUTORIZADA'),
+        (CURRENT_DATE, '30555666', 'CELIACO', 'CENA', 'ENTREGADA')
+) AS casos(fecha, persona_dni, tipo_menu, tipo_comida, estado)
+JOIN sector s ON s.nombre = 'Cocina'
+JOIN pedido p ON p.sector_id = s.sector_id AND p."Fecha" = casos.fecha
+JOIN autorizacion a ON a.pedido_id = p.pedido_id AND a.resultado = TRUE
+JOIN menu m ON m.usuario_id = p.usuario_id
+JOIN tipo_menu tm ON tm.tipo_menu_id = m."tipoMenu_id"
+WHERE tm.tipo::text = casos.tipo_menu
+  AND m."tipoComida"::text = casos.tipo_comida
+  AND EXISTS (
+      SELECT 1
+      FROM persona persona_demo
+      WHERE persona_demo.dni = casos.persona_dni
+        AND persona_demo.sector_id = s.sector_id
+        AND persona_demo."tipoMenu_id" = tm.tipo_menu_id
+  )
+ON CONFLICT (pedido_id, persona_dni, "tipoMenu_id") DO UPDATE
+SET menu_id = EXCLUDED.menu_id,
+    autorizacion_id = EXCLUDED.autorizacion_id,
+    condicion = EXCLUDED.condicion,
+    estado = EXCLUDED.estado;
+
+-- Registra la tercera solicitud como entrega existente para probar el caso duplicado.
+INSERT INTO entrega (
+    autorizacion_id, usuario_id, persona_dni, solicitud_id, responsable_dni,
+    fechahora, "fechaCreacion", "ultimaModificacion"
+)
+SELECT
+    sc.autorizacion_id,
+    comedor.user_id,
+    sc.persona_dni,
+    sc.solicitud_id,
+    sc.persona_dni,
+    CURRENT_TIMESTAMP,
+    CURRENT_TIMESTAMP,
+    CURRENT_TIMESTAMP
+FROM solicitud_comida sc
+JOIN pedido p ON p.pedido_id = sc.pedido_id
+JOIN sector s ON s.sector_id = p.sector_id
+JOIN usuario comedor ON comedor."nombreUsuario" = 'comedor.turno1'
+WHERE s.nombre = 'Cocina'
+  AND p."Fecha" = CURRENT_DATE
+  AND sc.persona_dni = '30555666'
+  AND sc.estado = 'ENTREGADA'::estadosolicitud
+  AND NOT EXISTS (
+      SELECT 1
+      FROM entrega existente
+      WHERE existente.solicitud_id = sc.solicitud_id
+  );
+
 COMMIT;
