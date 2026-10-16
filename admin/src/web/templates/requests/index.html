@@ -14,9 +14,6 @@
         </a>
     </div>
 
-    <!-- MENSAJES DE LA API -->
-    <div id="alerta" class="alert d-none shadow-sm border-0" role="alert"></div>
-
     <!-- FILTROS Y BOTÓN DE ALTA -->
     <div class="card shadow-sm mb-4 border-0" style="background-color: #2b3035; color: #ffffff;">
         <div class="card-body py-3">
@@ -140,61 +137,9 @@
     </div>
 </div>
 
-<!-- MODAL DE ALTA / EDICIÓN -->
-<div class="modal fade" id="modal-pedido" tabindex="-1" aria-labelledby="modal-pedido-titulo" aria-hidden="true">
-    <div class="modal-dialog modal-lg">
-        <form id="form-pedido" class="modal-content text-white" style="background-color: #2b3035;" novalidate>
-            <div class="modal-header border-secondary">
-                <h5 class="modal-title" id="modal-pedido-titulo">Nuevo pedido</h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
-            </div>
-            <div class="modal-body">
-                <div id="error-modal" class="alert alert-danger d-none py-2"></div>
-                <input type="hidden" id="pedido-id">
-
-                <!-- Solo en el alta: la edición modifica un único pedido (una fecha) -->
-                <div id="seccion-fechas" class="row g-3 mb-3">
-                    <div class="col-12 col-md-4">
-                        <label for="pedido-periodicidad" class="form-label">Periodicidad</label>
-                        <select id="pedido-periodicidad" class="form-select bg-dark text-white border-secondary">
-                            {% for p in periodicidades %}
-                                <option value="{{ p }}">{{ p }}</option>
-                            {% endfor %}
-                        </select>
-                    </div>
-                    <div class="col-6 col-md-4">
-                        <label for="pedido-desde" class="form-label">Desde</label>
-                        <input type="date" id="pedido-desde" class="form-control bg-dark text-white border-secondary">
-                    </div>
-                    <div class="col-6 col-md-4">
-                        <label for="pedido-hasta" class="form-label">Hasta <span class="text-white-50 small">(opcional)</span></label>
-                        <input type="date" id="pedido-hasta" class="form-control bg-dark text-white border-secondary">
-                    </div>
-                </div>
-                <p id="texto-fecha-edicion" class="d-none"></p>
-
-                <p class="small text-white-50 mb-2">
-                    Ingresá los DNI de cada comida separados por coma. El orden importa: las primeras personas ocupan el cupo (Regular) y el resto queda como Excepción.
-                </p>
-                {% for t in tipos_comida %}
-                    <div class="mb-2">
-                        <label for="dnis-{{ loop.index }}" class="form-label mb-1">{{ t }}</label>
-                        <input type="text" id="dnis-{{ loop.index }}" data-comida="{{ t }}"
-                               class="form-control bg-dark text-white border-secondary input-dnis"
-                               placeholder="Ej: 30111222, 30333444">
-                    </div>
-                {% endfor %}
-            </div>
-            <div class="modal-footer border-secondary">
-                <button type="button" class="btn btn-outline-light" data-bs-dismiss="modal">Cancelar</button>
-                <button type="submit" class="btn fw-semibold" style="background-color: #1fe0ae; color: #08231e;">Guardar</button>
-            </div>
-        </form>
-    </div>
-</div>
-
 <script>
     const API_PEDIDOS = "{{ url_for('requests.list_requests') }}";
+    const URL_EDITAR = "{{ url_for('requests_view.edit', request_id=0) }}";
     const COLORES_ESTADO = {
         'Confirmado': '#1fe0ae',
         'Autorizado': '#6ea8fe',
@@ -203,14 +148,7 @@
 
     let paginaActual = 1;
     let cantidadPorPagina = Number(document.getElementById('requests-page-size').value);
-    let modalPedido;
     let modalDetalle;
-
-    function mostrarAlerta(texto, tipo) {
-        const alerta = document.getElementById('alerta');
-        alerta.className = `alert alert-${tipo} shadow-sm border-0`;
-        alerta.textContent = texto;
-    }
 
     function celda(texto, clases = '') {
         const td = document.createElement('td');
@@ -253,6 +191,16 @@
         return b;
     }
 
+    function enlaceEditar(id) {
+        const a = document.createElement('a');
+        a.href = URL_EDITAR.replace('/0/', `/${id}/`);
+        a.className = 'btn btn-sm border-0 p-1 px-2';
+        a.style.color = '#1fe0ae';
+        a.title = 'Editar pedido';
+        a.innerHTML = '<i class="bi bi-pencil"></i>';
+        return a;
+    }
+
     async function leerRespuesta(respuesta) {
         if (respuesta.status === 204) return {};
         try { return await respuesta.json(); } catch { return {}; }
@@ -277,7 +225,7 @@
         const respuesta = await fetch(`${API_PEDIDOS}?${params}`);
         const datos = await leerRespuesta(respuesta);
         if (!respuesta.ok) {
-            mostrarAlerta(datos.error || 'No se pudieron cargar los pedidos.', 'danger');
+            mostrarAlertaGlobal(datos.error || 'No se pudieron cargar los pedidos.', 'danger');
             return;
         }
 
@@ -308,7 +256,7 @@
             const acciones = celda('', 'text-end pe-4 text-nowrap');
             acciones.appendChild(boton('bi-eye', 'Ver detalle', '#1fe0ae', () => verDetalle(pedido.pedido_id)));
             if (pedido.estado === 'Confirmado') {
-                acciones.appendChild(boton('bi-pencil', 'Editar pedido', '#1fe0ae', () => abrirEdicion(pedido.pedido_id)));
+                acciones.appendChild(enlaceEditar(pedido.pedido_id));
                 acciones.appendChild(boton('bi-trash', 'Eliminar pedido', '#ff6b6b', () => eliminarPedido(pedido)));
             }
             tr.appendChild(acciones);
@@ -344,7 +292,7 @@
         const respuesta = await fetch(`${API_PEDIDOS}${id}`);
         const datos = await leerRespuesta(respuesta);
         if (!respuesta.ok) {
-            mostrarAlerta(datos.error || 'No se pudo obtener el pedido.', 'danger');
+            mostrarAlertaGlobal(datos.error || 'No se pudo obtener el pedido.', 'danger');
             return null;
         }
         return datos;
@@ -386,125 +334,21 @@
         modalDetalle.show();
     }
 
-    function limpiarFormulario() {
-        document.getElementById('error-modal').classList.add('d-none');
-        document.getElementById('pedido-id').value = '';
-        document.getElementById('pedido-periodicidad').selectedIndex = 0;
-        document.getElementById('pedido-desde').value = '';
-        document.getElementById('pedido-hasta').value = '';
-        document.querySelectorAll('.input-dnis').forEach(input => input.value = '');
-    }
-
-    async function abrirEdicion(id) {
-        const detalle = await obtenerDetalle(id);
-        if (!detalle) return;
-
-        limpiarFormulario();
-        document.getElementById('modal-pedido-titulo').textContent = `Editar pedido #${id}`;
-        document.getElementById('pedido-id').value = id;
-        document.getElementById('seccion-fechas').classList.add('d-none');
-        const textoFecha = document.getElementById('texto-fecha-edicion');
-        textoFecha.textContent = `Fecha: ${formatearFecha(detalle.pedido.fecha)}`;
-        textoFecha.classList.remove('d-none');
-
-        document.querySelectorAll('.input-dnis').forEach(input => {
-            input.value = detalle.solicitudes
-                .filter(s => s.tipoComida === input.dataset.comida)
-                .map(s => s.dni)
-                .join(', ');
-        });
-        modalPedido.show();
-    }
-
-    function armarDetalle() {
-        const detalle = [];
-        document.querySelectorAll('.input-dnis').forEach(input => {
-            const personas = input.value.split(',').map(d => d.trim()).filter(d => d);
-            if (personas.length) {
-                detalle.push({ tipoComida: input.dataset.comida, personas });
-            }
-        });
-        return detalle;
-    }
-
-    async function guardarPedido(evento) {
-        evento.preventDefault();
-        const errorModal = document.getElementById('error-modal');
-        const mostrarError = texto => {
-            errorModal.textContent = texto;
-            errorModal.classList.remove('d-none');
-        };
-
-        const id = document.getElementById('pedido-id').value;
-        const detalle = armarDetalle();
-        if (!detalle.length) {
-            mostrarError('Cargá al menos un DNI en alguna comida.');
-            return;
-        }
-
-        let datos;
-        if (id) {
-            datos = { detalle };
-        } else {
-            const desde = document.getElementById('pedido-desde').value;
-            const hasta = document.getElementById('pedido-hasta').value;
-            if (!desde) {
-                mostrarError('Indicá la fecha de inicio.');
-                return;
-            }
-            datos = {
-                periodicidad: document.getElementById('pedido-periodicidad').value,
-                desde,
-                detalle,
-            };
-            if (hasta) datos.hasta = hasta;
-        }
-
-        const botonGuardar = document.querySelector('#modal-pedido [type=submit]');
-        botonGuardar.disabled = true;
-        let respuesta, resultado;
-        try {
-            respuesta = await fetch(id ? `${API_PEDIDOS}${id}` : API_PEDIDOS, {
-                method: id ? 'PUT' : 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(datos),
-            });
-            resultado = await leerRespuesta(respuesta);
-        } finally {
-            botonGuardar.disabled = false;
-        }
-
-        if (!respuesta.ok) {
-            mostrarError(resultado.error || 'No se pudo guardar el pedido.');
-            return;
-        }
-
-        modalPedido.hide();
-        if (id) {
-            mostrarAlerta('Pedido actualizado.', 'success');
-        } else {
-            mostrarAlerta(`Se crearon ${resultado.length} pedido(s).`, 'success');
-        }
-        cargarPedidos(id ? paginaActual : 1);
-    }
-
     async function eliminarPedido(pedido) {
         if (!confirm(`¿Eliminar el pedido del ${formatearFecha(pedido.fecha)}?`)) return;
 
         const respuesta = await fetch(`${API_PEDIDOS}${pedido.pedido_id}`, { method: 'DELETE' });
         const resultado = await leerRespuesta(respuesta);
         if (!respuesta.ok) {
-            mostrarAlerta(resultado.error || 'No se pudo eliminar el pedido.', 'danger');
+            mostrarAlertaGlobal(resultado.error || 'No se pudo eliminar el pedido.', 'danger');
             return;
         }
-        mostrarAlerta('Pedido eliminado.', 'success');
+        mostrarAlertaGlobal('Pedido eliminado.', 'success');
         cargarPedidos(paginaActual);
     }
 
     document.addEventListener('DOMContentLoaded', () => {
-        modalPedido = new bootstrap.Modal(document.getElementById('modal-pedido'));
         modalDetalle = new bootstrap.Modal(document.getElementById('modal-detalle'));
-        document.getElementById('form-pedido').addEventListener('submit', guardarPedido);
         document.getElementById('form-filtros').addEventListener('submit', evento => {
             evento.preventDefault();
             cargarPedidos(1);

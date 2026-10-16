@@ -249,30 +249,87 @@
                            </h3>
                            <p class="modal-message">{{ message }}</p>
                        </div>
-                       <button type="button" class="modal-close-btn" onclick="document.getElementById('globalAlertModal').close();" aria-label="Cerrar">
+                       <button type="button" class="modal-close-btn" onclick="cerrarYRemoverAlerta();" aria-label="Cerrar">
                            &times;
                        </button>
                    </div>
                    <div class="modal-actions">
-                       <button type="button" class="btn-modal-action" onclick="document.getElementById('globalAlertModal').close();">
+                       <button type="button" class="btn-modal-action" onclick="cerrarYRemoverAlerta();">
                            Entendido
                        </button>
                    </div>
                {% endfor %}
            </dialog>
 
-           <!-- Script para abrir el modal automáticamente si existen mensajes -->
            <script>
+               function cerrarYRemoverAlerta() {
+                   const modal = document.getElementById('globalAlertModal');
+                   if (modal) {
+                       modal.close();
+                       modal.remove();
+                   }
+               }
+
                document.addEventListener('DOMContentLoaded', () => {
                    const modal = document.getElementById('globalAlertModal');
                    if (modal && !modal.open) {
                        modal.showModal();
+                       modal.addEventListener('close', () => {
+                           modal.remove();
+                       });
                    }
+               });
 
+               window.addEventListener('pageshow', (event) => {
+                   if (event.persisted) {
+                       const modal = document.getElementById('globalAlertModal');
+                       if (modal) {
+                           modal.remove();
+                       }
+                   }
                });
            </script>
        {% endif %}
     {% endwith %}
+
+    <!-- Alertas desde JS (fetch): mismo modal que los flash, se arma y se borra al cerrarse -->
+    <script>
+        function mostrarAlertaGlobal(mensaje, categoria) {
+            const tipo = categoria === 'error' ? 'danger' : (categoria || 'warning');
+            const iconos = {
+                success: 'bi bi-check-circle-fill',
+                danger: 'bi bi-exclamation-octagon-fill',
+            };
+            const titulos = {
+                success: '¡Éxito!',
+                danger: 'Atención / Error',
+            };
+
+            document.getElementById('jsAlertModal')?.remove();
+            const modal = document.createElement('dialog');
+            modal.id = 'jsAlertModal';
+            modal.className = 'modern-modal-dialog';
+            modal.innerHTML = `
+                <div class="modern-modal-content">
+                    <div class="modal-icon-container modal-icon-${tipo}">
+                        <i class="${iconos[tipo] || 'bi bi-exclamation-triangle-fill'}"></i>
+                    </div>
+                    <div class="modal-text-content">
+                        <h3 class="modal-title">${titulos[tipo] || 'Aviso importante'}</h3>
+                        <p class="modal-message"></p>
+                    </div>
+                    <button type="button" class="modal-close-btn" aria-label="Cerrar">&times;</button>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn-modal-action">Entendido</button>
+                </div>`;
+            modal.querySelector('.modal-message').textContent = mensaje;
+            modal.querySelectorAll('button').forEach(b => b.addEventListener('click', () => modal.close()));
+            modal.addEventListener('close', () => modal.remove());
+            document.body.appendChild(modal);
+            modal.showModal();
+        }
+    </script>
 
     <!-- Bootstrap 5 JS Bundle -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>

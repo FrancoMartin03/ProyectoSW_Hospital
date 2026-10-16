@@ -1,4 +1,4 @@
-from flask import Blueprint,request, jsonify, session, render_template, redirect, url_for
+from flask import Blueprint, request, jsonify, session, render_template, redirect, url_for, flash
 from src.core.exceptions import ForbiddenSectorError
 from src.core.services.requestService import RequestService
 from src.core.exceptions import AlreadyAuthorizedError, DuplicatedRequestError
@@ -18,6 +18,7 @@ requests_view_bp = Blueprint('requests_view', __name__, url_prefix='/pedidos')
 def index():
     "Muestra la pantalla de pedidos del sector, que consume la API de pedidos."
     if 'user_id' not in session:
+        flash('Tenés que iniciar sesión para ver los pedidos.', 'warning')
         return redirect(url_for('auth.login_form'))
 
     return render_template(
@@ -28,17 +29,36 @@ def index():
         periodicidades=[p.value for p in Periodicidad],
     )
 
+
 @requests_view_bp.route('/nuevo', methods=['GET'])
 def new():
-    "Muestra la pantalla de alta de pedidos."
+    """Muestra la pantalla de alta de pedidos."""
     if 'user_id' not in session:
+        flash('Tenés que iniciar sesión para crear un pedido.', 'warning')
         return redirect(url_for('auth.login_form'))
 
     return render_template(
         'requests/new.html',
         tipos_comida=[t.value for t in TipoComida],
         periodicidades=[p.value for p in Periodicidad],
+        pedido_id=None,
     )
+
+
+@requests_view_bp.route('/<int:request_id>/editar', methods=['GET'])
+def edit(request_id):
+    """Muestra la pantalla de edición de un pedido."""
+    if 'user_id' not in session:
+        flash('Tenés que iniciar sesión para editar un pedido.', 'warning')
+        return redirect(url_for('auth.login_form'))
+
+    return render_template(
+        'requests/new.html',
+        tipos_comida=[t.value for t in TipoComida],
+        periodicidades=[p.value for p in Periodicidad],
+        pedido_id=request_id,
+    )
+
 
 @requests_bp.route('/', methods=['POST'])
 @permission_required('gestionar_pedidos')
