@@ -21,9 +21,21 @@ def create_app(env_name='production', env=None, **kwargs):
     app.config.from_object(config[env_name])
 
     #asi cada vez que se levante o baje el sistema, se cierre la sesion
+    # Limpiar los archivos de sesión al arrancar sin romper el enlace simbólico de Capistrano
     SESSION_DIR = os.path.join(os.getcwd(), 'flask_session')
-    if os.path.exists(SESSION_DIR):
+    if os.path.exists(SESSION_DIR) and not os.path.islink(SESSION_DIR):
         shutil.rmtree(SESSION_DIR)
+    elif os.path.exists(SESSION_DIR) and os.path.islink(SESSION_DIR):
+        # Si es un symlink, borramos el contenido interno pero mantenemos el enlace
+        for file in os.listdir(SESSION_DIR):
+            file_path = os.path.join(SESSION_DIR, file)
+            try:
+                if os.path.isfile(file_path) or os.path.islink(file_path):
+                    os.unlink(file_path)
+                elif os.path.isdir(file_path):
+                    shutil.rmtree(file_path)
+            except Exception as e:
+                print(f"No se pudo limpiar el archivo de sesión {file_path}: {e}")
     
     # Inicializar FlaskSession y la base de datos
     server_session.init_app(app)
