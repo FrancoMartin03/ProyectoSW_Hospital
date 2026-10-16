@@ -12,7 +12,7 @@ from src.core.exceptions import ForbiddenSectorError
 class QuotaService:
 
     @staticmethod
-    def get_paginated_quotas(page=1, per_page=25, filters=None, sector_usuario=None):
+    def get_paginated_quotas(page=1, per_page=25, filters=None, sector_usuario=None, sort='asc'):
         """Lista los cupos con filtros por sector y tipo de comida, ordenados por sector."""
         if filters is None:
             filters = {}
@@ -41,7 +41,10 @@ class QuotaService:
             consulta = consulta.where(Cuota.tipoComida == tipo_comida)
 
         #4. Ordena por sector.
-        consulta = consulta.order_by(Cuota.sector_id)
+        if sort not in ('asc', 'desc'):
+            raise ValueError("Ordenamiento no válido")
+        orden = Cuota.sector_id.desc() if sort == 'desc' else Cuota.sector_id.asc()
+        consulta = consulta.order_by(orden)
 
         #5. Cuenta el total de cupos para hacer la paginación.
         total = db.session.scalar(select(func.count()).select_from(consulta.subquery()))
@@ -186,3 +189,17 @@ class QuotaService:
         
         return QuotaDTO.from_entity(cuota)
 
+
+    @staticmethod
+    def delete_quota(quota_id):
+        """Elimina un cupo existente."""
+        cuota = db.session.get(Cuota, quota_id)
+        if cuota is None:
+            return False
+        try:
+            db.session.delete(cuota)
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
+            raise 
+        return True

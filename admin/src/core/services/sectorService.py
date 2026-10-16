@@ -69,6 +69,9 @@ class SectorService:
     
     @staticmethod
     def create_sector(dto: SectorCreateDTO):
+        """funcion para crear un sector, primero se validan todos los datos que se pasaron en el formulario
+        una vez validados se instancia un sector (hay datos que el modelo los asigna automaticamente: activo=true y las fechas en el momento en que se envia)
+        luego se envia la consulta a la base de datos y se hace commit, en caso de error se hace rollback"""
         # --Validacion sobre nombre --#
         if not dto.nomb:
             raise ValueError("Debe ingresar un nombre de sector")
@@ -132,7 +135,9 @@ class SectorService:
         return SectorResponseDTO.from_entity(new_sector)
     @staticmethod
     def get_sectors(page=1, per_page=25 ,filters=None, order_by="nombre", order_dir="asc"): #lo de la pagina capaz lo saco porque son pocos sectores
-        """obtiene los sectores con el filtro de activo o inactivo"""
+        """obtiene todos los sectores con la posibilidad de usar filtros se validan algunos datos que no se validaron en controller
+        y se va armando la consulta sql, se define que por default se ordena por id y ascendente
+        se realiza la consulta, se generan los dtos necesarios y se devuelven los datos a mostrar junto a paginacion"""
         if filters is None:
             filters ={}
 
@@ -200,7 +205,7 @@ class SectorService:
         }
     @staticmethod
     def get_sector_by_id(sector_id):
-        """obtiene un sector por su id"""
+        """obtiene un sector por su id, si hay error levanta una excepcion y devuelve un dto"""
         try:
             sector=db.session.get(Sector, sector_id)
         except Exception as exc:
@@ -208,6 +213,9 @@ class SectorService:
         return SectorEntregaDTO.from_entity(sector) if sector else None
     @staticmethod
     def get_sector_personnel(page=1, per_page=25, filters=None):
+        """se obtiene el personal de un sector, junto con la fecha si se pasa,
+          la cual se verifica que no haya sucedido y que tenga formato valido
+          luego se arma la consulta, se define la paginacion y se devuelven los datos necesarios"""
         page=max(page or 1, 1)
         per_page= min(max(per_page or 25, 1), 25)
         #parsear_fecha, lo parsea y luego valida el formato
@@ -256,7 +264,9 @@ class SectorService:
 
     @staticmethod
     def update_sector(dto: SectorUpdateDTO):
-        """Actualiza los datos del sector y sincroniza la asignación de sus jefes de servicio."""
+        """Actualiza los datos del sector y sincroniza la asignación de sus jefes de servicio.
+        primero se validan los datos que se enviaron por el form, valida que el nuevo nombre no exista a menos que sea el mismo que tenia el sector
+        se desasignan y asignan jefes si se requiere, luego se realiza la consulta y se devuelve un dto, en caso de error salta una excepcion"""
         sector = db.session.get(Sector, dto.sector_id)
         if not sector:
             return None
@@ -329,7 +339,8 @@ class SectorService:
 
     @staticmethod
     def delete_sector(sector_id):
-        "Elimina el sector validadndo sector, personal o pedidos asociados"
+        """Elimina el sector validadndo sector, personal o pedidos asociados, buscando si existe por lo menos 1 de cada uno"
+        en caso de solo tener pedidos se desactiva, sino tiene nada asociado se elimina y si ocurre algun error se levanta excepcion"""
         sector=db.session.get(Sector, sector_id)
         if not sector:
             return None

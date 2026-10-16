@@ -14,8 +14,12 @@ import re
 sector_bp = Blueprint('sector', __name__, url_prefix='/api/sectors')
 
 @sector_bp.route('/create', methods=['GET','POST'])
-@permission_required('crear_sector')
+@permission_required('crear_sector') 
 def create():
+    """aca se crea un sector nuevo, se obtienen los jefes disponibles para asignar a sectores, que es opcional hacerlo
+    luego al momento de crear se obtienen los datos ingresados, se crea un dto y se lo envia a la funcion del service
+    si se crea correctamente redirige al listado de sectores y en caso de error levanta una excepcion mostrando un flash,
+    al momento de entrar devuelve un template para la creacion"""
     # obtengo los jefes de servicio sin sector asignado
     jefes_disponibles = SectorService.get_jefes_disponibles()
     
@@ -46,6 +50,9 @@ def create():
 @sector_bp.route('/<int:sector_id>/edit', methods=['POST', 'PUT'])
 @permission_required('editar_sector')
 def update(sector_id):
+    """controller para realizar la edicion, se obtienen los datos del formulario para poder realizar la edicion
+    luego se crea un dto que se envia al service, si el service devuelve el update dto se muestra un mensaje de exito
+    sino un error 404 y si hay un error al validar los datos pasandos al service se levanta un 400"""
     info_user = request.form
     jefes_ids = request.form.getlist('jefes_ids')
     try:
@@ -59,6 +66,8 @@ def update(sector_id):
             flash("Sector no encontrado.", "warning")
             return redirect(url_for('sector.index'))
             #return jsonify({"error": " sector no encontrado"})
+        success_payload = {"message": f"Sector '{update_sector_dto.nomb}' creado exitosamente.", "status": 201, "sector_id": getattr(update_sector_dto, 'sector_id', None)}
+        print(f"[API CONSOLE LOG] 201 Created: {success_payload}")
         flash("Sector modificado correctamente", "success")
         return redirect(url_for('sector.get_sector', sector_id=sector_id))
         #return jsonify({"success": "sector creado correctamente"}), 200
@@ -74,10 +83,12 @@ def update(sector_id):
 @sector_bp.route('/', methods=['GET'])
 @permission_required('listar_sectores') 
 def index():
-    """obtener el listado de sectores"""
+    """obtener el listado de sectores, se realiza la validacion de los filtros que se ingresan
+    para algunis selects se verifican que esten en opciones validas y para otros que sean de tipos de datos validos
+     luego se llama al service con los datos necesarios y se obtiene el listado de sectores, en caso de error se levantan excepciones """
     estados_validos=['activo', 'inactivo', 'todos'] #aca lo uso para ver que se pase una opcion valida por el filtro
     estado_ver =request.args.get('estado')
-    if estado_ver is not None:
+    if estado_ver is not None: #hacer funcion para casos similares (no llego, no sé pq no me di cuenta cuando lo hacia)
         estado=estado_ver.strip().lower() 
         if estado not in estados_validos:
             flash(f"El estado '{estado_ver}' no es válido. Opciones permitidas: activo, inactivo, todos.","warning",)
@@ -169,11 +180,12 @@ def index():
 @sector_bp.route('/<int:sector_id>', methods=['GET'])
 @permission_required('listar_sector_especifico')   
 def get_sector(sector_id):
-    """obtener un sector específico"""
+    """obtener un sector específico, se envia a service el id de sector, en caso de error se levanta una excepcion
+    si devuelve un dto vacio se informa un 404 y si se pudo obtener el sector se informa el exito"""
     try:
         sector_dto = SectorService.get_sector_by_id(sector_id)
     except ValueError as err:
-        error_payload = {"error": str(err), "status": 404}
+        error_payload = {"error": str(err), "status": 500}
         print(f"[API CONSOLE LOG] 404 Not Found: {error_payload}")
 
         flash(str(err), "warning")
@@ -201,6 +213,10 @@ def get_sector(sector_id):
 @sector_bp.route('/<int:sector_id>/personnel', methods=['GET'])
 @permission_required('ver_personal_sector')
 def get_sector_personnel(sector_id):
+    """se obtiene el personal activo (que trabaja actualmente en el hospital), se obtiene id del usuario conectado,
+    se verifica si es jefe de servicio y si es del sector seleccionado, sino da error 403 y redirecciona al home
+    se envia al service y si no existe el sector se informa un 404, sino se devuelve el sector con el personal
+    ademas se permite filtrar por fecha"""
     usuario_id = session.get('user_id')
     usuario = UserService.get_user_by_id(usuario_id)
 
@@ -214,6 +230,8 @@ def get_sector_personnel(sector_id):
             
     try:
         if SectorService.get_sector_by_id(sector_id) == None:
+            error_payload = {"error": "Sector no encontrado.", "status": 404}
+            print(f"[API CONSOLE LOG] 404 Not Found: {error_payload}")
             flash("El sector solicitado no existe.","warning")
             return redirect(url_for("sector.index"))
     except ValueError as err:
@@ -251,6 +269,9 @@ def get_sector_personnel(sector_id):
 @sector_bp.route('/<int:sector_id>/delete', methods=['POST','DELETE'])
 @permission_required('eliminar_sector')
 def delete(sector_id):
+    """controller para poder eliminar un sector, si no se encuentra el sector se devuelve un 404
+    si se realiza la eliminacion se informa que se elimino correctamente, en caso de que no se pueda eliminar pero si desactivar
+    porque tiene pedidos asociados se informa que se desactivo"""
     try:
         resultado = SectorService.delete_sector(sector_id)
         if not resultado:
@@ -270,11 +291,15 @@ def delete(sector_id):
             success_payload = {"message": "El sector ha sido desactivado.", "status": 200, "result": resultado}
             print(f"[API CONSOLE LOG] 200 OK: {success_payload}")
 
-            flash(" El sector ha sido desactivado.")
+            flash(" El sector ha sido desactivado. Porque tiene pedidos asociados")
+            return redirect(url_for('sector.get_sector', sector_id=sector_id))
     except ValueError as err:
         error_payload = {"error": str(err), "status": 400}
         print(f"[API CONSOLE LOG] 400 Bad Request: {error_payload}")
 
         flash(str(err), "danger")
-        
-    return redirect(url_for('sector.get_sector', sector_id=sector_id))
+        return redirect(url_for('sector.get_sector', sector_id=sector_id))
+    except Exception as err:
+        # Atrapa cualquier otro error no previsto
+        flash("Ocurrió un error inesperado al procesar la solicitud.", "danger")
+        return redirect(url_for('sector.index'))
