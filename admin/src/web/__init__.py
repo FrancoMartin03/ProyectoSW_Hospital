@@ -20,7 +20,6 @@ def create_app(env_name='production', env=None, **kwargs):
     # Cargar la configuración según el entorno
     app.config.from_object(config[env_name])
 
-    #asi cada vez que se levante o baje el sistema, se cierre la sesion
     # Limpiar los archivos de sesión al arrancar sin romper el enlace simbólico de Capistrano
     SESSION_DIR = os.path.join(os.getcwd(), 'flask_session')
     if os.path.exists(SESSION_DIR) and not os.path.islink(SESSION_DIR):
@@ -70,39 +69,40 @@ def create_app(env_name='production', env=None, **kwargs):
 
     # importacion y registro de todos los blueprints
     from src.web.controllers.authController import auth_bp
-    #blueprint de logueo
     app.register_blueprint(auth_bp)
     from src.web.controllers.userController import users_bp
-    #blueprint de usuarios
     app.register_blueprint(users_bp)
     from src.web.controllers.personnelController import personnel_bp
-        #blueprint de usuarios
     app.register_blueprint(personnel_bp)
     from src.web.controllers.authorizationController import authorizations_bp
-    # blueprint de autorizaciones
     app.register_blueprint(authorizations_bp)
     from src.web.controllers.deliveryController import delivery_bp
-    # blueprint de entregas y comidas
     app.register_blueprint(delivery_bp)
     from src.web.controllers.authorizedMealsController import meals_bp
     app.register_blueprint(meals_bp)
     from src.web.controllers.requestController import requests_bp, requests_view_bp
-    # blueprint de pedidos (API y pantalla)
     app.register_blueprint(requests_bp)
     app.register_blueprint(requests_view_bp)
     from src.web.controllers.quotaController import quotas_bp, quotas_view_bp
-    # blueprint de cupos (API y pantalla)
     app.register_blueprint(quotas_bp)
     app.register_blueprint(quotas_view_bp)
 
-    from src.web.controllers.summaryController import summary_bp         #blueprint de resumenes
+    from src.web.controllers.summaryController import summary_bp         
     app.register_blueprint(summary_bp)
-    from src.web.controllers.sectorController import sector_bp           #blueprint de sectores
+    from src.web.controllers.sectorController import sector_bp           
     app.register_blueprint(sector_bp)
     from src.web.controllers.generalSettingsController import generalSettings_bp
     app.register_blueprint(generalSettings_bp)
 
-    # Deshabilitar almacenamiento en caché para respuestas HTML dinámicas (para que no vuelva a aparecer el flash si volves para atras con flecha de navegador)
+    # Comando CLI para inicializar / resetear las tablas en producción
+    @app.cli.command("init-db")
+    def init_db_command():
+        """Crea o resetea las tablas de la base de datos."""
+        from src.core.database import reset_db
+        reset_db()
+        print("¡Tablas inicializadas exitosamente en la base de datos!")
+
+    # Deshabilitar almacenamiento en caché para respuestas HTML dinámicas
     @app.after_request
     def no_cache_html(response):
         if "text/html" in response.headers.get("Content-Type", ""):
