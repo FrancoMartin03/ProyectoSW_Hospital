@@ -9,6 +9,7 @@ from src.core.DTOs.sector_dto import SectorCreateDTO, SectorUpdateDTO
 from datetime import date
 from sqlalchemy import func, select 
 from src.core.database import db
+import re
 
 sector_bp = Blueprint('sector', __name__, url_prefix='/api/sectors')
 
@@ -27,13 +28,12 @@ def create():
             new_sector_dto=SectorService.create_sector(create_dto)
             #da mensaje de exito y redirige a pantalla de sectores
             flash(f"Sector '{new_sector_dto.nomb}' creado exitosamente.", "success")
-            #ahora vuelvo a obtener los jefes para cuando se vuelva a hacer el render template
-            jefes_actualizados=SectorService.get_jefes_disponibles()
-            return render_template('sectors/crear_sector.html', form_data={},jefes_disponibles=jefes_actualizados) #vuelvo a la misma pag con los input limpios
-            #return jsonify ({"mensaje":"Sector creado exitosamente"}),201
+            return redirect(url_for("sector.index"))
+            #return jsonify ({"mensaje":"Sector creado exitosamente"}),200
         except ValueError as err:
             flash(str(err), 'danger')
-            return redirect(url_for('sector.index'))
+            return (render_template("sectors/crear_sector.html",form_data=info_sector,jefes_disponibles=jefes_disponibles,jef_seleccionado=jefes_ids,),
+            400,)
             #return jsonify({"error":str(err)}),400
     return render_template('sectors/crear_sector.html', form_data={}, jefes_disponibles=jefes_disponibles,jef_seleccionado=[])
 
@@ -50,11 +50,11 @@ def update(sector_id):
             flash("Sector no encontrado.", "warning")
             return redirect(url_for('sector.index'))
         flash("Sector modificado correctamente", "success")
-        return redirect(url_for('sector.get_sector', sector_id=sector_id))
-        #return jsonify({"message": "Sector actualizado correctamente"})
+        return redirect(url_for('sector.index'))
+        #return jsonify({"message": "Sector actualizado correctamente"}), 200
     except ValueError as err:
         flash(str(err), "danger")
-        return redirect(url_for('sector.get_sector', sector_id=sector_id))
+        return redirect(url_for("sector.get_sector", sector_id=sector_id))
         #return jsonify({"error": str(err)}), 400
 
 
@@ -62,26 +62,59 @@ def update(sector_id):
 @permission_required('listar_sectores') 
 def index():
     """obtener el listado de sectores"""
-    estado =request.args.get('estado', 'activo').strip().lower()  # Por defecto muestra los activos
+    estados_validos=['activo', 'inactivo', 'todos'] #aca lo uso para ver que se pase una opcion valida por el filtro
+    estado_ver =request.args.get('estado')
+    if estado_ver is not None:
+        estado=estado_ver.strip().lower() 
+        if estado not in estados_validos:
+            flash(f"El estado '{estado_ver}' no es válido. Opciones permitidas: activo, inactivo, todos.","warning",)
+            return redirect(url_for('sector.index'))
+    else:
+        estado = 'activo' #por defecto activo
+
     if estado == 'todos': #Por defecto muestra los activos
         estado_bool = None
-    #elif estado == 'inactivo':
-     #   estado_bool=False
+    elif estado == 'inactivo':
+        estado_bool=False
     else:
         estado_bool = True
 
     #Filtro Nombre
-    nombre = request.args.get('nombre', '').strip()
+    nombre_ver = request.args.get('nombre', '').strip()
+    nombre=None
+    if nombre_ver:
+        if not re.match(r"^[A-Za-zÁÉÍÓÚáéíóúñÑ0-9\s]+$", nombre_ver):
+            flash('El filtro de nombre solo puede contener letras, números y espacios.','warning',)
+            return redirect(url_for("sector.index"))
+        nombre=nombre_ver
     #Filtro Jefe de Servicio
-    jefe_id = request.args.get('jefe_id', type=int)
-
-    #parametros para ordenar, por defecto por id de forma ascendente
-    order_by = request.args.get('order_by', 'sector_id').strip().lower()
-    order_dir = request.args.get('order_dir', 'asc').strip().lower()
-
-    if order_by not in ['nombre', 'fechacreacion', 'sector_id']:
+    jefe_id_ver = request.args.get('jefe_id', "").strip()
+    jefe_id= None
+    if jefe_id_ver:
+        if not jefe_id_ver.isdigit():
+            flash("El identificador del jefe debe ser numérico.", "warning")
+            return redirect(url_for("sector.index"))
+        jefe_id = int(jefe_id_ver)
+    #verificacion de orden
+    campos_orden_validos=['nombre','fechacreacion', 'sector_id']
+    order_by_ver = request.args.get('order_by')
+    if order_by_ver is not None:
+        order_by = order_by_ver.strip().lower()
+        if order_by not in campos_orden_validos:
+            flash(f"El campo de ordenamiento '{order_by_ver}' no es válido. Opciones: nombre, fechacreacion, sector_id.","warning")
+            return redirect(url_for('sector.index'))
+    else:
         order_by = 'sector_id'
-    if order_dir not in ['asc', 'desc']:
+
+    dir_validas= ['asc', 'desc']
+    order_dir_ver = request.args.get('order_dir')
+
+    if order_dir_ver is not None:
+        order_dir = order_dir_ver.strip().lower()
+        if order_dir not in dir_validas:
+            flash(f"La dirección de ordenamiento '{order_dir_ver}' no es válida. Opciones: asc, desc.","warning",)
+            return redirect(url_for('sector.index'))
+    else:
         order_dir = 'asc'
     
     page = max(request.args.get('page',1, type=int), 1)
@@ -181,8 +214,12 @@ def delete(sector_id):
             return redirect(url_for('sector.index'))
         if resultado.get("accion") == "eliminado":
             flash("El sector ha sido eliminado definitivamente.", "success")
+            return redirect(url_for('sector.index'))
         elif resultado.get("accion") == "desactivado":
-            flash(" El sector ha sido desactivado.")
+            flash(" El sector ha sido desactivado.", "warning")
+            return redirect(url_for('sector.get_sector', sector_id=sector_id))
     except ValueError as err:
         flash(str(err), "danger")
-    return redirect(url_for('sector.get_sector', sector_id=sector_id))
+        return redirect(url_for('sector.index'))
+
+    

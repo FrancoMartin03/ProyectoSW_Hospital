@@ -80,7 +80,10 @@ class SectorUpdateDTO:
     def from_dict(sector_id:int,data:dict, jefes_ids: list[int] = None) -> SectorUpdateDTO:
         if jefes_ids is not None:
             ids_j=jefes_ids 
-        verificar_ids=[int(jef_id) for jef_id in ids_j if str(jef_id).strip().isdigit()] #convierte a entero y ve que no haya lugar vacio
+        try:
+            verificar_ids = [int(str(jef_id).strip()) for jef_id in (ids_j or [])]
+        except (ValueError, TypeError):
+            raise ValueError("Uno o más identificadores de Jefe de Servicio tienen un formato inválido.")
         activo_val = data.get("activo") in [True, "true", "True", "on", "1", 1]
         return SectorUpdateDTO(
             sector_id=sector_id,
