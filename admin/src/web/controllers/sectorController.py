@@ -291,7 +291,7 @@ def delete(sector_id):
             success_payload = {"message": "El sector ha sido desactivado.", "status": 200, "result": resultado}
             print(f"[API CONSOLE LOG] 200 OK: {success_payload}")
 
-            flash(" El sector ha sido desactivado.")
+            flash(" El sector ha sido desactivado. Porque tiene pedidos asociados")
             return redirect(url_for('sector.get_sector', sector_id=sector_id))
     except ValueError as err:
         error_payload = {"error": str(err), "status": 400}

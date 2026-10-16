@@ -112,13 +112,15 @@ VALUES ('GENERAL'), ('VEGETARIANO'), ('CELIACO')
 ON CONFLICT DO NOTHING;
 
 -- 7. SECTORES DEMO FORMALES
+-- Incluye Quirófano (solo con pedidos asociados, sin jefes ni personal)
 INSERT INTO sector (nombre, descripcion, activo, "fechaCreacion", "ultimaModificacion")
 VALUES 
     ('Administración', 'Sector de gestión administrativa', TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
     ('Cocina', 'Sector de preparación de alimentos', TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
     ('Logística', 'Sector de distribución y suministros', TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
     ('Mantenimiento', 'Sector de soporte técnico y edilicio', TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-    ('Recepción', 'Sector de atención e ingreso', TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+    ('Recepción', 'Sector de atención e ingreso', TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('Quirófano', 'Sector de intervenciones quirúrgicas', TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
 ON CONFLICT (nombre) DO UPDATE
 SET activo = TRUE, "ultimaModificacion" = CURRENT_TIMESTAMP;
 
@@ -133,7 +135,7 @@ SELECT
     true, r.rol_id, s.sector_id, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM (
     VALUES
-        -- Jefes de Servicio asignados a un sector
+        -- Jefes de Servicio asignados a un sector (Quirófano no tiene jefe asignado)
         ('32111222', 'jefe.admin', 'Carlos Gómez (Jefe Admin)', 'carlos.gomez@hospital.com', 'Jefe de Servicio', 'Administración'),
         ('34222333', 'jefe.cocina', 'María Fernández (Jefa Cocina)', 'maria.fernandez@hospital.com', 'Jefe de Servicio', 'Cocina'),
         ('35333444', 'jefe.logistica', 'Esteban Quito (Jefe Logística)', 'esteban.quito@hospital.com', 'Jefe de Servicio', 'Logística'),
@@ -162,6 +164,7 @@ SET "nombreCompleto" = EXCLUDED."nombreCompleto",
     "ultimaModificacion" = CURRENT_TIMESTAMP;
 
 -- 9. INSTANCIACIÓN DE PERSONAS (Personal Fijo y Residentes con activos e inactivos)
+-- Quirófano no tiene ninguna persona asignada
 INSERT INTO persona (
     dni, "nombreCompleto", activo, "fechaCreacion", "ultimaModificacion", 
     tipo_id, sector_id, "tipoMenu_id"
@@ -232,6 +235,7 @@ WHERE u."nombreUsuario" LIKE 'jefe.%' OR u."nombreUsuario" LIKE 'alim.%'
 ON CONFLICT DO NOTHING;
 
 -- 12. EJEMPLOS FORMALES DE PEDIDOS Y AUTORIZACIONES
+-- A. Pedidos de Administración (para probar flujo completo de autorizaciones)
 INSERT INTO pedido ("Fecha", usuario_id, sector_id, estado, "fechaCreacion", "ultimaModificacion")
 SELECT 
     CURRENT_DATE + s.n, 
@@ -250,7 +254,7 @@ JOIN usuario u ON u."nombreUsuario" = 'jefe.admin'
 JOIN sector sec ON sec.nombre = 'Administración'
 ON CONFLICT (sector_id, "Fecha") DO NOTHING;
 
--- Insertar autorizaciones correspondientes a los pedidos generados
+-- Autorizaciones correspondientes a los pedidos de Administración
 INSERT INTO autorizacion (resultado, fechahora, usuario_id, pedido_id)
 SELECT 
     CASE WHEN p.estado = 'AUTORIZADO' THEN TRUE ELSE FALSE END,
@@ -259,5 +263,20 @@ FROM pedido p
 JOIN usuario u ON u."nombreUsuario" = 'alim.general'
 WHERE p.estado IN ('AUTORIZADO', 'RECHAZADO')
 ON CONFLICT (pedido_id) DO NOTHING;
+
+-- B. Pedido para Quirófano (permite testear la desactivación lógica al borrar el sector)
+INSERT INTO pedido ("Fecha", usuario_id, sector_id, estado, "fechaCreacion", "ultimaModificacion")
+SELECT 
+    CURRENT_DATE,
+    u.user_id,
+    s.sector_id,
+    'CONFIRMADO'::estadopedido,
+    CURRENT_TIMESTAMP,
+    CURRENT_TIMESTAMP
+FROM sector s
+CROSS JOIN usuario u
+WHERE s.nombre = 'Quirófano'
+  AND u."nombreUsuario" = 'admin'
+ON CONFLICT (sector_id, "Fecha") DO NOTHING;
 
 COMMIT;
