@@ -18,10 +18,17 @@ class DevelopmentConfig(Config):
 	SQLALCHEMY_ENGINES = {
 		'default': f'postgresql+psycopg://{DB_USER}:{DB_PASSWORD}@{DB_HOST}:{DB_PORT}/{DB_NAME}'
 	}
+    
 class ProductionConfig(Config):
-	SQLALCHEMY_ENGINES = {
-        'default': os.environ.get('URL') or os.environ.get('DATABASE_URL')
-    }
+    @property
+    def SQLALCHEMY_ENGINES(self):
+        url = os.environ.get('URL') or os.environ.get('DATABASE_URL')
+        if url and url.startswith('postgresql://'):
+            # Asegura que use el driver de psycopg v3 instalado en el proyecto
+            url = url.replace('postgresql://', 'postgresql+psycopg://', 1)
+        return {
+            'default': url
+        }
 	
 class TestingConfig(Config):
 	TESTING = True
