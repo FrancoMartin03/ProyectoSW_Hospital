@@ -64,6 +64,7 @@ def create_app(env_name='production', env=None, **kwargs):
         from src.core.modelos.cuotas.cuota import Cuota
         from src.core.modelos.personas.persona import Persona
         from src.core.modelos.personas.tipoPersona import TipoPersona
+        from src.core.modelos.historiales.historialSector import HistorialSector
         
         engine = db.engines["default"]
         BaseModel.metadata.create_all(engine)
