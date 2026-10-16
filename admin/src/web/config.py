@@ -7,6 +7,10 @@ class Config:
 	SESSION_TYPE = 'filesystem'
 	SESSION_PERMANENT = False											# cada vez que se baje la app, se cierre la sesion
 	SESSION_FILE_DIR = os.path.join(os.getcwd(), 'flask_session')
+
+	#Para el modo mantenimiento
+	MAINTENANCE_MODE = False 
+	MAINTENANCE_MESSAGE = "El sistema se encuentra en mantenimiento programado. Por favor, intente más tarde."
 	
 class DevelopmentConfig(Config):
 	TESTING = True #O debug? ES TRUE PQ ESTOY EN MODO DESARROLLO

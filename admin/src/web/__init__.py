@@ -1,10 +1,9 @@
-from flask import Flask, redirect, url_for, session, render_template
+from flask import Flask, redirect, url_for, session, render_template, request, jsonify  
 from flask_session import Session
 from src.core.database import db, init_app as init_db
 from src.web.config import config  
 import os
 import shutil
-
 
 # Inicializar la extensión de FlaskSession
 server_session = Session()
@@ -55,39 +54,31 @@ def create_app(env_name='development'):
 
     # importacion y registro de todos los blueprints
     from src.web.controllers.authController import auth_bp
-    #blueprint de logueo
     app.register_blueprint(auth_bp)
     from src.web.controllers.userController import users_bp
-    #blueprint de usuarios
     app.register_blueprint(users_bp)
     from src.web.controllers.personnelController import personnel_bp
-        #blueprint de usuarios
     app.register_blueprint(personnel_bp)
     from src.web.controllers.authorizationController import authorizations_bp
-    # blueprint de autorizaciones
     app.register_blueprint(authorizations_bp)
     from src.web.controllers.deliveryController import delivery_bp
-    # blueprint de entregas y comidas
     app.register_blueprint(delivery_bp)
     from src.web.controllers.authorizedMealsController import meals_bp
     app.register_blueprint(meals_bp)
     from src.web.controllers.requestController import requests_bp, requests_view_bp
-    # blueprint de pedidos (API y pantalla)
     app.register_blueprint(requests_bp)
     app.register_blueprint(requests_view_bp)
     from src.web.controllers.quotaController import quotas_bp, quotas_view_bp
-    # blueprint de cupos (API y pantalla)
     app.register_blueprint(quotas_bp)
     app.register_blueprint(quotas_view_bp)
-
-    from src.web.controllers.summaryController import summary_bp         #blueprint de resumenes
+    from src.web.controllers.summaryController import summary_bp         
     app.register_blueprint(summary_bp)
-    from src.web.controllers.sectorController import sector_bp           #blueprint de sectores
+    from src.web.controllers.sectorController import sector_bp           
     app.register_blueprint(sector_bp)
     from src.web.controllers.generalSettingsController import generalSettings_bp
     app.register_blueprint(generalSettings_bp)
 
-    # Deshabilitar almacenamiento en caché para respuestas HTML dinámicas (para que no vuelva a aparecer el flash si volves para atras con flecha de navegador)
+    # Deshabilitar almacenamiento en caché para respuestas HTML
     @app.after_request
     def no_cache_html(response):
         if "text/html" in response.headers.get("Content-Type", ""):
@@ -98,4 +89,24 @@ def create_app(env_name='development'):
         response.headers["Expires"] = "0"
         return response
     
+    # Para el modo mantenimiento
+    @app.before_request
+    def check_maintenance_mode():
+        if request.endpoint and request.endpoint.startswith('static'):
+            return
+
+        if app.config.get("MAINTENANCE_MODE", False):
+            # Permitir que los administradores sigan ingresando para operar o desactivar el mantenimiento
+            if session.get('role') == 'Administrador':
+                return
+
+            mensaje = app.config.get("MAINTENANCE_MESSAGE", "Sitio en mantenimiento.")
+            
+            # Devuelve json en la consola
+            if request.is_json or request.headers.get('Accept') == 'application/json':
+                print(f"[API CONSOLE LOG] 503 Service Unavailable: {{'error': '{mensaje}', 'status': 503}}")
+                return jsonify({"error": mensaje, "status": 503}), 503
+            
+            return render_template('mantenimiento.html', mensaje=mensaje), 503
+
     return app
