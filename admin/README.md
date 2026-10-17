@@ -51,13 +51,10 @@ from src.web.handlers.permisos import permission_required
 
 ---------------------------------------------------
 ### para arrancar el proyecto
-
 ## activar el entorno virtual
 .\.venv\Scripts\Activate
-
 ## ejecutar la linea desde el directorio admin
 flask --app "src.web:create_app" run      o          python main.py
-
 ----------------------------------------------------
 ### MANEJO DE ALERTAS GLOBALES
 - En el servicio, lanzar el: "raise ValueError("mensaje de error en especifico")"
@@ -70,12 +67,10 @@ flask --app "src.web:create_app" run      o          python main.py
 - SEGUIDO DEL Flash, redirigir el template
 
 - Ver ejemplo en userController.py
-
 --------------------------------------------------------
 ### MODO MANTENIMIENTO
 - Para activar el modo mantenimiento:
    - MAINTENACE_MODE = True en config.py
 ----------------------------------------------------
 # Aclaraciones
-
 - El TipoMenu no tiene CRUD porque es un tipo de dato Enum
