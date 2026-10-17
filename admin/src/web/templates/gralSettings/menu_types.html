@@ -18,7 +18,7 @@
         </div>
     </div>
 
-    <div class="card shadow-sm border-0">
+    <div class="card shadow-sm border-0 overflow-hidden">
         <div class="card-body p-0">
             {% if menu_types %}
             <div class="table-responsive">
@@ -26,15 +26,13 @@
                     <caption class="visually-hidden">Listado paginado de tipos de menú</caption>
                     <thead>
                         <tr>
-                            <th scope="col" class="ps-4">#</th>
-                            <th scope="col">Tipo de menú</th>
+                            <th scope="col" class="ps-4 py-3">Tipo de menú</th>
                         </tr>
                     </thead>
                     <tbody>
                         {% for menu_type in menu_types %}
                         <tr>
-                            <td class="ps-4 text-secondary">{{ menu_type.tipo_menu_id }}</td>
-                            <td><span class="fw-semibold">{{ menu_type.tipo.value }}</span></td>
+                            <td class="ps-4 py-3"><span class="fw-semibold">{{ menu_type.tipo.value }}</span></td>
                         </tr>
                         {% endfor %}
                     </tbody>
