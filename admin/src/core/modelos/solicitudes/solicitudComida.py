@@ -33,8 +33,8 @@ class SolicitudComida(BaseModel):
     tipoMenu: Mapped["TipoMenu"] = relationship("TipoMenu", back_populates="solicitudes")
 
 
-    # Definimos una restricción única para evitar duplicados en la combinación de pedido_id, persona_dni y tipoMenu_id
-    # Ejemplo, que una persona no pueda pedir un desayuno y un almuerzo del mismo tipo de menú en el mismo pedido.
+    # Definimos una restricción única para evitar duplicados en la combinación de pedido_id, persona_dni y menu_id
+    # Ejemplo, que una persona no pueda tener dos almuerzos en el mismo pedido (sí un almuerzo y una merienda).
     __table_args__ = (
-        UniqueConstraint("pedido_id", "persona_dni", "tipoMenu_id"),
+        UniqueConstraint("pedido_id", "persona_dni", "menu_id"),
     )
