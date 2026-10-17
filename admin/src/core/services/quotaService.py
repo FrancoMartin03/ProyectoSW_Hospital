@@ -13,13 +13,13 @@ class QuotaService:
 
     @staticmethod
     def get_paginated_quotas(page=1, per_page=25, filters=None, sector_usuario=None, sort='asc'):
-        """Lista los cupos con filtros por sector y tipo de comida, ordenados por sector."""
+        """Lista los cupos con filtros por sector y tipo de comida, ordenados por nombre de sector."""
         if filters is None:
             filters = {}
 
         
         #1. Consulta por todos los cupos.
-        consulta = select(Cuota)    
+        consulta = select(Cuota).join(Sector, Sector.sector_id == Cuota.sector_id)
 
         sector = filters.get('sector_id')
        
@@ -40,10 +40,10 @@ class QuotaService:
                 raise ValueError("Tipo de comida no válido")
             consulta = consulta.where(Cuota.tipoComida == tipo_comida)
 
-        #4. Ordena por sector.
+        #4. Ordena por nombre de sector.
         if sort not in ('asc', 'desc'):
             raise ValueError("Ordenamiento no válido")
-        orden = Cuota.sector_id.desc() if sort == 'desc' else Cuota.sector_id.asc()
+        orden = Sector.nombre.desc() if sort == 'desc' else Sector.nombre.asc()
         consulta = consulta.order_by(orden)
 
         #5. Cuenta el total de cupos para hacer la paginación.

@@ -37,7 +37,9 @@ class RequestService:
         consulta = select(Pedido)
 
         #2. Filtra por sector del usuario: un Jefe solo ve los pedidos de su sector.
-        consulta = consulta.where(Pedido.sector_id == sector_usuario)
+        #   Si sector_usuario es None (Administrador), ve los de todos los sectores.
+        if sector_usuario is not None:
+            consulta = consulta.where(Pedido.sector_id == sector_usuario)
 
         #3. Filtra por fecha de inicio y fin si es que hay filtro.
         fechainicio = filters.get('fechainicio')
@@ -222,8 +224,8 @@ class RequestService:
             raise DuplicatedRequestError(f"Ya existe un pedido para el mismo sector en las fechas: {fechas_repetidas}.")
 
     @staticmethod
-    def _buscar_menus(detalle, personas_validadas):
-        """Busca el menú que le corresponde a cada persona en cada comida."""
+    def _buscar_menus(detalle, personas_validadas, usuario_id):
+        """Busca el menú que le corresponde a cada persona en cada comida, y lo crea si no está cargado."""
         menus = {}
         for item in detalle:
             tipo_comida = item.get('tipoComida')
@@ -236,8 +238,11 @@ class RequestService:
                 if clave not in menus:
                     menu = db.session.scalar(select(Menu).where(
                         Menu.tipoMenu_id == clave[0], Menu.tipoComida == clave[1]))
+                    #3. Si el tipo de menú y la comida existen en el sistema, el menú existe:
+                    #   si todavía no está en la tabla lo agrego, y se guarda junto con el pedido.
                     if menu is None:
-                        raise ValueError(f"No existe un menu para el tipo de comida {tipo_comida} y tipo de menu {clave[0]}.")
+                        menu = Menu(tipoMenu_id=clave[0], tipoComida=clave[1], usuario_id=usuario_id)
+                        db.session.add(menu)
                     menus[clave] = menu
         return menus
 
@@ -298,11 +303,11 @@ class RequestService:
         fechas = RequestService._generar_fechas(periodicidad, desde, hasta)
         personas_validadas = RequestService._validar_personas(todos_los_dnis, sector_usuario)
         RequestService._verificar_fechas_libres(sector_usuario, fechas)
-        menus = RequestService._buscar_menus(detalle, personas_validadas)
         condiciones = RequestService._calcular_condiciones(detalle, sector_usuario)
 
         pedidos_creados = []
         try:
+            menus = RequestService._buscar_menus(detalle, personas_validadas, usuario_id)
             #4. Un pedido por fecha, y adentro una solicitud por cada persona de cada comida.
             for fecha in fechas:
                 pedido = Pedido(Fecha=fecha, usuario_id=usuario_id, sector_id=sector_usuario)
@@ -316,7 +321,7 @@ class RequestService:
                         solicitud = SolicitudComida(
                             pedido = pedido,
                             persona_dni = dni,
-                            menu_id = menus[(persona.tipoMenu_id, tipo_comida)].menu_id,
+                            menu = menus[(persona.tipoMenu_id, tipo_comida)],
                             tipoMenu_id = persona.tipoMenu_id,
                             condicion = condiciones[(tipo_comida, dni)]
                         )
@@ -342,7 +347,7 @@ class RequestService:
             return None
 
         #2. Un Jefe solo puede ver pedidos de su sector (403).
-        if sector_usuario != pedido.sector_id:
+        if sector_usuario is not None and sector_usuario != pedido.sector_id:
             raise ForbiddenSectorError("No tiene permisos para acceder a este pedido")
             
 
@@ -360,7 +365,7 @@ class RequestService:
             return None
 
         #2. Solo el sector dueño puede editarlo (403).
-        if sector_usuario != pedido.sector_id:
+        if sector_usuario is not None and sector_usuario != pedido.sector_id:
             raise ForbiddenSectorError("No tiene permisos para acceder a este pedido")
 
         #3. Solo se edita si está CONFIRMADO: autorizado o rechazado ya no se toca (409).
@@ -376,20 +381,20 @@ class RequestService:
 
         #4. Valido todo ANTES de tocar la base, así si algo falla no hay nada que deshacer.
         todos_los_dnis = RequestService._validar_detalle(detalle)
-        personas_validadas = RequestService._validar_personas(todos_los_dnis, sector_usuario)
-        menus = RequestService._buscar_menus(detalle, personas_validadas)
+        personas_validadas = RequestService._validar_personas(todos_los_dnis, pedido.sector_id)
         #5. Recalculo Regular/Excepción con el cupo actual del sector (lo pide la consigna al modificar).
-        condiciones = RequestService._calcular_condiciones(detalle, sector_usuario)
+        condiciones = RequestService._calcular_condiciones(detalle, pedido.sector_id)
 
         try:
-            #6. Borro las solicitudes viejas. El flush manda los DELETE a la base antes que los
+            menus = RequestService._buscar_menus(detalle, personas_validadas, pedido.usuario_id)
+            # Borro las solicitudes viejas. El flush manda los DELETE a la base antes que los
             #   INSERT de las nuevas; si no, la misma persona chocaría con el UniqueConstraint.
             for solicitud in pedido.solicitudes:
                 db.session.delete(solicitud)
 
             db.session.flush()
 
-            #7. Creo las solicitudes nuevas con el menú y la condición ya calculados.
+            # Creo las solicitudes nuevas con el menú y la condición ya calculados.
             for item in detalle:
                 tipo_comida = item.get('tipoComida')
                 for dni in item.get('personas'):
@@ -397,18 +402,17 @@ class RequestService:
                     solicitud = SolicitudComida(
                         pedido = pedido,
                         persona_dni = dni,
-                        menu_id = menus[(persona.tipoMenu_id, tipo_comida)].menu_id,
+                        menu = menus[(persona.tipoMenu_id, tipo_comida)],
                         tipoMenu_id = persona.tipoMenu_id,
                         condicion = condiciones[(tipo_comida, dni)]
                     )
                     db.session.add(solicitud)
 
-            #8. Actualizo la fecha de modificación y guardo todo junto.
+            # Actualizo la fecha de modificación y guardo todo junto.
             pedido.ultimaModificacion = func.now()
             db.session.commit()
         except Exception:
-            #9. Si algo falla, rollback: también se deshacen los DELETE del flush
-            #   y el pedido queda con sus solicitudes de antes.
+            # Si algo falla, rollback
             db.session.rollback()
             raise 
 
@@ -430,7 +434,7 @@ class RequestService:
             return None
 
         #2. Solo el sector dueño puede eliminarlo (403).
-        if sector_usuario != pedido.sector_id:
+        if sector_usuario is not None and sector_usuario != pedido.sector_id:
             raise ForbiddenSectorError("No tiene permisos para acceder a este pedido")
 
         #3. Solo se elimina si está CONFIRMADO: los revisados por Alimentación se conservan (409).

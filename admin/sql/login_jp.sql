@@ -344,7 +344,7 @@ WHERE tm.tipo::text = casos.tipo_menu
         AND persona_demo.sector_id = s.sector_id
         AND persona_demo."tipoMenu_id" = tm.tipo_menu_id
   )
-ON CONFLICT (pedido_id, persona_dni, "tipoMenu_id") DO UPDATE
+ON CONFLICT (pedido_id, persona_dni, menu_id) DO UPDATE
 SET menu_id = EXCLUDED.menu_id,
     autorizacion_id = EXCLUDED.autorizacion_id,
     condicion = EXCLUDED.condicion,

@@ -47,6 +47,17 @@
                     </h5>
                 </div>
                 <div class="card-body">
+                    {% if es_admin %}
+                    <div class="mb-3">
+                        <label for="pedido-sector" class="form-label">Sector</label>
+                        <select id="pedido-sector" class="form-select bg-dark text-white border-secondary">
+                            <option value="">Elegí un sector</option>
+                            {% for s in sectores %}
+                                <option value="{{ s.id }}">{{ s.nombre }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    {% endif %}
                     <div class="mb-3">
                         <label for="pedido-periodicidad" class="form-label">Periodicidad</label>
                         <select id="pedido-periodicidad" class="form-select bg-dark text-white border-secondary">
@@ -120,7 +131,7 @@
                     <form id="form-persona" class="row g-3 align-items-end mb-4" novalidate>
                         <div class="col-12 col-md-4">
                             <label for="persona-dni" class="form-label">DNI</label>
-                            <input type="text" id="persona-dni" inputmode="numeric" autocomplete="off"
+                            <input type="text" id="persona-dni" inputmode="numeric" maxlength="8" autocomplete="off"
                                    class="form-control bg-dark text-white border-secondary"
                                    placeholder="Ej: 30111222">
                         </div>
@@ -183,6 +194,7 @@
     const URL_LISTADO = "{{ url_for('requests_view.index') }}";
     const PEDIDO_ID = {{ pedido_id | tojson }};
     const COMIDAS = {{ tipos_comida | tojson }};
+    const ES_ADMIN = {{ es_admin | tojson }};
 
     const personasPorComida = Object.fromEntries(COMIDAS.map(c => [c, []]));
     const cupos = {};
@@ -306,8 +318,8 @@
         const dni = inputDni.value.trim();
         const comidasElegidas = [...document.querySelectorAll('.check-comida:checked')].map(c => c.value);
 
-        if (!/^\S{1,20}$/.test(dni)) {
-            mostrarErrorPersona('Ingresá el DNI sin puntos ni espacios.');
+        if (!/^\d{7,8}$/.test(dni)) {
+            mostrarErrorPersona('Ingresá un DNI válido.');
             inputDni.focus();
             return;
         }
@@ -391,6 +403,16 @@
             datos.desde = desde;
             const hasta = document.getElementById('pedido-hasta').value;
             if (hasta) datos.hasta = hasta;
+
+            if (ES_ADMIN) {
+                const sector = document.getElementById('pedido-sector').value;
+                if (!sector) {
+                    mostrarAlertaGlobal('Elegí el sector del pedido en el paso 1.', 'danger');
+                    document.getElementById('pedido-sector').focus();
+                    return;
+                }
+                datos.sector_id = Number(sector);
+            }
         }
 
         const boton = document.getElementById('btn-guardar');
@@ -430,9 +452,16 @@
         renderTodo();
     }
 
-    async function cargarCupos() {
+    async function cargarCupos(sectorId) {
+        COMIDAS.forEach(c => delete cupos[c]);
+        if (ES_ADMIN && !sectorId) {
+            renderTodo();
+            return;
+        }
+        let url = `${API_CUPOS}?page=1&per_page=25`;
+        if (sectorId) url += `&sector_id=${sectorId}`;
         try {
-            const respuesta = await fetch(`${API_CUPOS}?page=1&per_page=25`);
+            const respuesta = await fetch(url);
             if (!respuesta.ok) return;
             const datos = await respuesta.json();
             for (const cupo of datos.items) {
@@ -467,6 +496,7 @@
                 lista.push(solicitud.dni);
             }
         }
+        cargarCupos(datos.pedido.sector_id);
         renderTodo();
         COMIDAS.filter(c => personasPorComida[c].length).forEach(abrirPanel);
     }
@@ -475,10 +505,12 @@
         document.getElementById('form-persona').addEventListener('submit', agregarPersona);
         document.getElementById('btn-guardar').addEventListener('click', guardarPedido);
         renderTodo();
-        cargarCupos();
         if (PEDIDO_ID) {
             cargarPedido();
+        } else {
+            cargarCupos();
         }
+        document.getElementById('pedido-sector')?.addEventListener('change', e => cargarCupos(e.target.value));
     });
 </script>
 {% endblock %}
