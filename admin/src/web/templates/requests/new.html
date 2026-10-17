@@ -131,7 +131,7 @@
                     <form id="form-persona" class="row g-3 align-items-end mb-4" novalidate>
                         <div class="col-12 col-md-4">
                             <label for="persona-dni" class="form-label">DNI</label>
-                            <input type="text" id="persona-dni" inputmode="numeric" autocomplete="off"
+                            <input type="text" id="persona-dni" inputmode="numeric" maxlength="8" autocomplete="off"
                                    class="form-control bg-dark text-white border-secondary"
                                    placeholder="Ej: 30111222">
                         </div>
@@ -318,8 +318,8 @@
         const dni = inputDni.value.trim();
         const comidasElegidas = [...document.querySelectorAll('.check-comida:checked')].map(c => c.value);
 
-        if (!/^\S{1,20}$/.test(dni)) {
-            mostrarErrorPersona('Ingresá el DNI sin puntos ni espacios.');
+        if (!/^\d{7,8}$/.test(dni)) {
+            mostrarErrorPersona('Ingresá un DNI válido.');
             inputDni.focus();
             return;
         }
