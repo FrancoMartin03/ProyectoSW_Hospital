@@ -343,14 +343,16 @@ class SectorService:
         sector=db.session.get(Sector, sector_id)
         if not sector:
             return None
-        #aca veo si tiene pedidos, personal o usuarios asociados
-        hay_pedidos=(select(1).where(Pedido.sector_id == sector_id).exists())
-        hay_usuarios=(select(1).where(Usuario.sector_id == sector_id).exists())
-        hay_personas=(select(1).where(Persona.sector_id == sector_id).exists())
-        tiene_asociados = db.session.scalar(select(or_(hay_pedidos, hay_personas, hay_usuarios)))
-        #aca veo si no hay usuarios o personal activo asociado para desactivar
+        validar_sin_activos_para_desactivar(sector_id) #movi aca esto para ver personal o usuario
+        #aca veo si tiene pedidos, usuarios o personas (por si están inactivas)
+        hay_pedidos = select(1).where(Pedido.sector_id == sector_id).exists()
+        hay_usuarios = select(1).where(Usuario.sector_id == sector_id).exists()
+        hay_personas = select(1).where(Persona.sector_id == sector_id).exists()
+
+        tiene_asociados = db.session.scalar(
+            select(or_(hay_pedidos, hay_usuarios, hay_personas))
+        )
         if tiene_asociados:
-            validar_sin_activos_para_desactivar(sector_id)
             if not sector.activo:
                 raise ValueError("El sector ya se encuentra inactivo y no se puede eliminar definitivamente porque posee registros históricos asociados.")
             try:
@@ -358,7 +360,7 @@ class SectorService:
                 sector.ultimaModificacion = datetime.now()
                 db.session.commit()
                 return {"status": "success", "accion": "desactivado"}
-            except:
+            except Exception:
                 db.session.rollback()
                 raise ValueError("Ocurrió un error al intentar desactivar el sector.")
         try:
