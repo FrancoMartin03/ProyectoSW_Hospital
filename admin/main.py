@@ -11,7 +11,7 @@ from dotenv import load_dotenv
 load_dotenv(Path(__file__).resolve().parent / ".env")
 
 # 2. Import tardío intencional: tiene que ir después de load_dotenv.
-from src.web import create_app  # noqa: E402
+from src.web import create_app  
 
 # 3. La app se crea a nivel de módulo para poder arrancarla con
 #    "flask --app main run", "python main.py" o un servidor WSGI ("main:app").

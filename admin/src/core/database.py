@@ -31,15 +31,10 @@ def load_models():
 def reset_db():
     """Drop and recreate every application table."""
     load_models()
-    """Reset the database by dropping all tables and recreating them."""
-    # Usamos el contexto de Flask actual para crear las tablas con SQLAlchemy
-    from src.web import create_app
-    app = create_app()
-    with app.app_context():
-        # Con la extensión lite, creamos las tablas vinculadas a la base de datos configurada
-        engine = db.engines["default"]
-        with engine.begin() as connection:
-            for table in reversed(BaseModel.metadata.sorted_tables):
-                connection.execute(text(f'DROP TABLE IF EXISTS "{table.name}" CASCADE'))
+    """Drop and recreate every application table using the current app."""
+    engine = db.engines["default"]
+    with engine.begin() as connection:
+        for table in reversed(BaseModel.metadata.sorted_tables):
+            connection.execute(text(f'DROP TABLE IF EXISTS "{table.name}" CASCADE'))
 
-        BaseModel.metadata.create_all(engine)
+    BaseModel.metadata.create_all(engine)
