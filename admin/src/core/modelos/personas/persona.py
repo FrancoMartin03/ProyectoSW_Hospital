@@ -24,3 +24,6 @@ class Persona(BaseModel):
         foreign_keys="Entrega.persona_dni",
     )
     tipoMenu: Mapped["TipoMenu"] = relationship("TipoMenu", back_populates="personas")
+
+    historial_sectores: Mapped[list["HistorialSector"]] = relationship("HistorialSector", back_populates="persona",cascade="all, delete-orphan",
+        order_by="desc(HistorialSector.fecha_desde)")

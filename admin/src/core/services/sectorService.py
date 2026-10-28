@@ -348,9 +348,10 @@ class SectorService:
         hay_pedidos = select(1).where(Pedido.sector_id == sector_id).exists()
         hay_usuarios = select(1).where(Usuario.sector_id == sector_id).exists()
         hay_personas = select(1).where(Persona.sector_id == sector_id).exists()
+        hay_historial = select(1).where(HistorialSector.sector_id == sector_id).exists() #lo puse por lo de registros historicos
 
         tiene_asociados = db.session.scalar(
-            select(or_(hay_pedidos, hay_usuarios, hay_personas))
+            select(or_(hay_pedidos, hay_usuarios, hay_personas, hay_historial))
         )
         if tiene_asociados:
             if not sector.activo:
