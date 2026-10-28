@@ -153,6 +153,7 @@ class SectorService:
             nombre_limpio=nombre.strip()
             if not nombre_limpio.replace(" ", "").isalpha(): #valida formato
                         raise ValueError("El nombre del sector solo puede contener letras y espacios.")
+            consulta = consulta.where(Sector.nombre == nombre_limpio)
 
         jefe_id = filters.get("jefe_id")
         if jefe_id is not None: #valido que el id de jefe exista y que el
@@ -161,9 +162,7 @@ class SectorService:
             )
             if not jefe:
                 raise ValueError("El Jefe de Servicio seleccionado no existe.")
-            consulta = consulta.join(Sector.usuarios).where(
-                Usuario.user_id == jefe_id
-            )
+            consulta = consulta.join(Sector.usuarios).where(Usuario.user_id == jefe_id)
 
         columnas_orden = {
           "sector_id":Sector.sector_id,
