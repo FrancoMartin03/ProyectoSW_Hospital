@@ -16,8 +16,9 @@ def user_to_dict(user):
     return {
         "id": user.user_id,
         "nombreCompleto": user.nombreCompleto,
-        "role": user.rol_id,                            #podria mejorarse y mostrar el string del rol
+        "role": user.rol.nombre if user.rol else "Sin Rol",
         "email": user.email,
+        "sector": user.sector.nombre if user.sector else "Sin asignar",
         # Agregar otros campos según sea necesario
     }
 

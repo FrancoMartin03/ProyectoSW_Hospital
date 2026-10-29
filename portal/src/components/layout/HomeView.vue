@@ -13,7 +13,7 @@
             ¡Bienvenido/a, {{ userName }}!
           </h2>
           <p class="text-[#cbd5e1] text-sm md:text-base max-w-2xl m-0">
-            Panel de gestión operativa del Servicio de Alimentación del hospital.
+            Panel de control centralizado para la administración del Servicio de Alimentación del hospital.
           </p>
         </div>
       </div>
@@ -26,23 +26,9 @@
       </h6>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        
-        <!-- Módulo de Usuarios (Solo Administrador) -->
-        <div class="bg-[#0d3330] border border-[#164e4b] rounded-xl p-5 flex flex-col justify-between shadow-md hover:border-[#3bf4c7]/50 transition-all">
-          <div>
-            <div class="w-12 h-12 rounded-lg bg-[#134642] text-[#3bf4c7] flex items-center justify-center text-xl mb-4">
-              <i class="bi bi-people-fill"></i>
-            </div>
-            <h5 class="text-white font-bold text-lg mb-1">Usuarios</h5>
-            <p class="text-xs text-[#94a3b8] mb-4">Control de accesos, perfiles y roles del personal del hospital.</p>
-          </div>
-          <router-link to="/users" class="text-xs font-bold text-[#3bf4c7] hover:underline flex items-center gap-1.5 no-underline">
-            Administrar personal <i class="bi bi-arrow-right"></i>
-          </router-link>
-        </div>
 
-        <!-- Módulo de Sectores -->
-        <div class="bg-[#0d3330] border border-[#164e4b] rounded-xl p-5 flex flex-col justify-between shadow-md hover:border-[#3bf4c7]/50 transition-all">
+        <!-- Módulo de Sectores / Servicios (Servicio de Alimentación, Sector Comedor) -->
+        <div v-if="['Servicio de Alimentación', 'Sector Comedor'].includes(userRole)" class="bg-[#0d3330] border border-[#164e4b] rounded-xl p-5 flex flex-col justify-between shadow-md hover:border-[#3bf4c7]/50 transition-all">
           <div>
             <div class="w-12 h-12 rounded-lg bg-[#134642] text-[#3bf4c7] flex items-center justify-center text-xl mb-4">
               <i class="bi bi-building-fill"></i>
@@ -55,8 +41,8 @@
           </router-link>
         </div>
 
-        <!-- Módulo de Autorizaciones -->
-        <div class="bg-[#0d3330] border border-[#164e4b] rounded-xl p-5 flex flex-col justify-between shadow-md hover:border-[#3bf4c7]/50 transition-all">
+        <!-- Módulo de Autorizaciones (Servicio de Alimentación) -->
+        <div v-if="['Servicio de Alimentación'].includes(userRole)" class="bg-[#0d3330] border border-[#164e4b] rounded-xl p-5 flex flex-col justify-between shadow-md hover:border-[#3bf4c7]/50 transition-all">
           <div>
             <div class="w-12 h-12 rounded-lg bg-[#134642] text-[#3bf4c7] flex items-center justify-center text-xl mb-4">
               <i class="bi bi-check2-square"></i>
@@ -69,8 +55,8 @@
           </router-link>
         </div>
 
-        <!-- Módulo de Cupos -->
-        <div class="bg-[#0d3330] border border-[#164e4b] rounded-xl p-5 flex flex-col justify-between shadow-md hover:border-[#3bf4c7]/50 transition-all">
+        <!-- Módulo de Cupos (Servicio de Alimentación, Jefe de Servicio) -->
+        <div v-if="['Servicio de Alimentación', 'Jefe de Servicio'].includes(userRole)" class="bg-[#0d3330] border border-[#164e4b] rounded-xl p-5 flex flex-col justify-between shadow-md hover:border-[#3bf4c7]/50 transition-all">
           <div>
             <div class="w-12 h-12 rounded-lg bg-[#134642] text-[#3bf4c7] flex items-center justify-center text-xl mb-4">
               <i class="bi bi-speedometer2"></i>

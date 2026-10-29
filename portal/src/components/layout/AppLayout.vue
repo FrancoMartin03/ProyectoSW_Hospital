@@ -6,7 +6,7 @@
     >
       <!-- HEADER DEL SIDEBAR (Solo visible en escritorio) -->
       <div class="hidden md:block text-center py-3 mb-2 w-full shrink-0">
-        <router-link to="/" class="no-underline block group">
+        <router-link :to="{ name: 'home' }" class="no-underline block group">
           <h5 class="text-white m-0 font-bold text-lg group-hover:text-[#3bf4c7] transition-colors">Gestión Hospital</h5>
           <small class="text-[#3bf4c7] text-xs font-medium tracking-wide">Servicio de Alimentación</small>
         </router-link>
@@ -18,7 +18,7 @@
         
         <!-- Inicio -->
         <router-link 
-          to="/" 
+          :to="{ name: 'home' }" 
           class="flex flex-col md:flex-row items-center justify-center md:justify-start px-3 py-2 md:px-4 md:py-2.5 text-[#cbd5e1] text-xs md:text-sm rounded-lg no-underline transition-all hover:bg-[#164e4b]/40 hover:text-white shrink-0 min-w-[70px] md:min-w-0"
           active-class="bg-transparent md:bg-[#164e4b] text-[#3bf4c7] font-semibold shadow-none md:shadow-sm"
         >
@@ -26,18 +26,9 @@
           <span class="text-[10px] md:text-sm mt-1 md:mt-0">Inicio</span>
         </router-link>
 
-        <!-- Usuarios (Solo Administrador) -->
+        <!-- Autorizaciones (Servicio de Alimentación) -->
         <router-link 
-          to="/users" 
-          class="flex flex-col md:flex-row items-center justify-center md:justify-start px-3 py-2 md:px-4 md:py-2.5 text-[#cbd5e1] text-xs md:text-sm rounded-lg no-underline transition-all hover:bg-[#164e4b]/40 hover:text-white shrink-0 min-w-[70px] md:min-w-0"
-          active-class="bg-transparent md:bg-[#164e4b] text-[#3bf4c7] font-semibold shadow-none md:shadow-sm"
-        >
-          <i class="bi bi-people text-xl md:text-lg md:mr-3"></i> 
-          <span class="text-[10px] md:text-sm mt-1 md:mt-0">Usuarios</span>
-        </router-link>
-
-        <!-- Autorizaciones -->
-        <router-link 
+          v-if="['Servicio de Alimentación'].includes(userRole)" 
           to="/authorizations" 
           class="flex flex-col md:flex-row items-center justify-center md:justify-start px-3 py-2 md:px-4 md:py-2.5 text-[#cbd5e1] text-xs md:text-sm rounded-lg no-underline transition-all hover:bg-[#164e4b]/40 hover:text-white shrink-0 min-w-[70px] md:min-w-0"
           active-class="bg-transparent md:bg-[#164e4b] text-[#3bf4c7] font-semibold shadow-none md:shadow-sm"
@@ -46,8 +37,9 @@
           <span class="text-[10px] md:text-sm mt-1 md:mt-0">Autorizaciones</span>
         </router-link>
 
-        <!-- Solicitudes Autorizadas -->
+        <!-- Solicitudes Autorizadas (Servicio de Alimentación, Sector Comedor) -->
         <router-link 
+          v-if="['Servicio de Alimentación', 'Sector Comedor'].includes(userRole)" 
           to="/meals" 
           class="flex flex-col md:flex-row items-center justify-center md:justify-start px-3 py-2 md:px-4 md:py-2.5 text-[#cbd5e1] text-xs md:text-sm rounded-lg no-underline transition-all hover:bg-[#164e4b]/40 hover:text-white shrink-0 min-w-[70px] md:min-w-0"
           active-class="bg-transparent md:bg-[#164e4b] text-[#3bf4c7] font-semibold shadow-none md:shadow-sm"
@@ -56,8 +48,9 @@
           <span class="text-[10px] md:text-sm mt-1 md:mt-0">Solicitudes</span>
         </router-link>
 
-        <!-- Sectores o Servicios -->
+        <!-- Sectores o Servicios (Servicio de Alimentación, Sector Comedor) -->
         <router-link 
+          v-if="['Servicio de Alimentación', 'Sector Comedor'].includes(userRole)" 
           to="/sectors" 
           class="flex flex-col md:flex-row items-center justify-center md:justify-start px-3 py-2 md:px-4 md:py-2.5 text-[#cbd5e1] text-xs md:text-sm rounded-lg no-underline transition-all hover:bg-[#164e4b]/40 hover:text-white shrink-0 min-w-[70px] md:min-w-0"
           active-class="bg-transparent md:bg-[#164e4b] text-[#3bf4c7] font-semibold shadow-none md:shadow-sm"
@@ -66,8 +59,9 @@
           <span class="text-[10px] md:text-sm mt-1 md:mt-0">Sectores</span>
         </router-link>
 
-        <!-- Cupos -->
+        <!-- Cupos (Servicio de Alimentación, Jefe de Servicio) -->
         <router-link 
+          v-if="['Servicio de Alimentación', 'Jefe de Servicio'].includes(userRole)" 
           to="/quotas" 
           class="flex flex-col md:flex-row items-center justify-center md:justify-start px-3 py-2 md:px-4 md:py-2.5 text-[#cbd5e1] text-xs md:text-sm rounded-lg no-underline transition-all hover:bg-[#164e4b]/40 hover:text-white shrink-0 min-w-[70px] md:min-w-0"
           active-class="bg-transparent md:bg-[#164e4b] text-[#3bf4c7] font-semibold shadow-none md:shadow-sm"
@@ -76,8 +70,9 @@
           <span class="text-[10px] md:text-sm mt-1 md:mt-0">Cupos</span>
         </router-link>
 
-        <!-- Personal -->
+        <!-- Personal (Servicio de Alimentación, Jefe de Servicio) -->
         <router-link 
+          v-if="['Servicio de Alimentación', 'Jefe de Servicio'].includes(userRole)" 
           to="/personnel" 
           class="flex flex-col md:flex-row items-center justify-center md:justify-start px-3 py-2 md:px-4 md:py-2.5 text-[#cbd5e1] text-xs md:text-sm rounded-lg no-underline transition-all hover:bg-[#164e4b]/40 hover:text-white shrink-0 min-w-[70px] md:min-w-0"
           active-class="bg-transparent md:bg-[#164e4b] text-[#3bf4c7] font-semibold shadow-none md:shadow-sm"
@@ -86,8 +81,8 @@
           <span class="text-[10px] md:text-sm mt-1 md:mt-0">Personal</span>
         </router-link>
 
-        <!-- Pedidos (Desplegable) -->
-        <div class="relative group/menu shrink-0">
+        <!-- Pedidos (Desplegable) (Jefe de Servicio) -->
+        <div v-if="['Jefe de Servicio'].includes(userRole)" class="relative group/menu shrink-0">
           <button @click="toggleMenu('requests')" class="flex flex-col md:flex-row items-center justify-center md:justify-between px-3 py-2 md:px-4 md:py-2.5 text-[#cbd5e1] text-xs md:text-sm rounded-lg transition-all hover:bg-[#164e4b]/40 hover:text-white w-full cursor-pointer min-w-[70px] md:min-w-0">
             <span class="flex flex-col md:flex-row items-center"><i class="bi bi-cart text-xl md:text-lg md:mr-3"></i> <span class="text-[10px] md:text-sm mt-1 md:mt-0">Pedidos</span></span>
             <i class="bi bi-chevron-down text-xs hidden md:inline transition-transform duration-200" :class="openMenus.requests ? 'rotate-180' : ''"></i>
@@ -102,8 +97,8 @@
           </div>
         </div>
 
-        <!-- Entregas (Desplegable) -->
-        <div class="relative group/menu shrink-0">
+        <!-- Entregas (Desplegable) (Servicio de Alimentación, Sector Comedor) -->
+        <div v-if="['Servicio de Alimentación', 'Sector Comedor'].includes(userRole)" class="relative group/menu shrink-0">
           <button @click="toggleMenu('deliveries')" class="flex flex-col md:flex-row items-center justify-center md:justify-between px-3 py-2 md:px-4 md:py-2.5 text-[#cbd5e1] text-xs md:text-sm rounded-lg transition-all hover:bg-[#164e4b]/40 hover:text-white w-full cursor-pointer min-w-[70px] md:min-w-0">
             <span class="flex flex-col md:flex-row items-center"><i class="bi bi-box-seam text-xl md:text-lg md:mr-3"></i> <span class="text-[10px] md:text-sm mt-1 md:mt-0">Entregas</span></span>
             <i class="bi bi-chevron-down text-xs hidden md:inline transition-transform duration-200" :class="openMenus.deliveries ? 'rotate-180' : ''"></i>
@@ -121,8 +116,9 @@
           </div>
         </div>
 
-        <!-- Menús -->
+        <!-- Menús (Servicio de Alimentación, Jefe de Servicio) -->
         <router-link 
+          v-if="['Servicio de Alimentación', 'Jefe de Servicio'].includes(userRole)" 
           to="/menus" 
           class="flex flex-col md:flex-row items-center justify-center md:justify-start px-3 py-2 md:px-4 md:py-2.5 text-[#cbd5e1] text-xs md:text-sm rounded-lg no-underline transition-all hover:bg-[#164e4b]/40 hover:text-white shrink-0 min-w-[70px] md:min-w-0"
           active-class="bg-transparent md:bg-[#164e4b] text-[#3bf4c7] font-semibold shadow-none md:shadow-sm"
@@ -198,44 +194,41 @@
 
     </div>
 
-    <!-- MODAL DE PERFIL -->
-    <div v-if="isProfileModalOpen" class="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4">
-      <div class="bg-[#0d3330] border border-[#164e4b] rounded-2xl w-full max-w-md p-6 shadow-2xl relative text-[#e2e8f0]">
-        <div class="flex justify-between items-center mb-4 pb-2 border-b border-[#164e4b]">
-          <h3 class="text-lg font-bold text-white flex items-center gap-2">
-            <i class="bi bi-person-circle text-[#3bf4c7]"></i> Perfil de Usuario
-          </h3>
-          <button @click="isProfileModalOpen = false" class="text-gray-400 hover:text-white text-xl cursor-pointer">&times;</button>
-        </div>
-        <div class="space-y-3 text-sm">
-          <p><strong>Nombre completo:</strong> {{ userName }}</p>
-          <p><strong>Correo electrónico:</strong> {{ authStore.user?.email || 'N/A' }}</p>
-          <p><strong>Rol en el sistema:</strong> <span class="px-2 py-0.5 bg-[#3bf4c7]/20 text-[#3bf4c7] rounded text-xs font-bold">{{ userRole }}</span></p>
-          <p v-if="authStore.user?.sector"><strong>Sector:</strong> {{ authStore.user.sector.nombre }}</p>
-        </div>
-        <div class="mt-6 flex justify-end">
-          <button @click="isProfileModalOpen = false" class="bg-[#3bf4c7] text-[#051614] font-semibold px-4 py-2 rounded-lg text-sm hover:bg-[#22d3a7] transition-colors cursor-pointer">
-            Cerrar
-          </button>
-        </div>
-      </div>
-    </div>
+    <!-- MODAL DE PERFIL DE USUARIO -->
+    <UserProfileModal 
+      :is-open="isProfileModalOpen"
+      :user-name="userName"
+      :user-initial="userInitial"
+      :user-email="authStore.user?.email"
+      :user-role="userRole"
+      :user-sector="userSector"
+      @close="isProfileModalOpen = false"
+    />
 
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
-import { useAuthStore } from '../../stores/authStore';
+import { ref, computed } from 'vue';
+import { useRoute } from 'vue-router';
+import { useUserMenu } from '../../composables/useUserMenu'; //composable de usuario
+import UserProfileModal from '../common/UserProfileModal.vue'; //componente de modal de perfil de usuario
 
 const route = useRoute();
-const router = useRouter();
-const authStore = useAuthStore();
 
-const isUserDropdownOpen = ref(false);
-const isProfileModalOpen = ref(false);
-const dropdownRef = ref(null);
+// Usamos el composable y extraemos todas las variables y funciones reactivas necesarias
+const {
+  isUserDropdownOpen,
+  isProfileModalOpen,
+  dropdownRef,
+  userName,
+  userInitial,
+  userRole,
+  userSector,
+  openProfileModal,
+  handleLogout,
+  authStore
+} = useUserMenu();
 
 const openMenus = ref({
   requests: false,
@@ -248,30 +241,4 @@ const toggleMenu = (menu) => {
 };
 
 const pageTitle = computed(() => route.meta.title || 'Panel Principal');
-const userName = computed(() => authStore.user?.nombre || authStore.user?.nombre_completo || 'Usuario');
-const userInitial = computed(() => userName.value.charAt(0).toUpperCase());
-const userRole = computed(() => authStore.userRole || 'Usuario');
-
-const openProfileModal = () => {
-  isProfileModalOpen.value = true;
-};
-
-const handleLogout = async () => {
-  await authStore.logout();
-  router.push('/login');
-};
-
-const handleClickOutside = (event) => {
-  if (dropdownRef.value && !dropdownRef.value.contains(event.target)) {
-    isUserDropdownOpen.value = false;
-  }
-};
-
-onMounted(() => {
-  document.addEventListener('click', handleClickOutside);
-});
-
-onUnmounted(() => {
-  document.removeEventListener('click', handleClickOutside);
-});
 </script>
