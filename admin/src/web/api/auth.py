@@ -1,6 +1,9 @@
-from datatime import datetime, timezone
+from datetime import datetime, timezone
 from http import HTTPStatus
+from src.web.api import check_user_credentials          #metodo que esta en el init
+from core.services.authService import AuthService
 
+# g es la variable que provee flask para guardar datos durante la vida de un request. Se puede usar para pasar el usuario y el payload del token a las vistas.
 from flask import Blueprint, jsonify, g, request
 
 from .decorators import token_required, error_response
@@ -11,9 +14,9 @@ auth_api_bp = Blueprint("auth_api", __name__, url_prefix="/api/auth")
 def user_to_dict(user):
     """Convierte un objeto de usuario en un diccionario para la respuesta JSON."""
     return {
-        "id": user.id,
+        "id": user.user_id,
         "nombreCompleto": user.nombreCompleto,
-        "role": user.role,
+        "role": user.rol_id,                            #podria mejorarse y mostrar el string del rol
         "email": user.email,
         # Agregar otros campos según sea necesario
     }
@@ -28,26 +31,29 @@ def login():
             or not email.strip() or not password:
         return error_response("Email y contraseña son requeridos.", HTTPStatus.BAD_REQUEST)
 
-    user = check_user_credentials(email.strip(), password)
-
-    if user is None:
-        return error_response("Credenciales inválidas.", HTTPStatus.UNAUTHORIZED)
-
-    if not user.is_active:
-        return error_response("Usuario inactivo.", HTTPStatus.UNAUTHORIZED)
-
-    token, expires_at = create_access_token(user)
-    return jsonify(
-        access_token=token,
-        token_type="Bearer",
-        expires_at=expires_at.isoformat(),
-        user=user_to_dict(user)
-    )
+    try: 
+        user = check_user_credentials(email.strip(), password)
+        #user = AuthService.authenticate(email.strip(), password)            
+        #Estaria mal usar la logica de validar el email, la contraseña y el estado del usuario que esta en authService.py=
+        token, expires_at = create_access_token(user)
+        return jsonify(
+                access_token=token,
+                token_type="Bearer",
+                expires_at=expires_at.isoformat(),
+                user=user_to_dict(user)
+            )
+    except ValueError as e:
+        return error_response(str(e), HTTPStatus.UNAUTHORIZED)
 
 
 @auth_api_bp.post("/logout")
 @token_required
 def logout():
     expires_at = datetime.fromtimestamp(g.token["exp"], timezone.utc) #momento en que expira el token
-    revoke_token(g.token['jti'], expires_at)
+    AuthService.revoke_token(g.token['jti'], expires_at)
     return '', HTTPStatus.NO_CONTENT #204 
+
+@auth_api_bp.get("/me")
+@token_required
+def me():
+    return jsonify(user=user_to_dict(g.user))

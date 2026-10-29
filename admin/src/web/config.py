@@ -3,10 +3,11 @@
 Los valores se leen de os.environ en el momento en que se importa este módulo.
 main.py carga el archivo .env antes de importar la app para que estén disponibles.
 """
+from datetime import timedelta
 import os
 
 
-# Problema: las variables de entorno siempre son texto. ACCESS_TOKEN_EXPIRES_MINUTES=720 llega como "720", no como 720.
+#conversion xq las variables de entorno siempre son strings, y algunas config necesitan int o list
 def _env_int(nombre: str, por_defecto: int) -> int:
     """Devuelve una variable de entorno como entero, o el valor por defecto si no está definida."""
     valor = os.environ.get(nombre, "").strip()

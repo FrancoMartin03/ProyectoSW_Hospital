@@ -4,12 +4,12 @@
       
       <header class="text-center mb-8">
         <h3 class="font-bold text-white text-3xl mb-1.5">Iniciar Sesión</h3>
-        <p class="text-[#e2e8f0] text-sm opacity-80 m-0">Gestión de Servicio de Alimentación</p>
+        <p class="text-[#e2e8f0] text-sm opacity-80 m-0">Gestión de Servicio de Alimentación - Hospital</p>
       </header>
 
       <!-- Alerta de error -->
       <div v-if="authStore.error" class="mb-5">
-        <div class="flex items-start p-3.5 rounded-lg mb-3 relative bg-[#3b0d0d] text-[#ffb3b3] border-l-4 border-[#dc3545] shadow-[0_4px_12px_rgba(0,0,0,0.2)] animate-fade-in" role="alert">
+        <div class="flex items-start p-3.5 rounded-lg mb-3 relative bg-[#3b0d0d] text-[#ffb3b3] border-l-4 border-[#dc3545] shadow-[0_4px_12px_rgba(0,0,0,0.2)]" role="alert">
           <div>
             <i class="bi bi-exclamation-triangle-fill text-xl mr-3 leading-none"></i>
           </div>
@@ -21,8 +21,9 @@
         </div>
       </div>
 
-      <form @submit.prevent="handleLogin">
-        <div class="mb-6">
+      <!-- Formulario Tradicional -->
+      <form @submit.prevent="handleLogin" class="space-y-6">
+        <div>
           <label for="email" class="block text-xs font-bold text-white mb-2">Correo Electrónico</label>
           <input 
             v-model="email" 
@@ -34,7 +35,7 @@
           />
         </div>
 
-        <div class="mb-6">
+        <div>
           <label for="contrasena" class="block text-xs font-bold text-white mb-2">Contraseña</label>
           <input 
             v-model="password" 
@@ -49,12 +50,30 @@
         <button 
           type="submit" 
           :disabled="authStore.loading"
-          class="w-full bg-[#3bf4c7] border border-[#3bf4c7] text-[#051614] font-semibold py-3.5 rounded-lg text-base cursor-pointer transition-all hover:bg-[#22d3a7] active:scale-[0.99] mt-2 disabled:opacity-50"
+          class="w-full bg-[#3bf4c7] border border-[#3bf4c7] text-[#051614] font-semibold py-3.5 rounded-lg text-base cursor-pointer transition-all hover:bg-[#22d3a7] active:scale-[0.99] disabled:opacity-50"
         >
           <span v-if="authStore.loading">Cargando...</span>
-          <span v-else>Ingresar</span>
+          <span v-else>Ingresar con Credenciales</span>
         </button>
       </form>
+
+      <!-- Separador -->
+      <div class="flex items-center my-6">
+        <div class="flex-grow border-t border-[#164e4b]"></div>
+        <span class="px-3 text-xs text-[#64748b] uppercase tracking-wider">o continuar con</span>
+        <div class="flex-grow border-t border-[#164e4b]"></div>
+      </div>
+
+      <!-- Botón Google Login -->
+      <button 
+        @click="handleGoogleLogin"
+        type="button"
+        class="w-full bg-[#061c1a] border border-[#164e4b] text-white font-medium py-3.5 rounded-lg text-base cursor-pointer transition-all hover:bg-[#164e4b]/40 flex items-center justify-center gap-3"
+      >
+        <i class="bi bi-google text-[#3bf4c7] text-lg"></i>
+        <span>Iniciar sesión con Google</span>
+      </button>
+
     </main>
   </div>
 </template>
@@ -64,31 +83,26 @@ import { ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '../../stores/authStore';
 
+const router = useRouter();
+const authStore = useAuthStore();
+
 const email = ref('');
 const password = ref('');
-const authStore = useAuthStore();
-const router = useRouter();
+const errorMessage = ref('');
 
 const handleLogin = async () => {
   try {
-    await authStore.login({
+    errorMessage.value = '';
+    const success = await authStore.login({
       email: email.value,
       password: password.value
     });
 
-    // Redirección según el rol del usuario
-    const role = authStore.userRole;
-    if (role === 'Jefe de Servicio') {
-      router.push('/requests');
-    } else if (role === 'Servicio de Alimentación') {
-      router.push('/authorizations');
-    } else if (role === 'Sector Comedor') {
-      router.push('/deliveries');
-    } else {
-      router.push('/');
+    if (success) {
+      await router.push('/');     //redirecciona a la pagina principal del portal
     }
   } catch (err) {
-    console.error('Fallo en el inicio de sesión:', err);
+    errorMessage.value = typeof err === 'string' ? err : 'Credenciales inválidas';
   }
 };
 </script>

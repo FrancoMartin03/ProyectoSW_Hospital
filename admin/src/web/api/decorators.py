@@ -40,9 +40,6 @@ def token_required(view):
         user_id = payload.get("sub")
         user = get_user_by_id(user_id)
 
-        if not user:
-            return error_response("Usuario no encontrado.", HTTPStatus.UNAUTHORIZED)
-
         g.user = user
         g.token = payload
         return view(*args, **kwargs)

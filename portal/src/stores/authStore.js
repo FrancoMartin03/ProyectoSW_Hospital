@@ -12,7 +12,15 @@ export const useAuthStore = defineStore('auth', {
 
   getters: {
     isAuthenticated: (state) => !!state.token,
-    userRole: (state) => state.user?.rol || null,
+    userRole: (state) => {
+      if (!state.user) return null;
+      // Extrae 'rol' o 'role'
+      const roleData = state.user.rol || state.user.role;
+      if (typeof roleData === 'object' && roleData !== null) {
+        return roleData.nombre || roleData.name || null;
+      }
+      return roleData || null;
+    },
     userSector: (state) => state.user?.sector || null,
   },
 
@@ -24,14 +32,16 @@ export const useAuthStore = defineStore('auth', {
       try {
         const data = await authService.login(credentials);
         
-        const token = data.token;
+        // El backend devuelve 'access_token' y 'user'
+        const token = data.access_token;
+        const user = data.user;
         
         if (token) {
           this.token = token;
-          localStorage.setItem('token', token);
+          this.user = user;
           
-          // Traemos la información del usuario autenticado (/auth/me)
-          await this.fetchUser();
+          localStorage.setItem('token', token);
+          localStorage.setItem('user', JSON.stringify(user));
         }
         return true;
       } catch (err) {

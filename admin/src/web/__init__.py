@@ -1,4 +1,5 @@
-from flask import Flask, redirect, url_for, session, render_template, request, jsonify  
+from flask import Flask, redirect, url_for, session, render_template, request, jsonify
+from flask_cors import  CORS
 from flask_session import Session
 from src.core.database import db, init_app as init_db
 from src.web.config import config  
@@ -33,6 +34,8 @@ def create_app(env_name='development'):
         )
     app.config.from_object(config[env_name])
     _verificar_variables_requeridas(app)
+
+    CORS(app, resources={r"/api/*": {"origins": app.config.get("CORS_ORIGINS", "*")}}, supports_credentials=True)
 
     #asi cada vez que se levante o baje el sistema, se cierre la sesion
     SESSION_DIR = os.path.join(os.getcwd(), 'flask_session')
@@ -95,6 +98,9 @@ def create_app(env_name='development'):
     app.register_blueprint(sector_bp)
     from src.web.controllers.generalSettingsController import generalSettings_bp
     app.register_blueprint(generalSettings_bp)
+    # Blueprint de la API de Autenticación
+    from src.web.api.auth import auth_api_bp
+    app.register_blueprint(auth_api_bp)
 
     # Deshabilitar almacenamiento en caché para respuestas HTML
     @app.after_request

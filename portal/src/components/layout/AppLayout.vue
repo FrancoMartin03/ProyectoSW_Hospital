@@ -1,9 +1,7 @@
 <template>
-  <div class="min-h-screen bg-[#051614] text-[#e2e8f0] flex flex-col md:flex-row font-sans selection:bg-[#3bf4c7] selection:text-[#051614] pb-16 md:pb-0">
-    
-    <!-- MENÚ DE NAVEGACIÓN LATERAL (DESKTOP) / INFERIOR (MÓVIL ESTILO INSTAGRAM) -->
+  <div class="min-h-screen w-full bg-[#051614] text-[#e2e8f0] flex flex-col md:flex-row font-sans selection:bg-[#3bf4c7] selection:text-[#051614] pb-16 md:pb-0">    
     <aside 
-      class="fixed bottom-0 left-0 right-0 z-50 bg-[#0d3330] border-t border-[#164e4b] flex flex-row items-center justify-between px-2 py-2 overflow-x-auto shadow-2xl md:static md:inset-y-0 md:w-64 lg:w-72 md:flex-col md:justify-start md:border-t-0 md:border-r md:p-5 md:overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]"
+      class="fixed bottom-0 left-0 right-0 z-50 bg-[#0d3330] border-t border-[#164e4b] flex flex-row items-center justify-between px-2 py-2 overflow-x-auto shadow-2xl md:static md:inset-y-0 md:w-64 md:shrink-0 md:flex-col md:justify-start md:border-t-0 md:border-r md:p-5 md:overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]"
       aria-label="Menú de Navegación"
     >
       <!-- HEADER DEL SIDEBAR (Solo visible en escritorio) -->
@@ -30,7 +28,6 @@
 
         <!-- Usuarios (Solo Administrador) -->
         <router-link 
-          v-if="userRole === 'Administrador'" 
           to="/users" 
           class="flex flex-col md:flex-row items-center justify-center md:justify-start px-3 py-2 md:px-4 md:py-2.5 text-[#cbd5e1] text-xs md:text-sm rounded-lg no-underline transition-all hover:bg-[#164e4b]/40 hover:text-white shrink-0 min-w-[70px] md:min-w-0"
           active-class="bg-transparent md:bg-[#164e4b] text-[#3bf4c7] font-semibold shadow-none md:shadow-sm"
@@ -41,7 +38,6 @@
 
         <!-- Autorizaciones -->
         <router-link 
-          v-if="['Administrador', 'Servicio de Alimentación'].includes(userRole)" 
           to="/authorizations" 
           class="flex flex-col md:flex-row items-center justify-center md:justify-start px-3 py-2 md:px-4 md:py-2.5 text-[#cbd5e1] text-xs md:text-sm rounded-lg no-underline transition-all hover:bg-[#164e4b]/40 hover:text-white shrink-0 min-w-[70px] md:min-w-0"
           active-class="bg-transparent md:bg-[#164e4b] text-[#3bf4c7] font-semibold shadow-none md:shadow-sm"
@@ -52,7 +48,6 @@
 
         <!-- Solicitudes Autorizadas -->
         <router-link 
-          v-if="['Administrador', 'Servicio de Alimentación', 'Sector Comedor'].includes(userRole)" 
           to="/meals" 
           class="flex flex-col md:flex-row items-center justify-center md:justify-start px-3 py-2 md:px-4 md:py-2.5 text-[#cbd5e1] text-xs md:text-sm rounded-lg no-underline transition-all hover:bg-[#164e4b]/40 hover:text-white shrink-0 min-w-[70px] md:min-w-0"
           active-class="bg-transparent md:bg-[#164e4b] text-[#3bf4c7] font-semibold shadow-none md:shadow-sm"
@@ -63,7 +58,6 @@
 
         <!-- Sectores o Servicios -->
         <router-link 
-          v-if="['Administrador', 'Servicio de Alimentación', 'Sector Comedor'].includes(userRole)" 
           to="/sectors" 
           class="flex flex-col md:flex-row items-center justify-center md:justify-start px-3 py-2 md:px-4 md:py-2.5 text-[#cbd5e1] text-xs md:text-sm rounded-lg no-underline transition-all hover:bg-[#164e4b]/40 hover:text-white shrink-0 min-w-[70px] md:min-w-0"
           active-class="bg-transparent md:bg-[#164e4b] text-[#3bf4c7] font-semibold shadow-none md:shadow-sm"
@@ -74,7 +68,6 @@
 
         <!-- Cupos -->
         <router-link 
-          v-if="['Administrador', 'Servicio de Alimentación', 'Jefe de Servicio'].includes(userRole)" 
           to="/quotas" 
           class="flex flex-col md:flex-row items-center justify-center md:justify-start px-3 py-2 md:px-4 md:py-2.5 text-[#cbd5e1] text-xs md:text-sm rounded-lg no-underline transition-all hover:bg-[#164e4b]/40 hover:text-white shrink-0 min-w-[70px] md:min-w-0"
           active-class="bg-transparent md:bg-[#164e4b] text-[#3bf4c7] font-semibold shadow-none md:shadow-sm"
@@ -85,7 +78,6 @@
 
         <!-- Personal -->
         <router-link 
-          v-if="['Administrador', 'Servicio de Alimentación', 'Jefe de Servicio'].includes(userRole)" 
           to="/personnel" 
           class="flex flex-col md:flex-row items-center justify-center md:justify-start px-3 py-2 md:px-4 md:py-2.5 text-[#cbd5e1] text-xs md:text-sm rounded-lg no-underline transition-all hover:bg-[#164e4b]/40 hover:text-white shrink-0 min-w-[70px] md:min-w-0"
           active-class="bg-transparent md:bg-[#164e4b] text-[#3bf4c7] font-semibold shadow-none md:shadow-sm"
@@ -95,7 +87,7 @@
         </router-link>
 
         <!-- Pedidos (Desplegable) -->
-        <div v-if="['Administrador', 'Jefe de Servicio'].includes(userRole)" class="relative group/menu shrink-0">
+        <div class="relative group/menu shrink-0">
           <button @click="toggleMenu('requests')" class="flex flex-col md:flex-row items-center justify-center md:justify-between px-3 py-2 md:px-4 md:py-2.5 text-[#cbd5e1] text-xs md:text-sm rounded-lg transition-all hover:bg-[#164e4b]/40 hover:text-white w-full cursor-pointer min-w-[70px] md:min-w-0">
             <span class="flex flex-col md:flex-row items-center"><i class="bi bi-cart text-xl md:text-lg md:mr-3"></i> <span class="text-[10px] md:text-sm mt-1 md:mt-0">Pedidos</span></span>
             <i class="bi bi-chevron-down text-xs hidden md:inline transition-transform duration-200" :class="openMenus.requests ? 'rotate-180' : ''"></i>
@@ -111,7 +103,7 @@
         </div>
 
         <!-- Entregas (Desplegable) -->
-        <div v-if="['Administrador', 'Servicio de Alimentación', 'Sector Comedor'].includes(userRole)" class="relative group/menu shrink-0">
+        <div class="relative group/menu shrink-0">
           <button @click="toggleMenu('deliveries')" class="flex flex-col md:flex-row items-center justify-center md:justify-between px-3 py-2 md:px-4 md:py-2.5 text-[#cbd5e1] text-xs md:text-sm rounded-lg transition-all hover:bg-[#164e4b]/40 hover:text-white w-full cursor-pointer min-w-[70px] md:min-w-0">
             <span class="flex flex-col md:flex-row items-center"><i class="bi bi-box-seam text-xl md:text-lg md:mr-3"></i> <span class="text-[10px] md:text-sm mt-1 md:mt-0">Entregas</span></span>
             <i class="bi bi-chevron-down text-xs hidden md:inline transition-transform duration-200" :class="openMenus.deliveries ? 'rotate-180' : ''"></i>
@@ -131,7 +123,6 @@
 
         <!-- Menús -->
         <router-link 
-          v-if="['Administrador', 'Servicio de Alimentación', 'Jefe de Servicio'].includes(userRole)" 
           to="/menus" 
           class="flex flex-col md:flex-row items-center justify-center md:justify-start px-3 py-2 md:px-4 md:py-2.5 text-[#cbd5e1] text-xs md:text-sm rounded-lg no-underline transition-all hover:bg-[#164e4b]/40 hover:text-white shrink-0 min-w-[70px] md:min-w-0"
           active-class="bg-transparent md:bg-[#164e4b] text-[#3bf4c7] font-semibold shadow-none md:shadow-sm"
