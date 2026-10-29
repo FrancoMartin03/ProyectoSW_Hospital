@@ -71,3 +71,8 @@ Ambas formas cargan `admin/.env` desde `main.py`, aunque se ejecuten desde otra 
 ----------------------------------------------------
 # Aclaraciones
 - El TipoMenu no tiene CRUD porque es un tipo de dato Enum
+
+# Comandos a correr antes de levantar el Backend:
+- Hacer el reset_db() y correr el script
+- Correr instalar de nuevo el requirements.txt
+- agregar en el archivo .env las variables: SECRET_KEY(con el valor del token), ACCESS_TOKEN_SECRET (con el valor del token), CORS_ORIGIN (con el link al localhost donde levanta el frontend). (cada uno con sus valores)

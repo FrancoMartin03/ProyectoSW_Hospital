@@ -27,6 +27,7 @@ def load_models():
     from src.core.modelos.solicitudes.solicitudComida import SolicitudComida
     from src.core.modelos.solicitudes.menu import Menu
     from src.core.modelos.solicitudes.tipoMenu import TipoMenu
+    from src.core.auth.revoked_token import RevokedToken
 
 def reset_db():
     """Drop and recreate every application table."""

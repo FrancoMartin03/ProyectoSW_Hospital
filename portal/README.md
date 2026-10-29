@@ -10,8 +10,14 @@ y ".env.production" (con la variable de entorno apuntando hacia el servidor.)
 
 ```bash
 
-# Levantar el servidor de desarrollo local
+## Levantar el servidor de desarrollo local
 npm run dev
 
 # Compilar para producción (servidor de la cátedra)
 npm run build
+
+------------------------------------------------------
+En cada endpoint agregar el decorador "@token_required" que asegura cada ruta con el JWT
+
+
+------------------------------------------------------------------

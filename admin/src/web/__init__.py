@@ -1,4 +1,5 @@
-from flask import Flask, redirect, url_for, session, render_template, request, jsonify  
+from flask import Flask, redirect, url_for, session, render_template, request, jsonify
+from flask_cors import  CORS
 from flask_session import Session
 from src.core.database import db, init_app as init_db
 from src.web.config import config  
@@ -8,6 +9,7 @@ import shutil
 # Inicializar la extensión de FlaskSession
 server_session = Session()
 
+#Al validar en create_app, se revisa solo lo que exige el entorno que realmente elegiste.
 def _verificar_variables_requeridas(app):
     """Detiene el arranque si falta alguna variable de entorno obligatoria del entorno elegido."""
     faltantes = [
@@ -26,12 +28,14 @@ def create_app(env_name='development'):
     ),)
     
     # Cargar la configuración según el entorno
-    if env_name not in config:
+    if env_name not in config: #Ahora importa más que antes porque main.py pasa a leer el entorno desde APP_ENV, es decir, desde texto escrito a mano en un .env o en el servidor, donde un error de tipeo es fácil.
         raise ValueError(
             f"Entorno '{env_name}' inválido. Opciones: {', '.join(config)}."
         )
     app.config.from_object(config[env_name])
     _verificar_variables_requeridas(app)
+
+    CORS(app, resources={r"/api/*": {"origins": app.config.get("CORS_ORIGINS", "*")}}, supports_credentials=True)
 
     #asi cada vez que se levante o baje el sistema, se cierre la sesion
     SESSION_DIR = os.path.join(os.getcwd(), 'flask_session')
@@ -94,6 +98,9 @@ def create_app(env_name='development'):
     app.register_blueprint(sector_bp)
     from src.web.controllers.generalSettingsController import generalSettings_bp
     app.register_blueprint(generalSettings_bp)
+    # Blueprint de la API de Autenticación
+    from src.web.api.auth import auth_api_bp
+    app.register_blueprint(auth_api_bp)
 
     # Deshabilitar almacenamiento en caché para respuestas HTML
     @app.after_request
