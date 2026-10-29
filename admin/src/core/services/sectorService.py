@@ -153,6 +153,7 @@ class SectorService:
             nombre_limpio=nombre.strip()
             if not nombre_limpio.replace(" ", "").isalpha(): #valida formato
                         raise ValueError("El nombre del sector solo puede contener letras y espacios.")
+            consulta = consulta.where(Sector.nombre == nombre_limpio)
 
         jefe_id = filters.get("jefe_id")
         if jefe_id is not None: #valido que el id de jefe exista y que el
@@ -161,9 +162,7 @@ class SectorService:
             )
             if not jefe:
                 raise ValueError("El Jefe de Servicio seleccionado no existe.")
-            consulta = consulta.join(Sector.usuarios).where(
-                Usuario.user_id == jefe_id
-            )
+            consulta = consulta.join(Sector.usuarios).where(Usuario.user_id == jefe_id)
 
         columnas_orden = {
           "sector_id":Sector.sector_id,
@@ -344,14 +343,17 @@ class SectorService:
         sector=db.session.get(Sector, sector_id)
         if not sector:
             return None
-        #aca veo si tiene pedidos, personal o usuarios asociados
-        hay_pedidos=(select(1).where(Pedido.sector_id == sector_id).exists())
-        hay_usuarios=(select(1).where(Usuario.sector_id == sector_id).exists())
-        hay_personas=(select(1).where(Persona.sector_id == sector_id).exists())
-        tiene_asociados = db.session.scalar(select(or_(hay_pedidos, hay_personas, hay_usuarios)))
-        #aca veo si no hay usuarios o personal activo asociado para desactivar
+        validar_sin_activos_para_desactivar(sector_id) #movi aca esto para ver personal o usuario
+        #aca veo si tiene pedidos, usuarios o personas (por si están inactivas)
+        hay_pedidos = select(1).where(Pedido.sector_id == sector_id).exists()
+        hay_usuarios = select(1).where(Usuario.sector_id == sector_id).exists()
+        hay_personas = select(1).where(Persona.sector_id == sector_id).exists()
+        hay_historial = select(1).where(HistorialSector.sector_id == sector_id).exists() #lo puse por lo de registros historicos
+
+        tiene_asociados = db.session.scalar(
+            select(or_(hay_pedidos, hay_usuarios, hay_personas, hay_historial))
+        )
         if tiene_asociados:
-            validar_sin_activos_para_desactivar(sector_id)
             if not sector.activo:
                 raise ValueError("El sector ya se encuentra inactivo y no se puede eliminar definitivamente porque posee registros históricos asociados.")
             try:
@@ -359,7 +361,7 @@ class SectorService:
                 sector.ultimaModificacion = datetime.now()
                 db.session.commit()
                 return {"status": "success", "accion": "desactivado"}
-            except:
+            except Exception:
                 db.session.rollback()
                 raise ValueError("Ocurrió un error al intentar desactivar el sector.")
         try:

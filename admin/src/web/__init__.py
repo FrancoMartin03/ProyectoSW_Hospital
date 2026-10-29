@@ -8,13 +8,30 @@ import shutil
 # Inicializar la extensión de FlaskSession
 server_session = Session()
 
+def _verificar_variables_requeridas(app):
+    """Detiene el arranque si falta alguna variable de entorno obligatoria del entorno elegido."""
+    faltantes = [
+        nombre for nombre in app.config.get("REQUIRED_ENV", ())
+        if not os.environ.get(nombre, "").strip()
+    ]
+    if faltantes:
+        raise RuntimeError(
+            "Faltan variables de entorno obligatorias: " + ", ".join(faltantes)
+            + ". Completalas en admin/.env (ver admin/.env.example)."
+        )
+
 def create_app(env_name='development'):
     app = Flask(__name__, static_folder=os.path.abspath(
         os.path.join(os.path.dirname(__file__), "..", "..", "static")
     ),)
     
     # Cargar la configuración según el entorno
+    if env_name not in config:
+        raise ValueError(
+            f"Entorno '{env_name}' inválido. Opciones: {', '.join(config)}."
+        )
     app.config.from_object(config[env_name])
+    _verificar_variables_requeridas(app)
 
     #asi cada vez que se levante o baje el sistema, se cierre la sesion
     SESSION_DIR = os.path.join(os.getcwd(), 'flask_session')

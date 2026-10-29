@@ -3,6 +3,8 @@ from src.core.modelos.personas.persona import Persona
 from src.core.modelos.personas.tipoPersona import TipoPersona
 from src.core.modelos.sectores.sector import Sector
 from src.core.modelos.solicitudes.tipoMenu import TipoMenu
+from src.core.modelos.historiales.historialSector import HistorialSector
+from datetime import datetime
 from sqlalchemy import select, func, or_
 import math
 import re
@@ -147,17 +149,26 @@ class PersonnelService:
                     raise ValueError("El personal fijo requiere un sector asignado.")
                 if not db.session.get(Sector, sector_id):
                     raise ValueError("El sector seleccionado no existe.")
+        nuevo_sector_id = int(sector_id) if sector_id else None
 
         new_person = Persona(
             dni=dni_limpio,
             nombreCompleto=nombre_completo,
             tipo_id=int(tipo_id),
             tipoMenu_id=int(tipo_menu_id), 
-            sector_id=int(sector_id) if sector_id else None,
+            sector_id=nuevo_sector_id,
             activo=True
         )
 
         db.session.add(new_person)
+        if nuevo_sector_id is not None:
+            new_person.historial_sectores.append(
+                HistorialSector(
+                    sector_id=nuevo_sector_id,
+                    fecha_desde=datetime.now(),
+                    fecha_hasta=None
+                )
+            )
         db.session.commit()
         return new_person
 
@@ -167,6 +178,7 @@ class PersonnelService:
         person = db.session.get(Persona, dni)
         if not person:
             raise ValueError("La persona que intenta modificar no existe.")
+        sector_anterior = person.sector_id #esto lo guardo para comparar al momento de actualizar el historial
 
         # Validar permisos si es Jefe de Servicio
         if user_role == 'Jefe de Servicio':
@@ -208,6 +220,25 @@ class PersonnelService:
 
         if data.get('activo') is not None:
             person.activo = bool(data.get('activo'))
+
+        #agrego lo de historial
+        if person.sector_id != sector_anterior:
+            ahora = datetime.now()
+        #aca le pongo una fecha hasta al historial
+        historial_activo = db.session.execute(
+            select(HistorialSector).where(
+                HistorialSector.persona_dni == person.dni,
+                HistorialSector.fecha_hasta.is_(None)
+            )
+        ).scalars().first()
+
+        if historial_activo:
+            historial_activo.fecha_hasta = ahora
+        #aca si se le asigna un nuevo sector le agrego
+        if person.sector_id is not None:
+            db.session.add(
+                HistorialSector(persona_dni=person.dni,sector_id=person.sector_id,fecha_desde=ahora,fecha_hasta=None)
+            )
 
         db.session.commit()
         return person

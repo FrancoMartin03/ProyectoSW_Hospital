@@ -7,14 +7,9 @@
 ---------------------------------------------------
 ### crear archivo .env con la siguiente estructura
 
-DB_USER=postgres
-DB_PASSWORD= TU_CONTRASEÑA_DE_PGADMIN
-DB_HOST=localhost
-DB_PORT=5432
-DB_NAME=proyecto_grupo19
-SECRET_KEY=clave_secreta
+Copiar `admin/.env.example` como `admin/.env` y completar los valores. Para generar `SECRET_KEY` y `ACCESS_TOKEN_SECRET`: `python -c "import secrets; print(secrets.token_urlsafe(48))"`. Si falta una variable obligatoria, la aplicación no arranca e indica cuál falta.
 
-### configuración del token para más adelante
+### configuración del token
 ACCESS_TOKEN_SECRET=secreto_compartido_para_tokens_hs256
 
 `ACCESS_TOKEN_SECRET` debe ser un secreto aleatorio fuerte, compartido por las interfaces que firman JWT HS256. Los tokens deben incluir el ID numérico del usuario en `sub` y una fecha de expiración Unix en `exp`.
@@ -54,7 +49,9 @@ from src.web.handlers.permisos import permission_required
 ## activar el entorno virtual
 .\.venv\Scripts\Activate
 ## ejecutar la linea desde el directorio admin
-flask --app "src.web:create_app" run      o          python main.py
+flask --app main run        (o)        python main.py
+
+Ambas formas cargan `admin/.env` desde `main.py`, aunque se ejecuten desde otra carpeta.
 ----------------------------------------------------
 ### MANEJO DE ALERTAS GLOBALES
 - En el servicio, lanzar el: "raise ValueError("mensaje de error en especifico")"
