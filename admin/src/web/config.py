@@ -6,12 +6,13 @@ main.py carga el archivo .env antes de importar la app para que estén disponibl
 import os
 
 
+# Problema: las variables de entorno siempre son texto. ACCESS_TOKEN_EXPIRES_MINUTES=720 llega como "720", no como 720.
 def _env_int(nombre: str, por_defecto: int) -> int:
     """Devuelve una variable de entorno como entero, o el valor por defecto si no está definida."""
     valor = os.environ.get(nombre, "").strip()
     return int(valor) if valor else por_defecto
 
-
+# convierte "http://localhost:5173, https://portal.com" en ["http://localhost:5173", "https://portal.com"]
 def _env_list(nombre: str) -> list[str]:
     """Devuelve una variable de entorno separada por comas como lista, sin elementos vacíos."""
     return [item.strip() for item in os.environ.get(nombre, "").split(",") if item.strip()]
@@ -30,7 +31,7 @@ class Config:
     ACCESS_TOKEN_SECRET = os.environ.get("ACCESS_TOKEN_SECRET")
     ACCESS_TOKEN_EXPIRES_MINUTES = _env_int("ACCESS_TOKEN_EXPIRES_MINUTES", 720)
     GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID")
-    CORS_ORIGINS = _env_list("CORS_ORIGINS")
+    CORS_ORIGINS = _env_list("CORS_ORIGINS") #Desde qué dominios el portal Vue puede llamar a la API
     APP_TIMEZONE = os.environ.get("APP_TIMEZONE", "America/Argentina/Buenos_Aires")
 
     # Modo mantenimiento (se mudará a la base de datos en una tarea posterior)

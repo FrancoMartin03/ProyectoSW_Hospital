@@ -8,6 +8,7 @@ import shutil
 # Inicializar la extensión de FlaskSession
 server_session = Session()
 
+#Al validar en create_app, se revisa solo lo que exige el entorno que realmente elegiste.
 def _verificar_variables_requeridas(app):
     """Detiene el arranque si falta alguna variable de entorno obligatoria del entorno elegido."""
     faltantes = [
@@ -26,7 +27,7 @@ def create_app(env_name='development'):
     ),)
     
     # Cargar la configuración según el entorno
-    if env_name not in config:
+    if env_name not in config: #Ahora importa más que antes porque main.py pasa a leer el entorno desde APP_ENV, es decir, desde texto escrito a mano en un .env o en el servidor, donde un error de tipeo es fácil.
         raise ValueError(
             f"Entorno '{env_name}' inválido. Opciones: {', '.join(config)}."
         )
