@@ -104,13 +104,7 @@ def index():
         estado_bool = True
 
     #Filtro Nombre
-    nombre_ver = request.args.get('nombre', '').strip()
-    nombre=None
-    if nombre_ver:
-        if not nombre_ver.replace(" ", "").isalpha(): #valida formato
-            flash('El filtro de nombre solo puede contener letras, números y espacios.','warning',)
-            return redirect(url_for("sector.index"))
-        nombre=nombre_ver
+    nombre= request.args.get('nombre', '').strip()
     #Filtro Jefe de Servicio
     jefe_id_ver = request.args.get('jefe_id', "").strip()
     jefe_id= None

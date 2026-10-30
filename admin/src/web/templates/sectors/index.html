@@ -19,15 +19,16 @@
                         <i class="bi bi-search me-1"></i> Nombre:
                     </label>
                     <input type="text" 
-                           class="form-control form-control-sm bg-dark text-white border-secondary" 
-                           id="filtro_nombre" 
-                           name="nombre" 
-                           placeholder="Buscar por nombre..." 
-                           value="{{ nombre_actual or '' }}"
-                           maxlength="100"
-                           pattern="^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]*$"
-                           oninvalid="this.setCustomValidity('El nombre solo puede contener letras y espacios.')"
-                           oninput="this.setCustomValidity('')">
+                            id="nombre" 
+                            name="nombre" 
+                            class="form-control" 
+                            placeholder="Ej. Terapia Intensiva, Guardia, Pediatría (Piso 2)..." 
+                            maxlength="100" 
+                            required 
+                            pattern="^[a-zA-ZáéíóúÁÉÍÓÚñÑ0-9\s().]+$"
+                            oninput="this.setCustomValidity('')"
+                            oninvalid="this.validity.patternMismatch ? this.setCustomValidity('Solo se permiten letras, números, espacios, puntos y paréntesis.') : this.setCustomValidity('Completá este campo con el nombre del sector.')"
+                            value="{{ form_data.nombre if form_data is defined and form_data.nombre else (form_data.nomb if form_data is defined and form_data.nomb else '') }}">
                 </div>
 
                 <!-- 2. Filtro Jefe de Servicio -->

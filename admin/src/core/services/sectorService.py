@@ -78,9 +78,9 @@ class SectorService:
         nombre_limpio=dto.nomb.strip()
         if len(nombre_limpio) > 100:
             raise ValueError("El nombre ingresado supera los caracateres maximos(100)")
-
-        if not nombre_limpio.replace(" ", "").isalpha(): #valida formato
-            raise ValueError("El nombre del sector solo puede contener letras y espacios.")
+        # Permite letras (con tildes y ñ/Ñ), dígitos, espacios, puntos y paréntesis con ese patrón
+        if not re.match(r'^[a-zA-ZáéíóúÁÉÍÓÚñÑ0-9\s().]+$', nombre_limpio):
+            raise ValueError("El nombre del sector solo puede contener letras, números, espacios, puntos y paréntesis.")
         
         control = db.session.scalar(select(Sector).where(func.lower(Sector.nombre) == nombre_limpio.lower()))
         if control is not None:
@@ -151,9 +151,10 @@ class SectorService:
         nombre = filters.get("nombre")
         if nombre:
             nombre_limpio=nombre.strip()
-            if not nombre_limpio.replace(" ", "").isalpha(): #valida formato
-                        raise ValueError("El nombre del sector solo puede contener letras y espacios.")
-            consulta = consulta.where(Sector.nombre == nombre_limpio)
+            # Permite letras (con tildes y ñ/Ñ), dígitos, espacios, puntos y paréntesis con ese patrón
+            if not re.match(r'^[a-zA-ZáéíóúÁÉÍÓÚñÑ0-9\s().]+$', nombre_limpio):
+                raise ValueError("El nombre del sector solo puede contener letras, números, espacios, puntos y paréntesis.")
+            consulta = consulta.where(func.lower(Sector.nombre) == nombre_limpio.lower())
 
         jefe_id = filters.get("jefe_id")
         if jefe_id is not None: #valido que el id de jefe exista y que el
@@ -266,8 +267,9 @@ class SectorService:
         nombre_limpio = dto.nomb.strip()
         if len(nombre_limpio) > 100:
             raise ValueError("El nombre no puede superar los 100 caracteres.")
-        if not nombre_limpio.replace(" ", "").isalpha():
-            raise ValueError("El nombre del sector solo puede contener letras y espacios.")
+        # Permite letras (con tildes y ñ/Ñ), dígitos, espacios, puntos y paréntesis con ese patrón
+        if not re.match(r'^[a-zA-ZáéíóúÁÉÍÓÚñÑ0-9\s().]+$', nombre_limpio):
+            raise ValueError("El nombre del sector solo puede contener letras, números, espacios, puntos y paréntesis.")
         # Validar unicidad excluyendo el propio sector que se está editando
         sector_existente = db.session.scalar(
             select(Sector).where(
