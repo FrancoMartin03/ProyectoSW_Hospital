@@ -217,23 +217,14 @@ class SectorService:
           luego se arma la consulta, se define la paginacion y se devuelven los datos necesarios"""
         page=max(page or 1, 1)
         per_page= min(max(per_page or 25, 1), 25)
-        #parsear_fecha, lo parsea y luego valida el formato
-        fecha_val=parsear_fecha(filters.get("fecha"), "Fecha")
-        if fecha_val> date.today():
-            raise ValueError("La fecha ingresada aún no sucedió")
         consulta=(
             select(Persona)
-            .distinct()
             .options(joinedload(Persona.tipo))
-            .join(HistorialSector, Persona.dni == HistorialSector.persona_dni)
             .where(
-                HistorialSector.sector_id==filters["sector"],
+                Persona.sector_id==filters["sector"],
                 Persona.activo == True,
-                func.date(HistorialSector.fecha_desde) <= fecha_val,
-                or_(HistorialSector.fecha_hasta.is_(None),
-                    func.date(HistorialSector.fecha_hasta) >= fecha_val
-                )
             )
+            .order_by(Persona.nombreCompleto)
         )
         try:
             consulta_total = select(func.count()).select_from(consulta.subquery()) #total para paginacion

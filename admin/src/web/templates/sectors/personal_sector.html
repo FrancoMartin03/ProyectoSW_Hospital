@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_pagination.html" import pagination_footer %}
 
 {% block title %}Personal del Sector{% endblock %}
 
@@ -19,35 +20,6 @@
 
     <!-- CONTENEDOR PARA ALERTAS DINÁMICAS (FLASH / JSON) -->
     <div id="alert-container"></div>
-
-    <!-- Barra de Filtros -->
-    <div class="card shadow-sm border-0 mb-4">
-        <div class="card-body">
-            <!-- Agregamos id="filter-form" y la acción explícita -->
-            <form id="filter-form" method="GET" action="{{ url_for('sector.get_sector_personnel', sector_id=request.view_args.sector_id) }}" class="row g-3 align-items-end">
-                <div class="col-12 col-sm-6 col-md-4">
-                    <label for="fecha" class="form-label small fw-semibold">Fecha de consulta</label>
-                    <input 
-                        type="date" 
-                        class="form-control form-control-sm" 
-                        id="fecha" 
-                        name="fecha" 
-                        value="{{ request.args.get('fecha', '') }}"
-                        max="{{ now().strftime('%Y-%m-%d') if now is defined else '' }}"
-                    >
-                </div>
-                <div class="col-12 col-sm-6 col-md-4 d-flex gap-2">
-                    <button id="filter-btn" type="submit" class="btn btn-primary btn-sm">
-                        <span id="btn-spinner" class="spinner-border spinner-border-sm me-1 d-none" role="status" aria-hidden="true"></span>
-                        <span id="btn-text">Filtrar</span>
-                    </button>
-                    <a href="{{ url_for('sector.get_sector_personnel', sector_id=request.view_args.sector_id) }}" class="btn btn-outline-secondary btn-sm">
-                        Limpiar
-                    </a>
-                </div>
-            </form>
-        </div>
-    </div>
 
     <!-- Tabla de Personal -->
     <div class="card shadow-sm border-0">
@@ -90,48 +62,15 @@
             </table>
         </div>
 
-        <!-- Paginación -->
-        {% if personal.pages > 1 %}
-        <div class="card-footer bg-white border-0 py-3">
-            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
-                <small class="text-muted">
-                    Página {{ personal.current_page }} de {{ personal.pages }} (Total: {{ personal.total }} registros)
-                </small>
-
-                <nav aria-label="Navegación de páginas">
-                    <ul class="pagination pagination-sm mb-0">
-                        <!-- Botón Anterior -->
-                        <li class="page-item {% if personal.current_page <= 1 %}disabled{% endif %}">
-                            <a class="page-link" href="{{ url_for('sector.get_sector_personnel', sector_id=request.view_args.sector_id, page=personal.current_page - 1, fecha=request.args.get('fecha', '')) }}">
-                                Anterior
-                            </a>
-                        </li>
-
-                        <!-- Números de Página -->
-                        {% for p in range(1, personal.pages + 1) %}
-                            {% if p == 1 or p == personal.pages or (p >= personal.current_page - 2 and p <= personal.current_page + 2) %}
-                                <li class="page-item {% if p == personal.current_page %}active{% endif %}">
-                                    <a class="page-link" href="{{ url_for('sector.get_sector_personnel', sector_id=request.view_args.sector_id, page=p, fecha=request.args.get('fecha', '')) }}">
-                                        {{ p }}
-                                    </a>
-                                </li>
-                            {% elif p == personal.current_page - 3 or p == personal.current_page + 3 %}
-                                <li class="page-item disabled"><span class="page-link">...</span></li>
-                            {% endif %}
-                        {% endfor %}
-
-                        <!-- Botón Siguiente -->
-                        <li class="page-item {% if personal.current_page >= personal.pages %}disabled{% endif %}">
-                            <a class="page-link" href="{{ url_for('sector.get_sector_personnel', sector_id=request.view_args.sector_id, page=personal.current_page + 1, fecha=request.args.get('fecha', '')) }}">
-                                Siguiente
-                            </a>
-                        </li>
-                    </ul>
-                </nav>
-            </div>
-        </div>
-        {% endif %}
+        <!-- Paginación Reutilizable -->
+        {{ pagination_footer(
+            personal.current_page, 
+            personal.pages, 
+            per_page, 
+            'sector.get_sector_personnel', 
+            query_args if query_args is defined else {'sector_id': request.view_args.sector_id}, 
+            'personnel-per-page'
+        ) }}
     </div>
 </div>
-
 {% endblock %}
