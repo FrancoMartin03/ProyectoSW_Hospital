@@ -1,4 +1,4 @@
-<!-- src/views/PersonnelView.vue -->
+<!-- src/modules/personnel/PersonnelView.vue -->
 <template>
   <div class="p-4 md:p-6 space-y-6 text-[#e2e8f0] animate-fadeIn">
     <div class="space-y-6">
@@ -7,7 +7,7 @@
       <header class="bg-[#0d3330] border border-[#164e4b] rounded-2xl shadow-xl p-5 flex flex-col sm:flex-row justify-between items-sm-center gap-4 transition-all duration-300 hover:border-[#3bf4c7]/30">
         <div>
           <h5 class="text-xl font-bold text-white mb-1 tracking-tight">Listado de Personal</h5>
-          <p class="text-[#cbd5e1] text-sm m-0">Administración del personal del hospital, tipos, sectores y menús asignados.</p>
+          <p class="text-[#cbd5e1] text-sm m-0">Administración del personal del hospital.</p>
         </div>
         <div class="flex items-center gap-2">
           <!-- Botón Importar CSV -->
@@ -32,136 +32,18 @@
         </div>
       </header>
 
-      <!-- PANEL DE FILTROS Y BÚSQUEDA (COLAPSABLE) -->
-      <section class="bg-[#0d3330] border border-[#164e4b] rounded-2xl shadow-xl overflow-hidden transition-all duration-300">
-        
-        <!-- Header del Panel de Filtros con botón para colapsar -->
-        <div class="bg-[#051614]/60 border-b border-[#164e4b] py-3 px-5 flex justify-between items-center">
-          <span class="text-xs font-bold uppercase tracking-wider text-[#3bf4c7] flex items-center gap-2">
-            <i class="bi bi-funnel-fill"></i> Panel de Filtros y Búsqueda
-          </span>
-          <button 
-            type="button" 
-            class="text-gray-400 hover:text-white transition-colors p-1 cursor-pointer focus:outline-none" 
-            @click="isFiltersOpen = !isFiltersOpen"
-            :aria-expanded="isFiltersOpen"
-          >
-            <i class="bi bi-chevron-down transform transition-transform duration-300" :class="{ 'rotate-180': !isFiltersOpen }"></i>
-          </button>
-        </div>
-        
-        <!-- Contenido Colapsable -->
-        <div v-show="isFiltersOpen" class="p-5 transition-all duration-300">
-          <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-12 gap-4 items-end">
-            
-            <!-- DNI -->
-            <div class="lg:col-span-2">
-              <label for="dni" class="block text-xs font-bold text-gray-300 mb-1.5">DNI</label>
-              <input 
-                type="text" 
-                id="dni" 
-                v-model="filters.dni" 
-                @input="debouncedFetch" 
-                placeholder="Ej: 35123456"
-                class="w-full bg-[#051614] border border-[#164e4b] text-white text-xs md:text-sm rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#3bf4c7] focus:ring-2 focus:ring-[#3bf4c7]/20 placeholder:text-gray-500 transition-all"
-              >
-            </div>
+      <!-- PANEL DE FILTROS Y BÚSQUEDA -->
+      <PersonnelFilters 
+        v-model:filters="filters" 
+        :metadata="metadata" 
+        @filter="loadData" 
+        @reset="resetFilters" 
+        @debounced-fetch="debouncedFetch"
+      />
 
-            <!-- Nombre / Apellido -->
-            <div class="lg:col-span-3">
-              <label for="nombre" class="block text-xs font-bold text-gray-300 mb-1.5">Nombre / Apellido</label>
-              <input 
-                type="text" 
-                id="nombre" 
-                v-model="filters.nombre" 
-                @input="debouncedFetch" 
-                placeholder="Ej: Juan Pérez"
-                class="w-full bg-[#051614] border border-[#164e4b] text-white text-xs md:text-sm rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#3bf4c7] focus:ring-2 focus:ring-[#3bf4c7]/20 placeholder:text-gray-500 transition-all"
-              >
-            </div>
-
-            <!-- Tipo de Personal -->
-            <div class="lg:col-span-2">
-              <label for="tipo_id" class="block text-xs font-bold text-gray-300 mb-1.5">Tipo de Personal</label>
-              <select 
-                id="tipo_id" 
-                v-model="filters.tipo_id" 
-                @change="loadData"
-                class="w-full bg-[#051614] border border-[#164e4b] text-white text-xs md:text-sm rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#3bf4c7] focus:ring-2 focus:ring-[#3bf4c7]/20 transition-all cursor-pointer"
-              >
-                <option value="">Todos</option>
-                <option v-for="tp in metadata.tipos_personal" :key="tp.id" :value="tp.id">{{ tp.nombre }}</option>
-              </select>
-            </div>
-
-            <!-- Sector -->
-            <div class="lg:col-span-2">
-              <label for="sector_id" class="block text-xs font-bold text-gray-300 mb-1.5">Sector</label>
-              <select 
-                id="sector_id" 
-                v-model="filters.sector_id" 
-                @change="loadData"
-                class="w-full bg-[#051614] border border-[#164e4b] text-white text-xs md:text-sm rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#3bf4c7] focus:ring-2 focus:ring-[#3bf4c7]/20 transition-all cursor-pointer"
-              >
-                <option value="">Todos</option>
-                <option v-for="sec in metadata.sectores" :key="sec.id" :value="sec.id">{{ sec.nombre }}</option>
-              </select>
-            </div>
-
-            <!-- Tipo de Menú (NUEVO) -->
-            <div class="lg:col-span-2">
-              <label for="tipo_menu_id" class="block text-xs font-bold text-gray-300 mb-1.5">Tipo de Menú</label>
-              <select 
-                id="tipo_menu_id" 
-                v-model="filters.tipo_menu_id" 
-                @change="loadData"
-                class="w-full bg-[#051614] border border-[#164e4b] text-white text-xs md:text-sm rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#3bf4c7] focus:ring-2 focus:ring-[#3bf4c7]/20 transition-all cursor-pointer"
-              >
-                <option value="">Todos</option>
-                <option v-for="tm in metadata.tipos_menu" :key="tm.id" :value="tm.id">{{ tm.nombre }}</option>
-              </select>
-            </div>
-
-            <!-- Estado -->
-            <div class="lg:col-span-1">
-              <label for="activo" class="block text-xs font-bold text-gray-300 mb-1.5">Estado</label>
-              <select 
-                id="activo" 
-                v-model="filters.activo" 
-                @change="loadData"
-                class="w-full bg-[#051614] border border-[#164e4b] text-white text-xs md:text-sm rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#3bf4c7] focus:ring-2 focus:ring-[#3bf4c7]/20 transition-all cursor-pointer"
-              >
-                <option :value="true">Activo</option>
-                <option :value="false">Inactivo</option>
-              </select>
-            </div>
-
-            <!-- Botones de Acción -->
-            <div class="lg:col-span-12 flex justify-end gap-3 pt-3 border-t border-[#164e4b]/40 mt-1">
-              <button 
-                type="button" 
-                class="px-4 py-2 text-xs font-medium text-gray-300 bg-[#051614] border border-[#164e4b] rounded-xl hover:bg-[#164e4b]/40 hover:text-white transition-all cursor-pointer flex items-center gap-1.5 active:scale-95" 
-                @click="resetFilters"
-              >
-                <i class="bi bi-x-circle"></i> Limpiar
-              </button>
-              <button 
-                type="button" 
-                class="px-5 py-2 text-xs font-semibold text-[#051614] bg-[#3bf4c7] rounded-xl hover:bg-[#22d3a7] transition-all cursor-pointer flex items-center gap-1.5 shadow-md active:scale-95" 
-                @click="loadData"
-              >
-                <i class="bi bi-search"></i> Filtrar
-              </button>
-            </div>
-
-          </div>
-        </div>
-      </section>
-
-      <!-- RESULTADOS (TABLA / TARJETAS) -->
       <section class="bg-[#0d3330] border border-[#164e4b] rounded-2xl shadow-xl overflow-hidden">
         
-        <!-- VISTA DE TABLA (Escritorio / md en adelante) -->
+        <!-- VISTA DE TABLA (para version de escritorio) -->
         <div class="hidden md:block overflow-x-auto">
           <table class="w-full text-left border-collapse">
             <thead>
@@ -232,7 +114,7 @@
           </table>
         </div>
 
-        <!-- VISTA DE TARJETAS (Celular / menor a md) -->
+        <!-- VISTA DE TARJETAS para version movil -->
         <div class="block md:hidden p-4 space-y-3">
           <template v-if="personnelStore.personnelList.length > 0">
             <div 
@@ -350,6 +232,38 @@
       </section>
 
     </div>
+
+    <!-- Modales  -->
+    <PersonnelModal 
+      :is-open="isPersonnelModalOpen" 
+      :mode="modalMode" 
+      :persona-data="selectedPersona" 
+      :metadata="metadata"
+      @close="isPersonnelModalOpen = false"
+      @save="handleSavePersonnel"
+    />
+
+    <PersonnelDetailModal 
+      :is-open="isDetailModalOpen" 
+      :persona="selectedPersona" 
+      @close="isDetailModalOpen = false"
+    />
+
+    <!-- Modal de Importación CSV -->
+    <ImportPersonnelModal 
+      :is-open="isImportModalOpen" 
+      @close="isImportModalOpen = false"
+      @success="handleImportSuccess"
+    />
+
+    <!-- Modal de Mensaje de Confirmación -->
+    <ConfirmationModal 
+      :is-open="isConfirmationModalOpen" 
+      :title="confirmationTitle" 
+      :message="confirmationMessage" 
+      :is-error="confirmationIsError"
+      @close="isConfirmationModalOpen = false"
+    />
   </div>
 </template>
 
@@ -357,12 +271,16 @@
 import { ref, reactive, onMounted } from 'vue';
 import { usePersonnelStore } from '../../stores/personnelStore';
 import { useAuthStore } from '../../stores/authStore';
+import api from '../../services/api';
+import { personnelService } from '../../services/personnelService';
+import PersonnelModal from './PersonnelModal.vue';
+import PersonnelDetailModal from './PersonnelDetailModal.vue';
+import PersonnelFilters from './PersonnelFilters.vue';
+import ImportPersonnelModal from './ImportPersonnelModal.vue';
+import ConfirmationModal from './ConfirmationModal.vue';
 
 const personnelStore = usePersonnelStore();
 const authStore = useAuthStore();
-
-// Estado para colapsar o expandir el panel de filtros
-const isFiltersOpen = ref(true);
 
 const filters = reactive({
   dni: '',
@@ -379,6 +297,38 @@ const metadata = reactive({
   tipos_menu: []
 });
 
+// Estados para los modales
+const isPersonnelModalOpen = ref(false);
+const isDetailModalOpen = ref(false);
+const isImportModalOpen = ref(false);
+const modalMode = ref('create'); // 'create', 'edit', 'delete'
+const selectedPersona = ref(null);
+
+// Estados para el Modal de Confirmación
+const isConfirmationModalOpen = ref(false);
+const confirmationTitle = ref('');
+const confirmationMessage = ref('');
+const confirmationIsError = ref(false);
+
+const showConfirmation = (title, message, isError = false) => {
+  confirmationTitle.value = title;
+  confirmationMessage.value = message;
+  confirmationIsError.value = isError;
+  isConfirmationModalOpen.value = true;
+};
+
+// Cargar los catálogos para los selects de los filtros al iniciar
+const fetchMetadata = async () => {
+  try {
+    const response = await api.get('/personnel/metadata');
+    metadata.tipos_personal = response.data.tipos_personal;
+    metadata.tipos_menu = response.data.tipos_menu;
+    metadata.sectores = response.data.sectores || [];
+  } catch (error) {
+    console.error('Error al cargar metadatos para filtros', error);
+  }
+};
+
 const loadData = () => {
   const queryParams = {
     activo: filters.activo
@@ -392,13 +342,9 @@ const loadData = () => {
   personnelStore.fetchPersonnel(queryParams);
 };
 
-let timeoutId = null;
 const debouncedFetch = () => {
-  clearTimeout(timeoutId);
-  timeoutId = setTimeout(() => {
-    personnelStore.currentPage = 1;
-    loadData();
-  }, 300);
+  personnelStore.currentPage = 1;
+  loadData();
 };
 
 const changePage = (page) => {
@@ -417,13 +363,61 @@ const resetFilters = () => {
   loadData();
 };
 
-const openCreateModal = () => {};
-const openEditModal = (persona) => {};
-const openDeleteModal = (persona) => {};
-const openViewModal = (persona) => {};
-const openImportModal = () => {};
+// Apertura y gestión de modales
+const openCreateModal = () => {
+  modalMode.value = 'create';
+  selectedPersona.value = null;
+  isPersonnelModalOpen.value = true;
+};
+
+const openEditModal = (persona) => {
+  modalMode.value = 'edit';
+  selectedPersona.value = persona;
+  isPersonnelModalOpen.value = true;
+};
+
+const openDeleteModal = (persona) => {
+  modalMode.value = 'delete';
+  selectedPersona.value = persona;
+  isPersonnelModalOpen.value = true;
+};
+
+const openViewModal = (persona) => {
+  selectedPersona.value = persona;
+  isDetailModalOpen.value = true;
+};
+
+const openImportModal = () => {
+  isImportModalOpen.value = true;
+};
+
+const handleSavePersonnel = async ({ mode, data }) => {
+  try {
+    if (mode === 'create') {
+      await personnelService.create(data);
+      showConfirmation('¡Personal Creado!', 'El nuevo registro de personal se ha dado de alta con éxito.');
+    } else if (mode === 'edit') {
+      await personnelService.update(selectedPersona.value.dni, data);
+      showConfirmation('¡Modificación Exitosa!', 'Los datos del personal se actualizaron correctamente.');
+    } else if (mode === 'delete') {
+      const res = await personnelService.remove(selectedPersona.value.dni);
+      showConfirmation('¡Operación Exitosa!', res.message || 'El registro ha sido procesado correctamente.');
+    }
+    isPersonnelModalOpen.value = false;
+    loadData();
+  } catch (error) {
+    const errorMsg = error.response?.data?.error || 'Ocurrió un error al procesar la solicitud.';
+    showConfirmation('Error en la Operación', errorMsg, true);
+  }
+};
+
+const handleImportSuccess = () => {
+  loadData();
+  showConfirmation('¡Importación Exitosa!', 'Los registros seleccionados se importaron correctamente al sistema.');
+};
 
 onMounted(() => {
+  fetchMetadata(); 
   loadData();
 });
 </script>

@@ -4,18 +4,37 @@ export const personnelService = {
   // Obtener listado con filtros y paginación
   async getPersonnel(params = {}) {
     const response = await api.get('/personnel', { params });
-    return response.data; // Devuelve { total, pages, current_page, personnel }
+    return response.data; 
   },
 
-  // Crear personal
+  // Crear personal 
   async create(data) {
-    const response = await api.post('/personnel', data);
+    const payload = {
+      dni: data.dni,
+      nombreCompleto: data.nombreCompleto || data.nombre_completo,
+      tipo_id: data.tipo_id ? Number(data.tipo_id) : null,
+      tipoMenu_id: data.tipoMenu_id ? Number(data.tipoMenu_id) : (data.tipo_menu_id ? Number(data.tipo_menu_id) : null),
+      sector_id: data.sector_id !== '' && data.sector_id !== null && data.sector_id !== undefined ? Number(data.sector_id) : null
+    };
+    const response = await api.post('/personnel/crear-personal', payload);
     return response.data;
   },
 
   // Actualizar personal
   async update(dni, data) {
-    const response = await api.put(`/personnel/${dni}`, data);
+    const payload = {
+      nombreCompleto: data.nombreCompleto || data.nombre_completo,
+      tipo_id: data.tipo_id ? Number(data.tipo_id) : null,
+      tipoMenu_id: data.tipoMenu_id ? Number(data.tipoMenu_id) : (data.tipo_menu_id ? Number(data.tipo_menu_id) : null),
+      activo: data.activo !== undefined ? data.activo : true
+    };
+
+    // Solo enviamos sector_id si viene definido y es un número válido
+    if (data.sector_id !== undefined && data.sector_id !== null && data.sector_id !== '') {
+      payload.sector_id = Number(data.sector_id);
+    }
+
+    const response = await api.put(`/personnel/${dni}`, payload);
     return response.data;
   },
 
@@ -32,13 +51,21 @@ export const personnelService = {
     const response = await api.post('/personnel/import-preview', formData, {
       headers: { 'Content-Type': 'multipart/form-data' }
     });
-    return response.data; // Devuelve { nuevos, existentes, errores }
+    return response.data;
   },
 
-  // Confirmar la importación masiva 
+  // Confirmar la importación masiva
   async confirmImport(registrosSeleccionados) {
+    const registrosMapeados = registrosSeleccionados.map(item => ({
+      dni: item.dni,
+      nombreCompleto: item.nombreCompleto || item.nombre_completo,
+      tipo_id: Number(item.tipo_id),
+      tipoMenu_id: Number(item.tipoMenu_id || item.tipo_menu_id),
+      sector_id: item.sector_id !== null && item.sector_id !== undefined && item.sector_id !== '' ? Number(item.sector_id) : null
+    }));
+
     const response = await api.post('/personnel/import-confirm', {
-      registros_seleccionados: registrosSeleccionados
+      registros_seleccionados: registrosMapeados
     });
     return response.data;
   }

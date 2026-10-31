@@ -29,11 +29,17 @@ def get_personnel():
         page = int(request.args.get("page", 1))
         per_page = int(request.args.get("per_page", 25))
         
+        # Se castea a int sólo si vienen con valor y no están vacíos
+        tipo_id_arg = request.args.get("tipo_id")
+        sector_id_arg = request.args.get("sector_id")
+        tipo_menu_id_arg = request.args.get("tipo_menu_id")
+
         filters = {
             "dni": request.args.get("dni"),
             "nombre": request.args.get("nombre"),
-            "tipo_id": int(request.args.get("tipo_id")) if request.args.get("tipo_id") else None,
-            "sector_id": int(request.args.get("sector_id")) if request.args.get("sector_id") else None,
+            "tipo_id": int(tipo_id_arg) if tipo_id_arg and tipo_id_arg != "" else None,
+            "sector_id": int(sector_id_arg) if sector_id_arg and sector_id_arg != "" else None,
+            "tipo_menu_id": int(tipo_menu_id_arg) if tipo_menu_id_arg and tipo_menu_id_arg != "" else None,
             "activo": request.args.get("activo").lower() == 'true' if request.args.get("activo") else True,
             "sort_by": request.args.get("sort_by", "nombreCompleto"),
             "direction": request.args.get("direction", "asc")
@@ -60,7 +66,7 @@ def get_personnel():
     except Exception as e:
         return error_response(str(e), HTTPStatus.BAD_REQUEST)
 
-@personnel_api_bp.post("")
+@personnel_api_bp.post("/crear-personal")
 @token_required
 @permission_required("crear_personal")
 def create_person():
@@ -121,14 +127,16 @@ def delete_person(dni):
 @token_required
 @permission_required("listar_personal")
 def get_metadata():
-    """Devuelve tipos de personal y menús disponibles para los formularios."""
+    """Devuelve tipos de personal, menús y sectores disponibles a través del servicio."""
     try:
         tipos_personal = PersonnelService.get_all_personnel_types()
         tipos_menu = PersonnelService.get_all_menu_types()
+        sectores = PersonnelService.get_all_sectors()  
         
         return jsonify({
             "tipos_personal": [{"id": t.tipo_persona_id, "nombre": t.TipoPersona} for t in tipos_personal],
-            "tipos_menu": [{"id": m.tipo_menu_id, "nombre": m.nombre} for m in tipos_menu]
+            "tipos_menu": [{"id": m.tipo_menu_id, "nombre": m.nombre} for m in tipos_menu],
+            "sectores": [{"id": s.sector_id, "nombre": s.nombre} for s in sectores]
         }), HTTPStatus.OK
     except Exception as e:
         return error_response(str(e), HTTPStatus.BAD_REQUEST)
