@@ -3,6 +3,7 @@ import { useAuthStore } from '../stores/authStore';
 import AppLayout from '../components/layout/AppLayout.vue';
 import HomeView from '../components/layout/HomeView.vue';
 import LoginView from '../modules/auth/LoginView.vue';
+import PersonnelView from '../modules/personnel/PersonnelView.vue';
 
 const routes = [
   {
@@ -21,6 +22,15 @@ const routes = [
         name: 'home',
         component: HomeView, 
         meta: { title: 'Tablero General' }
+      },
+      {
+        path: 'personnel',
+        name: 'personnel',
+        component: PersonnelView,
+        meta: { 
+          title: 'Gestión de Personal',
+          roles: ['Servicio de Alimentación', 'Jefe de Servicio'] 
+        }
       },
       // Resto de rutas
     ]
