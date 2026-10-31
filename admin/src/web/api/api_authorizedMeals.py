@@ -1,5 +1,5 @@
-from flask import Blueprint, jsonify, request, session
-
+from flask import Blueprint, jsonify, request
+from http import HTTPStatus
 from src.core.enums.tipoComida_enum import TipoComida
 from src.core.services.authorizedMealsService import MealsService
 from src.web.handlers.pagination import parse_page_size
@@ -39,7 +39,7 @@ def index():
         )
         sectores = MealsService.get_sectors()
     except ValueError as exception:
-        return jsonify({"error": str(exception)}), 400
+        return jsonify({"error": str(exception)}), HTTPStatus.BAD_REQUEST
 
     return jsonify({
         "comidas": resultado["solicitudesComida"],
@@ -55,7 +55,7 @@ def index():
             for sector in sectores
         ],
         "tipos_comida": [tipo.value for tipo in TipoComida],
-    }), 200
+    }), HTTPStatus.OK
 
 
 @meals_api_bp.route("/<string:dni>", methods=["GET"])
@@ -69,10 +69,10 @@ def by_person(dni):
             request.args.get("fecha", "").strip(),
         )
     except ValueError as error:
-        return jsonify({"error": str(error)}), 400
+        return jsonify({"error": str(error)}), HTTPStatus.BAD_REQUEST
 
     if resultado is None:
-        return jsonify({"error": f"No existe una persona registrada con DNI {dni}."}), 404
+        return jsonify({"error": f"No existe una persona registrada con DNI {dni}."}), HTTPStatus.NOT_FOUND
 
     persona = resultado["persona"]
     return jsonify({
@@ -82,4 +82,4 @@ def by_person(dni):
         },
         "fecha": resultado["fecha"],
         "comidas": resultado["solicitudes"],
-    }), 200
+    }), HTTPStatus.OK
