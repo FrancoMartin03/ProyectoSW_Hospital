@@ -72,28 +72,13 @@ class SectorService:
         """funcion para crear un sector, primero se validan todos los datos que se pasaron en el formulario
         una vez validados se instancia un sector (hay datos que el modelo los asigna automaticamente: activo=true y las fechas en el momento en que se envia)
         luego se envia la consulta a la base de datos y se hace commit, en caso de error se hace rollback"""
-        # --Validacion sobre nombre --#
-        if not dto.nomb:
-            raise ValueError("Debe ingresar un nombre de sector")
-        nombre_limpio=dto.nomb.strip()
-        if len(nombre_limpio) > 100:
-            raise ValueError("El nombre ingresado supera los caracateres maximos(100)")
-        # Permite letras (con tildes y ñ/Ñ), dígitos, espacios, puntos y paréntesis con ese patrón
-        if not re.match(r'^[a-zA-ZáéíóúÁÉÍÓÚñÑ0-9\s().]+$', nombre_limpio):
-            raise ValueError("El nombre del sector solo puede contener letras, números, espacios, puntos y paréntesis.")
-        
-        control = db.session.scalar(select(Sector).where(func.lower(Sector.nombre) == nombre_limpio.lower()))
+        control = db.session.scalar(select(Sector).where(func.lower(Sector.nombre) == dto.nomb.lower()))
         if control is not None:
             raise ValueError("Este nombre de sector ya está siendo utilizado")
-        # --Validacion descripcion --#
-        desc_limpia = dto.desc.strip() if dto.desc else None
-        if desc_limpia and len(desc_limpia) > 255:
-            raise ValueError("La descripcion supera los caracteres maximos(255)")
         # -- Validacion jefes de servicio --#
         usuarios_jefes: list[Usuario] = []
         if dto.jefes_ids:
-            # por las dudas veo que no haya repetidos
-            ids_unicos = list(set(dto.jefes_ids))
+            ids_unicos = dto.jefes_ids
 
             consulta = (
                 select(Usuario)
@@ -117,11 +102,11 @@ class SectorService:
                 #  Validar que no pertenezcan ya a otro sector
                 if us.sector_id is not None:
                     raise ValueError(f"El usuario '{us.nombreCompleto}' ya se encuentra asignado a otro sector.")
-
+                #si cambian el modelo cambiar como se forma el mensaje
             usuarios_jefes = usuarios_encontrados
         #instancio
         new_sector= Sector(
-            nombre=nombre_limpio,
+            nombre=dto.nomb,
             descripcion=dto.desc,
             usuarios=usuarios_jefes
         )
