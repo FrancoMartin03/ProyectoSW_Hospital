@@ -1,0 +1,158 @@
+from dataclasses import asdict
+from datetime import date
+from http import HTTPStatus
+
+from flask import Blueprint, g, jsonify, request
+
+from src.core.DTOs.delivery_dto import PersonaEntregaDTO, RegistrarEntregasDTO
+from src.core.enums.tipoComida_enum import TipoComida
+from src.core.services.deliveryService import (
+    DeliveryService,
+    InvalidMealTypeError,
+    InvalidResponsibleDNIError,
+    MealAlreadyDeliveredError,
+    MealNotAuthorizedError,
+)
+from src.web.handlers.pagination import parse_page_size
+from .decorators import permission_required, token_required
+
+
+delivery_api_bp = Blueprint("deliveries_api", __name__, url_prefix="/api/deliveries")
+
+
+@delivery_api_bp.route("/", methods=["GET"])
+@token_required
+@permission_required("listar_entregas")
+def list_deliveries():
+    """Devuelve las entregas aplicando filtros y paginación."""
+    page = max(request.args.get("page", 1, type=int), 1)
+    per_page = parse_page_size(request.args.get("per_page", 25))
+    filters = {
+        "fecha_desde": request.args.get("fecha_desde", ""),
+        "fecha_hasta": request.args.get("fecha_hasta", ""),
+        "sector": request.args.get("sector_id", type=int),
+        "tipo_comida": request.args.get("tipo_comida", ""),
+    }
+
+    try:
+        resultado = DeliveryService.get_paginated_deliveries(
+            page=page, per_page=per_page, filters=filters
+        )
+        sectores = DeliveryService.get_delivery_sectors()
+    except ValueError as error:
+        return jsonify({"error": str(error)}), HTTPStatus.BAD_REQUEST
+
+    return jsonify({
+        "total": resultado["total"],
+        "pages": resultado["pages"],
+        "current_page": resultado["current_page"],
+        "per_page": per_page,
+        "deliveries": [asdict(delivery) for delivery in resultado["deliveries"]],
+        "filters": filters,
+        "sectores": [
+            {"sector_id": sector.sector_id, "nombre": sector.nombre}
+            for sector in sectores
+        ],
+        "tipos_comida": [tipo.value for tipo in TipoComida],
+    }), HTTPStatus.OK
+
+
+@delivery_api_bp.route("/", methods=["POST"])
+@token_required
+@permission_required("registrar_entregas")
+def register_delivery():
+    """Registra una o más entregas recibidas en el cuerpo JSON."""
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"error": "El cuerpo debe ser un objeto JSON válido."}), HTTPStatus.BAD_REQUEST
+
+    personas = data.get("personas")
+    if not isinstance(personas, list) or not personas:
+        return jsonify({"error": "Se debe indicar al menos una persona."}), HTTPStatus.BAD_REQUEST
+
+    try:
+        registro_dto = RegistrarEntregasDTO(
+            personas=[PersonaEntregaDTO(**persona) for persona in personas]
+        )
+        entregas = DeliveryService.register_deliveries(g.user.user_id, registro_dto)
+    except TypeError as error:
+        return jsonify({
+            "error": "Formato de datos de persona inválido.",
+            "details": str(error),
+        }), HTTPStatus.BAD_REQUEST
+    except MealNotAuthorizedError as error:
+        return jsonify({
+            "error": f"El DNI {error.dni} no posee autorización vigente para esa comida."
+        }), HTTPStatus.UNPROCESSABLE_ENTITY
+    except MealAlreadyDeliveredError as error:
+        return jsonify({
+            "error": f"La comida de {error.dni} ya fue entregada o está duplicada."
+        }), HTTPStatus.CONFLICT
+    except InvalidMealTypeError as error:
+        return jsonify({
+            "error": f"Tipo de comida o menú inválido para {error.dni}."
+        }), HTTPStatus.BAD_REQUEST
+    except InvalidResponsibleDNIError as error:
+        return jsonify({
+            "error": f"No existe una persona responsable con DNI {error.dni}."
+        }), HTTPStatus.NOT_FOUND
+
+    return jsonify({
+        "message": "Entregas registradas exitosamente.",
+        "deliveries": [
+            {
+                "entrega_id": entrega.entrega_id,
+                "autorizacion_id": entrega.autorizacion_id,
+                "solicitud_id": entrega.solicitud_id,
+                "persona_dni": entrega.persona_dni,
+                "responsable_dni": entrega.responsable_dni,
+                "fecha_hora_entrega": entrega.fechahora.isoformat(),
+            }
+            for entrega in entregas
+        ],
+    }), HTTPStatus.CREATED
+
+
+@delivery_api_bp.route("/<int:delivery_id>", methods=["GET"])
+@token_required
+@permission_required("listar_entregas_detalle")
+def get_delivery(delivery_id):
+    """Devuelve el detalle de una entrega."""
+    detalle = DeliveryService.get_delivery_detail(delivery_id)
+    if detalle is None:
+        return jsonify({"error": "Entrega no encontrada."}), HTTPStatus.NOT_FOUND
+
+    return jsonify(asdict(detalle)), HTTPStatus.OK
+
+
+@delivery_api_bp.route("/summary", methods=["GET"])
+@token_required
+@permission_required("ver_resumen_entregas")
+def summary():
+    """Devuelve el resumen de solicitudes autorizadas y entregas realizadas."""
+    fecha_solicitada = request.args.get("fecha")
+    filters = {
+        "fecha": (
+            fecha_solicitada.strip()
+            if fecha_solicitada is not None
+            else date.today().isoformat()
+        ),
+        "tipo_comida": request.args.get("tipo_comida", "").strip(),
+        "sector": request.args.get("sector", "").strip(),
+    }
+
+    try:
+        resumen = DeliveryService.get_delivery_summary(filters)
+        sectores = DeliveryService.get_delivery_sectors()
+    except ValueError as error:
+        return jsonify({"error": str(error)}), HTTPStatus.BAD_REQUEST
+
+    return jsonify({
+        "summary": resumen,
+        "filters": filters,
+        "sectores": [
+            {"sector_id": sector.sector_id, "nombre": sector.nombre}
+            for sector in sectores
+        ],
+        "tipos_comida": [tipo.value for tipo in TipoComida],
+    }), HTTPStatus.OK
