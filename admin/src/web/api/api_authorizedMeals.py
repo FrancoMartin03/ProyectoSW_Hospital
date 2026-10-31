@@ -7,10 +7,10 @@ from src.web.handlers.permisos import permission_required
 from .decorators import token_required
 
 
-meals_bp = Blueprint("api_meals", __name__, url_prefix="/api/authorized-meals")
+meals_api_bp = Blueprint("meals_api", __name__, url_prefix="/api/authorized-meals")
 
 
-@meals_bp.route("/", methods=["GET"], strict_slashes=False)
+@meals_api_bp.route("/", methods=["GET"], strict_slashes=False)
 @token_required
 @permission_required("ver_comidas_autorizadas")
 def index():
@@ -61,7 +61,7 @@ def index():
     }), 200
 
 
-@meals_bp.route("/<string:dni>", methods=["GET"])
+@meals_api_bp.route("/<string:dni>", methods=["GET"])
 @token_required
 @permission_required("ver_comidas_autorizadas_persona")
 def by_person(dni):

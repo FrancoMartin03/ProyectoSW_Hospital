@@ -101,6 +101,8 @@ def create_app(env_name='development'):
     # Blueprint de la API de Autenticación
     from src.web.api.auth import auth_api_bp
     app.register_blueprint(auth_api_bp)
+    from src.web.api.api_authorizedMeals import meals_api_bp
+    app.register_blueprint(meals_api_bp)
 
     # Deshabilitar almacenamiento en caché para respuestas HTML
     @app.after_request
