@@ -15,9 +15,6 @@ meals_api_bp = Blueprint("meals_api", __name__, url_prefix="/api/authorized-meal
 @permission_required("ver_comidas_autorizadas")
 def index():
     """Devuelve solicitudes autorizadas o entregadas que coinciden con los filtros."""
-    if session.get("user_id") is None:
-        return jsonify({"error": "Debés iniciar sesión para ver las solicitudes autorizadas."}), 401
-
     page = max(request.args.get("page", 1, type=int), 1)
     per_page = parse_page_size(request.args.get("per_page", 25))
     filters = {
@@ -66,9 +63,6 @@ def index():
 @permission_required("ver_comidas_autorizadas_persona")
 def by_person(dni):
     """Devuelve las solicitudes autorizadas de una persona para una fecha."""
-    if session.get("user_id") is None:
-        return jsonify({"error": "Debés iniciar sesión para ver las solicitudes autorizadas."}), 401
-
     try:
         resultado = MealsService.get_meals_by_id(
             dni,
