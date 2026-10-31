@@ -21,7 +21,12 @@ INSERT INTO permiso ("nombrePermiso") VALUES
     ('gestionar_cupos'),
     ('gestionar_pedidos'),
     ('gestionar_entregas/pedidos'),
-    ('autorizar_pedidos'),
+    ('authorization_index'),
+    ('authorization_show'),
+    ('authorization_update'),
+    ('authorization_reject'),
+    ('authorization_dates_index'),
+    ('resident_lunch_new'),
     ('registrar_entregas'),
     ('listar_entregas'),
     ('ver_reportes'),
@@ -68,7 +73,9 @@ SELECT r.rol_id, p.permiso_id
 FROM rol r, permiso p
 WHERE r.nombre = 'Servicio de Alimentación' 
   AND p."nombrePermiso" IN (
-      'gestionar_personal', 'gestionar_cupos', 'autorizar_pedidos', 'ver_reportes', 
+      'gestionar_personal', 'gestionar_cupos', 'authorization_index', 'authorization_show',
+      'authorization_update', 'authorization_reject', 'authorization_dates_index',
+      'resident_lunch_new', 'ver_reportes',
       'ver_configuracion_general', 'gestionar_entregas/pedidos', 'registrar_entregas', 
       'listar_entregas', 'ver_resumen_entregas', 'ver_comidas_autorizadas', 'ver_cupos', 
       'ver_resumenes', 'ver_resumen_autorizaciones', 'ver_resumen_pedidos', 
