@@ -4,12 +4,14 @@ from src.core.enums.tipoComida_enum import TipoComida
 from src.core.services.authorizedMealsService import MealsService
 from src.web.handlers.pagination import parse_page_size
 from src.web.handlers.permisos import permission_required
+from .decorators import token_required
 
 
 meals_bp = Blueprint("api_meals", __name__, url_prefix="/api/authorized-meals")
 
 
 @meals_bp.route("/", methods=["GET"], strict_slashes=False)
+@token_required
 @permission_required("ver_comidas_autorizadas")
 def index():
     """Devuelve solicitudes autorizadas o entregadas que coinciden con los filtros."""
@@ -60,7 +62,8 @@ def index():
 
 
 @meals_bp.route("/<string:dni>", methods=["GET"])
-@permission_required("ver_comidas_autorizadas")
+@token_required
+@permission_required("ver_comidas_autorizadas_persona")
 def by_person(dni):
     """Devuelve las solicitudes autorizadas de una persona para una fecha."""
     if session.get("user_id") is None:
