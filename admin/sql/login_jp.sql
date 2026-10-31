@@ -1,5 +1,5 @@
 -- ==========================================
--- SCRIPT LIMPIO - INICIALIZACIÓN Y DATOS DEMO
+-- SCRIPT COMPLETO - INICIALIZACIÓN Y DATOS DEMO (CON PERMISOS GRANULARES DE PERSONAL)
 -- ==========================================
 
 BEGIN;
@@ -13,11 +13,15 @@ VALUES
     ('Sector Comedor')
 ON CONFLICT (nombre) DO NOTHING;
 
--- 3. INSERTAR PERMISOS GLOBALES DEL SISTEMA
+-- 3. INSERTAR PERMISOS GLOBALES DEL SISTEMA (Actualizado con permisos granulares de personal)
 INSERT INTO permiso ("nombrePermiso") VALUES 
     ('gestionar_usuarios'),
     ('gestionar_sectores'),
-    ('gestionar_personal'),
+    ('listar_personal'),
+    ('crear_personal'),
+    ('editar_personal'),
+    ('eliminar_personal'),
+    ('importar_personal'),
     ('gestionar_cupos'),
     ('gestionar_pedidos'),
     ('gestionar_entregas/pedidos'),
@@ -51,25 +55,27 @@ FROM rol r, permiso p
 WHERE r.nombre = 'Administrador'
 ON CONFLICT DO NOTHING;
 
--- B. Jefe de Servicio: Gestión de pedidos y personal de su sector
+-- B. Jefe de Servicio: Gestión de pedidos y permisos granulares de personal de su sector (listar, crear, editar, eliminar)
 INSERT INTO rol_permiso (rol_id, permiso_id)
 SELECT r.rol_id, p.permiso_id
 FROM rol r, permiso p
 WHERE r.nombre = 'Jefe de Servicio' 
   AND p."nombrePermiso" IN (
-      'gestionar_personal', 'gestionar_pedidos', 'ver_reportes', 
+      'listar_personal', 'crear_personal', 'editar_personal', 'eliminar_personal',
+      'gestionar_pedidos', 'ver_reportes', 'importar_personal',
       'ver_configuracion_general', 'ver_cupos', 'ver_resumenes', 
       'ver_resumen_pedidos', 'listar_sector_especifico', 'ver_personal_sector'
   )
 ON CONFLICT DO NOTHING;
 
--- C. Servicio de Alimentación: Gestión de cupos, autorización de pedidos y reportes consolidados
+-- C. Servicio de Alimentación: Gestión integral de personal (incluyendo importación), cupos, autorización de pedidos y reportes
 INSERT INTO rol_permiso (rol_id, permiso_id)
 SELECT r.rol_id, p.permiso_id
 FROM rol r, permiso p
 WHERE r.nombre = 'Servicio de Alimentación' 
   AND p."nombrePermiso" IN (
-      'gestionar_personal', 'gestionar_cupos', 'autorizar_pedidos', 'ver_reportes', 
+      'listar_personal', 'crear_personal', 'editar_personal', 'eliminar_personal', 'importar_personal',
+      'gestionar_cupos', 'autorizar_pedidos', 'ver_reportes', 
       'ver_configuracion_general', 'gestionar_entregas/pedidos', 'registrar_entregas', 
       'listar_entregas', 'ver_resumen_entregas', 'ver_comidas_autorizadas','ver_comidas_autorizadas_persona', 'ver_cupos', 
       'ver_resumenes', 'ver_resumen_autorizaciones', 'ver_resumen_pedidos', 
@@ -223,7 +229,7 @@ FROM persona p
 WHERE p.sector_id IS NOT NULL
 ON CONFLICT DO NOTHING;
 
--- 11. CATÁLOGO DE MENÚS POR USUARIO
+-- 11. CATÁLOGOS DE MENÚS POR USUARIO
 INSERT INTO menu ("tipoMenu_id", "tipoComida", usuario_id)
 SELECT tm.tipo_menu_id, c.tipo_comida::tipocomida, u.user_id
 FROM usuario u

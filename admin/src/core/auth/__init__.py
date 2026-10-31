@@ -40,7 +40,11 @@ def is_token_revoked(payload):
 
 def has_permission(user, permission_name):
     """Verifica si el usuario cuenta con un permiso específico."""
-    if not user:
+    if not user or not user.rol or not user.rol.permisos:
         return False
-    # agregar logica de permisos de los usuarios.
-    return True
+    
+    # Compara contra el atributo nombrePermiso de la tabla permiso
+    return any(
+        getattr(p, 'nombrePermiso', getattr(p, 'nombre', None)) == permission_name 
+        for p in user.rol.permisos
+    )

@@ -46,3 +46,25 @@ def token_required(view):
 
     return wrapped_view
 
+# Para usar como en la app privada, solo con poner la linea de decorador @permission_required('nombre_permiso') debajo de @token_required, se verifica si el usuario tiene el permiso requerido. Si no lo tiene, devuelve 403.
+def permission_required(permission_name):
+    """
+    Decorador para la API REST que verifica si el usuario autenticado (g.user) 
+    posee el permiso requerido. Debe usarse siempre debajo de @token_required.
+    """
+    def decorator(view):
+        @wraps(view)
+        def wrapped_view(*args, **kwargs):
+            # g.user ya fue inyectado previamente por @token_required
+            if not getattr(g, 'user', None):
+                return error_response("No autorizado.", HTTPStatus.UNAUTHORIZED)
+            
+            if not has_permission(g.user, permission_name):
+                return error_response(
+                    "No cuenta con los permisos necesarios para realizar esta acción.", 
+                    HTTPStatus.FORBIDDEN
+                )
+                
+            return view(*args, **kwargs)
+        return wrapped_view
+    return decorator

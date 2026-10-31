@@ -16,8 +16,10 @@ def user_to_dict(user):
     return {
         "id": user.user_id,
         "nombreCompleto": user.nombreCompleto,
-        "role": user.rol_id,                            #podria mejorarse y mostrar el string del rol
+        "role": user.rol.nombre if user.rol else "Sin Rol",
         "email": user.email,
+        "sector": user.sector.nombre if user.sector else "Sin asignar",
+        "permisos": [p.nombrePermiso for p in user.rol.permisos] if user.rol and user.rol.permisos else []
         # Agregar otros campos según sea necesario
     }
 
@@ -32,9 +34,8 @@ def login():
         return error_response("Email y contraseña son requeridos.", HTTPStatus.BAD_REQUEST)
 
     try: 
-        user = check_user_credentials(email.strip(), password)
-        #user = AuthService.authenticate(email.strip(), password)            
-        #Estaria mal usar la logica de validar el email, la contraseña y el estado del usuario que esta en authService.py=
+        #user = check_user_credentials(email.strip(), password)
+        user = AuthService.authenticate(email.strip(), password)      #Estaria mal usar la logica de validar el email, la contraseña y el estado del usuario que esta en authService.py
         token, expires_at = create_access_token(user)
         return jsonify(
                 access_token=token,
@@ -42,7 +43,7 @@ def login():
                 expires_at=expires_at.isoformat(),
                 user=user_to_dict(user)
             )
-    except ValueError as e:
+    except ValueError as e:                          #entonces si el servicio lanza un error con el mail o contraseña, se muestra aca.
         return error_response(str(e), HTTPStatus.UNAUTHORIZED)
 
 
