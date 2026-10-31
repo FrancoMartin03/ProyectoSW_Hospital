@@ -39,7 +39,7 @@
                            placeholder="Ej. Terapia Intensiva, Guardia, Pediatría..." 
                            maxlength="100" 
                            required 
-                           pattern="[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+"
+                           pattern="^[a-zA-ZáéíóúÁÉÍÓÚñÑ0-9\s().]+$"
                            oninput="this.setCustomValidity('')"
                            oninvalid="this.validity.patternMismatch ? this.setCustomValidity('Solo se permiten letras y espacios (sin números ni caracteres especiales).') : this.setCustomValidity('Completá este campo con el nombre del sector.')"
                            value="{{ form_data.nombre if form_data is defined and form_data.nombre else (form_data.nomb if form_data is defined and form_data.nomb else '') }}">

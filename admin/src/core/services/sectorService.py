@@ -72,28 +72,13 @@ class SectorService:
         """funcion para crear un sector, primero se validan todos los datos que se pasaron en el formulario
         una vez validados se instancia un sector (hay datos que el modelo los asigna automaticamente: activo=true y las fechas en el momento en que se envia)
         luego se envia la consulta a la base de datos y se hace commit, en caso de error se hace rollback"""
-        # --Validacion sobre nombre --#
-        if not dto.nomb:
-            raise ValueError("Debe ingresar un nombre de sector")
-        nombre_limpio=dto.nomb.strip()
-        if len(nombre_limpio) > 100:
-            raise ValueError("El nombre ingresado supera los caracateres maximos(100)")
-
-        if not nombre_limpio.replace(" ", "").isalpha(): #valida formato
-            raise ValueError("El nombre del sector solo puede contener letras y espacios.")
-        
-        control = db.session.scalar(select(Sector).where(func.lower(Sector.nombre) == nombre_limpio.lower()))
+        control = db.session.scalar(select(Sector).where(func.lower(Sector.nombre) == dto.nomb.lower()))
         if control is not None:
             raise ValueError("Este nombre de sector ya está siendo utilizado")
-        # --Validacion descripcion --#
-        desc_limpia = dto.desc.strip() if dto.desc else None
-        if desc_limpia and len(desc_limpia) > 255:
-            raise ValueError("La descripcion supera los caracteres maximos(255)")
         # -- Validacion jefes de servicio --#
         usuarios_jefes: list[Usuario] = []
         if dto.jefes_ids:
-            # por las dudas veo que no haya repetidos
-            ids_unicos = list(set(dto.jefes_ids))
+            ids_unicos = dto.jefes_ids
 
             consulta = (
                 select(Usuario)
@@ -117,11 +102,11 @@ class SectorService:
                 #  Validar que no pertenezcan ya a otro sector
                 if us.sector_id is not None:
                     raise ValueError(f"El usuario '{us.nombreCompleto}' ya se encuentra asignado a otro sector.")
-
+                #si cambian el modelo cambiar como se forma el mensaje
             usuarios_jefes = usuarios_encontrados
         #instancio
         new_sector= Sector(
-            nombre=nombre_limpio,
+            nombre=dto.nomb,
             descripcion=dto.desc,
             usuarios=usuarios_jefes
         )
@@ -151,9 +136,10 @@ class SectorService:
         nombre = filters.get("nombre")
         if nombre:
             nombre_limpio=nombre.strip()
-            if not nombre_limpio.replace(" ", "").isalpha(): #valida formato
-                        raise ValueError("El nombre del sector solo puede contener letras y espacios.")
-            consulta = consulta.where(Sector.nombre == nombre_limpio)
+            # Permite letras (con tildes y ñ/Ñ), dígitos, espacios, puntos y paréntesis con ese patrón
+            if not re.match(r'^[a-zA-ZáéíóúÁÉÍÓÚñÑ0-9\s().]+$', nombre_limpio):
+                raise ValueError("El nombre del sector solo puede contener letras, números, espacios, puntos y paréntesis.")
+            consulta = consulta.where(func.lower(Sector.nombre) == nombre_limpio.lower())
 
         jefe_id = filters.get("jefe_id")
         if jefe_id is not None: #valido que el id de jefe exista y que el
@@ -217,23 +203,14 @@ class SectorService:
           luego se arma la consulta, se define la paginacion y se devuelven los datos necesarios"""
         page=max(page or 1, 1)
         per_page= min(max(per_page or 25, 1), 25)
-        #parsear_fecha, lo parsea y luego valida el formato
-        fecha_val=parsear_fecha(filters.get("fecha"), "Fecha")
-        if fecha_val> date.today():
-            raise ValueError("La fecha ingresada aún no sucedió")
         consulta=(
             select(Persona)
-            .distinct()
             .options(joinedload(Persona.tipo))
-            .join(HistorialSector, Persona.dni == HistorialSector.persona_dni)
             .where(
-                HistorialSector.sector_id==filters["sector"],
+                Persona.sector_id==filters["sector"],
                 Persona.activo == True,
-                func.date(HistorialSector.fecha_desde) <= fecha_val,
-                or_(HistorialSector.fecha_hasta.is_(None),
-                    func.date(HistorialSector.fecha_hasta) >= fecha_val
-                )
             )
+            .order_by(Persona.nombreCompleto)
         )
         try:
             consulta_total = select(func.count()).select_from(consulta.subquery()) #total para paginacion
@@ -275,8 +252,9 @@ class SectorService:
         nombre_limpio = dto.nomb.strip()
         if len(nombre_limpio) > 100:
             raise ValueError("El nombre no puede superar los 100 caracteres.")
-        if not nombre_limpio.replace(" ", "").isalpha():
-            raise ValueError("El nombre del sector solo puede contener letras y espacios.")
+        # Permite letras (con tildes y ñ/Ñ), dígitos, espacios, puntos y paréntesis con ese patrón
+        if not re.match(r'^[a-zA-ZáéíóúÁÉÍÓÚñÑ0-9\s().]+$', nombre_limpio):
+            raise ValueError("El nombre del sector solo puede contener letras, números, espacios, puntos y paréntesis.")
         # Validar unicidad excluyendo el propio sector que se está editando
         sector_existente = db.session.scalar(
             select(Sector).where(

@@ -6,6 +6,7 @@ from src.core.modelos.users.rol import Rol
 from src.core.services.sectorService import SectorService
 from src.core.services.userService import UserService
 from src.core.DTOs.sector_dto import SectorCreateDTO, SectorUpdateDTO
+from src.core.validators.sectorValidator import validar_crear_sector
 from datetime import date
 from sqlalchemy import func, select 
 from src.core.database import db
@@ -24,11 +25,21 @@ def create():
     jefes_disponibles = SectorService.get_jefes_disponibles()
     
     if request.method == 'POST':
-        info_sector = request.form
-        # obtengo la lista de jefes de la seleccion multiple
-        jefes_ids = request.form.getlist('jefes_ids')
+        datos_form = {
+            "nomb": request.form.get("nomb") or request.form.get("nombre"),
+            "desc": request.form.get("desc") or request.form.get("descripcion"),
+            # obtengo la lista de jefes de la seleccion multiple
+            "jefes_ids": request.form.getlist('jefes_ids')
+        }
+        #valida datos
+        datos_normalizados, errores = validar_crear_sector(datos_form)
+
+        if errores:
+            mensaje_unificado = " ".join(errores.values()) #todos los errores juntos
+            flash(mensaje_unificado, 'danger')
+            return redirect(url_for('sector.create'))
         try:
-            create_dto = SectorCreateDTO.from_dict(info_sector, jefes_ids=jefes_ids)
+            create_dto = SectorCreateDTO.from_dict(datos_normalizados, jefes_ids=datos_normalizados["jefes_ids"])
             new_sector_dto = SectorService.create_sector(create_dto)
             
             success_payload = {"message": f"Sector '{new_sector_dto.nomb}' creado exitosamente.", "status": 201, "sector_id": getattr(new_sector_dto, 'sector_id', None)}
@@ -43,7 +54,7 @@ def create():
             print(f"[API CONSOLE LOG] 400 Bad Request: {error_payload}")
 
             flash(str(err), 'danger')
-            return redirect(url_for('sector.create'))
+            return redirect(url_for('sector.create')) 
             #return jsonofy({"error": error al crear el sector}). 400
     return render_template('sectors/crear_sector.html', form_data={}, jefes_disponibles=jefes_disponibles,jef_seleccionado=[])
 
@@ -104,13 +115,7 @@ def index():
         estado_bool = True
 
     #Filtro Nombre
-    nombre_ver = request.args.get('nombre', '').strip()
-    nombre=None
-    if nombre_ver:
-        if not nombre_ver.replace(" ", "").isalpha(): #valida formato
-            flash('El filtro de nombre solo puede contener letras, números y espacios.','warning',)
-            return redirect(url_for("sector.index"))
-        nombre=nombre_ver
+    nombre= request.args.get('nombre', '').strip()
     #Filtro Jefe de Servicio
     jefe_id_ver = request.args.get('jefe_id', "").strip()
     jefe_id= None
@@ -226,8 +231,7 @@ def get_sector(sector_id):
 def get_sector_personnel(sector_id):
     """se obtiene el personal activo (que trabaja actualmente en el hospital), se obtiene id del usuario conectado,
     se verifica si es jefe de servicio y si es del sector seleccionado, sino da error 403 y redirecciona al home
-    se envia al service y si no existe el sector se informa un 404, sino se devuelve el sector con el personal
-    ademas se permite filtrar por fecha"""
+    se envia al service y si no existe el sector se informa un 404, sino se devuelve el sector con el personal"""
     usuario_id = session.get('user_id')
     usuario = UserService.get_user_by_id(usuario_id)
 
@@ -251,16 +255,11 @@ def get_sector_personnel(sector_id):
 
         flash(str(err), "danger")
         return redirect(url_for("sector.index"))
-    
-    fecha = request.args.get('fecha', '').strip() or None
-    if not fecha:
-        fecha = date.today().strftime('%Y-%m-%d')
 
     page = max(request.args.get('page', 1, type=int), 1)
     per_page = parse_page_size(request.args.get('per_page', 25))
     filters = {
         "sector": sector_id,
-        "fecha": fecha
     }
     try:
         result = SectorService.get_sector_personnel(page=page, per_page=per_page, filters=filters)
@@ -275,9 +274,9 @@ def get_sector_personnel(sector_id):
         flash(str(err), "warning")
         return redirect(url_for("sector.get_sector_personnel", sector_id=sector_id))
     
-    return render_template('sectors/personal_sector.html',personal=result)
+    return render_template('sectors/personal_sector.html',personal=result,per_page=per_page,sector_id=sector_id,query_args={"sector_id": sector_id})
 
-@sector_bp.route('/<int:sector_id>/delete', methods=['POST','DELETE'])
+@sector_bp.route('/<int:sector_id>/delete', methods=['POST','DELETE']) 
 @permission_required('eliminar_sector')
 def delete(sector_id):
     """controller para poder eliminar un sector, si no se encuentra el sector se devuelve un 404
