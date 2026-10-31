@@ -15,7 +15,7 @@ import re
 sector_bp = Blueprint('sector', __name__, url_prefix='/api/sectors')
 
 @sector_bp.route('/create', methods=['GET','POST'])
-@permission_required('crear_sector') 
+@permission_required('sector_new') 
 def create():
     """aca se crea un sector nuevo, se obtienen los jefes disponibles para asignar a sectores, que es opcional hacerlo
     luego al momento de crear se obtienen los datos ingresados, se crea un dto y se lo envia a la funcion del service
@@ -59,7 +59,7 @@ def create():
     return render_template('sectors/crear_sector.html', form_data={}, jefes_disponibles=jefes_disponibles,jef_seleccionado=[])
 
 @sector_bp.route('/<int:sector_id>/edit', methods=['POST', 'PUT'])
-@permission_required('editar_sector')
+@permission_required('sector_update')
 def update(sector_id):
     """controller para realizar la edicion, se obtienen los datos del formulario para poder realizar la edicion
     luego se crea un dto que se envia al service, si el service devuelve el update dto se muestra un mensaje de exito
@@ -92,7 +92,7 @@ def update(sector_id):
 
 
 @sector_bp.route('/', methods=['GET'])
-@permission_required('listar_sectores') 
+@permission_required('sector_index') 
 def index():
     """obtener el listado de sectores, se realiza la validacion de los filtros que se ingresan
     para algunis selects se verifican que esten en opciones validas y para otros que sean de tipos de datos validos
@@ -183,7 +183,7 @@ def index():
                            per_page=per_page,query_args=query_args)
 
 @sector_bp.route('/<int:sector_id>', methods=['GET'])
-@permission_required('listar_sector_especifico')   
+@permission_required('sector_show')   
 def get_sector(sector_id):
     """obtener un sector específico, se verifica que si es jefe de servicio solo pueda entrar al suyo
      se envia a service el id de sector, en caso de error se levanta una excepcion
@@ -220,14 +220,14 @@ def get_sector(sector_id):
     # voy a hacer que se obtengan los jefes si se tiene permiso para editar
     jefes_candidatos = []
     jefes_actuales_ids = []
-    if check_permission('editar_sector'):
+    if check_permission('sector_update'):
         jefes_candidatos = SectorService.get_jefes_para_edicion(sector_id)
         jefes_actuales_ids = [j.user_id for j in sector_dto.jefes]
 
     return render_template('sectors/sector_detallado.html', sector=sector_dto, jefes_disponibles=jefes_candidatos, selected_jefes=jefes_actuales_ids, has_permission=check_permission)
 
 @sector_bp.route('/<int:sector_id>/personnel', methods=['GET'])
-@permission_required('ver_personal_sector')
+@permission_required('sector_personnel')
 def get_sector_personnel(sector_id):
     """se obtiene el personal activo (que trabaja actualmente en el hospital), se obtiene id del usuario conectado,
     se verifica si es jefe de servicio y si es del sector seleccionado, sino da error 403 y redirecciona al home
@@ -277,7 +277,7 @@ def get_sector_personnel(sector_id):
     return render_template('sectors/personal_sector.html',personal=result,per_page=per_page,sector_id=sector_id,query_args={"sector_id": sector_id})
 
 @sector_bp.route('/<int:sector_id>/delete', methods=['POST','DELETE']) 
-@permission_required('eliminar_sector')
+@permission_required('sector_destroy')
 def delete(sector_id):
     """controller para poder eliminar un sector, si no se encuentra el sector se devuelve un 404
     si se realiza la eliminacion se informa que se elimino correctamente, en caso de que no se pueda eliminar pero si desactivar

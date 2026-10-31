@@ -34,7 +34,7 @@ def obtener_query_args(agrupamiento, filters):
 summary_bp = Blueprint('summary', __name__, url_prefix='/api/summaries')
 
 @summary_bp.route('/', methods=['GET'])
-@permission_required('ver_resumenes')
+@permission_required('summary_index')
 def index():
     """Esta funcion lo que hace es mostrar el template con las distintas opciones de resumenes"""
     success_payload = {"message": "Pantalla de opciones de resúmenes cargada con éxito.", "status": 200}
@@ -42,7 +42,7 @@ def index():
     return render_template('summary/resumenes.html')
 
 @summary_bp.route('/requests', methods=['GET'])
-@permission_required('ver_resumen_pedidos') # decorador para verificar permisos
+@permission_required('summary_requests_show') # decorador para verificar permisos
 def list_requests():
     """obtener el resumen de pedidos de solicitudes de comida, va a tener distintos filtros que se pasan al service
     dentro se obtienen sectores y tipos de menu, para hacer un select y poder filtrar, 
@@ -99,7 +99,7 @@ def list_requests():
     )
 
 @summary_bp.route('/authorizations', methods=['GET'])
-@permission_required('ver_resumen_autorizaciones')
+@permission_required('summary_autorizations_show')
 def list_authorizations():
     """obtener el resumen de autorizaciones, tiene distintos filtros, se obtienen sectores y tipo menu, para poder filtrar por ellos
     se realiza paginacion, en try se obtienen los filtros elegidos y se envia a service, en caso de error se levanta excepcion
@@ -146,7 +146,7 @@ def list_authorizations():
 
 
 @summary_bp.route('/deliveries', methods=['GET']) 
-@permission_required('ver_resumen_entregas')
+@permission_required('summary_deliveries_show')
 def list_deliveries():
     """obtener el resumen de entregas, van a haber distinrtos filtros, para poder filtrar por sectores y tipo menu
     se obtienen llamando al service correspondiente, se realiza paginacion, en try se envian filtros obtenidos a service,
