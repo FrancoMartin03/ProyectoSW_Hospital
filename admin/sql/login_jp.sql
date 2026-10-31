@@ -31,6 +31,7 @@ INSERT INTO permiso ("nombrePermiso") VALUES
     ('ver_resumen_pedidos'),
     ('ver_resumen_autorizaciones'),
     ('ver_comidas_autorizadas'),
+    ('ver_comidas_autorizadas_persona'),
     ('ver_cupos'),
     ('listar_sectores'),
     ('listar_sector_especifico'),
@@ -70,7 +71,7 @@ WHERE r.nombre = 'Servicio de Alimentación'
   AND p."nombrePermiso" IN (
       'gestionar_personal', 'gestionar_cupos', 'autorizar_pedidos', 'ver_reportes', 
       'ver_configuracion_general', 'gestionar_entregas/pedidos', 'registrar_entregas', 
-      'listar_entregas', 'ver_resumen_entregas', 'ver_comidas_autorizadas', 'ver_cupos', 
+      'listar_entregas', 'ver_resumen_entregas', 'ver_comidas_autorizadas','ver_comidas_autorizadas_persona', 'ver_cupos', 
       'ver_resumenes', 'ver_resumen_autorizaciones', 'ver_resumen_pedidos', 
       'listar_sectores', 'listar_sector_especifico', 'ver_personal_sector', 'ver_entregas'
   )
@@ -84,7 +85,7 @@ WHERE r.nombre = 'Sector Comedor'
   AND p."nombrePermiso" IN (
       'registrar_entregas', 'ver_reportes', 'ver_configuracion_general', 
       'gestionar_entregas/pedidos', 'listar_entregas', 'ver_resumen_entregas', 'ver_resumenes', 
-      'ver_comidas_autorizadas', 'ver_cupos', 'listar_sectores', 
+      'ver_comidas_autorizadas', 'ver_comidas_autorizadas_persona', 'ver_cupos', 'listar_sectores', 
       'listar_sector_especifico', 'ver_personal_sector', 'ver_entregas', 
       'registrar_entrega'
   )
