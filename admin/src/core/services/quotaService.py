@@ -2,12 +2,10 @@ from sqlalchemy import select, func
 from src.core.database import db
 from src.core.modelos.cuotas.cuota import Cuota
 from src.core.modelos.sectores.sector import Sector
-from src.core.modelos.pedidos.pedido import Pedido
-from src.core.modelos.solicitudes.solicitudComida import SolicitudComida
-from src.core.modelos.solicitudes.menu import Menu
 from src.core.enums.tipoComida_enum import TipoComida
 from src.core.DTOs.quota_dto import QuotaDTO
-from src.core.exceptions import ForbiddenSectorError
+from src.core.exceptions import ForbiddenSectorError, DuplicatedQuotaError
+from sqlalchemy.exc import IntegrityError
 
 class QuotaService:
 
@@ -79,14 +77,6 @@ class QuotaService:
         sector_id = data.get('sector_id')
         tipo_comida = data.get('tipo_comida')
         cantidad = data.get('cantidad')
-        
-        # 2. valida que la cantidad sea un entero mayor a 0
-        if not isinstance(cantidad, int) or cantidad <= 0:
-            raise ValueError("La cantidad debe ser un número mayor a 0")
-
-        # 3. valida que el tipo de comida sea una de las opciones del enum
-        if tipo_comida not in [t.value for t in TipoComida]:
-            raise ValueError("Tipo de comida no válido")
 
         # 4. valida que el sector exista y esté activo
         sector = db.session.get(Sector, sector_id)
@@ -101,13 +91,25 @@ class QuotaService:
             )
         )
         if existente is not None:
-            raise ValueError("Ya existe un cupo para este sector y tipo de comida")
+            raise DuplicatedQuotaError("Ya existe un cupo para este sector y tipo de comida")
 
         # 6. crea el cupo y lo guarda en la base
         try:
             cuota = Cuota(sector_id=sector_id, tipoComida=tipo_comida, cupo_maximo=cantidad)
             db.session.add(cuota)
             db.session.commit()
+        except IntegrityError as e:
+            db.session.rollback()
+            restriccion = getattr(
+                getattr(e.orig,'diag', None),
+            "constraint_name",
+            None,
+        )
+            if restriccion == "uq_sector_tipo_comida":
+                raise DuplicatedQuotaError("Ya existe un cupo para este sector y tipo de comida"
+                ) from e
+            raise
+            
         except Exception:
             # 7. si algo falla al guardar, rollback para que la sesión quede limpia
             db.session.rollback()
@@ -116,7 +118,7 @@ class QuotaService:
     
     @staticmethod
     def update_quota(quota_id, data):
-        """Modifica un cupo, sin dejarlo por debajo de lo ya autorizado en un mismo día."""
+        """Modifica un cupo"""
         # 1. saca los datos del JSON que mandó el cliente
         cuota = db.session.get(Cuota, quota_id)
         sector_id = data.get('sector_id')
@@ -126,14 +128,6 @@ class QuotaService:
         # 2. valida que el cupo exista
         if cuota is None:
             raise ValueError("El cupo no existe")
-
-        # 3. valida que la cantidad sea un entero mayor a 0
-        if not isinstance(cantidad, int) or cantidad <= 0:
-            raise ValueError("La cantidad debe ser un número mayor a 0")
-
-        # 4. valida que el tipo de comida sea una de las opciones del enum
-        if tipo_comida not in [t.value for t in TipoComida]:
-            raise ValueError("Tipo de comida no válido")
 
         # 5. valida que el sector exista y esté activo
         sector = db.session.get(Sector, sector_id)
@@ -150,29 +144,7 @@ class QuotaService:
         )
 
         if existente is not None:
-            raise ValueError("Ya existe un cupo para este sector y tipo de comida") 
-
-        # 7. cuenta, por día, las solicitudes ya autorizadas o entregadas del sector y comida nuevos.
-        #    Se usa autorizacion_id y no el estado: al autorizar solo se carga la autorización,
-        #    y las entregadas también la tienen.
-        consulta = (
-            select(Pedido.Fecha, func.count())
-            .join(SolicitudComida, SolicitudComida.pedido_id == Pedido.pedido_id)
-            .join(Menu, Menu.menu_id == SolicitudComida.menu_id)
-            .where(
-                Pedido.sector_id == sector_id,
-                Menu.tipoComida == tipo_comida,
-                SolicitudComida.autorizacion_id.isnot(None))
-            .group_by(Pedido.Fecha)
-            )
-
-        # 8. el cupo no puede quedar por debajo del día con más autorizadas (400 en el controller).
-        #    Sin filas no hay nada autorizado y vale cualquier cantidad.
-        filas = db.session.execute(consulta).all()
-        if filas:
-            maximo = max(autorizadas for _, autorizadas in filas)
-            if cantidad < maximo:
-                raise ValueError(f"El cupo no puede ser menor a {maximo}: ya hay {maximo} solicitudes autorizadas o entregadas en un mismo día.")
+            raise DuplicatedQuotaError("Ya existe un cupo para este sector y tipo de comida") 
     
 
         try:
@@ -182,6 +154,17 @@ class QuotaService:
             cuota.cupo_maximo = cantidad
             
             db.session.commit()
+        except IntegrityError as e:
+            db.session.rollback()
+            restriccion = getattr(
+                getattr(e.orig,'diag', None),
+            "constraint_name",
+            None,
+        )
+            if restriccion == "uq_sector_tipo_comida":
+                raise DuplicatedQuotaError("Ya existe un cupo para este sector y tipo de comida"
+                ) from e
+            raise
         except Exception:
             # 10. si algo falla al guardar, rollback: el cupo queda como estaba
             db.session.rollback()

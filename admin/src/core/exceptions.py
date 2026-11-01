@@ -8,3 +8,6 @@ class AlreadyAuthorizedError(Exception):
 
 class DuplicatedRequestError(Exception):
     """Excepción para cuando un pedido no se puede crear porque ya existe otro para el mismo sector y fecha."""
+
+class DuplicatedQuotaError(Exception):
+    """Excepción para cuando un cupo no se puede crear porque ya existe otro para el mismo sector y tipo de comida."""

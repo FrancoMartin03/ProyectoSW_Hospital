@@ -2,10 +2,11 @@ from flask import Blueprint, jsonify, request, render_template, redirect, url_fo
 from src.core.services.quotaService import QuotaService
 from src.core.services.sectorService import SectorService
 from src.core.enums.tipoComida_enum import TipoComida
-from src.core.exceptions import ForbiddenSectorError
+from src.core.exceptions import ForbiddenSectorError, DuplicatedQuotaError
 from src.web.handlers.sesion import sector_del_usuario
 from src.web.handlers.permisos import permission_required
 from src.web.handlers.pagination import parse_page_size
+from src.core.validators.quotaValidator import validar_crear_cupo
 
 
 quotas_bp = Blueprint('quotas', __name__, url_prefix='/api/quotas')
@@ -80,7 +81,12 @@ def get_quota(quota_id):
 @permission_required('gestionar_cupos')
 def create_quota():
     "Crea un nuevo cupo."
-    data = request.get_json()
+    data, errores = validar_crear_cupo(request.get_json(silent=True))
+
+    if errores:
+        error_payload = {'error': 'Datos inválidos.', 'status': 400, 'campos': errores}
+        print(f"[API CONSOLE LOG] 400 Bad Request: {error_payload}")
+        return jsonify(error_payload), 400
     try: 
         cuota = QuotaService.create_quota(data)
         success_payload = {'message': 'Cupo creado exitosamente.', 'status': 201, 'quota': cuota}
@@ -90,7 +96,10 @@ def create_quota():
         error_payload = {'error': str(e), 'status': 400}
         print(f"[API CONSOLE LOG] 400 Bad Request: {error_payload}")
         return jsonify({'error': str(e)}), 400
-
+    except DuplicatedQuotaError as e:
+        error_payload = {'error': str(e), 'status': 409}
+        print(f"[API CONSOLE LOG] 409 Conflict: {error_payload}")
+        return jsonify({'error': str(e)}), 409
 
 @quotas_bp.route('/<int:quota_id>', methods=['PUT'])
 @permission_required('gestionar_cupos')
@@ -102,7 +111,17 @@ def update_quota(quota_id):
         print(f"[API CONSOLE LOG] 404 Not Found: {error_payload}")
         return jsonify({'error': 'Cupo no encontrado'}), 404
 
-    data = request.get_json()
+    data, errores = validar_crear_cupo(request.get_json(silent=True))
+    
+    if errores:
+        error_payload = {'error': 'Datos inválidos.', 'status': 400, 'campos': errores}
+        print(f"[API CONSOLE LOG] 400 Bad Request: {error_payload}")
+        return jsonify(error_payload), 400
+
+    if not isinstance(data,dict):
+            error_payload = {'error': 'Datos inválidos.', 'status': 400}
+            print(f"[API CONSOLE LOG] 400 Bad Request: {error_payload}")
+            return jsonify({'error': 'Datos inválidos.'}), 400
     try: 
         cuota_actualizada = QuotaService.update_quota(quota_id, data)
         success_payload = {'message': 'Cupo actualizado exitosamente.', 'status': 200, 'quota': cuota_actualizada}
@@ -112,6 +131,10 @@ def update_quota(quota_id):
         error_payload = {'error': str(e), 'status': 400}
         print(f"[API CONSOLE LOG] 400 Bad Request: {error_payload}")
         return jsonify({'error': str(e)}), 400
+    except DuplicatedQuotaError as e:
+        error_payload = {'error': str(e), 'status': 409}
+        print(f"[API CONSOLE LOG] 409 Conflict: {error_payload}")
+        return jsonify({'error': str(e)}), 409
 
 
 @quotas_bp.route('/', methods=['GET'])
