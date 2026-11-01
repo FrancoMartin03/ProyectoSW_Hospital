@@ -15,7 +15,7 @@
     </div>
 
     <!-- FORMULARIO DE ELIMINACIÓN AISLADO (No anidado con otros inputs) -->
-    {% if has_permission('eliminar_sector') %}
+    {% if has_permission('sector_destroy') %}
         <form id="formEliminarSector" 
               action="{{ url_for('sector.delete', sector_id=sector.sector_id) }}" 
               method="POST" 
@@ -137,11 +137,11 @@
                 </div>
 
                 <!-- ACCIONES (Protegidas por permisos) -->
-                {% if has_permission('editar_sector') or has_permission('eliminar_sector') %}
+                {% if has_permission('sector_update') or has_permission('sector_destroy') %}
                     <div class="card-footer border-0 d-flex justify-content-end align-items-center gap-2 py-3">
                         
                         <!-- BOTÓN ELIMINAR SECTOR -->
-                        {% if has_permission('eliminar_sector') %}
+                        {% if has_permission('sector_destroy') %}
                             <button type="submit" 
                                     form="formEliminarSector" 
                                     formnovalidate 
@@ -151,7 +151,7 @@
                         {% endif %}
 
                         <!-- BOTÓN MODIFICAR DATOS (Abre el modal) -->
-                        {% if has_permission('editar_sector') %}
+                        {% if has_permission('sector_update') %}
                             <button type="button" 
                                     class="btn btn-outline-secondary btn-sm" 
                                     data-bs-toggle="modal" 
@@ -169,7 +169,7 @@
 </div>
 
 <!-- MODAL DE EDICIÓN: PROTEGIDO CON PERMISOS -->
-{% if has_permission('editar_sector') %}
+{% if has_permission('sector_update') %}
 <div class="modal fade" id="modalEditarSector" tabindex="-1" aria-labelledby="modalEditarSectorLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content text-white" style="background-color: #0b2524; border: 1px solid #1a4a47;">

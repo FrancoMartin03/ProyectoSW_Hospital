@@ -5,6 +5,7 @@ from src.core.modelos.solicitudes.menu import Menu
 from src.core.modelos.autorizaciones.autorizacion import Autorizacion
 from src.core.modelos.entregas.entrega import Entrega
 from src.core.enums.solicitud_enum import EstadoSolicitud
+from src.core.excepciones.excepciones import ValidationError
 from datetime import datetime
 from sqlalchemy import or_, select, func, case, distinct
 
@@ -15,12 +16,12 @@ def parsear_fecha(valor, nombrecampo):
     try:
         return datetime.strptime( str(valor).strip(), "%Y-%m-%d").date()
     except ValueError:
-        raise ValueError( f"La '{nombrecampo}' tiene un formato inválido (formato valido: AAAA-MM-DD).")
+        raise ValidationError( f"La '{nombrecampo}' tiene un formato inválido (formato valido: AAAA-MM-DD).")
 
 def verificar_orden_fechas(fecha_desde, fecha_hasta):
     """Verifica que la decha desde no sea posterior a la fecha hasta"""
     if fecha_hasta and fecha_desde and fecha_desde > fecha_hasta:
-         raise ValueError( "La fecha 'Desde' no puede ser posterior a la fecha 'Hasta'.")
+         raise ValidationError( "La fecha 'Desde' no puede ser posterior a la fecha 'Hasta'.")
 
 def parsear_estado_solicitud(valor, opciones: list, nombre_campo: str="estado"):
     """Valida que valor pertenezca a un conjunto de opciones permitidas"""
@@ -31,7 +32,7 @@ def parsear_estado_solicitud(valor, opciones: list, nombre_campo: str="estado"):
     opciones_normalizadas = [str(op).strip().upper() for op in opciones]
     if valor_str.upper() not in opciones_normalizadas:
         opciones_visibles = ", ".join(str(op) for op in opciones)
-        raise ValueError(f"El {nombre_campo} '{valor_str}' no es válido. Opciones permitidas: {opciones_visibles}.")
+        raise ValidationError(f"El {nombre_campo} '{valor_str}' no es válido. Opciones permitidas: {opciones_visibles}.")
     try:
         return EstadoSolicitud[valor_str.upper()]
     except KeyError:
@@ -47,7 +48,7 @@ def validar_filtro_select(valor:str | None,opciones: list[str], nombre_campo: st
         mapa_opciones = {str(op).strip().upper(): op for op in opciones}
         if valor_limpio not in mapa_opciones:
             opciones_str = ", ".join(str(op) for op in opciones)
-            raise ValueError(f"El {nombre_campo} '{valor}' no es válido. Opciones permitidas: {opciones_str}.")
+            raise ValidationError(f"El {nombre_campo} '{valor}' no es válido. Opciones permitidas: {opciones_str}.")
         return mapa_opciones[valor_limpio]
     return default
 
