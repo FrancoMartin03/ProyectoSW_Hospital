@@ -258,7 +258,9 @@
             const acciones = celda('', 'text-end pe-4 text-nowrap');
             acciones.appendChild(boton('bi-eye', 'Ver detalle', '#1fe0ae', () => verDetalle(pedido.pedido_id)));
             if (pedido.estado === 'Confirmado') {
-                acciones.appendChild(enlaceEditar(pedido.pedido_id));
+                if (pedido.fecha >= new Date().toLocaleDateString('en-CA')) {
+                    acciones.appendChild(enlaceEditar(pedido.pedido_id));
+                }
                 acciones.appendChild(boton('bi-trash', 'Eliminar pedido', '#ff6b6b', () => eliminarPedido(pedido)));
             }
             tr.appendChild(acciones);

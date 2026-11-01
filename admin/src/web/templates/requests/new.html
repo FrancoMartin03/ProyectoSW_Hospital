@@ -487,6 +487,9 @@
         if (datos.pedido.estado !== 'Confirmado') {
             sePuedeGuardar = false;
             mostrarAlertaGlobal('Este pedido ya fue autorizado o rechazado y no se puede editar.', 'warning');
+        } else if (datos.pedido.fecha < new Date().toLocaleDateString('en-CA')) {
+            sePuedeGuardar = false;
+            mostrarAlertaGlobal('Este pedido es de un día que ya pasó y no se puede editar.', 'warning');
         }
 
         COMIDAS.forEach(c => { personasPorComida[c].length = 0; });
@@ -510,6 +513,9 @@
         } else {
             cargarCupos();
         }
+        const hoy = new Date().toLocaleDateString('en-CA');
+        document.getElementById('pedido-desde').min = hoy;
+        document.getElementById('pedido-hasta').min = hoy;
         document.getElementById('pedido-sector')?.addEventListener('change', e => cargarCupos(e.target.value));
     });
 </script>

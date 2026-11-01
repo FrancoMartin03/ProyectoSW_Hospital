@@ -122,7 +122,10 @@ class RequestService:
     @staticmethod
     def _generar_fechas(periodicidad, desde, hasta=None):
         """Genera las fechas en las que hay que crear un pedido, según la periodicidad."""
-        #1. Sin fecha de fin, el pedido es de un solo día.
+        #1. No se piden comidas para días que ya pasaron (hoy sí se puede).
+        if desde < date.today():
+            raise ValueError("La fecha de inicio no puede ser anterior a hoy.")
+        #2. Sin fecha de fin, el pedido es de un solo día.
         if hasta is None:
             hasta = desde
         if hasta < desde:
@@ -133,7 +136,7 @@ class RequestService:
         
         fechas = []
 
-        #2. Avanzo desde "desde" hasta "hasta" según la periodicidad:
+        #3. Avanzo desde "desde" hasta "hasta" según la periodicidad:
         #   diario de a 1 día, semanal de a 7 días, mensual al mismo día de la semana del mes siguiente.
         if periodicidad == Periodicidad.DIARIO:
             actual = desde
@@ -371,6 +374,9 @@ class RequestService:
         #3. Solo se edita si está CONFIRMADO: autorizado o rechazado ya no se toca (409).
         if pedido.estado != EstadoPedido.CONFIRMADO:
             raise AlreadyAuthorizedError("El pedido ya fue autorizado o rechazado")
+        #   Tampoco se edita un pedido de un día que ya pasó (hoy sí se puede).
+        if pedido.Fecha < date.today():
+            raise ValueError("No se puede modificar un pedido de un día que ya pasó.")
 
         # Solo se edita el detalle: cada pedido es de un sector y una fecha,
         # y la periodicidad solo sirve al crear (no se guarda en el pedido).
