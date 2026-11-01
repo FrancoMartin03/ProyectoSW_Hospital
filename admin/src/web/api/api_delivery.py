@@ -4,12 +4,15 @@ from http import HTTPStatus
 
 from flask import Blueprint, g, jsonify, request
 
-from src.core.DTOs.delivery_dto import PersonaEntregaDTO, RegistrarEntregasDTO
+from src.core.DTOs.delivery_dto import RegistrarEntregasDTO
+from src.core.enums.solicitud_enum import EstadoSolicitud
 from src.core.enums.tipoComida_enum import TipoComida
 from src.core.services.deliveryService import (
     DeliveryService,
+    AmbiguousAuthorizedMealError,
     InvalidMealTypeError,
-    InvalidResponsibleDNIError,
+    InvalidPersonDNIError,
+    InvalidResponsibleError,
     MealAlreadyDeliveredError,
     MealNotAuthorizedError,
 )
@@ -20,7 +23,7 @@ from .decorators import permission_required, token_required
 delivery_api_bp = Blueprint("deliveries_api", __name__, url_prefix="/api/deliveries")
 
 
-@delivery_api_bp.route("/", methods=["GET"])
+@delivery_api_bp.route("/", methods=["GET"], strict_slashes=False)
 @token_required
 @permission_required("listar_entregas")
 def list_deliveries():
@@ -57,7 +60,7 @@ def list_deliveries():
     }), HTTPStatus.OK
 
 
-@delivery_api_bp.route("/", methods=["POST"])
+@delivery_api_bp.route("/", methods=["POST"], strict_slashes=False)
 @token_required
 @permission_required("registrar_entregas")
 def register_delivery():
@@ -71,9 +74,7 @@ def register_delivery():
         return jsonify({"error": "Se debe indicar al menos una persona."}), HTTPStatus.BAD_REQUEST
 
     try:
-        registro_dto = RegistrarEntregasDTO(
-            personas=[PersonaEntregaDTO(**persona) for persona in personas]
-        )
+        registro_dto = RegistrarEntregasDTO.from_payload(data)
         entregas = DeliveryService.register_deliveries(g.user.user_id, registro_dto)
     except TypeError as error:
         return jsonify({
@@ -90,15 +91,16 @@ def register_delivery():
         }), HTTPStatus.CONFLICT
     except InvalidMealTypeError as error:
         return jsonify({
-            "error": f"Tipo de comida o menú inválido para {error.dni}."
+            "error": f"Tipo de comida inválido para {error.dni}."
         }), HTTPStatus.BAD_REQUEST
-    except InvalidResponsibleDNIError as error:
-        return jsonify({
-            "error": f"No existe una persona responsable con DNI {error.dni}."
-        }), HTTPStatus.NOT_FOUND
+    except InvalidPersonDNIError as error:
+        return jsonify({"error": f"El DNI de la persona {error.dni} no es válido."}), HTTPStatus.BAD_REQUEST
+    except (InvalidResponsibleError, AmbiguousAuthorizedMealError) as error:
+        return jsonify({"error": str(error)}), HTTPStatus.BAD_REQUEST
 
     return jsonify({
         "message": "Entregas registradas exitosamente.",
+        "status": HTTPStatus.CREATED.value,
         "deliveries": [
             {
                 "entrega_id": entrega.entrega_id,
@@ -106,11 +108,51 @@ def register_delivery():
                 "solicitud_id": entrega.solicitud_id,
                 "persona_dni": entrega.persona_dni,
                 "responsable_dni": entrega.responsable_dni,
+                "responsable_nombre": entrega.responsable_nombre,
+                "responsable_apellido": entrega.responsable_apellido,
                 "fecha_hora_entrega": entrega.fechahora.isoformat(),
             }
             for entrega in entregas
         ],
     }), HTTPStatus.CREATED
+
+
+@delivery_api_bp.route("/meal-info", methods=["GET"])
+@token_required
+@permission_required("registrar_entregas_agregar")
+def delivery_meal_info():
+    """Devuelve el menú de una solicitud autorizada para agregarla al retiro."""
+    dni = request.args.get("dni", "").strip()
+    tipo_comida_value = request.args.get("tipo_comida", "").strip()
+    if not dni.isascii() or not dni.isdigit() or not 7 <= len(dni) <= 8:
+        return jsonify({"error": "El DNI debe tener 7 u 8 dígitos."}), HTTPStatus.BAD_REQUEST
+
+    try:
+        tipo_comida = TipoComida(tipo_comida_value)
+    except ValueError:
+        return jsonify({
+            "error": "El tipo de comida seleccionado no es válido."
+        }), HTTPStatus.BAD_REQUEST
+
+    try:
+        solicitud = DeliveryService.validate_meal(dni, tipo_comida)
+    except AmbiguousAuthorizedMealError as error:
+        return jsonify({"error": str(error)}), HTTPStatus.BAD_REQUEST
+
+    if solicitud is None:
+        return jsonify({
+            "error": f"El DNI {dni} no posee autorización vigente para esa comida."
+        }), HTTPStatus.NOT_FOUND
+    if solicitud.estado == EstadoSolicitud.ENTREGADA:
+        return jsonify({
+            "error": f"La comida de {dni} ya fue entregada."
+        }), HTTPStatus.CONFLICT
+
+    return jsonify({
+        "person_id": dni,
+        "tipo_comida": tipo_comida.value,
+        "tipo_menu": solicitud.tipoMenu.tipo.value,
+    }), HTTPStatus.OK
 
 
 @delivery_api_bp.route("/<int:delivery_id>", methods=["GET"])
