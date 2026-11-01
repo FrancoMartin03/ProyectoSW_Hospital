@@ -3,12 +3,15 @@ from dataclasses import asdict
 from datetime import date
 from src.core.services.deliveryService import (
     DeliveryService,
+    AmbiguousAuthorizedMealError,
     InvalidMealTypeError,
-    InvalidResponsibleDNIError,
+    InvalidPersonDNIError,
+    InvalidResponsibleError,
     MealAlreadyDeliveredError,
     MealNotAuthorizedError,
 )
-from src.core.DTOs.delivery_dto import RegistrarEntregasDTO, PersonaEntregaDTO
+from src.core.DTOs.delivery_dto import RegistrarEntregasDTO
+from src.core.enums.solicitud_enum import EstadoSolicitud
 from src.core.enums.tipoComida_enum import TipoComida
 from src.web.handlers.permisos import permission_required
 from src.web.handlers.pagination import parse_page_size
@@ -92,9 +95,7 @@ def register_deliveries_page():
 @delivery_bp.route('/', methods=['POST'])
 @permission_required('registrar_entregas')
 def register_delivery():
-    """Registrar una entrega (con id de cada persona incluida, tipo_comida, etc.)"""
-    """Retorna la entrega registrada con fecha, hora, usuario del sector comedor que la efectuó, etc."""
-    """+ info en pág 32 y 33"""
+    """Registra las comidas autorizadas indicadas en el cuerpo JSON."""
 
     user_id = session.get("user_id")
     if user_id is None:
@@ -119,11 +120,8 @@ def register_delivery():
         flash(message, "warning")
         return jsonify(error_payload), 400
     try:
-        lista_personas_dto = [PersonaEntregaDTO(**p) for p in personas]
-
-        registro_dto = RegistrarEntregasDTO(personas=lista_personas_dto)
-
-        DeliveryService.register_deliveries(user_id,registro_dto)
+        registro_dto = RegistrarEntregasDTO.from_payload(data)
+        DeliveryService.register_deliveries(user_id, registro_dto)
 
         success_payload = {"mensaje": "Entregas registradas exitosamente", "status": 200}
         print(f"[API CONSOLE LOG] 200 OK: {success_payload}")
@@ -150,19 +148,62 @@ def register_delivery():
         return jsonify(error_payload), 409
 
     except InvalidMealTypeError as error:
-        error_payload = {"error": f"Tipo de comida o menú inválido para {error.dni}.","status": 400,}
+        error_payload = {"error": f"Tipo de comida inválido para {error.dni}.","status": 400,}
         print(f"[API CONSOLE LOG] 400 Bad Request: {error_payload}")
         flash(error_payload["error"], "warning")
         return jsonify(error_payload), 400
 
-    except InvalidResponsibleDNIError as error:
-        error_payload = {"error": f"No existe una persona responsable con DNI {error.dni}.","status": 400,}
+    except InvalidPersonDNIError as error:
+        error_payload = {
+            "error": f"El DNI de la persona {error.dni} no es válido.",
+            "status": 400,
+        }
         print(f"[API CONSOLE LOG] 400 Bad Request: {error_payload}")
         flash(error_payload["error"], "warning")
         return jsonify(error_payload), 400
+
+    except (InvalidResponsibleError, AmbiguousAuthorizedMealError) as error:
+        error_payload = {"error": str(error), "status": 400}
+        print(f"[API CONSOLE LOG] 400 Bad Request: {error_payload}")
+        flash(error_payload["error"], "warning")
+        return jsonify(error_payload), 400
+
+
+@delivery_bp.route('/meal-info', methods=['GET'])
+@permission_required('registrar_entregas_agregar')
+def delivery_meal_info():
+    """Devuelve el menú de una solicitud autorizada para agregarla al retiro."""
+    dni = request.args.get("dni", "").strip()
+    tipo_comida_value = request.args.get("tipo_comida", "").strip()
+    if not dni.isdigit() or not 7 <= len(dni) <= 8:
+        return jsonify({"error": "El DNI debe tener 7 u 8 dígitos."}), 400
+
+    try:
+        tipo_comida = TipoComida(tipo_comida_value)
+    except ValueError:
+        return jsonify({"error": "El tipo de comida seleccionado no es válido."}), 400
+
+    try:
+        solicitud = DeliveryService.validate_meal(dni, tipo_comida)
+    except AmbiguousAuthorizedMealError as error:
+        return jsonify({"error": str(error)}), 400
+
+    if solicitud is None:
+        return jsonify({
+            "error": f"El DNI {dni} no posee autorización vigente para esa comida."
+        }), 404
+    if solicitud.estado == EstadoSolicitud.ENTREGADA:
+        return jsonify({"error": f"La comida de {dni} ya fue entregada."}), 409
+
+    return jsonify({
+        "person_id": dni,
+        "tipo_comida": tipo_comida.value,
+        "tipo_menu": solicitud.tipoMenu.tipo.value,
+    }), 200
+
 
 @delivery_bp.route('/<int:delivery_id>', methods=['GET'])
-@permission_required('listar_entregas')
+@permission_required('listar_entregas_detalle')
 def get_delivery(delivery_id):
     """Obtiene el detalle de una entrega para los roles autorizados."""
     user_id = session.get("user_id")
