@@ -4,6 +4,10 @@ import AppLayout from '../components/layout/AppLayout.vue';
 import HomeView from '../components/layout/HomeView.vue';
 import LoginView from '../modules/auth/LoginView.vue';
 import PersonnelView from '../modules/personnel/PersonnelView.vue';
+import ListDeliveries from '../modules/deliveries/ListDeliveriesView.vue';
+import RegisterDeliveries from '../modules/deliveries/RegisterDeliveriesView.vue';
+import DeliveriesSummary from '../modules/deliveries/DeliveriesSummaryView.vue';
+import DeliveryDetailView from '../modules/deliveries/DeliveryDetailView.vue';
 
 const routes = [
   {
@@ -32,6 +36,42 @@ const routes = [
           roles: ['Servicio de Alimentación', 'Jefe de Servicio'] 
         }
       },
+      {
+        path: 'deliveries',
+        name: 'deliveries-list',
+        component: ListDeliveries,
+        meta: {
+          title: 'Listado de Entregas',
+          roles: ['Sector Comedor','Servicio de Alimentación'],
+        }
+      },
+      {
+        path: 'deliveries/:id',
+        name: 'delivery-detail',
+        component: DeliveryDetailView,
+        meta: {
+          title: 'Detalle de Entrega',
+          roles: ['Sector Comedor','Servicio de Alimentación']
+        }
+      },
+      {
+        path: 'deliveries/register',
+        name: 'deliveries-register',
+        component: RegisterDeliveries,
+        meta:{
+          title: 'Registrar una nueva entrega',
+          roles: ['Sector Comedor']
+        }
+      },
+      {
+        path: 'deliveries/summary',
+        name: 'deliveries-summary',
+        component: DeliveriesSummary,
+        meta:{
+          title: 'Resumen de entregas',
+          roles: ['Servicio de Alimentación', 'Sector Comedor']
+        }
+      }
       // Resto de rutas
     ]
   },
