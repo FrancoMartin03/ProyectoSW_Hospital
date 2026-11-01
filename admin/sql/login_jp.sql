@@ -28,7 +28,7 @@ INSERT INTO permiso ("nombrePermiso") VALUES
     ('autorizar_pedidos'),
     ('registrar_entregas'),
     ('listar_entregas'),
-    ("listar_entregas_detalle"),
+    ('listar_entregas_detalle'),
     ('ver_reportes'),
     ('ver_configuracion_general'),
     ('ver_resumenes'),
@@ -45,7 +45,7 @@ INSERT INTO permiso ("nombrePermiso") VALUES
     ('ver_personal_sector'),
     ('eliminar_sector'),
     ('ver_entregas'),
-    ('registrar_entrega')
+    ('registrar_entregas_agregar')
 ON CONFLICT ("nombrePermiso") DO NOTHING;
 
 -- 4. ASIGNAR PERMISOS A CADA ROL
@@ -78,7 +78,7 @@ WHERE r.nombre = 'Servicio de Alimentación'
       'listar_personal', 'crear_personal', 'editar_personal', 'eliminar_personal', 'importar_personal',
       'gestionar_cupos', 'autorizar_pedidos', 'ver_reportes', 
       'ver_configuracion_general', 'gestionar_entregas/pedidos', 'registrar_entregas', 
-      'listar_entregas', "listar_entregas_detalle",'ver_resumen_entregas',
+      'listar_entregas', 'listar_entregas_detalle','ver_resumen_entregas',
       'ver_comidas_autorizadas','ver_comidas_autorizadas_persona', 'ver_cupos', 
       'ver_resumenes', 'ver_resumen_autorizaciones', 'ver_resumen_pedidos', 
       'listar_sectores', 'listar_sector_especifico', 'ver_personal_sector', 'ver_entregas'
@@ -92,11 +92,11 @@ FROM rol r, permiso p
 WHERE r.nombre = 'Sector Comedor' 
   AND p."nombrePermiso" IN (
       'registrar_entregas', 'ver_reportes', 'ver_configuracion_general', 
-      'gestionar_entregas/pedidos', 'listar_entregas', "listar_entregas_detalle",
+      'gestionar_entregas/pedidos', 'listar_entregas', 'listar_entregas_detalle',
       'ver_resumen_entregas', 'ver_resumenes', 'ver_comidas_autorizadas',
       'ver_comidas_autorizadas_persona', 'ver_cupos', 'listar_sectores', 
       'listar_sector_especifico', 'ver_personal_sector', 'ver_entregas', 
-      'registrar_entrega'
+      'registrar_entregas_agregar'
   )
 ON CONFLICT DO NOTHING;
 
@@ -363,6 +363,7 @@ SET menu_id = EXCLUDED.menu_id,
 -- Registra la tercera solicitud como entrega existente para probar el caso duplicado.
 INSERT INTO entrega (
     autorizacion_id, usuario_id, persona_dni, solicitud_id, responsable_dni,
+    responsable_nombre, responsable_apellido,
     fechahora, "fechaCreacion", "ultimaModificacion"
 )
 SELECT
@@ -371,6 +372,8 @@ SELECT
     sc.persona_dni,
     sc.solicitud_id,
     sc.persona_dni,
+    NULL::varchar,
+    NULL::varchar,
     CURRENT_TIMESTAMP,
     CURRENT_TIMESTAMP,
     CURRENT_TIMESTAMP
