@@ -23,7 +23,7 @@ from .decorators import permission_required, token_required
 delivery_api_bp = Blueprint("deliveries_api", __name__, url_prefix="/api/deliveries")
 
 
-@delivery_api_bp.route("/", methods=["GET"], strict_slashes=False)
+@delivery_api_bp.route("/list", methods=["GET"], strict_slashes=False)
 @token_required
 @permission_required("listar_entregas")
 def list_deliveries():
@@ -117,7 +117,7 @@ def register_delivery():
     }), HTTPStatus.CREATED
 
 
-@delivery_api_bp.route("/meal-info", methods=["GET"])
+@delivery_api_bp.route("/meal-info/authorized", methods=["GET"])
 @token_required
 @permission_required("registrar_entregas_agregar")
 def delivery_meal_info():
@@ -155,7 +155,7 @@ def delivery_meal_info():
     }), HTTPStatus.OK
 
 
-@delivery_api_bp.route("/<int:delivery_id>", methods=["GET"])
+@delivery_api_bp.route("/detail/<int:delivery_id>", methods=["GET"])
 @token_required
 @permission_required("listar_entregas_detalle")
 def get_delivery(delivery_id):
@@ -167,7 +167,7 @@ def get_delivery(delivery_id):
     return jsonify(asdict(detalle)), HTTPStatus.OK
 
 
-@delivery_api_bp.route("/summary", methods=["GET"])
+@delivery_api_bp.route("/summary/data", methods=["GET"])
 @token_required
 @permission_required("ver_resumen_entregas")
 def summary():
