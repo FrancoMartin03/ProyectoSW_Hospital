@@ -81,7 +81,7 @@ class SummaryService:
             "semana": func.date_trunc('week',Pedido.Fecha),
         }
         if agrupamiento and agrupamiento not in mapa_agrupamiento:
-            raise ValueError(f"El criterio de agrupamiento '{agrupamiento}' no es válido.")
+            raise ValidationError(f"El criterio de agrupamiento '{agrupamiento}' no es válido.")
 
         opciones_comida = ["Desayuno", "Almuerzo", "Merienda", "Cena"]
         tipo_comida = validar_filtro_select(valor=filters.get("tipo_comida"),opciones=opciones_comida,nombre_campo="tipo de comida",default=None,)
@@ -113,7 +113,7 @@ class SummaryService:
             consulta_total = select(func.count()).select_from(consulta.subquery())
             total = db.session.execute(consulta_total).scalar_one()
             consulta_paginada = consulta.offset((page - 1) * per_page).limit(per_page)
-            filas = db.session.execute(consulta_paginada).all()
+            filas = db.session.execute(consulta_paginada).all() 
         except Exception as exc:
             raise ValueError("Error al generar el resumen de solicitudes: " + str(exc))
         total_paginas = ((total + per_page - 1) // per_page if total > 0 else 1)
@@ -154,7 +154,7 @@ class SummaryService:
             "semana": func.date_trunc('week', Pedido.Fecha),
         }
         if agrupamiento and agrupamiento not in mapa_agrupamiento:
-            raise ValueError(f"El criterio de agrupamiento '{agrupamiento}' no es válido.")
+            raise ValidationError(f"El criterio de agrupamiento '{agrupamiento}' no es válido.")
         columna_agrupamiento = mapa_agrupamiento.get(agrupamiento, Pedido.sector_id)
 
         total_pedidos=func.count(distinct(SolicitudComida.solicitud_id)).label('total_pedidos')
@@ -226,7 +226,7 @@ class SummaryService:
             "semana": func.date_trunc('week', Autorizacion.fechahora),
         }
         if agrupamiento and agrupamiento not in mapa_agrupamiento:
-            raise ValueError(f"El criterio de agrupamiento '{agrupamiento}' no es válido.")
+            raise ValidationError(f"El criterio de agrupamiento '{agrupamiento}' no es válido.")
         columna_agrupamiento = mapa_agrupamiento.get(agrupamiento, Pedido.sector_id)
 
         condicion_entregada = case(
