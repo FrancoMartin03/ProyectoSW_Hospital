@@ -1,11 +1,11 @@
 from flask import Blueprint, jsonify, request, render_template, redirect, url_for, session, flash
-from src.core.services.quotaService import QuotaService
-from src.core.services.sectorService import SectorService
-from src.core.enums.tipoComida_enum import TipoComida
-from src.core.exceptions import ForbiddenSectorError
-from src.web.handlers.sesion import sector_del_usuario
-from src.web.handlers.permisos import permission_required
-from src.web.handlers.pagination import parse_page_size
+from core.services.quotaService import QuotaService
+from core.services.sectorService import SectorService
+from core.enums.tipoComida_enum import TipoComida
+from core.exceptions import ForbiddenSectorError
+from web.handlers.sesion import sector_del_usuario
+from web.handlers.permisos import permission_required
+from web.handlers.pagination import parse_page_size
 
 
 quotas_bp = Blueprint('quotas', __name__, url_prefix='/api/quotas')

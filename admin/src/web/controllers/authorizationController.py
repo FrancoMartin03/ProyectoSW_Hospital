@@ -9,10 +9,10 @@ from flask import (
     session,
     url_for,
 )
-from src.core.services.authorizationService import AuthorizationService
-from src.core.services.sectorService import SectorService
-from src.web.handlers.permisos import permission_required
-from src.web.handlers.pagination import parse_page_size
+from core.services.authorizationService import AuthorizationService
+from core.services.sectorService import SectorService
+from web.handlers.permisos import permission_required
+from web.handlers.pagination import parse_page_size
 
 
 authorizations_bp = Blueprint("authorizations", __name__, url_prefix="/api/v1/authorizations")

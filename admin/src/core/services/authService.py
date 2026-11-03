@@ -7,10 +7,10 @@ import math
 import re
 import time
 from flask import current_app
-from src.core.database import db
-from src.core.modelos.users.user import Usuario
-from src.core.modelos.users.rol import Rol, rol_permiso
-from src.core.modelos.users.permiso import Permiso
+from core.database import db
+from core.modelos.users.user import Usuario
+from core.modelos.users.rol import Rol, rol_permiso
+from core.modelos.users.permiso import Permiso
 from sqlalchemy import select
 
 class AuthService:
@@ -56,4 +56,15 @@ class AuthService:
             "system_admin": True if user.rol and user.rol.nombre == "Administrador" else False      
         }
 
-    
+    @staticmethod
+    def authenticate_with_google(email: str):
+        """Autentica a un usuario mediante su correo validado por Google."""
+        user = db.session.scalar(select(Usuario).filter_by(email=email))
+
+        if not user:
+            raise ValueError("El correo electrónico no se encuentra registrado en el sistema.")
+
+        if not user.habilitado:
+            raise ValueError("La cuenta se encuentra deshabilitada.")
+
+        return user

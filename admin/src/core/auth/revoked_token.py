@@ -1,7 +1,7 @@
 from datetime import datetime
 from sqlalchemy import DateTime, String
 from sqlalchemy.orm import Mapped, mapped_column
-from src.core.database import BaseModel
+from core.database import BaseModel
 
 
 # tabla donde se guardan los tokens revocados.

@@ -1,7 +1,7 @@
 from flask import Blueprint, request, session, jsonify, render_template, redirect, url_for, flash
-from src.core.services.personnelService import PersonnelService
-from src.core.services.userService import UserService  # Para obtener sectores si se requiere transversalmente
-from src.web.handlers.permisos import permission_required
+from core.services.personnelService import PersonnelService
+from core.services.userService import UserService  # Para obtener sectores si se requiere transversalmente
+from web.handlers.permisos import permission_required
 
 personnel_bp = Blueprint('personnel', __name__, url_prefix='/api/admin/personnel')
 

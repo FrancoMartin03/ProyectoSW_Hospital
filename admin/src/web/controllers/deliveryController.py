@@ -1,17 +1,17 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash, session, jsonify
 from dataclasses import asdict
 from datetime import date
-from src.core.services.deliveryService import (
+from core.services.deliveryService import (
     DeliveryService,
     InvalidMealTypeError,
     InvalidResponsibleDNIError,
     MealAlreadyDeliveredError,
     MealNotAuthorizedError,
 )
-from src.core.DTOs.delivery_dto import RegistrarEntregasDTO, PersonaEntregaDTO
-from src.core.enums.tipoComida_enum import TipoComida
-from src.web.handlers.permisos import permission_required
-from src.web.handlers.pagination import parse_page_size
+from core.DTOs.delivery_dto import RegistrarEntregasDTO, PersonaEntregaDTO
+from core.enums.tipoComida_enum import TipoComida
+from web.handlers.permisos import permission_required
+from web.handlers.pagination import parse_page_size
 
 delivery_bp = Blueprint('deliveries', __name__, url_prefix='/api/deliveries')
 

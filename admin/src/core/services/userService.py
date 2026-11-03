@@ -1,8 +1,8 @@
-from src.core.database import db
-from src.core.modelos.users.user import Usuario  
-from src.core.modelos.users.rol import Rol
-from src.core.modelos.sectores.sector import Sector
-from src.core.DTOs.user_dto import UserCreateDTO, UserUpdateDTO, UserResponseDTO
+from core.database import db
+from core.modelos.users.user import Usuario  
+from core.modelos.users.rol import Rol
+from core.modelos.sectores.sector import Sector
+from core.DTOs.user_dto import UserCreateDTO, UserUpdateDTO, UserResponseDTO
 from sqlalchemy import or_, select, func
 import bcrypt
 import math
