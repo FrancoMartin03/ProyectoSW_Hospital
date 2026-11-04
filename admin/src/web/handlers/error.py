@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from flask import render_template
+from flask import jsonify, render_template, request
 
 @dataclass
 class Error:
@@ -8,12 +8,16 @@ class Error:
     description: str
 
 def error_404(error):
+    if request.path.startswith("/api/"):
+        return jsonify({"status": 404, "error": "El recurso solicitado no existe."}), 404
     error = Error(code=404,
     message='Página no encontrada',
     description='Lo sentimos, la página que estas buscando no existe.')
     return render_template('error.html', error=error), 404
 
 def error_500(error):
+    if request.path.startswith("/api/"):
+        return jsonify({"status": 500, "error": "Ocurrió un error interno. Intentá nuevamente más tarde."}), 500
     error = Error(code=500,
     message='Error interno del servidor',
     description='Lo sentimos, ocurrió un error inesperado en el servidor. Por favor, intenta nuevamente más tarde.')
@@ -29,4 +33,4 @@ def error_403(error):
     error = Error(code=403,
     message='Acceso denegado',
     description='No tienes permisos suficientes para acceder a esta página.')
-    return render_template('error.html', error=error), 401
+    return render_template('error.html', error=error), 403

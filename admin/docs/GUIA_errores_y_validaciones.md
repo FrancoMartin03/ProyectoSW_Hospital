@@ -116,6 +116,7 @@ Archivo: `admin/src/web/handlers/api_errors.py`.
 import logging
 
 from flask import jsonify
+from werkzeug.exceptions import HTTPException
 
 from src.core.excepciones.excepciones import AppError
 
@@ -135,7 +136,21 @@ def registrar_errores_api(blueprint):
             cuerpo["detalle"] = error.detalle
         logger.info("%s %s", int(error.status_code), error.mensaje)
         return jsonify(cuerpo), error.status_code
+
+    @blueprint.errorhandler(HTTPException)
+    def manejar_http_exception(error):
+        """Devuelve en JSON los errores HTTP de Flask/Werkzeug (405, abort(...), etc.)."""
+        return jsonify({"status": error.code, "error": error.description}), error.code
+
+    @blueprint.errorhandler(Exception)
+    def manejar_error_inesperado(error):
+        """Registra el error completo en el log y devuelve un 500 genérico, sin detalles internos."""
+        logger.exception("Error inesperado en la API")
+        return jsonify({"status": 500,
+                        "error": "Ocurrió un error interno. Intentá nuevamente más tarde."}), 500
 ```
+
+Son tres handlers y Flask usa el más específico: un `AppError` responde con su propio código; una `HTTPException` (405, `abort(...)`) responde con su código; cualquier otra excepción responde un 500 genérico y deja el error completo en el log.
 
 Se registra **solo en los blueprints que devuelven JSON**, justo después de crearlos:
 
@@ -327,7 +342,7 @@ def create():
        db.session.commit()
    except Exception:
        db.session.rollback()
-       raise                       # se relanza: el manejador la convierte en 500
+       raise                       # se relanza: el manejador la registra en el log y devuelve un 500 en JSON sin detalles internos
    ```
 4. **Capturar `IntegrityError` de SQLAlchemy** cuando haya restricciones únicas (cupos, DNI, nombre de sector) y relanzarlo como `ConflictError`. Así, si dos usuarios guardan lo mismo a la vez, se responde 409 y no 500.
 5. **Los mensajes no exponen detalles internos:** nada de `str(exc)` de la base ni stack traces. Esos van al log, no al usuario.

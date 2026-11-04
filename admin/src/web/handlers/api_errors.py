@@ -2,6 +2,7 @@
 import logging
 
 from flask import jsonify
+from werkzeug.exceptions import HTTPException
 
 from src.core.excepciones.excepciones import AppError
 
@@ -21,3 +22,15 @@ def registrar_errores_api(blueprint):
             cuerpo["detalle"] = error.detalle
         logger.info("%s %s", int(error.status_code), error.mensaje)
         return jsonify(cuerpo), error.status_code
+
+    @blueprint.errorhandler(HTTPException)
+    def manejar_http_exception(error):
+        """Devuelve en JSON los errores HTTP de Flask/Werkzeug (405, abort(...), etc.)."""
+        return jsonify({"status": error.code, "error": error.description}), error.code
+
+    @blueprint.errorhandler(Exception)
+    def manejar_error_inesperado(error):
+        """Registra el error completo en el log y devuelve un 500 genérico, sin detalles internos."""
+        logger.exception("Error inesperado en la API")
+        return jsonify({"status": 500,
+                        "error": "Ocurrió un error interno. Intentá nuevamente más tarde."}), 500
