@@ -1,4 +1,4 @@
-from datetime import date, datetime
+from datetime import date
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import joinedload, selectinload
@@ -13,6 +13,7 @@ from src.core.modelos.solicitudes.menu import Menu
 from src.core.modelos.solicitudes.solicitudComida import SolicitudComida
 from src.core.modelos.solicitudes.tipoMenu import TipoMenu
 from src.core.enums.solicitud_enum import EstadoSolicitud
+from src.core.utils.time import now_local
 
 
 class AuthorizationService:
@@ -122,7 +123,7 @@ class AuthorizationService:
         
         autorizacion = Autorizacion(
             resultado=any(decision["autorizada"] for decision in decisions),
-            fechahora=datetime.now(),
+            fechahora=now_local(),
             usuario_id=user_id,
             pedido_id=request_id,
         )
@@ -154,7 +155,7 @@ class AuthorizationService:
         #Creamos una autorización con resultado rechazado para asignar al pedido con una Autorizacion
         autorizacion = Autorizacion(
             resultado=False,
-            fechahora=datetime.now(),
+            fechahora=now_local(),
             usuario_id=user_id,
             pedido_id=request_id,
         )
@@ -306,8 +307,8 @@ class AuthorizationService:
                 persona_dni=solicitud.persona.dni,
                 persona_nombre=solicitud.persona.nombreCompleto,
                 menu_nombre=solicitud.menu.tipoComida.value,
-                tipo_menu_nombre=solicitud.tipoMenu.tipo,
-                condicion=solicitud.condicion.value,
+                tipo_menu_nombre=solicitud.tipoMenu.tipo.value,
+                condicion=solicitud.condicion.value if solicitud.condicion else None,
                 autorizada=True,
             )
             for solicitud in autorizadas
@@ -325,8 +326,8 @@ class AuthorizationService:
                 persona_dni=solicitud.persona.dni,
                 persona_nombre=solicitud.persona.nombreCompleto,
                 menu_nombre=solicitud.menu.tipoComida.value,
-                tipo_menu_nombre=solicitud.menu.tipoMenu.tipo.value,
-                condicion=solicitud.condicion.value,
+                tipo_menu_nombre=solicitud.tipoMenu.tipo.value,
+                condicion=solicitud.condicion.value if solicitud.condicion else None,
                 autorizada=solicitud.estado == EstadoSolicitud.AUTORIZADA
             )
             for solicitud in solicitudes

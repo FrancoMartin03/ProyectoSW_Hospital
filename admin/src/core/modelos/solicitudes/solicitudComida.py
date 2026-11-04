@@ -22,7 +22,9 @@ class SolicitudComida(BaseModel):
     autorizacion_id: Mapped[int] = mapped_column(ForeignKey('autorizacion.autorizacion_id'), nullable=True) # Puede ser nullable porque puede estar pendiente de autorización, pero si se autoriza, debe tener un valor.
     
     #atributos propios
-    condicion: Mapped[CondicionSolicitud] = mapped_column(Enum(CondicionSolicitud), nullable=False,default=CondicionSolicitud.REGULAR)
+    condicion: Mapped[CondicionSolicitud | None] = mapped_column(
+        Enum(CondicionSolicitud), nullable=True, default=CondicionSolicitud.REGULAR
+    )
     estado: Mapped[EstadoSolicitud] = mapped_column(Enum(EstadoSolicitud), nullable=False, default=EstadoSolicitud.PENDIENTE)  # agrego el enum para que se pueda filtrar en resumenes
     
 
