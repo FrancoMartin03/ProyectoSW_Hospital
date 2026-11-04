@@ -1,4 +1,4 @@
-from flask import Blueprint, request, jsonify, session, render_template, redirect, url_for, flash
+from flask import Blueprint, request, jsonify, session, render_template, redirect, url_for, flash, g
 from core.exceptions import ForbiddenSectorError
 from core.services.requestService import RequestService
 from core.exceptions import AlreadyAuthorizedError, DuplicatedRequestError
@@ -6,10 +6,10 @@ from core.enums.tipoComida_enum import TipoComida
 from core.enums.tipoMenu_enum import TipoMenuEnum
 from core.enums.pedido_enum import EstadoPedido
 from core.enums.periodicidad_enum import Periodicidad
-from web.handlers.sesion import sector_del_usuario
-from web.handlers.permisos import permission_required
 from web.handlers.pagination import parse_page_size
 from core.services.sectorService import SectorService
+from web.api.decorators import token_required, permission_required
+
 
 requests_bp = Blueprint('requests', __name__, url_prefix='/api/requests')
 requests_view_bp = Blueprint('requests_view', __name__, url_prefix='/pedidos')
@@ -100,6 +100,7 @@ def edit(request_id):
 
 
 @requests_bp.route('/', methods=['POST'])
+@token_required
 @permission_required('gestionar_pedidos')
 def create_request():
     "Crea un nuevo pedido."
@@ -109,8 +110,8 @@ def create_request():
         print(f"[API CONSOLE LOG] 400 Bad Request: {error_payload}")
         return jsonify({'error': 'Faltan datos del pedido.'}), 400
 
-    usuario_id = session.get('user_id')
-    if _es_admin():
+    usuario_id = g.user.user_id
+    if g.user.rol.nombre == 'Administrador':
         sector_usuario = data.get('sector_id')
         sector = SectorService.get_sector_by_id(sector_usuario) if isinstance(sector_usuario, int) else None
         if sector is None or sector.estado != 'Activo':
@@ -118,7 +119,7 @@ def create_request():
             print(f"[API CONSOLE LOG] 400 Bad Request: {error_payload}")
             return jsonify({'error': 'Elegí un sector válido.'}), 400
     else:
-        sector_usuario = sector_del_usuario()
+        sector_usuario = g.user.sector_id
         if sector_usuario is None:
             error_payload = {'error': 'El usuario no tiene un sector asignado.', 'status': 403}
             print(f"[API CONSOLE LOG] 403 Forbidden: {error_payload}")
@@ -139,11 +140,13 @@ def create_request():
         return jsonify({'error': str(e)}), 409
 
 @requests_bp.route('/<int:request_id>', methods=['GET'])
+@token_required
 @permission_required('gestionar_pedidos')
 def get_request(request_id):
     "Devuelve un pedido por su id."
-    sector_usuario = None if _es_admin() else sector_del_usuario()
-    if sector_usuario is None and not _es_admin():
+    es_admin = g.user.rol.nombre == 'Administrador'
+    sector_usuario = None if es_admin else g.user.sector_id
+    if sector_usuario is None and not es_admin:
         error_payload = {'error': 'El usuario no tiene un sector asignado.', 'status': 403}
         print(f"[API CONSOLE LOG] 403 Forbidden: {error_payload}")
         return jsonify({'error': 'El usuario no tiene un sector asignado.'}), 403
@@ -165,11 +168,13 @@ def get_request(request_id):
     return jsonify(pedido), 200
 
 @requests_bp.route('/<int:request_id>', methods=['PUT'])
+@token_required
 @permission_required('gestionar_pedidos')
 def update_request(request_id):
     "Modifica un pedido existente."
-    sector_usuario = None if _es_admin() else sector_del_usuario()
-    if sector_usuario is None and not _es_admin():
+    es_admin = g.user.rol.nombre == 'Administrador'
+    sector_usuario = None if es_admin else g.user.sector_id
+    if sector_usuario is None and not es_admin:
         error_payload = {'error': 'El usuario no tiene un sector asignado.', 'status': 403}
         print(f"[API CONSOLE LOG] 403 Forbidden: {error_payload}")
         return jsonify({'error': 'El usuario no tiene un sector asignado.'}), 403
@@ -207,6 +212,7 @@ def update_request(request_id):
 
 
 @requests_bp.route('/', methods=['GET'])
+@token_required
 @permission_required('gestionar_pedidos')
 def list_requests():
     "Devuelve una lista de pedidos con paginación y filtros opcionales."
@@ -222,8 +228,9 @@ def list_requests():
         'tipo_menu': request.args.get('tipo_menu', type=str),
         'estado': request.args.get('estado', type=str),
     }
-    sector_usuario = None if _es_admin() else sector_del_usuario()
-    if sector_usuario is None and not _es_admin():
+    es_admin = g.user.rol.nombre == 'Administrador'
+    sector_usuario = None if es_admin else g.user.sector_id
+    if sector_usuario is None and not es_admin:
         error_payload = {'error': 'El usuario no tiene un sector asignado.', 'status': 403}
         print(f"[API CONSOLE LOG] 403 Forbidden: {error_payload}")
         return jsonify({'error': 'El usuario no tiene un sector asignado.'}), 403
@@ -256,11 +263,13 @@ def list_requests():
 
 
 @requests_bp.route('/<int:request_id>', methods=['DELETE'])
+@token_required
 @permission_required('gestionar_pedidos')
 def delete_request(request_id):
     "Elimina un pedido existente."
-    sector_usuario = None if _es_admin() else sector_del_usuario()
-    if sector_usuario is None and not _es_admin():
+    es_admin = g.user.rol.nombre == 'Administrador'
+    sector_usuario = None if es_admin else g.user.sector_id
+    if sector_usuario is None and not es_admin:
         error_payload = {'error': 'El usuario no tiene un sector asignado.', 'status': 403}
         print(f"[API CONSOLE LOG] 403 Forbidden: {error_payload}")
         return jsonify({'error': 'El usuario no tiene un sector asignado.'}), 403

@@ -1,22 +1,33 @@
-from flask import Blueprint, jsonify, request, render_template, redirect, url_for, session, flash
+from flask import Blueprint, jsonify, request, render_template, redirect, url_for, session, flash, g
 from core.services.quotaService import QuotaService
 from core.services.sectorService import SectorService
 from core.enums.tipoComida_enum import TipoComida
 from core.exceptions import ForbiddenSectorError, DuplicatedQuotaError
-from web.handlers.sesion import sector_del_usuario
-from web.handlers.permisos import permission_required
+
 from web.handlers.pagination import parse_page_size
 from core.validators.quotaValidator import validar_crear_cupo
+from web.api.decorators import (
+    token_required,
+    permission_required,
+)
 
 quotas_bp = Blueprint('quotas', __name__, url_prefix='/api/quotas')
 quotas_view_bp = Blueprint('quotas_view', __name__, url_prefix='/cupos')
 
 
 def _sector_para_cupos():
-    """Devuelve el sector al que se restringe la consulta, o None si no hay restricción."""
-    if 'gestionar_cupos' in session.get('permissions', []):
-        return None
-    return sector_del_usuario()
+    """Restringe al jefe a su sector; los demás usuarios autorizados consultan sin ese filtro."""
+    usuario = g.user
+
+    if usuario.rol.nombre == 'Jefe de Servicio':
+        if usuario.sector_id is None:
+            raise ForbiddenSectorError(
+                "El usuario no tiene un sector asignado."
+            )
+
+        return usuario.sector_id
+
+    return None
 
 
 @quotas_view_bp.route('/', methods=['GET'])
@@ -54,11 +65,13 @@ def index():
 
 
 @quotas_bp.route('/<int:quota_id>', methods=['GET'])
+@token_required
 @permission_required('ver_cupos')
 def get_quota(quota_id):
     "Devuelve un cupo por su id."
-    sector_usuario = _sector_para_cupos()
+
     try:
+        sector_usuario = _sector_para_cupos()
         cuota = QuotaService.get_quota_by_id(quota_id, sector_usuario=sector_usuario)
     except ForbiddenSectorError:
         error_payload = {'error': 'No tiene permiso para acceder a este cupo.', 'status': 403}
@@ -77,6 +90,7 @@ def get_quota(quota_id):
 
 
 @quotas_bp.route('/', methods=['POST'])
+@token_required
 @permission_required('gestionar_cupos')
 def create_quota():
     "Crea un nuevo cupo."
@@ -101,6 +115,7 @@ def create_quota():
         return jsonify({'error': str(e)}), 409
 
 @quotas_bp.route('/<int:quota_id>', methods=['PUT'])
+@token_required
 @permission_required('gestionar_cupos')
 def update_quota(quota_id):
     "Modifica un cupo existente."
@@ -117,10 +132,6 @@ def update_quota(quota_id):
         print(f"[API CONSOLE LOG] 400 Bad Request: {error_payload}")
         return jsonify(error_payload), 400
 
-    if not isinstance(data,dict):
-            error_payload = {'error': 'Datos inválidos.', 'status': 400}
-            print(f"[API CONSOLE LOG] 400 Bad Request: {error_payload}")
-            return jsonify({'error': 'Datos inválidos.'}), 400
     try: 
         cuota_actualizada = QuotaService.update_quota(quota_id, data)
         success_payload = {'message': 'Cupo actualizado exitosamente.', 'status': 200, 'quota': cuota_actualizada}
@@ -137,10 +148,11 @@ def update_quota(quota_id):
 
 
 @quotas_bp.route('/', methods=['GET'])
+@token_required
 @permission_required('ver_cupos')
 def list_quotas():
     "Devuelve una lista de cupos con paginación y filtros opcionales."
-    sector_usuario = _sector_para_cupos()
+
     # Lee los filtros de la url.
     page = request.args.get('page', default=1, type=int)
     if page < 1:
@@ -154,6 +166,7 @@ def list_quotas():
     
     # Llama al servicio para obtener los cupos y el total.
     try:
+        sector_usuario = _sector_para_cupos()
         cuotas, total = QuotaService.get_paginated_quotas(
             page=page,
             per_page=per_page,
@@ -190,6 +203,7 @@ def list_quotas():
 
 
 @quotas_bp.route('/<int:quota_id>', methods=['DELETE'])
+@token_required
 @permission_required('gestionar_cupos')
 def delete_quota(quota_id):
     "Elimina un cupo existente."
