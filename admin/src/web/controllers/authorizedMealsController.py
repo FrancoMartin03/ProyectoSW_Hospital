@@ -1,9 +1,9 @@
 from flask import Blueprint, flash, render_template, request, session, redirect, url_for
 from datetime import date
-from src.core.enums.tipoComida_enum import TipoComida
-from src.core.services.authorizedMealsService import MealsService
-from src.web.handlers.permisos import permission_required
-from src.web.handlers.pagination import parse_page_size
+from core.enums.tipoComida_enum import TipoComida
+from core.services.authorizedMealsService import MealsService
+from web.handlers.permisos import permission_required
+from web.handlers.pagination import parse_page_size
 
 meals_bp = Blueprint('meals', __name__, url_prefix='/api/authorized-meals')
 

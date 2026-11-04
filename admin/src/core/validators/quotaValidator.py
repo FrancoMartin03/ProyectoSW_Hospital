@@ -1,4 +1,4 @@
-from src.core.enums.tipoComida_enum import TipoComida
+from core.enums.tipoComida_enum import TipoComida
 
 def validar_crear_cupo(data:dict) -> tuple[dict,dict]:
     """Valida los datos de entrada para crear o modificar un cupo."""

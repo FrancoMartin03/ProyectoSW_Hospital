@@ -1,11 +1,11 @@
-from src.core.database import db
-from src.core.modelos.pedidos.pedido import Pedido
-from src.core.modelos.solicitudes.solicitudComida import SolicitudComida
-from src.core.modelos.solicitudes.menu import Menu
-from src.core.modelos.autorizaciones.autorizacion import Autorizacion
-from src.core.modelos.entregas.entrega import Entrega
-from src.core.enums.solicitud_enum import EstadoSolicitud
-from src.core.excepciones.excepciones import ValidationError
+from core.database import db
+from core.modelos.pedidos.pedido import Pedido
+from core.modelos.solicitudes.solicitudComida import SolicitudComida
+from core.modelos.solicitudes.menu import Menu
+from core.modelos.autorizaciones.autorizacion import Autorizacion
+from core.modelos.entregas.entrega import Entrega
+from core.enums.solicitud_enum import EstadoSolicitud
+from core.excepciones.excepciones import ValidationError
 from datetime import datetime
 from sqlalchemy import or_, select, func, case, distinct
 

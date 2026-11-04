@@ -71,8 +71,30 @@ Ambas formas cargan `admin/.env` desde `main.py`, aunque se ejecuten desde otra 
 ----------------------------------------------------
 # Aclaraciones
 - El TipoMenu no tiene CRUD porque es un tipo de dato Enum
+------------------------------------------------------------------------
 
 # Comandos a correr antes de levantar el Backend:
 - Hacer el reset_db() y correr el script
 - Correr instalar de nuevo el requirements.txt
 - agregar en el archivo .env las variables: SECRET_KEY(con el valor del token), ACCESS_TOKEN_SECRET (con el valor del token), CORS_ORIGIN (con el link al localhost donde levanta el frontend). (cada uno con sus valores)
+
+
+# IMPORTANTE en cuanto a los permisos por accion.
+- En /code/admin/web/api estan los decoradores a usar en cada archivo que hace de "puente" entre el front y el backend,
+leer eso, asi solamente hay que agregar dos lineas antes de cada metodo de accion en el modulo. (Ver como ejemplo api_personnel.py)
+
+- En cuanto a los nombres de los archivos de la carpeta /api, poner primero "api_" seguido del modulo para diferenciar de los 
+archivos ya creados y no confundir con los nombres de la app privada.
+
+## Para tener el funcionamiento de login con OAuth
+- Correr el requirements.txt 
+- Funcionamiento del login: 
+   - El usuario selecciona el "Login con Google", y selecciona su cuenta.
+   - Seguido de eso, Google emite un ticket (JWT firmado) y lo devuelve al cliente en el navegador.
+   - El frontend toma ese token y hace la peticion al endpoint /api/auth/google mandando la credencial.
+   - El backend recibe el tocken y usa las librerias de google para verificar que es autentico, osea la firma, fecha de expiracion
+y corresponde al cliente configurado en GOOGLE_CLIENT_ID (en el archivo .env)
+   - Cuando se verifica el correo extraido del token, el sitema hace validaciones a la BD, como por ejemplo: que el usuario este 
+registrado, y/o este habilitado.
+   - Por ultimo, si todo esta OK, el backend genera el JWT de la sesion y lo devuelve junto con los datos del usuario para que el 
+frontend almacene la sesion y muestre el incio de la web

@@ -1,11 +1,11 @@
-from src.core.excepciones.excepciones import ValidationError
+from core.excepciones.excepciones import ValidationError
 from flask import Blueprint, render_template, request, jsonify, session, flash, redirect, url_for
-from src.core.services.userService import UserService
-from src.core.services.summaryService import SummaryService
-from src.core.services.sectorService import SectorService
-from src.web.handlers.permisos import permission_required
-from src.core.services.generalSettingsService import generalSettingsService
-from src.web.handlers.pagination import parse_page_size
+from core.services.userService import UserService
+from core.services.summaryService import SummaryService
+from core.services.sectorService import SectorService
+from web.handlers.permisos import permission_required
+from core.services.generalSettingsService import generalSettingsService
+from web.handlers.pagination import parse_page_size
 
 def convertir_entero(clave):
     """Funcion que usamos en controladores para convertir un string a entero

@@ -1,21 +1,21 @@
 import math
-from src.core.database import db
+from core.database import db
 from datetime import date
 from sqlalchemy import case, func, or_, select
 from sqlalchemy.orm import joinedload
-from src.core.enums.pedido_enum import EstadoPedido
-from src.core.enums.tipoMenu_enum import TipoMenuEnum
-from src.core.enums.solicitud_enum import EstadoSolicitud
-from src.core.enums.tipoComida_enum import TipoComida
-from src.core.modelos.autorizaciones.autorizacion import Autorizacion
-from src.core.modelos.solicitudes.solicitudComida import SolicitudComida
-from src.core.modelos.pedidos.pedido import Pedido
-from src.core.modelos.entregas.entrega import Entrega
-from src.core.modelos.personas.persona import Persona
-from src.core.modelos.solicitudes.menu import Menu
-from src.core.modelos.solicitudes.tipoMenu import TipoMenu
-from src.core.DTOs.delivery_dto import EntregaDetalleDTO, EntregaListadoDTO
-from src.core.modelos.sectores.sector import Sector
+from core.enums.pedido_enum import EstadoPedido
+from core.enums.tipoMenu_enum import TipoMenuEnum
+from core.enums.solicitud_enum import EstadoSolicitud
+from core.enums.tipoComida_enum import TipoComida
+from core.modelos.autorizaciones.autorizacion import Autorizacion
+from core.modelos.solicitudes.solicitudComida import SolicitudComida
+from core.modelos.pedidos.pedido import Pedido
+from core.modelos.entregas.entrega import Entrega
+from core.modelos.personas.persona import Persona
+from core.modelos.solicitudes.menu import Menu
+from core.modelos.solicitudes.tipoMenu import TipoMenu
+from core.DTOs.delivery_dto import EntregaDetalleDTO, EntregaListadoDTO
+from core.modelos.sectores.sector import Sector
 
 
 class DeliveryService:

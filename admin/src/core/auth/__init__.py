@@ -1,7 +1,7 @@
 import bcrypt
-from src.core.modelos.users.user import Usuario  
-from src.core.auth.revoked_token import RevokedToken
-from src.core.database import db
+from core.modelos.users.user import Usuario  
+from core.auth.revoked_token import RevokedToken
+from core.database import db
 
 def get_user_by_email(email):
     """Obtiene un usuario por su correo electrónico. Devuelve None si no se encuentra."""
@@ -40,7 +40,11 @@ def is_token_revoked(payload):
 
 def has_permission(user, permission_name):
     """Verifica si el usuario cuenta con un permiso específico."""
-    if not user:
+    if not user or not user.rol or not user.rol.permisos:
         return False
-    # agregar logica de permisos de los usuarios.
-    return True
+    
+    # Compara contra el atributo nombrePermiso de la tabla permiso
+    return any(
+        getattr(p, 'nombrePermiso', getattr(p, 'nombre', None)) == permission_name 
+        for p in user.rol.permisos
+    )

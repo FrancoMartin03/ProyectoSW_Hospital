@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from src.core.modelos.personas.persona import Persona
+from core.modelos.personas.persona import Persona
 @dataclass
 class PersonaDTO:
     nombreCompleto: str

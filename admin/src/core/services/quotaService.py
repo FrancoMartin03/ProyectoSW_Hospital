@@ -1,10 +1,10 @@
 from sqlalchemy import select, func
-from src.core.database import db
-from src.core.modelos.cuotas.cuota import Cuota
-from src.core.modelos.sectores.sector import Sector
-from src.core.enums.tipoComida_enum import TipoComida
-from src.core.DTOs.quota_dto import QuotaDTO
-from src.core.exceptions import ForbiddenSectorError, DuplicatedQuotaError
+from core.database import db
+from core.modelos.cuotas.cuota import Cuota
+from core.modelos.sectores.sector import Sector
+from core.enums.tipoComida_enum import TipoComida
+from core.DTOs.quota_dto import QuotaDTO
+from core.exceptions import ForbiddenSectorError, DuplicatedQuotaError
 from sqlalchemy.exc import IntegrityError
 
 class QuotaService:
