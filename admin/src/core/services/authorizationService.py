@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import joinedload, selectinload
@@ -6,14 +6,28 @@ from sqlalchemy.orm import joinedload, selectinload
 from src.core.database import db
 from src.core.enums.pedido_enum import EstadoPedido
 from src.core.enums.tipoComida_enum import TipoComida
+from src.core.excepciones.excepciones import NotFoundError
 from src.core.modelos.autorizaciones.autorizacion import Autorizacion
+from src.core.modelos.entregas.entrega import Entrega
 from src.core.modelos.pedidos.pedido import Pedido
 from src.core.modelos.sectores.sector import Sector
 from src.core.modelos.solicitudes.menu import Menu
 from src.core.modelos.solicitudes.solicitudComida import SolicitudComida
 from src.core.modelos.solicitudes.tipoMenu import TipoMenu
-from src.core.enums.solicitud_enum import EstadoSolicitud
-from src.core.utils.time import now_local
+from src.core.enums.solicitud_enum import CondicionSolicitud, EstadoSolicitud
+from src.core.utils.time import now_local, today_local
+from src.core.validators.authorization_validator import MAX_POR_PAGINA
+
+# Motivos por los que un pedido queda en solo lectura (ver evaluar_editabilidad).
+MOTIVO_DIA_ANTERIOR = "dia_anterior"
+MOTIVO_RECHAZADO = "rechazado"
+MOTIVO_ENTREGAS = "entregas_registradas"
+
+# Una solicitud entregada también fue autorizada: las dos cuentan como autorizadas.
+ESTADOS_AUTORIZADOS = (EstadoSolicitud.AUTORIZADA, EstadoSolicitud.ENTREGADA)
+
+# Orden de las comidas en el día (el del enum), para ordenar las solicitudes del detalle.
+ORDEN_COMIDAS = {comida: posicion for posicion, comida in enumerate(TipoComida)}
 
 
 class AuthorizationService:
@@ -175,8 +189,222 @@ class AuthorizationService:
             raise
         return AuthorizationService.build_authorization_dto(autorizacion, pedido, rechazadas, solicitudes)
 
+    ############################## API del Servicio de Alimentación ##############################
+    # Funciones para el portal: listado, detalle, totales y reglas de editabilidad.
+    # Lanzan excepciones de src.core.excepciones (nunca ValueError).
 
+    @staticmethod
+    def evaluar_editabilidad(pedido: Pedido, hay_entregas: bool, hoy: date | None = None) -> dict:
+        """Calcula qué acciones permite un pedido según su fecha, su estado y sus entregas.
 
+        Es la única fuente de verdad de estas reglas: la usan el detalle (permisos_ui) y
+        las operaciones de autorizar, corregir y rechazar (409 si no se puede).
+        Se evalúa en orden y gana el primer motivo que aplica:
+        día anterior, rechazado, entregas registradas. Si ninguno aplica, el pedido es editable:
+        CONFIRMADO se puede autorizar o rechazar; AUTORIZADO solo se puede corregir
+        (se "rechaza" corrigiendo todo a no autorizado).
+        """
+        hoy = hoy or today_local()
+
+        motivo = None
+        if pedido.Fecha < hoy:
+            motivo = MOTIVO_DIA_ANTERIOR
+        elif pedido.estado == EstadoPedido.RECHAZADO:
+            motivo = MOTIVO_RECHAZADO
+        elif hay_entregas:
+            motivo = MOTIVO_ENTREGAS
+
+        if motivo:
+            return {"puede_autorizar": False, "puede_rechazar": False,
+                    "solo_lectura": True, "motivo_bloqueo": motivo}
+
+        return {
+            "puede_autorizar": True,
+            "puede_rechazar": pedido.estado == EstadoPedido.CONFIRMADO,
+            "solo_lectura": False,
+            "motivo_bloqueo": None,
+        }
+
+    @staticmethod
+    def calcular_totales(pedido_ids: list[int], filtros: dict | None = None) -> dict[int, dict]:
+        """Devuelve, por pedido, los totales pedidos y autorizados por comida y tipo de menú.
+
+        Una sola consulta con GROUP BY para todos los pedidos. Si filtros trae tipo_comida,
+        tipo_menu o condicion, solo se cuentan las solicitudes que los cumplen.
+        El tipo de menú es el de la solicitud (el que quedó guardado al pedir), no el del menú.
+        """
+        resultado = {
+            pedido_id: {"pedidas": _totales_vacios(), "autorizadas": _totales_vacios()}
+            for pedido_id in pedido_ids
+        }
+        if not pedido_ids:
+            return resultado
+
+        consulta = (
+            select(
+                SolicitudComida.pedido_id,
+                Menu.tipoComida,
+                TipoMenu.tipo,
+                SolicitudComida.condicion,
+                func.count().label("pedidas"),
+                func.count().filter(SolicitudComida.estado.in_(ESTADOS_AUTORIZADOS)).label("autorizadas"),
+            )
+            .join(Menu, Menu.menu_id == SolicitudComida.menu_id)
+            .join(TipoMenu, TipoMenu.tipo_menu_id == SolicitudComida.tipoMenu_id)
+            .where(SolicitudComida.pedido_id.in_(pedido_ids),
+                   *_condiciones_solicitud(filtros or {}))
+            .group_by(SolicitudComida.pedido_id, Menu.tipoComida, TipoMenu.tipo, SolicitudComida.condicion)
+            # Los enums de PostgreSQL se ordenan como se declararon: Desayuno..Cena, General..Celiaco.
+            .order_by(SolicitudComida.pedido_id, Menu.tipoComida, TipoMenu.tipo)
+        )
+
+        # Las cuentas ya vienen hechas por la base; acá solo se arma la forma del resultado.
+        for fila in db.session.execute(consulta):
+            for bloque, cantidad in (("pedidas", fila.pedidas), ("autorizadas", fila.autorizadas)):
+                if not cantidad:  # en autorizadas no aparecen las combinaciones con 0
+                    continue
+                totales = resultado[fila.pedido_id][bloque]
+                totales["total"] += cantidad
+                totales[_clave_condicion(fila.condicion)] += cantidad
+                por_menu = totales["por_comida"].setdefault(fila.tipoComida.value, {})
+                por_menu[fila.tipo.value] = por_menu.get(fila.tipo.value, 0) + cantidad
+
+        return resultado
+
+    @staticmethod
+    def listar_pedidos(filtros: dict) -> dict:
+        """Lista pedidos para el Servicio de Alimentación con filtros, paginación y totales.
+
+        Recibe los datos ya validados por validar_filtros_listado. Hace tres consultas en total,
+        sin importar cuántos pedidos haya en la página: contar, traer la página y los totales.
+        """
+        page = filtros.get("page") or 1
+        per_page = filtros.get("per_page") or MAX_POR_PAGINA
+
+        condiciones = []
+        if filtros.get("fecha_desde"):
+            condiciones.append(Pedido.Fecha >= filtros["fecha_desde"])
+        if filtros.get("fecha_hasta"):
+            condiciones.append(Pedido.Fecha <= filtros["fecha_hasta"])
+        if filtros.get("sector_id"):
+            condiciones.append(Pedido.sector_id == filtros["sector_id"])
+        if filtros.get("estado"):
+            condiciones.append(Pedido.estado == filtros["estado"])
+
+        # Filtros sobre las solicitudes: el pedido entra si tiene al menos una que los cumple.
+        condiciones_solicitud = _condiciones_solicitud(filtros)
+        if condiciones_solicitud:
+            condiciones.append(
+                select(SolicitudComida.solicitud_id)
+                .join(Menu, Menu.menu_id == SolicitudComida.menu_id)
+                .join(TipoMenu, TipoMenu.tipo_menu_id == SolicitudComida.tipoMenu_id)
+                .where(SolicitudComida.pedido_id == Pedido.pedido_id, *condiciones_solicitud)
+                .exists()
+            )
+
+        total = db.session.scalar(select(func.count()).select_from(Pedido).where(*condiciones)) or 0
+
+        pedidos = db.session.scalars(
+            select(Pedido)
+            .options(joinedload(Pedido.sector))
+            .where(*condiciones)
+            .order_by(Pedido.Fecha.desc(), Pedido.pedido_id.desc())
+            .offset((page - 1) * per_page)
+            .limit(per_page)
+        ).all()
+
+        totales = AuthorizationService.calcular_totales([p.pedido_id for p in pedidos], filtros)
+
+        return {
+            "items": [
+                {
+                    "pedido_id": pedido.pedido_id,
+                    "fecha": pedido.Fecha.isoformat(),
+                    "estado": pedido.estado.value,
+                    "sector": {"id": pedido.sector.sector_id, "nombre": pedido.sector.nombre},
+                    "ultima_modificacion": _iso(pedido.ultimaModificacion),
+                    "totales": totales[pedido.pedido_id],
+                }
+                for pedido in pedidos
+            ],
+            "page": page,
+            "per_page": per_page,
+            "total": total,
+            "total_pages": (total + per_page - 1) // per_page,
+        }
+
+    @staticmethod
+    def obtener_detalle(pedido_id: int) -> dict:
+        """Devuelve el detalle de un pedido para la pantalla de autorización.
+
+        Incluye la revisión (quién y cuándo), el motivo de rechazo, las acciones que permite
+        la pantalla (evaluar_editabilidad), los totales y cada solicitud indicando si fue entregada.
+        """
+        pedido = db.session.scalars(
+            select(Pedido)
+            .options(
+                joinedload(Pedido.sector),
+                joinedload(Pedido.autorizacion).joinedload(Autorizacion.usuario),
+                selectinload(Pedido.solicitudes).options(
+                    joinedload(SolicitudComida.persona),
+                    joinedload(SolicitudComida.menu),
+                    joinedload(SolicitudComida.tipoMenu),
+                ),
+            )
+            .where(Pedido.pedido_id == pedido_id)
+        ).first()
+        if pedido is None:
+            raise NotFoundError("El pedido no existe.")
+
+        entregadas = AuthorizationService._solicitudes_entregadas(pedido_id)
+        autorizacion = pedido.autorizacion
+
+        solicitudes = sorted(
+            pedido.solicitudes,
+            key=lambda s: (s.persona.nombreCompleto.casefold(), ORDEN_COMIDAS[s.menu.tipoComida]),
+        )
+
+        return {
+            "pedido_id": pedido.pedido_id,
+            "fecha": pedido.Fecha.isoformat(),
+            "estado": pedido.estado.value,
+            "sector": {"id": pedido.sector.sector_id, "nombre": pedido.sector.nombre},
+            "ultima_modificacion": _iso(pedido.ultimaModificacion),
+            "revision": (
+                {"usuario": autorizacion.usuario.nombreCompleto, "fechahora": _iso(autorizacion.fechahora)}
+                if autorizacion else None
+            ),
+            "motivo_rechazo": pedido.motivo_rechazo,
+            "permisos_ui": AuthorizationService.evaluar_editabilidad(pedido, hay_entregas=bool(entregadas)),
+            "totales": AuthorizationService.calcular_totales([pedido_id])[pedido_id],
+            "solicitudes": [
+                {
+                    "solicitud_id": s.solicitud_id,
+                    "persona": {"dni": s.persona.dni, "nombre_completo": s.persona.nombreCompleto},
+                    "tipo_comida": s.menu.tipoComida.value,
+                    "tipo_menu": s.tipoMenu.tipo.value,
+                    "condicion": s.condicion.value if s.condicion else None,
+                    "estado": s.estado.value,
+                    "autorizada": s.estado in ESTADOS_AUTORIZADOS,
+                    "entregada": s.solicitud_id in entregadas,
+                }
+                for s in solicitudes
+            ],
+        }
+
+    @staticmethod
+    def _solicitudes_entregadas(pedido_id: int) -> set[int]:
+        """Ids de las solicitudes del pedido que tienen una Entrega o están en estado ENTREGADA (una consulta)."""
+        con_entrega = (
+            select(Entrega.solicitud_id)
+            .join(SolicitudComida, SolicitudComida.solicitud_id == Entrega.solicitud_id)
+            .where(SolicitudComida.pedido_id == pedido_id)
+        )
+        en_estado_entregada = select(SolicitudComida.solicitud_id).where(
+            SolicitudComida.pedido_id == pedido_id,
+            SolicitudComida.estado == EstadoSolicitud.ENTREGADA,
+        )
+        return set(db.session.scalars(con_entrega.union(en_estado_entregada)))
 
 
 
@@ -357,4 +585,45 @@ class AuthorizationService:
             )
             .where(Pedido.pedido_id == request_id)
         ).first()
+
+
+############################## Auxiliares del módulo ##############################
+
+def _iso(valor: datetime | None) -> str | None:
+    """Serializa fecha y hora siempre con microsegundos, aunque valgan 0.
+
+    La versión del pedido (ultima_modificacion) se compara como texto con la que manda el cliente:
+    si a veces saliera con microsegundos y a veces sin, la comparación fallaría.
+    """
+    return valor.isoformat(timespec="microseconds") if valor else None
+
+
+def _totales_vacios() -> dict:
+    """Estructura de totales en cero para un bloque (pedidas o autorizadas)."""
+    return {"total": 0, "regulares": 0, "excepciones": 0, "sin_condicion": 0, "por_comida": {}}
+
+
+def _clave_condicion(condicion: CondicionSolicitud | None) -> str:
+    """Clave del total según la condición; None son los almuerzos de residentes."""
+    if condicion == CondicionSolicitud.REGULAR:
+        return "regulares"
+    if condicion == CondicionSolicitud.EXCEPCION:
+        return "excepciones"
+    return "sin_condicion"
+
+
+def _condiciones_solicitud(filtros: dict) -> list:
+    """Condiciones SQL sobre las solicitudes según tipo_comida, tipo_menu y condicion.
+
+    Suponen que la consulta ya hace join con Menu y con TipoMenu (por SolicitudComida.tipoMenu_id).
+    Se usan igual en el EXISTS del listado y en calcular_totales, para que filtren lo mismo.
+    """
+    condiciones = []
+    if filtros.get("tipo_comida"):
+        condiciones.append(Menu.tipoComida == filtros["tipo_comida"])
+    if filtros.get("tipo_menu"):
+        condiciones.append(TipoMenu.tipo == filtros["tipo_menu"])
+    if filtros.get("condicion"):
+        condiciones.append(SolicitudComida.condicion == filtros["condicion"])
+    return condiciones
     

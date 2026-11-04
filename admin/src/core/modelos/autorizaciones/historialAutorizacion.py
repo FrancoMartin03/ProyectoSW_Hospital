@@ -29,7 +29,9 @@ class HistorialAutorizacion(BaseModel):
     operacion: Mapped[str] = mapped_column(String(20), nullable=False)
     estado_anterior: Mapped[EstadoSolicitud] = mapped_column(Enum(EstadoSolicitud), nullable=False)
     estado_nuevo: Mapped[EstadoSolicitud] = mapped_column(Enum(EstadoSolicitud), nullable=False)
-    fechahora: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=func.now())
+    fechahora: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=func.now(), server_default=func.now()
+    )
 
     solicitud: Mapped["SolicitudComida"] = relationship("SolicitudComida")
     pedido: Mapped["Pedido"] = relationship("Pedido")
