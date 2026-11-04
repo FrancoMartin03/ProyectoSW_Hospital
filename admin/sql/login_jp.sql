@@ -26,18 +26,18 @@ INSERT INTO permiso ("nombrePermiso") VALUES
     ('listar_entregas'),
     ('ver_reportes'),
     ('ver_configuracion_general'),
-    ('ver_resumenes'),
-    ('ver_resumen_entregas'),
-    ('ver_resumen_pedidos'),
-    ('ver_resumen_autorizaciones'),
+    ('summary_index'),
+    ('summary_deliveries_show'),
+    ('summary_requests_show'),
+    ('summary_autorizations_show'),
     ('ver_comidas_autorizadas'),
     ('ver_cupos'),
-    ('listar_sectores'),
-    ('listar_sector_especifico'),
-    ('crear_sector'),
-    ('editar_sector'),
-    ('ver_personal_sector'),
-    ('eliminar_sector'),
+    ('sector_index'),
+    ('sector_show'),
+    ('sector_new'),
+    ('sector_update'),
+    ('sector_personnel'),
+    ('sector_destroy'),
     ('ver_entregas'),
     ('registrar_entrega')
 ON CONFLICT ("nombrePermiso") DO NOTHING;
@@ -57,8 +57,8 @@ FROM rol r, permiso p
 WHERE r.nombre = 'Jefe de Servicio' 
   AND p."nombrePermiso" IN (
       'gestionar_personal', 'gestionar_pedidos', 'ver_reportes', 
-      'ver_configuracion_general', 'ver_cupos', 'ver_resumenes', 
-      'ver_resumen_pedidos', 'listar_sector_especifico', 'ver_personal_sector'
+      'ver_configuracion_general', 'ver_cupos', 'summary_index', 
+      'summary_requests_show', 'sector_show', 'sector_personnel'
   )
 ON CONFLICT DO NOTHING;
 
@@ -70,9 +70,9 @@ WHERE r.nombre = 'Servicio de Alimentación'
   AND p."nombrePermiso" IN (
       'gestionar_personal', 'gestionar_cupos', 'autorizar_pedidos', 'ver_reportes', 
       'ver_configuracion_general', 'gestionar_entregas/pedidos', 'registrar_entregas', 
-      'listar_entregas', 'ver_resumen_entregas', 'ver_comidas_autorizadas', 'ver_cupos', 
-      'ver_resumenes', 'ver_resumen_autorizaciones', 'ver_resumen_pedidos', 
-      'listar_sectores', 'listar_sector_especifico', 'ver_personal_sector', 'ver_entregas'
+      'listar_entregas', 'summary_deliveries_show', 'ver_comidas_autorizadas', 'ver_cupos', 
+      'summary_index', 'summary_autorizations_show', 'summary_requests_show', 
+      'sector_index', 'sector_show', 'sector_personnel', 'ver_entregas'
   )
 ON CONFLICT DO NOTHING;
 
@@ -83,9 +83,9 @@ FROM rol r, permiso p
 WHERE r.nombre = 'Sector Comedor' 
   AND p."nombrePermiso" IN (
       'registrar_entregas', 'ver_reportes', 'ver_configuracion_general', 
-      'gestionar_entregas/pedidos', 'listar_entregas', 'ver_resumen_entregas', 'ver_resumenes', 
-      'ver_comidas_autorizadas', 'ver_cupos', 'listar_sectores', 
-      'listar_sector_especifico', 'ver_personal_sector', 'ver_entregas', 
+      'gestionar_entregas/pedidos', 'listar_entregas', 'summary_deliveries_show', 'summary_index', 
+      'ver_comidas_autorizadas', 'ver_cupos', 'sector_index', 
+      'sector_show', 'sector_personnel', 'ver_entregas', 
       'registrar_entrega'
   )
 ON CONFLICT DO NOTHING;
