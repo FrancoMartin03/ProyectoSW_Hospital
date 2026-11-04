@@ -170,8 +170,7 @@
                         </button>
                     </form>
                 {% elif 'authorization_show' in session.get('permissions', [])
-                    and ('resumen_autorizaciones' in session.get('permissions', [])
-                    or 'ver_resumen_autorizaciones' in session.get('permissions', [])) %}
+                    and 'summary_autorizations_show' in session.get('permissions', []) %}
                     <a
                         href="{{ url_for('summary.list_authorizations') }}"
                         class="btn btn-primary"
