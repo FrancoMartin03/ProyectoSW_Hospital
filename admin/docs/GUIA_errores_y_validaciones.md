@@ -122,6 +122,15 @@ from src.core.excepciones.excepciones import AppError
 
 logger = logging.getLogger(__name__)
 
+MENSAJES_HTTP = {
+    400: "La solicitud es inválida.",
+    401: "Debe iniciar sesión para acceder a este recurso.",
+    403: "No tiene permisos para realizar esta operación.",
+    404: "El recurso solicitado no existe.",
+    405: "El método no está permitido para esta URL.",
+    415: "El formato del cuerpo de la solicitud no es válido. Envíe JSON.",
+}
+
 
 def registrar_errores_api(blueprint):
     """Registra en el blueprint el manejo uniforme de AppError como JSON."""
@@ -140,7 +149,8 @@ def registrar_errores_api(blueprint):
     @blueprint.errorhandler(HTTPException)
     def manejar_http_exception(error):
         """Devuelve en JSON los errores HTTP de Flask/Werkzeug (405, abort(...), etc.)."""
-        return jsonify({"status": error.code, "error": error.description}), error.code
+        mensaje = MENSAJES_HTTP.get(error.code, "No se pudo procesar la solicitud.")
+        return jsonify({"status": error.code, "error": mensaje}), error.code
 
     @blueprint.errorhandler(Exception)
     def manejar_error_inesperado(error):
@@ -348,6 +358,7 @@ def create():
 5. **Los mensajes no exponen detalles internos:** nada de `str(exc)` de la base ni stack traces. Esos van al log, no al usuario.
 6. **El orden de los chequeos importa:** validación de formato (400), después existencia (404), después permiso o sector (403), después estado (409). Excepción: Autorizaciones pone el 409 de versión antes del 400 de pertenencia, y lo documenta.
 7. **Docstring en cada validator y en cada función de service** que se toque.
+8. **En la API no se usa `abort()`:** siempre `raise UnauthorizedError` / `ForbiddenError` / `NotFoundError`, etc. `abort()` se reserva para casos de Flask que no son de negocio.
 
 ---
 

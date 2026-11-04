@@ -24,12 +24,16 @@ def error_500(error):
     return render_template('error.html', error=error), 500
 
 def error_401(error):
+    if request.path.startswith("/api/"):
+        return jsonify({"status": 401, "error": "Debe iniciar sesión para acceder a este recurso."}), 401
     error = Error(code=401,
     message='Sesión no iniciada',
     description='Debes iniciar sesión para acceder a esta página.')
     return render_template('error.html', error=error), 401
 
 def error_403(error):
+    if request.path.startswith("/api/"):
+        return jsonify({"status": 403, "error": "No tiene permisos para realizar esta operación."}), 403
     error = Error(code=403,
     message='Acceso denegado',
     description='No tienes permisos suficientes para acceder a esta página.')
