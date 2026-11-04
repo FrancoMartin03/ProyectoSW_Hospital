@@ -344,3 +344,14 @@ class SectorService:
         except Exception:
             db.session.rollback()
             raise ValueError("Ocurrió un error al intentar eliminar el sector de la base de datos.")
+
+    @staticmethod
+    def get_jefes_de_servicio():
+        """Obtiene la lista completa de usuarios con el rol 'Jefe de Servicio' ordenados por nombre."""
+        consulta = (
+            select(Usuario)
+            .join(Usuario.rol)
+            .where(func.trim(func.lower(Rol.nombre)) == "jefe de servicio")
+            .order_by(Usuario.nombreCompleto.asc())
+        )
+        return list(db.session.scalars(consulta).all())

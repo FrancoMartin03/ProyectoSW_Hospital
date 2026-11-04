@@ -145,13 +145,7 @@ def index():
         query_args["jefe_id"] = jefe_id
     try:
         result = SectorService.get_sectors(page=page, per_page=per_page, filters=filters, order_by=order_by, order_dir=order_dir)
-        consulta_jefes = (
-                select(Usuario)
-                .join(Usuario.rol)
-                .where(func.trim(func.lower(Rol.nombre)) == 'jefe de servicio')
-                .order_by(Usuario.nombreCompleto.asc())
-            )
-        todos_los_jefes = db.session.scalars(consulta_jefes).all()
+        todos_los_jefes = SectorService.get_jefes_de_servicio()
         success_payload = {"message": "Listado de sectores obtenido con éxito.", "status": 200, "total": len(result.get("sectores", []))}
         print(f"[API CONSOLE LOG] 200 OK: {success_payload}")
     except ValidationError as err:
