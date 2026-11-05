@@ -25,7 +25,12 @@ INSERT INTO permiso ("nombrePermiso") VALUES
     ('gestionar_cupos'),
     ('gestionar_pedidos'),
     ('gestionar_entregas/pedidos'),
-    ('autorizar_pedidos'),
+    ('authorization_index'),
+    ('authorization_show'),
+    ('authorization_update'),
+    ('authorization_reject'),
+    ('authorization_dates_index'),
+    ('resident_lunch_new'),
     ('registrar_entregas'),
     ('listar_entregas'),
     ('ver_reportes'),
@@ -75,9 +80,12 @@ SELECT r.rol_id, p.permiso_id
 FROM rol r, permiso p
 WHERE r.nombre = 'Servicio de Alimentación' 
   AND p."nombrePermiso" IN (
-      'listar_personal', 'crear_personal', 'editar_personal', 'eliminar_personal', 'importar_personal',
-      'gestionar_cupos', 'autorizar_pedidos', 'ver_reportes', 
-      'ver_configuracion_general', 'gestionar_entregas/pedidos', 'registrar_entregas', 
+      'listar_personal', 'crear_personal', 'editar_personal',
+      'eliminar_personal', 'importar_personal',
+      'gestionar_cupos','authorization_index', 'authorization_show',
+      'authorization_update', 'authorization_reject',
+      'authorization_dates_index', 'resident_lunch_new',
+      'ver_reportes','ver_configuracion_general', 'gestionar_entregas/pedidos', 'registrar_entregas', 
       'listar_entregas', 'summary_deliveries_show', 'ver_comidas_autorizadas', 'ver_cupos', 
       'summary_index', 'summary_autorizations_show', 'summary_requests_show', 
       'sector_index', 'sector_show', 'sector_personnel', 'ver_entregas'
@@ -131,6 +139,12 @@ VALUES
     ('Quirófano', 'Sector de intervenciones quirúrgicas', TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
 ON CONFLICT (nombre) DO UPDATE
 SET activo = TRUE, "ultimaModificacion" = CURRENT_TIMESTAMP;
+
+-- Sector especial Residentes: recibe los almuerzos de residentes. Sin jefes ni cupos.
+INSERT INTO sector (nombre, descripcion, activo, es_residentes, "fechaCreacion", "ultimaModificacion")
+VALUES ('Residentes', 'Almuerzos de residentes generados por el Servicio de Alimentación',
+        TRUE, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+ON CONFLICT (nombre) DO UPDATE SET es_residentes = TRUE;
 
 -- 8. USUARIOS ASOCIADOS A SECTORES (Jefes con y sin sector, roles transversales sin sector)
 INSERT INTO usuario (
@@ -243,34 +257,65 @@ WHERE u."nombreUsuario" LIKE 'jefe.%' OR u."nombreUsuario" LIKE 'alim.%'
 ON CONFLICT DO NOTHING;
 
 -- 12. EJEMPLOS FORMALES DE PEDIDOS Y AUTORIZACIONES
--- A. Pedidos de Administración (para probar flujo completo de autorizaciones)
+-- A. Pedidos con solicitudes para probar el flujo completo de autorizaciones
+-- 5 pedidos por estado (CONFIRMADO, AUTORIZADO, RECHAZADO): uno por cada sector con jefe y personal.
+-- Las fechas arrancan en CURRENT_DATE + 2 para no chocar con los pedidos de Cocina de la sección 13.
 INSERT INTO pedido ("Fecha", usuario_id, sector_id, estado, "fechaCreacion", "ultimaModificacion")
-SELECT 
-    CURRENT_DATE + s.n, 
-    u.user_id, 
-    sec.sector_id, 
-    CASE s.n 
-        WHEN 1 THEN 'CONFIRMADO'::estadopedido
-        WHEN 2 THEN 'AUTORIZADO'::estadopedido
-        WHEN 3 THEN 'RECHAZADO'::estadopedido
-        WHEN 4 THEN 'AUTORIZADO'::estadopedido
-        ELSE 'CONFIRMADO'::estadopedido
-    END,
+SELECT
+    CURRENT_DATE + e.dias,
+    u.user_id,
+    sec.sector_id,
+    e.estado::estadopedido,
     CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
-FROM generate_series(1, 5) AS s(n)
-JOIN usuario u ON u."nombreUsuario" = 'jefe.admin'
-JOIN sector sec ON sec.nombre = 'Administración'
+FROM (
+    VALUES
+        ('Administración', 'jefe.admin'),
+        ('Cocina', 'jefe.cocina'),
+        ('Logística', 'jefe.logistica'),
+        ('Mantenimiento', 'jefe.mantenimiento'),
+        ('Recepción', 'jefe.recepcion')
+) AS j(sector_nombre, jefe_usuario)
+CROSS JOIN (
+    VALUES ('CONFIRMADO', 2), ('AUTORIZADO', 3), ('RECHAZADO', 4)
+) AS e(estado, dias)
+JOIN usuario u ON u."nombreUsuario" = j.jefe_usuario
+JOIN sector sec ON sec.nombre = j.sector_nombre
 ON CONFLICT (sector_id, "Fecha") DO NOTHING;
 
--- Autorizaciones correspondientes a los pedidos de Administración
+-- Autorizaciones correspondientes a los pedidos autorizados y rechazados anteriores
 INSERT INTO autorizacion (resultado, fechahora, usuario_id, pedido_id)
-SELECT 
+SELECT
     CASE WHEN p.estado = 'AUTORIZADO' THEN TRUE ELSE FALSE END,
     CURRENT_TIMESTAMP, u.user_id, p.pedido_id
 FROM pedido p
 JOIN usuario u ON u."nombreUsuario" = 'alim.general'
 WHERE p.estado IN ('AUTORIZADO', 'RECHAZADO')
+  AND p."Fecha" IN (CURRENT_DATE + 3, CURRENT_DATE + 4)
 ON CONFLICT (pedido_id) DO NOTHING;
+
+-- Solicitudes de cada pedido: una por persona activa del sector y por menú del jefe que coincida con su tipo de menú.
+-- Igual que AuthorizationService: AUTORIZADA queda ligada a la autorización y RECHAZADA sin autorización.
+INSERT INTO solicitud_comida (
+    pedido_id, persona_dni, menu_id, "tipoMenu_id", autorizacion_id, condicion, estado
+)
+SELECT
+    p.pedido_id,
+    per.dni,
+    m.menu_id,
+    m."tipoMenu_id",
+    CASE WHEN p.estado = 'AUTORIZADO' THEN a.autorizacion_id END,
+    'REGULAR'::condicionsolicitud,
+    CASE p.estado
+        WHEN 'CONFIRMADO' THEN 'PENDIENTE'::estadosolicitud
+        WHEN 'AUTORIZADO' THEN 'AUTORIZADA'::estadosolicitud
+        ELSE 'RECHAZADA'::estadosolicitud
+    END
+FROM pedido p
+JOIN persona per ON per.sector_id = p.sector_id AND per.activo = TRUE
+JOIN menu m ON m.usuario_id = p.usuario_id AND m."tipoMenu_id" = per."tipoMenu_id"
+LEFT JOIN autorizacion a ON a.pedido_id = p.pedido_id
+WHERE p."Fecha" BETWEEN CURRENT_DATE + 2 AND CURRENT_DATE + 4
+ON CONFLICT (pedido_id, persona_dni, menu_id) DO NOTHING;
 
 -- B. Pedido para Quirófano (permite testear la desactivación lógica al borrar el sector)
 INSERT INTO pedido ("Fecha", usuario_id, sector_id, estado, "fechaCreacion", "ultimaModificacion")

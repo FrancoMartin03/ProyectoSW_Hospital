@@ -73,6 +73,7 @@ def list_requests():
             "tipo_comida": verificar_string('tipo_comida'),
             "estado": verificar_string('estado'),
             "tipo_menu": convertir_entero('tipo_menu'),
+            "condicion": verificar_string('condicion')
     }
         result = SummaryService.get_requests_summary(agrupamiento=agrupamiento, filters=filters, page=page, per_page=per_page)
         success_payload = {"message": "Resumen de pedidos obtenido con éxito.", "status": 200, "agrupamiento": agrupamiento}
@@ -120,6 +121,7 @@ def list_authorizations():
             "tipo_comida": verificar_string('tipo_comida'),
             "estado": verificar_string('estado'),
             "tipo_menu": convertir_entero('tipo_menu'),
+            "condicion": verificar_string('condicion')
         }
         result = SummaryService.get_authorizations_summary(agrupamiento=agrupamiento, filters=filters, page=page, per_page=per_page)
         
@@ -167,6 +169,7 @@ def list_deliveries():
             "tipo_comida": verificar_string('tipo_comida'),
             "estado": request.args.get('estado'),
             "tipo_menu": convertir_entero('tipo_menu'),
+            "condicion": verificar_string('condicion')
         }
 
         result = SummaryService.get_deliveries_summary(agrupamiento=agrupamiento, filters=filters, page=page, per_page=per_page)

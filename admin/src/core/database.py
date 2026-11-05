@@ -27,6 +27,7 @@ def load_models():
     from core.modelos.solicitudes.solicitudComida import SolicitudComida
     from core.modelos.solicitudes.menu import Menu
     from core.modelos.solicitudes.tipoMenu import TipoMenu
+    from core.modelos.autorizaciones.historialAutorizacion import HistorialAutorizacion
     from core.auth.revoked_token import RevokedToken
 
 def reset_db():

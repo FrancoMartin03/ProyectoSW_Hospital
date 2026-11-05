@@ -65,6 +65,7 @@ def create_app(env_name='development'):
         from core.modelos.cuotas.cuota import Cuota
         from core.modelos.personas.persona import Persona
         from core.modelos.personas.tipoPersona import TipoPersona
+        from core.modelos.autorizaciones.historialAutorizacion import HistorialAutorizacion
         
     @app.route('/')
     def home():

@@ -18,7 +18,7 @@ class Usuario(BaseModel):
 
     rol: Mapped["Rol"] = relationship("Rol", back_populates="usuarios")
     sector: Mapped["Sector"] = relationship("Sector", back_populates="usuarios")
-    pedidos: Mapped[list["Pedido"]] = relationship("Pedido", back_populates="usuario")
+    pedidos: Mapped[list["Pedido"]] = relationship("Pedido", back_populates="usuario", foreign_keys="Pedido.usuario_id")
     autorizaciones: Mapped[list["Autorizacion"]] = relationship("Autorizacion", back_populates="usuario")
     entregas: Mapped[list["Entrega"]] = relationship("Entrega", back_populates="usuario")
     menus: Mapped[list["Menu"]] = relationship("Menu", back_populates="usuario")
