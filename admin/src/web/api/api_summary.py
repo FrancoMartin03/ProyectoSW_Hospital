@@ -1,4 +1,5 @@
 from http import HTTPStatus
+from src.web.handlers.csv import responder_csv
 from flask import Blueprint, jsonify, request, g
 
 from src.core.services.summaryService import SummaryService
@@ -59,6 +60,25 @@ def format_tipos_menu(tipos_menu):
             resultado.append({"id": tm_id, "nombre": nombre})
     return resultado
 
+def validar_formato_y_permisos_exportacion():
+    """
+    Valida el parámetro 'formato' recibido en los query params.
+    Si formato=='csv', verifica el permiso de rol requeridos.
+    Retorna el valor del formato si es válido ('csv' o None).
+    """
+    formato = request.args.get("formato", "").strip().lower() or None
+    
+    if formato and formato != "csv":
+        raise ValidationError("El parámetro 'formato' es inválido. Valores permitidos: 'csv'.")
+        
+    if formato == "csv":
+        user_role = getattr(g.user, "rol", None)
+        nombre_rol = getattr(user_role, "nombre", None) if user_role else None
+        if nombre_rol != "Servicio de Alimentación":
+            raise PermissionError("Acceso denegado. Se requiere el rol Servicio de Alimentación para exportar en CSV.")
+
+    return formato
+
 @summary_api_bp.get("/metadata")
 @token_required
 @permission_required("summary_index")
@@ -79,13 +99,16 @@ def get_metadata():
 @token_required
 @permission_required("summary_requests_show")
 def list_requests():
-    """Obtiene el resumen paginado de solicitudes de comida."""
+    """Obtiene el resumen de solicitudes de comida (paginado en JSON o exportación a CSV)."""
     try:
+        formato = validar_formato_y_permisos_exportacion()
+
         agrupamiento = request.args.get("agrupamiento")
-        user_role = g.user.rol.nombre if g.user and g.user.rol else None
+        user_role = getattr(g.user, "rol", None)
+        nombre_rol = getattr(user_role, "nombre", None) if user_role else None
 
         # Restricción automática si el usuario autenticado es Jefe de Servicio
-        if user_role == "Jefe de Servicio":
+        if nombre_rol == "Jefe de Servicio":
             sector = getattr(g.user, "sector_id", None)
         else:
             sector = convertir_entero("sector")
@@ -107,9 +130,16 @@ def list_requests():
             agrupamiento=agrupamiento,
             filters=filters,
             page=page,
-            per_page=per_page
+            per_page=per_page,
+            formato=formato
         )
 
+        # Si se solicitó CSV, se genera la descarga del archivo
+        if formato == "csv":
+            encabezados = ["Grupo", "Totales Regulares", "Totales Excepciones", "Totales Residentes", "Total Solicitudes"]
+            return responder_csv(result, encabezados, "resumen_solicitudes.csv")
+
+        # Flujo estándar JSON
         return jsonify({
             "agrupamiento": agrupamiento,
             "resumen": result.get("resumen", []),
@@ -120,6 +150,8 @@ def list_requests():
             "filters": filters
         }), HTTPStatus.OK
 
+    except PermissionError as e:
+        return error_response(str(e), HTTPStatus.FORBIDDEN)
     except ValidationError as e:
         return error_response(str(e), HTTPStatus.BAD_REQUEST)
     except Exception as e:
@@ -130,8 +162,10 @@ def list_requests():
 @token_required
 @permission_required("summary_autorizations_show")
 def list_authorizations():
-    """Obtiene el resumen paginado de autorizaciones de comida."""
+    """Obtiene el resumen de autorizaciones de comida (paginado en JSON o exportación a CSV)."""
     try:
+        formato = validar_formato_y_permisos_exportacion()
+
         agrupamiento = request.args.get("agrupamiento")
         page = max(request.args.get("page", 1, type=int), 1)
         per_page = parse_page_size(request.args.get("per_page", 25))
@@ -150,8 +184,13 @@ def list_authorizations():
             agrupamiento=agrupamiento,
             filters=filters,
             page=page,
-            per_page=per_page
+            per_page=per_page,
+            formato=formato
         )
+
+        if formato == "csv":
+            encabezados = ["Grupo", "Total Pedidos", "Total Autorizados", "Diferencia", "Autorizados Regulares", "Autorizados Excepciones", "Autorizados Residentes"]
+            return responder_csv(result, encabezados, "resumen_autorizaciones.csv")
 
         return jsonify({
             "agrupamiento": agrupamiento,
@@ -163,6 +202,8 @@ def list_authorizations():
             "filters": filters
         }), HTTPStatus.OK
 
+    except PermissionError as e:
+        return error_response(str(e), HTTPStatus.FORBIDDEN)
     except ValidationError as e:
         return error_response(str(e), HTTPStatus.BAD_REQUEST)
     except Exception as e:
@@ -173,8 +214,10 @@ def list_authorizations():
 @token_required
 @permission_required("summary_deliveries_show")
 def list_deliveries():
-    """Obtiene el resumen paginado de entregas de comida."""
+    """Obtiene el resumen de entregas de comida (paginado en JSON o exportación a CSV)."""
     try:
+        formato = validar_formato_y_permisos_exportacion()
+
         agrupamiento = request.args.get("agrupamiento")
         page = max(request.args.get("page", 1, type=int), 1)
         per_page = parse_page_size(request.args.get("per_page", 25))
@@ -193,8 +236,13 @@ def list_deliveries():
             agrupamiento=agrupamiento,
             filters=filters,
             page=page,
-            per_page=per_page
+            per_page=per_page,
+            formato=formato
         )
+
+        if formato == "csv":
+            encabezados = ["Grupo", "Total Autorizados", "Total Entregas", "Diferencia", "Entregas Regulares", "Entregas Excepciones", "Entregas Residentes"]
+            return responder_csv(result, encabezados, "resumen_entregas.csv")
 
         return jsonify({
             "agrupamiento": agrupamiento,
@@ -206,6 +254,8 @@ def list_deliveries():
             "filters": filters
         }), HTTPStatus.OK
 
+    except PermissionError as e:
+        return error_response(str(e), HTTPStatus.FORBIDDEN)
     except ValidationError as e:
         return error_response(str(e), HTTPStatus.BAD_REQUEST)
     except Exception as e:
