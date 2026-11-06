@@ -1,0 +1,24 @@
+<dl class="row mb-0">
+    <dt class="col-sm-5 delivery-detail-label mb-0">Fecha y hora de entrega</dt>
+    <dd class="col-sm-7 delivery-detail-value">{{ detalle.fecha_hora_entrega[0:10] }} {{ detalle.fecha_hora_entrega[11:16] }}</dd>
+    <hr class="col-12 delivery-detail-divider" aria-hidden="true">
+
+    <dt class="col-sm-5 delivery-detail-label mb-0">Responsable del retiro</dt>
+    <dd class="col-sm-7 delivery-detail-value">{{ detalle.responsable_nombre or "No disponible" }}</dd>
+    <hr class="col-12 delivery-detail-divider" aria-hidden="true">
+
+    <dt class="col-sm-5 delivery-detail-label mb-0">DNI del responsable</dt>
+    <dd class="col-sm-7 delivery-detail-value">{{ detalle.responsable_dni or "No disponible" }}</dd>
+    <hr class="col-12 delivery-detail-divider" aria-hidden="true">
+
+    <dt class="col-sm-5 delivery-detail-label mb-0">Persona a quien pertenece la comida</dt>
+    <dd class="col-sm-7 delivery-detail-value">{{ detalle.persona_nombre or "No disponible" }}</dd>
+    <hr class="col-12 delivery-detail-divider" aria-hidden="true">
+
+    <dt class="col-sm-5 delivery-detail-label mb-0">DNI de la persona</dt>
+    <dd class="col-sm-7 delivery-detail-value">{{ detalle.persona_dni or "No disponible" }}</dd>
+    <hr class="col-12 delivery-detail-divider" aria-hidden="true">
+
+    <dt class="col-sm-5 delivery-detail-label mb-0">Sector</dt>
+    <dd class="col-sm-7 delivery-detail-value">{{ detalle.sector_nombre or "No disponible" }}</dd>
+</dl>
