@@ -114,8 +114,13 @@ ON CONFLICT (email) DO NOTHING;
 
 -- 6. CATÁLOGOS BASE (Tipos de Personal, Menús y Comidas)
 INSERT INTO tipo_persona ("TipoPersona")
-VALUES ('Personal Fijo'), ('Residente')
-ON CONFLICT DO NOTHING;
+SELECT tipos.nombre
+FROM (VALUES ('Personal Fijo'), ('Residente')) AS tipos(nombre)
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM tipo_persona existente
+    WHERE existente."TipoPersona" = tipos.nombre
+);
 
 INSERT INTO tipo_menu (tipo)
 VALUES ('GENERAL'), ('VEGETARIANO'), ('CELIACO')
@@ -205,7 +210,13 @@ FROM (
         ('36123789', 'Lucas Benavidez',   'Residente',     'Recepción', 'VEGETARIANO', TRUE)
 ) AS p(dni, nombre_completo, tipo_persona_str, sector_nombre, tipo_menu_str, activo_bool)
 JOIN sector s ON s.nombre = p.sector_nombre
-JOIN tipo_persona tp ON tp."TipoPersona" = p.tipo_persona_str
+JOIN LATERAL (
+    SELECT tipo_persona_id
+    FROM tipo_persona
+    WHERE "TipoPersona" = p.tipo_persona_str
+    ORDER BY tipo_persona_id
+    LIMIT 1
+) tp ON TRUE
 JOIN tipo_menu tm ON tm.tipo::text = p.tipo_menu_str
 ON CONFLICT (dni) DO UPDATE
 SET "nombreCompleto" = EXCLUDED."nombreCompleto",
