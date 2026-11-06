@@ -1,5 +1,4 @@
-from flask import Blueprint, render_template, request, redirect, url_for, flash, session, jsonify
-from dataclasses import asdict
+from flask import Blueprint, render_template, request, redirect, url_for, flash, session
 from datetime import date
 from src.core.services.deliveryService import (
     DeliveryService,
@@ -10,13 +9,54 @@ from src.core.services.deliveryService import (
     MealAlreadyDeliveredError,
     MealNotAuthorizedError,
 )
-from src.core.DTOs.delivery_dto import RegistrarEntregasDTO
+from src.core.DTOs.delivery_dto import (
+    PersonaEntregaDTO,
+    RegistrarEntregasDTO,
+    ResponsableEntregaDTO,
+)
 from src.core.enums.solicitud_enum import EstadoSolicitud
 from src.core.enums.tipoComida_enum import TipoComida
 from src.web.handlers.permisos import permission_required
 from src.web.handlers.pagination import parse_page_size
 
 delivery_bp = Blueprint('deliveries', __name__, url_prefix='/api/deliveries')
+
+## ! Funcion para obtener la lista de personas y sus comidas desde el formulario de registro de entregas
+
+def _registration_people_from_form(form):
+    person_ids = form.getlist("person_id")
+    meal_types = form.getlist("tipo_comida")
+    menu_types = form.getlist("tipo_menu")
+    if not (len(person_ids) == len(meal_types) == len(menu_types)):
+        raise ValueError("Los datos de las comidas están incompletos.")
+
+    return [
+        {
+            "person_id": person_id,
+            "tipo_comida": meal_type,
+            "tipo_menu": menu_type,
+        }
+        for person_id, meal_type, menu_type in zip(
+            person_ids, meal_types, menu_types
+        )
+    ]
+
+
+## ! Funcion para realizar el render_template del listado de solicitudes de comida por entregar
+
+def _render_registration_form(people=None, form=None, status=200):
+    form = form or {}
+    return render_template(
+        "deliveries/register_deliveries.html",
+        people=people or [],
+        selected_responsible=form.get("responsable_person_id", ""),
+        responsible_dni=form.get("responsable_dni", ""),
+        responsible_name=form.get("responsable_nombre", ""),
+        responsible_surname=form.get("responsable_apellido", ""),
+        new_person_dni=form.get("nuevo_dni", ""),
+        new_meal_type=form.get("nueva_tipo_comida", "Desayuno"),
+    ), status
+
 
 @delivery_bp.route('/', methods=['GET'])
 @permission_required('listar_entregas')
@@ -26,7 +66,7 @@ def list_deliveries():
         error_payload = {"error": "Usuario no autenticado.", "status": 401}
         print(f"[API CONSOLE LOG] 401 Unauthorized: {error_payload}")
         flash("Debés iniciar sesión para ver las entregas.", "warning")
-        return redirect(url_for("auth.login_form"))
+        return redirect(url_for("auth.login_form")),401
 
     page = max(request.args.get('page', 1, type=int), 1)
     per_page = parse_page_size(request.args.get("per_page", 25))
@@ -47,7 +87,7 @@ def list_deliveries():
         error_payload = {"error": str(error), "status": 400}
         print(f"[API CONSOLE LOG] 400 Bad Request (UI redirect: 302 Found): {error_payload}")
         flash(str(error), "danger")
-        return redirect(url_for("deliveries.list_deliveries"))
+        return redirect(url_for("deliveries.list_deliveries")),400
 
     response = render_template(
         "deliveries/list_deliveries.html",
@@ -87,119 +127,161 @@ def register_deliveries_page():
         error_payload = {"error": "Usuario no autenticado.", "status": 401}
         print(f"[API CONSOLE LOG] 401 Unauthorized: {error_payload}")
         flash("Debés iniciar sesión para registrar entregas.", "warning")
-        return redirect(url_for("auth.login_form"))
+        return redirect(url_for("auth.login_form")),401
 
-    return render_template("deliveries/register_deliveries.html"), 200
+    success_payload = {"message": "Formulario de registro de entregas obtenido.", "status": 200}
+    print(f"[API CONSOLE LOG] 200 OK: {success_payload}")
+    return _render_registration_form(),200
 
 
-@delivery_bp.route('/', methods=['POST'])
+@delivery_bp.route('/register/add', methods=['POST'])
+@permission_required('registrar_entregas_agregar')
+def add_delivery_to_registration():
+    added_person = False
+    try:
+        people = _registration_people_from_form(request.form)
+        dni = request.form.get("nuevo_dni", "").strip()
+        try:
+            tipo_comida = TipoComida(request.form.get("nueva_tipo_comida", ""))
+        except ValueError:
+            raise InvalidMealTypeError(dni)
+
+        if not dni.isascii() or not dni.isdigit() or not 7 <= len(dni) <= 8:
+            raise InvalidPersonDNIError(dni)
+
+        solicitud = DeliveryService.validate_meal(dni, tipo_comida)
+        if solicitud is None:
+            raise MealNotAuthorizedError(dni)
+        if solicitud.estado == EstadoSolicitud.ENTREGADA:
+            raise MealAlreadyDeliveredError(dni)
+
+        people.append({
+            "person_id": dni,
+            "tipo_comida": tipo_comida.value,
+            "tipo_menu": solicitud.tipoMenu.tipo.value,
+        })
+        added_person = True
+
+    except MealNotAuthorizedError as error:
+        error_payload = {"error": "La persona no posee autorización vigente para esa comida.","status": 422,}
+        print(f"[API CONSOLE LOG] 422 Unprocessable Entity (UI render: 200 OK): {error_payload}")
+        flash(f"El DNI {error.dni} no posee autorización vigente para esa comida.", "warning")
+
+    except MealAlreadyDeliveredError as error:
+        error_payload = {"error": "La comida ya fue entregada o está duplicada.","status": 409,}
+        print(f"[API CONSOLE LOG] 409 Conflict (UI render: 200 OK): {error_payload}")
+        flash(f"La comida de {error.dni} ya fue entregada.", "warning")
+
+    except (InvalidPersonDNIError, InvalidMealTypeError) as error:
+        if isinstance(error, InvalidPersonDNIError):
+            message = f"El DNI de la persona {error.dni} no es válido."
+            error_payload = {"error": "El DNI de la persona no es válido.", "status": 400}
+        else:
+            message = f"Tipo de comida inválido para {error.dni}."
+            error_payload = {"error": "El tipo de comida no es válido.", "status": 400}
+        print(f"[API CONSOLE LOG] 400 Bad Request (UI render: 200 OK): {error_payload}")
+        flash(message, "warning")
+
+    except AmbiguousAuthorizedMealError as error:
+        error_payload = {"error": "Hay más de una solicitud autorizada para esa comida.","status": 400,}
+        print(f"[API CONSOLE LOG] 400 Bad Request (UI render: 200 OK): {error_payload}")
+        flash(str(error), "warning")
+
+    except ValueError as error:
+        error_payload = {"error": str(error), "status": 400}
+        print(f"[API CONSOLE LOG] 400 Bad Request (UI render: 200 OK): {error_payload}")
+        flash(str(error), "danger")
+        people = []
+
+    if added_person:
+        success_payload = {"message": "Solicitud agregada al listado para entregar.","status": 200,"total_solicitudes": len(people),}
+        print(f"[API CONSOLE LOG] 200 OK: {success_payload}")
+
+    form_data = request.form.copy()
+    if added_person:
+        form_data["nuevo_dni"] = ""
+    return _render_registration_form(people=people,form=form_data,), 200
+
+
+@delivery_bp.route('/register/submit', methods=['POST'])
 @permission_required('registrar_entregas')
 def register_delivery():
-    """Registra las comidas autorizadas indicadas en el cuerpo JSON."""
+    """Registra las comidas autorizadas enviadas mediante el formulario."""
 
     user_id = session.get("user_id")
     if user_id is None:
         error_payload = {"error": "Usuario no autenticado.", "status": 401}
         print(f"[API CONSOLE LOG] 401 Unauthorized: {error_payload}")
         flash("Debés iniciar sesión para registrar entregas.", "warning")
-        return redirect(url_for("auth.login_form"))
+        return redirect(url_for("auth.login_form")),401
 
-    data = request.get_json(silent=True)
-    if not isinstance(data, dict):
-        message = "El cuerpo debe ser un objeto JSON válido"
-        error_payload = {"error": message, "status": 400}
-        print(f"[API CONSOLE LOG] 400 Bad Request: {error_payload}")
-        flash(message, "danger")
-        return jsonify(error_payload), 400
-
-    personas = data.get("personas")
-    if not isinstance(personas, list) or not personas:
-        message = "Se debe indicar al menos 1 persona"
-        error_payload = {"error": message, "status": 400}
-        print(f"[API CONSOLE LOG] 400 Bad Request: {error_payload}")
-        flash(message, "warning")
-        return jsonify(error_payload), 400
+    submitted_people = []
     try:
-        registro_dto = RegistrarEntregasDTO.from_payload(data)
+        submitted_people = _registration_people_from_form(request.form)
+        personas = [
+            PersonaEntregaDTO(
+                person_id=person["person_id"],
+                tipo_comida=person["tipo_comida"],
+            )
+            for person in submitted_people
+        ]
+
+        selected_responsible = request.form.get("responsable_person_id")
+        responsable = None
+        if selected_responsible == "third_party":
+            responsable = ResponsableEntregaDTO(
+                dni=request.form.get("responsable_dni"),
+                nombre=request.form.get("responsable_nombre"),
+                apellido=request.form.get("responsable_apellido"),
+            )
+        elif selected_responsible:
+            responsable = ResponsableEntregaDTO(person_id=selected_responsible)
+
+        registro_dto = RegistrarEntregasDTO(
+            personas=personas,
+            responsable=responsable,
+        )
         DeliveryService.register_deliveries(user_id, registro_dto)
 
-        success_payload = {"mensaje": "Entregas registradas exitosamente", "status": 200}
-        print(f"[API CONSOLE LOG] 200 OK: {success_payload}")
-        flash(success_payload["mensaje"], "success")
-        return jsonify(success_payload), 200
-
-    except TypeError as e:
-        message = "Formato de datos de persona inválido"
-        error_payload = {"error": message, "detalles": str(e), "status": 400}
+    except (TypeError, ValueError) as error:
+        error_payload = {"error": str(error) or "Los datos enviados no son válidos.", "status": 400}
         print(f"[API CONSOLE LOG] 400 Bad Request: {error_payload}")
-        flash(message, "danger")
-        return jsonify(error_payload), 400
+        flash(str(error) or "Los datos enviados no son válidos.", "danger")
+        return _render_registration_form(submitted_people, request.form, 400)
 
     except MealNotAuthorizedError as error:
         error_payload = {"error": f"El DNI {error.dni} no posee autorización vigente para esa comida.","status": 400,}
         print(f"[API CONSOLE LOG] 400 Bad Request: {error_payload}")
         flash(error_payload["error"], "warning")
-        return jsonify(error_payload), 400
+        return _render_registration_form(submitted_people, request.form, 400)
 
     except MealAlreadyDeliveredError as error:
         error_payload = {"error": f"La comida de {error.dni} ya fue entregada o está duplicada.","status": 409,}
         print(f"[API CONSOLE LOG] 409 Conflict: {error_payload}")
         flash(error_payload["error"], "warning")
-        return jsonify(error_payload), 409
+        return _render_registration_form(submitted_people, request.form, 409)
 
     except InvalidMealTypeError as error:
         error_payload = {"error": f"Tipo de comida inválido para {error.dni}.","status": 400,}
         print(f"[API CONSOLE LOG] 400 Bad Request: {error_payload}")
         flash(error_payload["error"], "warning")
-        return jsonify(error_payload), 400
+        return _render_registration_form(submitted_people, request.form, 400)
 
     except InvalidPersonDNIError as error:
-        error_payload = {
-            "error": f"El DNI de la persona {error.dni} no es válido.",
-            "status": 400,
-        }
+        error_payload = {"error": f"El DNI de la persona {error.dni} no es válido.", "status": 400}
         print(f"[API CONSOLE LOG] 400 Bad Request: {error_payload}")
         flash(error_payload["error"], "warning")
-        return jsonify(error_payload), 400
+        return _render_registration_form(submitted_people, request.form, 400)
 
     except (InvalidResponsibleError, AmbiguousAuthorizedMealError) as error:
-        error_payload = {"error": str(error), "status": 400}
-        print(f"[API CONSOLE LOG] 400 Bad Request: {error_payload}")
-        flash(error_payload["error"], "warning")
-        return jsonify(error_payload), 400
+        print(f"[API CONSOLE LOG] 400 Bad Request: {str(error)}")
+        flash(str(error), "warning")
+        return _render_registration_form(submitted_people, request.form, 400)
 
-
-@delivery_bp.route('/meal-info', methods=['GET'])
-@permission_required('registrar_entregas_agregar')
-def delivery_meal_info():
-    """Devuelve el menú de una solicitud autorizada para agregarla al retiro."""
-    dni = request.args.get("dni", "").strip()
-    tipo_comida_value = request.args.get("tipo_comida", "").strip()
-    if not dni.isdigit() or not 7 <= len(dni) <= 8:
-        return jsonify({"error": "El DNI debe tener 7 u 8 dígitos."}), 400
-
-    try:
-        tipo_comida = TipoComida(tipo_comida_value)
-    except ValueError:
-        return jsonify({"error": "El tipo de comida seleccionado no es válido."}), 400
-
-    try:
-        solicitud = DeliveryService.validate_meal(dni, tipo_comida)
-    except AmbiguousAuthorizedMealError as error:
-        return jsonify({"error": str(error)}), 400
-
-    if solicitud is None:
-        return jsonify({
-            "error": f"El DNI {dni} no posee autorización vigente para esa comida."
-        }), 404
-    if solicitud.estado == EstadoSolicitud.ENTREGADA:
-        return jsonify({"error": f"La comida de {dni} ya fue entregada."}), 409
-
-    return jsonify({
-        "person_id": dni,
-        "tipo_comida": tipo_comida.value,
-        "tipo_menu": solicitud.tipoMenu.tipo.value,
-    }), 200
+    success_payload = {"message": "Entregas registradas exitosamente.","status": 302,"total_entregas": len(submitted_people),}
+    print(f"[API CONSOLE LOG] 302 Found (redirect after success): {success_payload}")
+    flash(success_payload["message"], "success")
+    return redirect(url_for("deliveries.register_deliveries_page")),302
 
 
 @delivery_bp.route('/<int:delivery_id>', methods=['GET'])
@@ -211,18 +293,18 @@ def get_delivery(delivery_id):
         error_payload = {"error": "Usuario no autenticado.", "status": 401}
         print(f"[API CONSOLE LOG] 401 Unauthorized: {error_payload}")
         flash("Debés iniciar sesión para registrar entregas.", "warning")
-        return redirect(url_for("auth.login_form"))
+        return redirect(url_for("auth.login_form")),401
 
     detalle = DeliveryService.get_delivery_detail(delivery_id)
     if detalle is None:
         error_payload = {"error": "Entrega no encontrada.", "status": 404}
-        print(f"[API CONSOLE LOG] 404 Not Found: {error_payload}")
+        print(f"[API CONSOLE LOG] 404 Not Found (UI redirect: 302 Found): {error_payload}")
         flash(error_payload["error"], "warning")
-        return jsonify(error_payload), 404
+        return redirect(url_for("deliveries.list_deliveries")),404
 
     success_payload = {"message": "Detalle de entrega obtenido exitosamente.", "status": 200}
     print(f"[API CONSOLE LOG] 200 OK: {success_payload}")
-    return jsonify(asdict(detalle)), 200
+    return render_template("deliveries/detail.html", detalle=detalle), 200
 
 @delivery_bp.route('/summary',methods=['GET'])
 @permission_required('ver_resumen_entregas')
@@ -233,7 +315,7 @@ def summary():
         error_payload = {"error": "Usuario no autenticado.", "status": 401}
         print(f"[API CONSOLE LOG] 401 Unauthorized (UI redirect: 302 Found): {error_payload}")
         flash("Debés iniciar sesión para ver el resumen de entregas.", "warning")
-        return redirect(url_for("auth.login_form"))
+        return redirect(url_for("auth.login_form")),401
 
     fecha_solicitada = request.args.get("fecha")
     filters = {
@@ -254,7 +336,7 @@ def summary():
         error_payload = {"error": str(exception), "status": 400}
         print(f"[API CONSOLE LOG] 400 Bad Request (UI redirect: 302 Found): {error_payload}")
         flash(error_payload["error"], "danger")
-        return redirect(url_for("deliveries.summary"))
+        return redirect(url_for("deliveries.summary")),400
 
     response = render_template(
         "deliveries/summary.html",

@@ -18,37 +18,6 @@ class RegistrarEntregasDTO:
     personas: list[PersonaEntregaDTO]
     responsable: ResponsableEntregaDTO | None = None
 
-    @classmethod
-    def from_payload(cls, payload: dict) -> "RegistrarEntregasDTO":
-        raw_personas = payload["personas"]
-        personas = []
-        for raw_persona in raw_personas:
-            if not isinstance(raw_persona, dict):
-                raise TypeError("Cada persona debe ser un objeto JSON.")
-            personas.append(
-                PersonaEntregaDTO(
-                    person_id=raw_persona.get("person_id", raw_persona.get("dni")),
-                    tipo_comida=raw_persona.get(
-                        "tipo_comida", raw_persona.get("tipoComida")
-                    ),
-                )
-            )
-
-        included_people = {
-            person.person_id
-            for person in personas
-            if isinstance(person.person_id, str)
-        }
-        responsable = None
-        if len(included_people) > 1:
-            raw_responsable = payload.get("responsable")
-            if raw_responsable is not None:
-                if not isinstance(raw_responsable, dict):
-                    raise TypeError("El responsable debe ser un objeto JSON.")
-                responsable = ResponsableEntregaDTO(**raw_responsable)
-
-        return cls(personas=personas, responsable=responsable)
-
 @dataclass
 class EntregaRegistradaDTO:
      usuario_dni: str #DNI de usuario que registró la entrega

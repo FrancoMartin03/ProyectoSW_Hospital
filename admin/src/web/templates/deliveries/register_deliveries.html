@@ -9,7 +9,7 @@
         display: none !important;
     }
 
-    #person-form .form-label {
+    #deliveries-form .form-label {
         display: flex;
         align-items: flex-end;
         min-height: 2.5rem;
@@ -19,12 +19,12 @@
         line-height: 1.25;
     }
 
-    #person-form button[type="submit"] {
+    #deliveries-form button[type="submit"] {
         width: 100%;
     }
 
     @media (min-width: 768px) {
-        #person-form button[type="submit"] {
+        #deliveries-form button[type="submit"] {
             width: auto;
             min-width: 7rem;
         }
@@ -46,45 +46,58 @@
             </div>
             <div class="card-body">
                 <form
-                    id="person-form"
-                    class="row g-3 mb-4"
-                    data-meal-info-url="{{ url_for('deliveries.delivery_meal_info') }}"
+                    id="deliveries-form"
+                    method="post"
+                    action="{{ url_for('deliveries.register_delivery') }}"
                 >
+                    <div class="row g-3 mb-4">
                     <div class="col-12 col-md-3">
                         <label for="dni" class="form-label">DNI de la persona</label>
                         <input
                             id="dni"
-                            required
+                            name="nuevo_dni"
                             type="text"
                             inputmode="numeric"
-                            pattern="[0-9]{7,8}"
-                            minlength="7"
-                            maxlength="8"
-                            title="Ingresá un DNI de 7 u 8 dígitos, sin puntos ni espacios."
                             class="form-control"
+                            value="{{ new_person_dni }}"
                             placeholder="Ej. 12345678"
                         >
                     </div>
                     <div class="col-12 col-md-4">
                         <label for="tipo-comida" class="form-label">Tipo de comida</label>
-                        <select id="tipo-comida" class="form-select" required>
-                            <option value="Desayuno">Desayuno</option>
-                            <option value="Almuerzo">Almuerzo</option>
-                            <option value="Merienda">Merienda</option>
-                            <option value="Cena">Cena</option>
+                        <select id="tipo-comida" name="nueva_tipo_comida" class="form-select">
+                            {% for tipo in ['Desayuno', 'Almuerzo', 'Merienda', 'Cena'] %}
+                            <option value="{{ tipo }}" {% if tipo == new_meal_type %}selected{% endif %}>{{ tipo }}</option>
+                            {% endfor %}
                         </select>
                     </div>
                     <div class="col-12 col-md-3 d-flex align-items-end">
-                        <button type="submit" class="btn btn-primary px-4">Agregar</button>
+                        <button
+                            type="submit"
+                            name="action"
+                            value="add"
+                            formaction="{{ url_for('deliveries.add_delivery_to_registration') }}"
+                            class="btn btn-primary px-4"
+                        >Agregar</button>
                     </div>
-                </form>
-
+                    </div>
+                    <div id="delivery-people-fields">
+                        {% for person in people %}
+                        <input type="hidden" name="person_id" value="{{ person.person_id }}">
+                        <input type="hidden" name="tipo_comida" value="{{ person.tipo_comida }}">
+                        <input type="hidden" name="tipo_menu" value="{{ person.tipo_menu }}">
+                        {% endfor %}
+                    </div>
                 <div id="automatic-responsible" class="alert alert-info py-2" role="status" hidden></div>
                 <div id="responsible-section" class="row g-3 mb-4" hidden>
                     <div class="col-12 col-md-6">
                         <label for="responsible-person" class="form-label">Responsable del retiro</label>
-                        <select id="responsible-person" class="form-select">
+                        <select id="responsible-person" name="responsable_person_id" class="form-select">
                             <option value="">Seleccioná una persona incluida o un tercero</option>
+                            {% for person_id in people | map(attribute='person_id') | unique %}
+                            <option value="{{ person_id }}" {% if person_id == selected_responsible %}selected{% endif %}>Persona incluida: {{ person_id }}</option>
+                            {% endfor %}
+                            <option value="third_party" {% if selected_responsible == 'third_party' %}selected{% endif %}>Tercero no registrado</option>
                         </select>
                     </div>
                     <div id="third-party-fields" class="col-12" hidden>
@@ -95,11 +108,9 @@
                                     id="third-party-dni"
                                     type="text"
                                     inputmode="numeric"
-                                    pattern="[0-9]{7,8}"
-                                    minlength="7"
-                                    maxlength="8"
-                                    title="Ingresá un DNI de 7 u 8 dígitos, sin puntos ni espacios."
+                                    name="responsable_dni"
                                     class="form-control"
+                                    value="{{ responsible_dni }}"
                                     placeholder="Ej. 12345678"
                                 >
                             </div>
@@ -108,10 +119,9 @@
                                 <input
                                     id="third-party-name"
                                     type="text"
-                                    pattern="\p{L}+(?: +\p{L}+)*"
-                                    maxlength="100"
-                                    title="Ingresá solo letras y espacios."
+                                    name="responsable_nombre"
                                     class="form-control"
+                                    value="{{ responsible_name }}"
                                 >
                             </div>
                             <div class="col-12 col-md-4">
@@ -119,10 +129,9 @@
                                 <input
                                     id="third-party-surname"
                                     type="text"
-                                    pattern="\p{L}+(?: +\p{L}+)*"
-                                    maxlength="100"
-                                    title="Ingresá solo letras y espacios."
+                                    name="responsable_apellido"
                                     class="form-control"
+                                    value="{{ responsible_surname }}"
                                 >
                             </div>
                         </div>
@@ -148,18 +157,19 @@
                 </div>
 
                 <div class="d-flex justify-content-end mt-4">
-                    <button id="submit-deliveries" type="button" disabled class="btn btn-primary">
+                    <button id="submit-deliveries" type="submit" name="action" value="register" disabled class="btn btn-primary">
                         <i class="bi bi-check2-circle me-1"></i> Registrar entregas
                     </button>
                 </div>
+                </form>
             </div>
         </div>
     </section>
 </div>
 
 <script>
-    const people = [];
-    const form = document.getElementById('person-form');
+    const deliveriesForm = document.getElementById('deliveries-form');
+    const deliveryPeopleFields = document.getElementById('delivery-people-fields');
     const list = document.getElementById('people-list');
     const button = document.getElementById('submit-deliveries');
     const counter = document.getElementById('counter');
@@ -170,22 +180,24 @@
     const thirdPartyDni = document.getElementById('third-party-dni');
     const thirdPartyName = document.getElementById('third-party-name');
     const thirdPartySurname = document.getElementById('third-party-surname');
-    const validName = /^\p{L}+(?: +\p{L}+)*$/u;
-
-    function uniquePeople() {
-        return [...new Map(people.map((person) => [person.person_id, person])).values()];
-    }
+    const personIds = deliveryPeopleFields.querySelectorAll('[name="person_id"]');
+    const mealTypes = deliveryPeopleFields.querySelectorAll('[name="tipo_comida"]');
+    const menuTypes = deliveryPeopleFields.querySelectorAll('[name="tipo_menu"]');
+    const people = Array.from(personIds, (input, index) => ({
+        person_id: input.value,
+        tipo_comida: mealTypes[index].value,
+        tipo_menu: menuTypes[index].value
+    }));
 
     function updateThirdPartyFields() {
         const isThirdParty = responsiblePerson.value === 'third_party';
         thirdPartyFields.hidden = !isThirdParty;
-        [thirdPartyDni, thirdPartyName, thirdPartySurname].forEach((input) => {
-            input.required = isThirdParty;
-        });
     }
 
     function renderPeople() {
-        const includedPeople = uniquePeople();
+        const includedPeople = [
+            ...new Map(people.map((person) => [person.person_id, person])).values()
+        ];
         counter.textContent = `${people.length} ${people.length === 1 ? 'solicitud' : 'solicitudes'} - ${includedPeople.length} ${includedPeople.length === 1 ? 'persona' : 'personas'}`;
         button.disabled = people.length === 0;
         list.replaceChildren();
@@ -259,62 +271,7 @@
         updateThirdPartyFields();
     }
 
-    form.addEventListener('submit', async (event) => {
-        event.preventDefault();
-        if (!form.reportValidity()) {
-            return;
-        }
-
-        const dni = document.getElementById('dni').value.trim();
-        const tipoComida = document.getElementById('tipo-comida').value;
-        const addButton = form.querySelector('button[type="submit"]');
-        addButton.disabled = true;
-        try {
-            const mealInfoUrl = new URL(form.dataset.mealInfoUrl, window.location.origin);
-            mealInfoUrl.searchParams.set('dni', dni);
-            mealInfoUrl.searchParams.set('tipo_comida', tipoComida);
-            const response = await fetch(mealInfoUrl);
-            let result;
-            try {
-                result = await response.json();
-            } catch {
-                throw new Error('El servidor devolvió una respuesta inválida.');
-            }
-            if (!response.ok) {
-                mostrarAlertaGlobal(result.error || 'No se pudo validar la comida autorizada.', 'warning');
-                return;
-            }
-
-            people.push({
-                person_id: dni,
-                tipo_comida: result.tipo_comida,
-                tipo_menu: result.tipo_menu
-            });
-        } catch (error) {
-            mostrarAlertaGlobal(error.message || 'No se pudo conectar con el servidor.', 'warning');
-            return;
-        } finally {
-            addButton.disabled = false;
-        }
-
-        form.reset();
-        renderPeople();
-        document.getElementById('dni').focus();
-    });
-
     responsiblePerson.addEventListener('change', updateThirdPartyFields);
-
-    [thirdPartyName, thirdPartySurname].forEach((input) => {
-        input.addEventListener('input', () => {
-            const value = input.value.trim().normalize('NFC');
-            input.value = value;
-            input.setCustomValidity(
-                !value || validName.test(value)
-                    ? ''
-                    : 'Ingresá solo letras y espacios.'
-            );
-        });
-    });
 
     list.addEventListener('click', (event) => {
         const removeButton = event.target.closest('.remove');
@@ -324,84 +281,24 @@
         }
     });
 
-    button.addEventListener('click', async () => {
-        if (!people.length) {
-            return;
-        }
-
-        const includedPeople = uniquePeople();
-        let responsable;
-        if (includedPeople.length > 1) {
-            if (!responsiblePerson.value) {
-                mostrarAlertaGlobal('Seleccioná quién será responsable del retiro.', 'warning');
-                responsiblePerson.focus();
-                return;
-            }
-            if (responsiblePerson.value === 'third_party') {
-                thirdPartyDni.value = thirdPartyDni.value.trim();
-                thirdPartyName.value = thirdPartyName.value.trim().normalize('NFC');
-                thirdPartySurname.value = thirdPartySurname.value.trim().normalize('NFC');
-                if (!thirdPartyDni.checkValidity()) {
-                    thirdPartyDni.reportValidity();
-                    return;
-                }
-                const validNames = [thirdPartyName, thirdPartySurname].every(
-                    (input) => input.value && validName.test(input.value)
-                );
-                if (!validNames) {
-                    [thirdPartyName, thirdPartySurname].forEach((input) => {
-                        input.setCustomValidity(
-                            input.value && validName.test(input.value)
-                                ? ''
-                                : 'Ingresá solo letras y espacios.'
-                        );
-                    });
-                    thirdPartyName.reportValidity();
-                    thirdPartySurname.reportValidity();
-                    return;
-                }
-                responsable = {
-                    dni: thirdPartyDni.value,
-                    nombre: thirdPartyName.value,
-                    apellido: thirdPartySurname.value
-                };
-            } else {
-                responsable = { person_id: responsiblePerson.value };
-            }
-        }
-
-        button.disabled = true;
-        try {
-            const response = await fetch("{{ url_for('deliveries.register_delivery') }}", {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    personas: people,
-                    ...(responsable ? { responsable } : {})
-                })
+    deliveriesForm.addEventListener('submit', () => {
+        deliveryPeopleFields.replaceChildren();
+        people.forEach((person) => {
+            [
+                ['person_id', person.person_id],
+                ['tipo_comida', person.tipo_comida],
+                ['tipo_menu', person.tipo_menu]
+            ].forEach(([name, value]) => {
+                    const input = document.createElement('input');
+                    input.type = 'hidden';
+                    input.name = name;
+                    input.value = value;
+                    deliveryPeopleFields.append(input);
             });
-            let result;
-            try {
-                result = await response.json();
-            } catch {
-                throw new Error('El servidor devolvió una respuesta inválida.');
-            }
-
-            if (!response.ok) {
-                mostrarAlertaGlobal(result.error || 'No se pudieron registrar las entregas.', 'warning');
-                return;
-            }
-
-            people.splice(0, people.length);
-            renderPeople();
-            window.location.reload();
-        } catch (error) {
-            mostrarAlertaGlobal(error.message || 'No se pudo conectar con el servidor.', 'warning');
-        } finally {
-            button.disabled = people.length === 0;
-        }
+        });
     });
 
     renderPeople();
+    updateThirdPartyFields();
 </script>
 {% endblock %}

@@ -4,7 +4,7 @@ from http import HTTPStatus
 
 from flask import Blueprint, g, jsonify, request
 
-from src.core.DTOs.delivery_dto import RegistrarEntregasDTO
+from src.core.DTOs.delivery_dto import (PersonaEntregaDTO,RegistrarEntregasDTO,ResponsableEntregaDTO)
 from src.core.enums.solicitud_enum import EstadoSolicitud
 from src.core.enums.tipoComida_enum import TipoComida
 from src.core.services.deliveryService import (
@@ -74,7 +74,34 @@ def register_delivery():
         return jsonify({"error": "Se debe indicar al menos una persona."}), HTTPStatus.BAD_REQUEST
 
     try:
-        registro_dto = RegistrarEntregasDTO.from_payload(data)
+        if not all(isinstance(persona, dict) for persona in personas):
+            raise TypeError("Cada persona debe ser un objeto JSON.")
+
+        personas_dto = [
+            PersonaEntregaDTO(
+                person_id=persona.get("person_id", persona.get("dni")),
+                tipo_comida=persona.get(
+                    "tipo_comida", persona.get("tipoComida")
+                ),
+            )
+            for persona in personas
+        ]
+
+        included_people = {
+            persona.person_id
+            for persona in personas_dto
+            if isinstance(persona.person_id, str)
+        }
+
+        responsable = None
+        if len(included_people) > 1:
+            raw_responsable = data.get("responsable")
+            if raw_responsable is not None:
+                if not isinstance(raw_responsable, dict):
+                    raise TypeError("El responsable debe ser un objeto JSON.")
+                responsable = ResponsableEntregaDTO(**raw_responsable)
+
+        registro_dto = RegistrarEntregasDTO(personas=personas_dto,responsable=responsable)
         entregas = DeliveryService.register_deliveries(g.user.user_id, registro_dto)
     except TypeError as error:
         return jsonify({
