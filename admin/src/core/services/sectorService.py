@@ -73,13 +73,28 @@ class SectorService:
         """funcion para crear un sector, primero se validan todos los datos que se pasaron en el formulario
         una vez validados se instancia un sector (hay datos que el modelo los asigna automaticamente: activo=true y las fechas en el momento en que se envia)
         luego se envia la consulta a la base de datos y se hace commit, en caso de error se hace rollback"""
-        control = db.session.scalar(select(Sector).where(func.lower(Sector.nombre) == dto.nomb.lower()))
+        # --Validacion sobre nombre --#
+        if not dto.nomb:
+            raise ValidationError("Debe ingresar un nombre de sector")
+        nombre_limpio=dto.nomb.strip()
+        if len(nombre_limpio) > 100:
+            raise ValidationError("El nombre ingresado supera los caracateres maximos(100)")
+        # Permite letras (con tildes y ñ/Ñ), dígitos, espacios, puntos y paréntesis con ese patrón
+        if not re.match(r'^[a-zA-ZáéíóúÁÉÍÓÚñÑ0-9\s().]+$', nombre_limpio):
+            raise ValidationError("El nombre del sector solo puede contener letras, números, espacios, puntos y paréntesis.")
+        
+        control = db.session.scalar(select(Sector).where(func.lower(Sector.nombre) == nombre_limpio.lower()))
         if control is not None:
-            raise ValueError("Este nombre de sector ya está siendo utilizado")
+            raise ConflictError("Este nombre de sector ya está siendo utilizado")
+        # --Validacion descripcion --#
+        desc_limpia = dto.desc.strip() if dto.desc else None
+        if desc_limpia and len(desc_limpia) > 255:
+            raise ValidationError("La descripcion supera los caracteres maximos(255)")
         # -- Validacion jefes de servicio --#
         usuarios_jefes: list[Usuario] = []
         if dto.jefes_ids:
-            ids_unicos = dto.jefes_ids
+            # por las dudas veo que no haya repetidos
+            ids_unicos = list(set(dto.jefes_ids))
 
             consulta = (
                 select(Usuario)
@@ -90,24 +105,24 @@ class SectorService:
 
             # Validar que existan todos los IDs recibidos
             if len(usuarios_encontrados) != len(ids_unicos):
-                raise ValueError("Uno o más de los Jefes de Servicio seleccionados no existen.")
+                raise ValidationError("Uno o más de los Jefes de Servicio seleccionados no existen.")
 
             for us in usuarios_encontrados:
                 #  Validar que tengan rol 'Jefe de Servicio'
                 if us.rol.nombre.strip().lower() != "jefe de servicio":
-                    raise ValueError(f"El usuario '{us.nombreCompleto}' no posee el rol de Jefe de Servicio.")
+                    raise ValidationError(f"El usuario '{us.nombreCompleto}' no posee el rol de Jefe de Servicio.")
                 #para ver si el jefe no está deshabilitado
                 if not us.habilitado:
-                    raise ValueError(f"El usuario '{us.nombreCompleto}' está deshabilitado y no puede ser asignado.")
+                    raise ValidationError(f"El usuario '{us.nombreCompleto}' está deshabilitado y no puede ser asignado.")
 
                 #  Validar que no pertenezcan ya a otro sector
                 if us.sector_id is not None:
-                    raise ValueError(f"El usuario '{us.nombreCompleto}' ya se encuentra asignado a otro sector.")
-                #si cambian el modelo cambiar como se forma el mensaje
+                    raise ConflictError(f"El usuario '{us.nombreCompleto}' ya se encuentra asignado a otro sector.")
+
             usuarios_jefes = usuarios_encontrados
         #instancio
         new_sector= Sector(
-            nombre=dto.nomb,
+            nombre=nombre_limpio,
             descripcion=dto.desc,
             usuarios=usuarios_jefes
         )

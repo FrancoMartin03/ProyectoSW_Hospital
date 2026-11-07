@@ -7,7 +7,7 @@ from src.core.modelos.users.user import Usuario
 from src.core.modelos.users.rol import Rol
 from src.core.services.sectorService import SectorService
 from src.core.services.summaryService import validar_filtro_select
-from src.core.DTOs.sector_dto import SectorUpdateDTO
+from src.core.DTOs.sector_dto import SectorUpdateDTO, SectorCreateDTO
 from src.core.excepciones.excepciones import ValidationError, ConflictError, NotFoundError
 from src.web.handlers.pagination import parse_page_size
 from .decorators import token_required, permission_required, error_response
@@ -46,6 +46,33 @@ def persona_dto_to_dict(dto):
         "sector_id": dto.sector_id,
         "activo": dto.activo
     }
+
+@sector_api_bp.post("")
+@token_required
+@permission_required("sector_new")
+def create():
+    """Crea un nuevo sector en el sistema."""
+    data = request.get_json(silent=True) or {}
+    jefes_ids = data.get("jefes_ids", [])
+
+    try:
+        # Construcción del DTO a partir de los datos JSON recibidos
+        create_dto = SectorCreateDTO.from_dict(data, jefes_ids=jefes_ids)
+        new_sector_dto = SectorService.create_sector(create_dto)
+
+        return jsonify({
+            "message": f"Sector '{new_sector_dto.nomb}' creado exitosamente.",
+            "sector": sector_dto_to_dict(new_sector_dto)
+        }), HTTPStatus.CREATED
+
+    except ValidationError as e:
+        return error_response(str(e), HTTPStatus.BAD_REQUEST)
+    except ConflictError as e:
+        return error_response(str(e), HTTPStatus.CONFLICT)
+    except ValueError as e:
+        return error_response(str(e), HTTPStatus.BAD_REQUEST)
+    except Exception as e:
+        return error_response(str(e), HTTPStatus.INTERNAL_SERVER_ERROR)
 
 @sector_api_bp.put("/<int:sector_id>")
 @token_required

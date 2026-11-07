@@ -8,7 +8,6 @@ from src.core.services.sectorService import SectorService
 from src.core.services.userService import UserService
 from src.core.DTOs.sector_dto import SectorCreateDTO, SectorUpdateDTO
 from src.core.excepciones.excepciones import ValidationError, ConflictError, NotFoundError
-from src.core.validators.sectorValidator import validar_crear_sector
 from datetime import date
 from sqlalchemy import func, select 
 from src.core.database import db
@@ -27,21 +26,11 @@ def create():
     jefes_disponibles = SectorService.get_jefes_disponibles()
     
     if request.method == 'POST':
-        datos_form = {
-            "nomb": request.form.get("nomb") or request.form.get("nombre"),
-            "desc": request.form.get("desc") or request.form.get("descripcion"),
-            # obtengo la lista de jefes de la seleccion multiple
-            "jefes_ids": request.form.getlist('jefes_ids')
-        }
-        #valida datos
-        datos_normalizados, errores = validar_crear_sector(datos_form)
-
-        if errores:
-            mensaje_unificado = " ".join(errores.values()) #todos los errores juntos
-            flash(mensaje_unificado, 'danger')
-            return redirect(url_for('sector.create'))
+        info_sector = request.form
+        # obtengo la lista de jefes de la seleccion multiple
+        jefes_ids = request.form.getlist('jefes_ids')
         try:
-            create_dto = SectorCreateDTO.from_dict(datos_normalizados, jefes_ids=datos_normalizados["jefes_ids"])
+            create_dto = SectorCreateDTO.from_dict(info_sector, jefes_ids=jefes_ids)
             new_sector_dto = SectorService.create_sector(create_dto)
             
             success_payload = {"message": f"Sector '{new_sector_dto.nomb}' creado exitosamente.", "status": 201, "sector_id": getattr(new_sector_dto, 'sector_id', None)}
@@ -51,12 +40,18 @@ def create():
             flash(f"Sector '{new_sector_dto.nomb}' creado exitosamente.", "success")
             return redirect(url_for('sector.index'))
             #return jsonify({"success":"sector creado correctamente"}), 200
+        except ValidationError as err:
+            print(f"[API CONSOLE LOG] 400 Bad Request: {err}")
+            flash(str(err), "danger")
+            return redirect(url_for('sector.create'))
+        except ConflictError as err:
+            print(f"[API CONSOLE LOG] 409 Conflict: {err}")
+            flash(str(err), "warning")
+            return redirect(url_for('sector.create'))
         except ValueError as err:
-            error_payload = {"error": str(err), "status": 400}
-            print(f"[API CONSOLE LOG] 400 Bad Request: {error_payload}")
-
-            flash(str(err), 'danger')
-            return redirect(url_for('sector.create')) 
+            print(f"[API CONSOLE LOG] 500 Internal Server Error: {err}")
+            flash(str(err), "danger")
+            return redirect(url_for('sector.create'))
             #return jsonofy({"error": error al crear el sector}). 400
     return render_template('sectors/crear_sector.html', form_data={}, jefes_disponibles=jefes_disponibles,jef_seleccionado=[])
 
