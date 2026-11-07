@@ -23,6 +23,20 @@ const routes = [
         meta: { title: 'Tablero General' }
       },
       // Resto de rutas
+      // Módulo de Sectores
+      {
+        path: 'sectors',
+        name: 'sectors',
+        component: SectorsView,
+        meta: { title: 'Gestión de Sectores' }
+      },
+      // Módulo de Resúmenes y Reportes
+      {
+        path: 'summaries',
+        name: 'summaries',
+        component: SummariesView,
+        meta: { title: 'Resúmenes y Métricas' }
+      }
     ]
   },
   // Redirección por defecto para rutas no encontradas (404)
