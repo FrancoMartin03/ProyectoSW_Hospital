@@ -122,17 +122,16 @@ def create_app(env_name='development'):
             return
 
         if app.config.get("MAINTENANCE_MODE", False):
-            # Permitir que los administradores sigan ingresando para operar o desactivar el mantenimiento
+            # Permitir que los administradores sigan ingresando
             if session.get('role') == 'Administrador':
                 return
 
             mensaje = app.config.get("MAINTENANCE_MESSAGE", "Sitio en mantenimiento.")
             
-            # Devuelve json en la consola
-            if request.is_json or request.headers.get('Accept') == 'application/json':
-                print(f"[API CONSOLE LOG] 503 Service Unavailable: {{'error': '{mensaje}', 'status': 503}}")
+            if request.path.startswith('/api/'):
                 return jsonify({"error": mensaje, "status": 503}), 503
             
+            # Para la app privada de plantillas Jinja
             return render_template('mantenimiento.html', mensaje=mensaje), 503
 
     return app
