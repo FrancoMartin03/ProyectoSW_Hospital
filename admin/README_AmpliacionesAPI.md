@@ -8,10 +8,9 @@ A continuación, cada uno de los módulos con sus cambios
 
 _POST /api/deliveries_
 
-Cambios en la forma de registrar entregas. Antes se podía agregar de manera libre solicitudes a entregar y cuando se pulsaba registrar entregas, se avisaba si alguna
-solicitud poseía algún error o si la solicitud estaba duplicada.
+Mejora a la hora de registrar entregas.
 Ahora algunos errores se muestran en el botón "_Agregar_":
-  - Al pulsar "_Agregar_": ahora se valida si la comida autorizada está o no autotizada para el día de hoy, si ya fue entregada, sumado a las validaciones del formato de DNI.
+  - Al pulsar "_Agregar_": ahora se valida si la comida autorizada está o no autotizada para el día de hoy, si ya fue entregada.
 
   - Al pulsar "_Registrar Entregas_": Se valida comida ya entregada(esto se valida también acá por si alguien retira la comida en otro lado antes, así por más que se agregue en el listado siempre se verifica que no haya sido entregada); si está repetida en el listado de comidas a entregar, si se asignó el responsable, si el responsable es un tercero si se ingresaron todos los datos obligatorios
 
