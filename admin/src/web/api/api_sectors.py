@@ -10,7 +10,8 @@ from src.core.services.summaryService import validar_filtro_select
 from src.core.DTOs.sector_dto import SectorUpdateDTO, SectorCreateDTO
 from src.core.excepciones.excepciones import ValidationError, ConflictError, NotFoundError
 from src.web.handlers.pagination import parse_page_size
-from .decorators import token_required, permission_required, error_response
+from .decorators import token_required, error_response
+from src.web.handlers.permisos import permission_required
 
 sector_api_bp = Blueprint('sector_api', __name__, url_prefix='/api/sectors')
 

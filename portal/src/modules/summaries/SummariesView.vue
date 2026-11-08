@@ -157,7 +157,7 @@ import { summaryService } from '../../services/summaryService';
 
 import SummaryFilters from './SummaryFilters.vue';
 import SummaryTable from './SummaryTable.vue';
-import ConfirmationModal from '../personnel/ConfirmationModal.vue';
+import ConfirmationModal from './ConfirmationModal.vue';
 
 const summaryStore = useSummaryStore();
 const authStore = useAuthStore();

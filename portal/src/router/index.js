@@ -3,6 +3,8 @@ import { useAuthStore } from '../stores/authStore';
 import AppLayout from '../components/layout/AppLayout.vue';
 import HomeView from '../components/layout/HomeView.vue';
 import LoginView from '../modules/auth/LoginView.vue';
+import SectorsView from '../modules/sectores/SectorsView.vue';
+import SummariesView from '../modules/summaries/SummariesView.vue';
 
 const routes = [
   {

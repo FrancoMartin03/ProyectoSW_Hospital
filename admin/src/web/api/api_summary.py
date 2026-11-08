@@ -7,7 +7,8 @@ from src.core.services.sectorService import SectorService
 from src.core.services.generalSettingsService import generalSettingsService
 from src.core.excepciones.excepciones import ValidationError
 from src.web.handlers.pagination import parse_page_size
-from .decorators import token_required, permission_required, error_response
+from .decorators import token_required, error_response
+from src.web.handlers.permisos import permission_required
 
 summary_api_bp = Blueprint("summary_api", __name__, url_prefix="/api/summaries")
 

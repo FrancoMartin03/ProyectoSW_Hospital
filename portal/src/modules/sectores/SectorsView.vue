@@ -274,7 +274,7 @@ import { sectorService } from '../../services/sectorService';
 import SectorModal from './SectorModal.vue';
 import SectorDetailModal from './SectorDetailModal.vue';
 import SectorFilters from './SectorFilters.vue';
-import ConfirmationModal from '../personnel/ConfirmationModal.vue'; // Comparte o importa tu ConfirmationModal
+import ConfirmationModal from './ConfirmationModal.vue'; // Comparte o importa tu ConfirmationModal
 
 const sectorStore = useSectorStore();
 const authStore = useAuthStore();
