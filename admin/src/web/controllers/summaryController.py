@@ -1,4 +1,4 @@
-from src.core.excepciones.excepciones import ValidationError
+from core.excepciones.excepciones import ValidationError
 from flask import Blueprint, render_template, request, jsonify, session, flash, redirect, url_for
 from core.services.userService import UserService
 from core.services.summaryService import SummaryService
