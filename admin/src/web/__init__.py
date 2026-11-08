@@ -34,7 +34,7 @@ def create_app(env_name='development'):
     app.config.from_object(config[env_name])
     _verificar_variables_requeridas(app)
 
-    CORS(app, resources={r"/api/*": {"origins": app.config.get("CORS_ORIGINS", "*")}}, supports_credentials=True)
+    CORS(app, resources={r"/api/.*": {"origins": app.config.get("CORS_ORIGINS", "*")}}, supports_credentials=True)
 
     #asi cada vez que se levante o baje el sistema, se cierre la sesion
     SESSION_DIR = os.path.join(os.getcwd(), 'flask_session')

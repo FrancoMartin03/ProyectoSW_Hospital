@@ -152,7 +152,7 @@ const loadJefesData = async () => {
   if (props.mode === 'edit' && props.sectorData?.sector_id) {
     loadingJefes.value = true;
     try {
-      const response = await api.get(`/api/sectors/${props.sectorData.sector_id}`);
+      const response = await api.get(`/sectors/${props.sectorData.sector_id}`);
       //  Usa los nombres devueltos por api_sectors.py
       jefesDisponibles.value = response.data.jefes_disponibles || [];
       form.jefes_ids = response.data.selected_jefes || [];

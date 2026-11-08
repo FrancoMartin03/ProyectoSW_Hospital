@@ -50,13 +50,13 @@
               <!-- RENDER SOLICITUDES -->
               <template v-if="activeTab === 'requests'">
                 <td class="py-3.5 px-4 text-center font-mono text-[#cbd5e1]">
-                  {{ item['Totales Regulares'] ?? item.totales_regulares ?? item.regulares ?? 0 }}
+                  {{ item['Totales Regulares'] ?? item.total_regulares ?? item.totales_regulares ?? item.regulares ?? 0 }}
                 </td>
                 <td class="py-3.5 px-4 text-center font-mono text-[#cbd5e1]">
-                  {{ item['Totales Excepciones'] ?? item.totales_excepciones ?? item.excepciones ?? 0 }}
+                  {{ item['Totales Excepciones'] ?? item.total_excepciones ?? item.totales_excepciones ?? item.excepciones ?? 0 }}
                 </td>
                 <td class="py-3.5 px-4 text-center font-mono text-[#cbd5e1]">
-                  {{ item['Totales Residentes'] ?? item.totales_residentes ?? item.residentes ?? 0 }}
+                  {{ item['Totales Residentes'] ?? item.total_residentes ?? item.totales_residentes ?? item.residentes ?? 0 }}
                 </td>
                 <td class="py-3.5 px-4 pr-6 text-right font-mono font-bold text-[#3bf4c7] text-base">
                   {{ item['Total Solicitudes'] ?? item.total_solicitudes ?? item.total ?? 0 }}
@@ -140,15 +140,15 @@
           <div v-if="activeTab === 'requests'" class="grid grid-cols-2 gap-2 text-xs">
             <div>
               <span class="text-[#94a3b8] block">Regulares:</span>
-              <span class="text-white font-mono">{{ item['Totales Regulares'] ?? item.totales_regulares ?? 0 }}</span>
+              <span class="text-white font-mono">{{ item['Totales Regulares'] ?? item.total_regulares ?? item.totales_regulares ?? 0 }}</span>
             </div>
             <div>
               <span class="text-[#94a3b8] block">Excepciones:</span>
-              <span class="text-white font-mono">{{ item['Totales Excepciones'] ?? item.totales_excepciones ?? 0 }}</span>
+              <span class="text-white font-mono">{{ item['Totales Excepciones'] ?? item.total_excepciones ?? item.totales_excepciones ?? 0 }}</span>
             </div>
             <div>
               <span class="text-[#94a3b8] block">Residentes:</span>
-              <span class="text-white font-mono">{{ item['Totales Residentes'] ?? item.totales_residentes ?? 0 }}</span>
+              <span class="text-white font-mono">{{ item['Totales Residentes'] ?? item.total_residentes ?? item.totales_residentes ?? 0 }}</span>
             </div>
             <div class="col-span-2 pt-2 border-t border-[#164e4b]/40 flex justify-between items-center">
               <span class="text-gray-300 font-bold">Total Solicitudes:</span>

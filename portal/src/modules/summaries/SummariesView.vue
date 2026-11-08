@@ -152,7 +152,6 @@
 import { ref, reactive, computed, onMounted } from 'vue';
 import { useSummaryStore } from '../../stores/summaryStore';
 import { useAuthStore } from '../../stores/authStore';
-import api from '../../services/api';
 import { summaryService } from '../../services/summaryService';
 
 import SummaryFilters from './SummaryFilters.vue';
@@ -200,12 +199,12 @@ const canExportCsv = computed(() => {
   return authStore.user?.rol?.nombre === 'Servicio de Alimentación';
 });
 
-// Cargar la metadatos para sectores y tipos de menú (/api/summaries/metadata)
+// Cargar los metadatos para sectores y tipos de menú
 const fetchMetadata = async () => {
   try {
-    const response = await api.get('/api/summaries/metadata');
-    metadata.sectores = response.data.sectores || [];
-    metadata.tipos_menu = response.data.tipos_menu || [];
+    const data = await summaryService.getMetadata();
+    metadata.sectores = data.sectores || [];
+    metadata.tipos_menu = data.tipos_menu || [];
   } catch (error) {
     console.error('Error al cargar metadatos de resúmenes', error);
   }
@@ -228,7 +227,14 @@ const loadData = async () => {
   try {
     await summaryStore.fetchSummary(activeTab.value, queryParams);
   } catch (error) {
-    const errorMsg = error.response?.data?.error || 'Error al obtener los datos del reporte.';
+    const responseBody = error.response?.data;
+    const errorMsg = (typeof responseBody === 'object' && responseBody !== null
+      ? responseBody.error || responseBody.message
+      : null)
+      || (error.response?.status
+        ? `El servidor respondió con HTTP ${error.response.status}. ${error.message}`
+        : error.message)
+      || 'Error al obtener los datos del reporte.';
     showConfirmation('Error al Cargar Datos', errorMsg, true);
   } finally {
     loading.value = false;

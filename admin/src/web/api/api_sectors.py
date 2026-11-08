@@ -8,28 +8,41 @@ from core.services.summaryService import validar_filtro_select
 from core.DTOs.sector_dto import SectorUpdateDTO, SectorCreateDTO
 from core.excepciones.excepciones import ValidationError, ConflictError, NotFoundError
 from web.handlers.pagination import parse_page_size
-from .decorators import token_required, error_response
-from web.handlers.permisos import permission_required
+from .decorators import token_required, error_response, permission_required
 
 sector_api_bp = Blueprint('sector_api', __name__, url_prefix='/api/sectors')
 
 def sector_dto_to_dict(dto):
-    """Convierte un SectorEntregaDTO / SectorResponseDTO a diccionario JSON."""
+    """Convierte un SectorEntregaDTO o SectorResponseDTO a diccionario JSON."""
     if not dto:
         return None
 
+    # Detecta si es SectorResponseDTO (usa 'id') o SectorEntregaDTO (usa 'sector_id')
+    sector_id = getattr(dto, "sector_id", getattr(dto, "id", None))
+    fecha_creacion = getattr(dto, "fechacreacion", getattr(dto, "fechaCreacion", None))
+    
+    # Formatear la fecha si viene como string ISO o datetime
+    if isinstance(fecha_creacion, str):
+        fecha_str = fecha_creacion
+    elif fecha_creacion:
+        fecha_str = fecha_creacion.isoformat()
+    else:
+        fecha_str = None
+
+    jefes_list = getattr(dto, "jefes", []) or []
+
     return {
-        "sector_id": dto.sector_id,
+        "sector_id": sector_id,
         "nombre": dto.nomb,
         "descripcion": dto.desc,
         "activo": dto.activo,
-        "fechaCreacion": dto.fechacreacion.isoformat() if dto.fechacreacion else None,
+        "fechaCreacion": fecha_str,
         "jefes": [
             {
                 "user_id": j.user_id,
                 "nombre_completo": j.nombreCompleto
             }
-            for j in dto.jefes
+            for j in jefes_list if hasattr(j, "user_id")
         ]
     }
 

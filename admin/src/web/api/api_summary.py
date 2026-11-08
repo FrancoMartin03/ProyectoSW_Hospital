@@ -7,8 +7,7 @@ from core.services.sectorService import SectorService
 from core.services.generalSettingsService import generalSettingsService
 from core.excepciones.excepciones import ValidationError
 from web.handlers.pagination import parse_page_size
-from .decorators import token_required, error_response
-from web.handlers.permisos import permission_required
+from .decorators import token_required, error_response, permission_required
 
 summary_api_bp = Blueprint("summary_api", __name__, url_prefix="/api/summaries")
 
@@ -48,6 +47,8 @@ def format_tipos_menu(tipos_menu):
     """Auxiliar para formatear los tipos de menú para los select del frontend."""
     if isinstance(tipos_menu, dict) and "tipos_menu" in tipos_menu:
         lista = tipos_menu["tipos_menu"]
+    elif isinstance(tipos_menu, dict) and "menu_types" in tipos_menu:
+        lista = tipos_menu["menu_types"]
     elif isinstance(tipos_menu, list):
         lista = tipos_menu
     else:
@@ -60,6 +61,12 @@ def format_tipos_menu(tipos_menu):
         if tm_id and nombre:
             resultado.append({"id": tm_id, "nombre": nombre})
     return resultado
+
+
+def serializar_filas_resumen(result):
+    """Convierte las filas de SQLAlchemy a diccionarios serializables por Flask."""
+    return [dict(fila._mapping) for fila in result.get("resumen", [])]
+
 
 def validar_formato_y_permisos_exportacion():
     """
@@ -96,7 +103,7 @@ def get_metadata():
     except Exception as e:
         return error_response(str(e), HTTPStatus.INTERNAL_SERVER_ERROR)
 
-@summary_api_bp.get("/requests")
+@summary_api_bp.get("/request")
 @token_required
 @permission_required("summary_requests_show")
 def list_requests():
@@ -143,7 +150,7 @@ def list_requests():
         # Flujo estándar JSON
         return jsonify({
             "agrupamiento": agrupamiento,
-            "resumen": result.get("resumen", []),
+            "resumen": serializar_filas_resumen(result),
             "total": result.get("total", 0),
             "pages": result.get("pages", 1),
             "current_page": result.get("current_page", page),
@@ -159,7 +166,7 @@ def list_requests():
         return error_response(str(e), HTTPStatus.INTERNAL_SERVER_ERROR)
 
 
-@summary_api_bp.get("/authorizations")
+@summary_api_bp.get("/authorization")
 @token_required
 @permission_required("summary_autorizations_show")
 def list_authorizations():
@@ -195,7 +202,7 @@ def list_authorizations():
 
         return jsonify({
             "agrupamiento": agrupamiento,
-            "resumen": result.get("resumen", []),
+            "resumen": serializar_filas_resumen(result),
             "total": result.get("total", 0),
             "pages": result.get("pages", 1),
             "current_page": result.get("current_page", page),
@@ -211,7 +218,7 @@ def list_authorizations():
         return error_response(str(e), HTTPStatus.INTERNAL_SERVER_ERROR)
 
 
-@summary_api_bp.get("/deliveries")
+@summary_api_bp.get("/delivery")
 @token_required
 @permission_required("summary_deliveries_show")
 def list_deliveries():
@@ -247,7 +254,7 @@ def list_deliveries():
 
         return jsonify({
             "agrupamiento": agrupamiento,
-            "resumen": result.get("resumen", []),
+            "resumen": serializar_filas_resumen(result),
             "total": result.get("total", 0),
             "pages": result.get("pages", 1),
             "current_page": result.get("current_page", page),

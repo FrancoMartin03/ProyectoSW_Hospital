@@ -176,7 +176,7 @@ const fetchSectorPersonnel = async () => {
   if (!props.sector?.sector_id) return;
   loadingPersonal.value = true;
   try {
-    const response = await api.get(`/api/sectors/${props.sector.sector_id}/personnel`);
+    const response = await api.get(`/sectors/${props.sector.sector_id}/personnel`);
     personalList.value = response.data.personal || [];
     totalPersonal.value = response.data.total || 0;
   } catch (error) {

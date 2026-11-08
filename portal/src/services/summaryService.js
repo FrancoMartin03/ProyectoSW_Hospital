@@ -1,10 +1,24 @@
 // src/services/summaryService.js
 import api from './api';
 
+const summaryEndpoints = {
+  requests: 'request',
+  authorizations: 'authorization',
+  deliveries: 'delivery'
+};
+
+const getSummaryEndpoint = (type) => {
+  const endpoint = summaryEndpoints[type];
+  if (!endpoint) {
+    throw new Error(`Tipo de resumen no válido: ${type}`);
+  }
+  return `/summaries/${endpoint}`;
+};
+
 export const summaryService = {
   // Obtener metadatos para poblar los filtros dinámicos (sectores y tipos de menú)
   async getMetadata() {
-    const response = await api.get('/api/summaries/metadata');
+    const response = await api.get('/summaries/metadata');
     return response.data;
   },
 
@@ -24,7 +38,7 @@ export const summaryService = {
     if (params.page) cleanParams.page = Number(params.page);
     if (params.per_page) cleanParams.per_page = Number(params.per_page);
 
-    const response = await api.get(`/api/summaries/${type}`, { params: cleanParams });
+    const response = await api.get(getSummaryEndpoint(type), { params: cleanParams });
     return response.data;
   },
 
@@ -39,7 +53,7 @@ export const summaryService = {
       cleanParams.tipo_menu = Number(cleanParams.tipo_menu);
     }
 
-    const response = await api.get(`/api/summaries/${type}`, {
+    const response = await api.get(getSummaryEndpoint(type), {
       params: cleanParams,
       responseType: 'blob' // Clave para manejar la descarga binaria generada por responder_csv
     });
