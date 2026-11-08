@@ -37,7 +37,7 @@ class Config:
     APP_TIMEZONE = os.environ.get("APP_TIMEZONE", "America/Argentina/Buenos_Aires")
 
     # Modo mantenimiento (se mudará a la base de datos en una tarea posterior)
-    MAINTENANCE_MODE = True
+    MAINTENANCE_MODE = False
     MAINTENANCE_MESSAGE = (
         "El sistema se encuentra en mantenimiento programado. Por favor, intente más tarde."
     )
