@@ -79,7 +79,7 @@
 </template>
 
 <script setup>
-import { ref } from 'vue';
+import { ref, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '../../stores/authStore';
 
@@ -90,6 +90,16 @@ const email = ref('');
 const password = ref('');
 const errorMessage = ref('');
 
+// 1. Inicializar Google Identity Services cuando el componente se monta
+onMounted(() => {
+  if (window.google) {
+    window.google.accounts.id.initialize({
+      client_id: import.meta.env.VITE_GOOGLE_CLIENT_ID,
+      callback: handleCredentialResponse
+    });
+  }
+});
+
 const handleLogin = async () => {
   try {
     errorMessage.value = '';
@@ -99,10 +109,37 @@ const handleLogin = async () => {
     });
 
     if (success) {
-      await router.push('/');     //redirecciona a la pagina principal del portal
+      await router.push('/');     // Redirecciona a la página principal del portal
     }
   } catch (err) {
     errorMessage.value = typeof err === 'string' ? err : 'Credenciales inválidas';
+  }
+};
+
+// Funcion para el boton de login con Google
+const handleGoogleLogin = () => {
+  if (window.google) {
+    window.google.accounts.id.prompt((notification) => {
+      if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
+        errorMessage.value = 'No se pudo abrir el inicio de sesión de Google. Verifique la configuración del navegador.';
+      }
+    });
+  } else {
+    errorMessage.value = 'El servicio de Google no está disponible en este momento.';
+  }
+};
+
+const handleCredentialResponse = async (response) => {
+  try {
+    errorMessage.value = '';
+    //se llama al metodo que comunica con el backend para autenticar al usuario con el token de Google
+    const success = await authStore.loginWithGoogle(response.credential);
+
+    if (success) {
+      await router.push('/');
+    }
+  } catch (err) {
+    errorMessage.value = typeof err === 'string' ? err : 'Error al autenticar con la cuenta de Google';
   }
 };
 </script>

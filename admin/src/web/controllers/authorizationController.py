@@ -9,17 +9,17 @@ from flask import (
     session,
     url_for,
 )
-from src.core.services.authorizationService import AuthorizationService
-from src.core.services.sectorService import SectorService
-from src.web.handlers.permisos import permission_required
-from src.web.handlers.pagination import parse_page_size
+from core.services.authorizationService import AuthorizationService
+from core.services.sectorService import SectorService
+from web.handlers.permisos import permission_required
+from web.handlers.pagination import parse_page_size
 
 
 authorizations_bp = Blueprint("authorizations", __name__, url_prefix="/api/v1/authorizations")
 
 
 @authorizations_bp.route("/", methods=["GET"])
-@permission_required("autorizar_pedidos")
+@permission_required("authorization_index")
 def list_authorizations():
     """Lista los pedidos y acepta filtros por query string."""
     page = request.args.get("page", 1, type=int)
@@ -55,7 +55,7 @@ def list_authorizations():
 
 
 @authorizations_bp.route("/<int:request_id>", methods=["GET"])
-@permission_required("autorizar_pedidos")
+@permission_required("authorization_show")
 def get_authorization_detail(request_id):
     filters = {
         "tipo_comida": request.args.get("tipo_comida", ""),
@@ -79,7 +79,7 @@ def get_authorization_detail(request_id):
 
 
 @authorizations_bp.route("/<int:request_id>", methods=["POST"])
-@permission_required("autorizar_pedidos")
+@permission_required("authorization_update")
 def authorize_request(request_id):
 
     user_id = session.get("user_id")
@@ -129,7 +129,7 @@ def authorize_request(request_id):
 
 
 @authorizations_bp.route("/<int:request_id>/reject", methods=["POST"])
-@permission_required("autorizar_pedidos")
+@permission_required("authorization_reject")
 def reject_request(request_id):
 
     user_id = session.get("user_id")

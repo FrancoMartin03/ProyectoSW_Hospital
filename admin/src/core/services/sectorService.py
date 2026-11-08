@@ -10,8 +10,8 @@ from sqlalchemy.orm import joinedload
 from sqlalchemy import or_, select, func
 from datetime import date,datetime,time
 import math
-from src.core.DTOs.sector_dto import SectorEntregaDTO, SectorCreateDTO, SectorResponseDTO, SectorUpdateDTO
-from src.core.DTOs.persona_dto import PersonaDTO
+from core.DTOs.sector_dto import SectorEntregaDTO, SectorCreateDTO, SectorResponseDTO, SectorUpdateDTO
+from core.DTOs.persona_dto import PersonaDTO
 import re
 
 def parsear_fecha(valor, nombrecampo): #despues poner en otro archivo e importar

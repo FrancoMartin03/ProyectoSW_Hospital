@@ -1,6 +1,6 @@
 from dataclasses import dataclass, field
 from typing import Optional
-from src.core.modelos.sectores.sector import Sector
+from core.modelos.sectores.sector import Sector
 
 @dataclass
 class SectorEntregaDTO:

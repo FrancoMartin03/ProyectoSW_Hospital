@@ -1,12 +1,12 @@
 from flask import Blueprint, request, session, jsonify, render_template, redirect, url_for, flash
-from src.core.services.personnelService import PersonnelService
-from src.core.services.userService import UserService  # Para obtener sectores si se requiere transversalmente
-from src.web.handlers.permisos import permission_required
+from core.services.personnelService import PersonnelService
+from core.services.userService import UserService  # Para obtener sectores si se requiere transversalmente
+from web.handlers.permisos import permission_required
 
 personnel_bp = Blueprint('personnel', __name__, url_prefix='/api/admin/personnel')
 
 @personnel_bp.route('/', methods=['GET'])
-@permission_required('gestionar_personal')
+@permission_required('listar_personal')
 def index():
     """
     Lista el personal del hospital de manera paginada aplicando filtros de búsqueda
@@ -62,7 +62,7 @@ def index():
     )
 
 @personnel_bp.route('/personnel-types', methods=['GET'])
-@permission_required('gestionar_personal')
+@permission_required('listar_personal')
 def get_personnel_types():
     """Endpoint requerido: lista los tipos de personal predefinidos a través del servicio en formato JSON."""
     tipos = PersonnelService.get_all_personnel_types()
@@ -74,7 +74,7 @@ def get_personnel_types():
     ]), 200
 
 @personnel_bp.route('/new', methods=['POST'])
-@permission_required('gestionar_personal')
+@permission_required('crear_personal')
 def create():
     """
     Procesa el formulario de registro de un nuevo personal,
@@ -107,7 +107,7 @@ def create():
         return redirect(url_for('personnel.index'))
 
 @personnel_bp.route('/<string:dni>/edit', methods=['POST', 'PUT'])
-@permission_required('gestionar_personal')
+@permission_required('editar_personal')
 def update(dni):
     """
     Actualiza la información de un miembro del personal existente identificado por su DNI
@@ -145,7 +145,7 @@ def update(dni):
         return redirect(url_for('personnel.index'))
 
 @personnel_bp.route('/<string:dni>/delete', methods=['POST', 'DELETE'])
-@permission_required('gestionar_personal')
+@permission_required('eliminar_personal')
 def delete(dni):
     """
     Procesa la baja (eliminación definitiva o desactivación lógica) de un registro
@@ -176,7 +176,7 @@ def delete(dni):
         return redirect(url_for('personnel.index'))
 
 @personnel_bp.route('/import-preview', methods=['POST'])
-@permission_required('gestionar_personal')
+@permission_required('importar_personal')
 def import_preview():
     """Endpoint para recibir el archivo CSV, analizarlo y retornar un JSON con la previsualización de importación."""
     if 'archivo_csv' not in request.files:
@@ -214,7 +214,7 @@ def import_preview():
         return redirect(url_for('personnel.index'))
 
 @personnel_bp.route('/import-confirm', methods=['POST'])
-@permission_required('gestionar_personal')
+@permission_required('importar_personal')
 def import_confirm():
     """Endpoint que recibe los registros seleccionados por el usuario y efectúa la importación masiva de personal."""
     import json

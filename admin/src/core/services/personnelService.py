@@ -1,9 +1,9 @@
-from src.core.database import db
-from src.core.modelos.personas.persona import Persona
-from src.core.modelos.personas.tipoPersona import TipoPersona
-from src.core.modelos.sectores.sector import Sector
-from src.core.modelos.solicitudes.tipoMenu import TipoMenu
-from src.core.modelos.historiales.historialSector import HistorialSector
+from core.database import db
+from core.modelos.personas.persona import Persona
+from core.modelos.personas.tipoPersona import TipoPersona
+from core.modelos.sectores.sector import Sector
+from core.modelos.solicitudes.tipoMenu import TipoMenu
+from core.modelos.historiales.historialSector import HistorialSector
 from datetime import datetime
 from sqlalchemy import select, func, or_
 import math
@@ -42,6 +42,9 @@ class PersonnelService:
         if filters.get('tipo_id'):
             query = query.where(Persona.tipo_id == filters['tipo_id'])
 
+        if filters.get('tipo_menu_id'):
+            query = query.where(Persona.tipoMenu_id == filters['tipo_menu_id'])
+
         # Reglas de negocio segun el rol del usuario 
         if user_role == 'Jefe de Servicio':
             # El Jefe de Servicio ve el personal de su propio sector y los Residentes de cualquier sector
@@ -58,11 +61,14 @@ class PersonnelService:
             else:
                 query = query.where(Persona.sector_id == user_sector_id)
             
+            # Si el Jefe de Servicio filtra por un sector específico, respetamos su sector asignado o filtramos si coincide
             if filters.get('sector_id'):
-                if int(filters['sector_id']) != int(user_sector_id):
-                    pass
+                if int(filters['sector_id']) == int(user_sector_id):
+                    query = query.where(Persona.sector_id == user_sector_id)
+                else:
+                    query = query.where(Persona.sector_id == -1) 
         else:
-            # Administrador / Servicio de Alimentación / Comedor pueden filtrar por cualquier sector
+            # Administrador / Servicio de Alimentación / Comedor pueden filtrar por cualquier sector libremente
             if filters.get('sector_id'):
                 query = query.where(Persona.sector_id == filters['sector_id'])
 
@@ -178,7 +184,7 @@ class PersonnelService:
         person = db.session.get(Persona, dni)
         if not person:
             raise ValueError("La persona que intenta modificar no existe.")
-        sector_anterior = person.sector_id #esto lo guardo para comparar al momento de actualizar el historial
+        sector_anterior = person.sector_id # esto lo guardo para comparar al momento de actualizar el historial
 
         # Validar permisos si es Jefe de Servicio
         if user_role == 'Jefe de Servicio':
@@ -221,24 +227,31 @@ class PersonnelService:
         if data.get('activo') is not None:
             person.activo = bool(data.get('activo'))
 
-        #agrego lo de historial
+        # Actualizar historial de sectores si hubo un cambio
         if person.sector_id != sector_anterior:
             ahora = datetime.now()
-        #aca le pongo una fecha hasta al historial
-        historial_activo = db.session.execute(
-            select(HistorialSector).where(
-                HistorialSector.persona_dni == person.dni,
-                HistorialSector.fecha_hasta.is_(None)
-            )
-        ).scalars().first()
+            
+            # Buscamos el historial activo actual para cerrarlo
+            historial_activo = db.session.execute(
+                select(HistorialSector).where(
+                    HistorialSector.persona_dni == person.dni,
+                    HistorialSector.fecha_hasta.is_(None)
+                )
+            ).scalars().first()
 
-        if historial_activo:
-            historial_activo.fecha_hasta = ahora
-        #aca si se le asigna un nuevo sector le agrego
-        if person.sector_id is not None:
-            db.session.add(
-                HistorialSector(persona_dni=person.dni,sector_id=person.sector_id,fecha_desde=ahora,fecha_hasta=None)
-            )
+            if historial_activo:
+                historial_activo.fecha_hasta = ahora
+                
+            # Si se le asigna un nuevo sector, creamos el registro en el historial
+            if person.sector_id is not None:
+                db.session.add(
+                    HistorialSector(
+                        persona_dni=person.dni,
+                        sector_id=person.sector_id,
+                        fecha_desde=ahora,
+                        fecha_hasta=None
+                    )
+                )
 
         db.session.commit()
         return person
@@ -253,6 +266,11 @@ class PersonnelService:
         """Obtiene todos los tipos de menú disponibles."""
         return db.session.scalars(select(TipoMenu)).all()
 
+    @staticmethod
+    def get_all_sectors():
+        """Obtiene todos los sectores disponibles en el sistema."""
+        return db.session.scalars(select(Sector)).all()
+    
     @staticmethod
     def delete_or_deactivate_person(dni: str, user_role=None, user_sector_id=None):
         """Elimina físicamente si no tiene registros históricos, o realiza baja lógica (activo = False) en caso contrario."""
@@ -299,43 +317,48 @@ class PersonnelService:
             stream = io.TextIOWrapper(file_storage.stream, encoding='utf-8-sig') # utf-8-sig maneja posibles BOM de Excel
             reader = csv.DictReader(stream)
             
-            # Normalizar nombres de columnas del CSV 
+            # Normalizar nombres de columnas del CSV (quitando espacios y pasando a minúsculas)
             if not reader.fieldnames:
                 raise ValueError("El archivo CSV está vacío o no tiene cabeceras.")
 
-            fieldnames_lower = {fn.strip().lower(): fn for fn in reader.fieldnames}
+            # Creamos un diccionario de mapeo flexible
+            fieldnames_raw = [fn.strip() for fn in reader.fieldnames]
+            fieldnames_lower = {re.sub(r'[^a-z0-9]', '', fn.lower()): fn for fn in fieldnames_raw}
             
-            # Mapear posibles nombres de columnas
+            # Búsqueda flexible de columnas con múltiples alias
             col_dni = next((fieldnames_lower[k] for k in fieldnames_lower if 'dni' in k), None)
-            col_nombre = next((fieldnames_lower[k] for k in fieldnames_lower if 'nombre' in k), None)
-            col_tipo = next((fieldnames_lower[k] for k in fieldnames_lower if 'tipo' in k and 'personal' in k), None)
+            col_nombre = next((fieldnames_lower[k] for k in fieldnames_lower if 'nombre' in k or 'apellido' in k), None)
+            col_tipo = next((fieldnames_lower[k] for k in fieldnames_lower if 'tipopersonal' in k or (('tipo' in k) and ('personal' in k or 'empleado' in k or 'trabajador' in k))), None)
+            if not col_tipo: # Si no encuentra compuesto, busca uno que solo tenga 'tipo'
+                col_tipo = next((fieldnames_lower[k] for k in fieldnames_lower if 'tipo' in k), None)
+
             col_menu = next((fieldnames_lower[k] for k in fieldnames_lower if 'menu' in k), None)
-            col_sector = next((fieldnames_lower[k] for k in fieldnames_lower if 'sector' in k), None)
+            col_sector = next((fieldnames_lower[k] for k in fieldnames_lower if 'sector' in k or 'area' in k or 'departamento' in k), None)
 
             if not all([col_dni, col_nombre, col_tipo, col_menu]):
-                raise ValueError("El archivo CSV debe contener las columnas de DNI, Nombre Completo, Tipo Personal y Tipo Menú.")
+                raise ValueError(f"No se pudieron detectar las columnas obligatorias. Columnas detectadas en el CSV: {fieldnames_raw}. Se requiere DNI, Nombre, Tipo de Personal y Tipo de Menú.")
 
             tipos_personal_db = db.session.scalars(select(TipoPersona)).all()
             tipos_menu_db = db.session.scalars(select(TipoMenu)).all()
             sectores_db = db.session.scalars(select(Sector)).all()
 
-            mapa_tipos = {t.TipoPersona.strip().lower(): t.tipo_persona_id for t in tipos_personal_db}
-            mapa_menus = {m.nombre.strip().lower(): m.tipo_menu_id for m in tipos_menu_db}
-            mapa_sectores = {s.nombre.strip().lower(): s.sector_id for s in sectores_db}
+            mapa_tipos = {re.sub(r'[^a-z0-9]', '', t.TipoPersona.strip().lower()): t.tipo_persona_id for t in tipos_personal_db}
+            mapa_menus = {re.sub(r'[^a-z0-9]', '', m.nombre.strip().lower()): m.tipo_menu_id for m in tipos_menu_db}
+            mapa_sectores = {re.sub(r'[^a-z0-9]', '', s.nombre.strip().lower()): s.sector_id for s in sectores_db}
 
             for index, row in enumerate(reader, start=2):
                 dni = str(row.get(col_dni, '')).strip()
                 nombre = str(row.get(col_nombre, '')).strip()
-                str_tipo = str(row.get(col_tipo, '')).strip().lower()
-                str_menu = str(row.get(col_menu, '')).strip().lower()
-                str_sector = str(row.get(col_sector, '')).strip().lower() if col_sector else ''
+                str_tipo = str(row.get(col_tipo, '')).strip()
+                str_menu = str(row.get(col_menu, '')).strip()
+                str_sector = str(row.get(col_sector, '')).strip() if col_sector else ''
 
                 dni_limpio = re.sub(r'\D', '', dni)
 
                 if not dni_limpio or not nombre or not str_tipo or not str_menu:
                     resultados["errores"].append({
                         "fila": index,
-                        "dni": dni,
+                        "dni": dni or "Vacío",
                         "nombre": nombre or "Sin nombre",
                         "motivo": "Faltan campos obligatorios (DNI, Nombre Completo, Tipo Personal, Tipo Menú)."
                     })
@@ -346,29 +369,33 @@ class PersonnelService:
                         "fila": index,
                         "dni": dni,
                         "nombre": nombre,
-                        "motivo": "El DNI debe tener entre 7 y 8 dígitos."
+                        "motivo": "El DNI debe tener entre 7 y 8 dígitos numéricos."
                     })
                     continue
 
+                # Normalizar clave ingresada para comparar contra la BD
+                key_tipo = re.sub(r'[^a-z0-9]', '', str_tipo.lower())
+                key_menu = re.sub(r'[^a-z0-9]', '', str_menu.lower())
+
                 # Resolver Tipo de Persona
-                tipo_id = mapa_tipos.get(str_tipo)
+                tipo_id = mapa_tipos.get(key_tipo)
                 if not tipo_id:
                     resultados["errores"].append({
                         "fila": index,
                         "dni": dni,
                         "nombre": nombre,
-                        "motivo": f"El tipo de personal '{row.get(col_tipo)}' no existe en el sistema."
+                        "motivo": f"El tipo de personal '{str_tipo}' no existe en el sistema."
                     })
                     continue
 
                 # Resolver Tipo de Menú
-                tipo_menu_id = mapa_menus.get(str_menu)
+                tipo_menu_id = mapa_menus.get(key_menu)
                 if not tipo_menu_id:
                     resultados["errores"].append({
                         "fila": index,
                         "dni": dni,
                         "nombre": nombre,
-                        "motivo": f"El tipo de menú '{row.get(col_menu)}' no existe en el sistema."
+                        "motivo": f"El tipo de menú '{str_menu}' no existe en el sistema."
                     })
                     continue
 
@@ -378,13 +405,14 @@ class PersonnelService:
                 is_residente = tipo_obj and "residente" in tipo_obj.TipoPersona.lower()
 
                 if str_sector:
-                    sector_id = mapa_sectores.get(str_sector)
+                    key_sector = re.sub(r'[^a-z0-9]', '', str_sector.lower())
+                    sector_id = mapa_sectores.get(key_sector)
                     if not sector_id and not is_residente:
                         resultados["errores"].append({
                             "fila": index,
                             "dni": dni,
                             "nombre": nombre,
-                            "motivo": f"El sector '{row.get(col_sector)}' no existe en el sistema."
+                            "motivo": f"El sector '{str_sector}' no existe en el sistema."
                         })
                         continue
 
@@ -408,9 +436,9 @@ class PersonnelService:
                     "tipo_id": tipo_id,
                     "tipoMenu_id": tipo_menu_id,
                     "sector_id": sector_id,
-                    "nombre_tipo": row.get(col_tipo),
-                    "nombre_menu": row.get(col_menu),
-                    "nombre_sector": row.get(col_sector) if not is_residente and row.get(col_sector) else "Sin sector (Residente)"
+                    "nombre_tipo": str_tipo,
+                    "nombre_menu": str_menu,
+                    "nombre_sector": str_sector if not is_residente and str_sector else "Sin sector (Residente)"
                 }
 
                 if persona_existente:

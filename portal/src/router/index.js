@@ -3,6 +3,8 @@ import { useAuthStore } from '../stores/authStore';
 import AppLayout from '../components/layout/AppLayout.vue';
 import HomeView from '../components/layout/HomeView.vue';
 import LoginView from '../modules/auth/LoginView.vue';
+import PersonnelView from '../modules/personnel/PersonnelView.vue';
+import MaintenanceView from '../modules/system/MaintenanceView.vue';
 import SectorsView from '../modules/sectores/SectorsView.vue';
 import SummariesView from '../modules/summaries/SummariesView.vue';
 
@@ -24,6 +26,15 @@ const routes = [
         component: HomeView, 
         meta: { title: 'Tablero General' }
       },
+      {
+        path: 'personnel',
+        name: 'personnel',
+        component: PersonnelView,
+        meta: { 
+          title: 'Gestión de Personal',
+          roles: ['Servicio de Alimentación', 'Jefe de Servicio'] 
+        }
+      },
       // Resto de rutas
       // Módulo de Sectores
       {
@@ -40,6 +51,12 @@ const routes = [
         meta: { title: 'Resúmenes y Métricas' }
       }
     ]
+  },
+  { //para el mantenimiento del frontend
+    path: '/maintenance',
+    name: 'maintenance',
+    component: MaintenanceView,
+    meta: { title: 'Sistema en Mantenimiento' }
   },
   // Redirección por defecto para rutas no encontradas (404)
   {

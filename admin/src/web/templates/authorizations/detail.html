@@ -169,9 +169,8 @@
                             Rechazar todas
                         </button>
                     </form>
-                {% elif 'autorizar_pedidos' in session.get('permissions', [])
-                    and ('resumen_autorizaciones' in session.get('permissions', [])
-                    or 'ver_resumen_autorizaciones' in session.get('permissions', [])) %}
+                {% elif 'authorization_show' in session.get('permissions', [])
+                    and 'summary_autorizations_show' in session.get('permissions', []) %}
                     <a
                         href="{{ url_for('summary.list_authorizations') }}"
                         class="btn btn-primary"

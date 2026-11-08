@@ -1,7 +1,7 @@
 from sqlalchemy import DateTime, String, func, ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from datetime import datetime
-from src.core.database import BaseModel
+from core.database import BaseModel
 
 class HistorialSector(BaseModel):
     __tablename__ = 'historial_sector'

@@ -1,7 +1,7 @@
 from sqlalchemy import String, ForeignKey, Boolean, DateTime, func
 from datetime import datetime
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from src.core.database import BaseModel
+from core.database import BaseModel
 
 class Persona(BaseModel):
     __tablename__ = 'persona'

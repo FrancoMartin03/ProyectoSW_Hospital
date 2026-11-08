@@ -14,7 +14,6 @@ export const useAuthStore = defineStore('auth', {
     isAuthenticated: (state) => !!state.token,
     userRole: (state) => {
       if (!state.user) return null;
-      // Extrae 'rol' o 'role'
       const roleData = state.user.rol || state.user.role;
       if (typeof roleData === 'object' && roleData !== null) {
         return roleData.nombre || roleData.name || null;
@@ -22,10 +21,15 @@ export const useAuthStore = defineStore('auth', {
       return roleData || null;
     },
     userSector: (state) => state.user?.sector || null,
+    
+    hasPermission: (state) => (permissionName) => {
+      if (!state.user || !state.user.permisos) return false;
+      return state.user.permisos.includes(permissionName);
+    }
   },
 
   actions: {
-    // Iniciar sesión
+    // Iniciar sesión 
     async login(credentials) {
       this.loading = true;
       this.error = null;
@@ -45,7 +49,34 @@ export const useAuthStore = defineStore('auth', {
         }
         return true;
       } catch (err) {
-        this.error = err.response?.data?.error || 'Error al iniciar sesión';
+        this.error = err.response?.data?.error || err.response?.data?.message || 'Error al iniciar sesión';
+        throw this.error;
+      } finally {
+        this.loading = false;
+      }
+    },
+
+    // Iniciar sesión con Google 
+    async loginWithGoogle(credential) {
+      this.loading = true;
+      this.error = null;
+      try {
+        // Llama al servicio que se comunica con el endpoint /api/auth/google del backend
+        const data = await authService.loginWithGoogle({ credential });
+        
+        const token = data.access_token;
+        const user = data.user;
+        
+        if (token) {
+          this.token = token;
+          this.user = user;
+          
+          localStorage.setItem('token', token);
+          localStorage.setItem('user', JSON.stringify(user));
+        }
+        return true;
+      } catch (err) {
+        this.error = err.response?.data?.error || err.response?.data?.message || 'Error al autenticar con la cuenta de Google';
         throw this.error;
       } finally {
         this.loading = false;
