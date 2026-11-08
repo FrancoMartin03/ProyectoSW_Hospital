@@ -2,11 +2,11 @@
 <template>
   <Teleport to="body">
     <Transition name="modal-fade" :duration="{ enter: 500, leave: 250 }">
-      <div v-if="isOpen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md" @click.self="$emit('close')">
-        <div class="modal-panel bg-[#0d3330] border border-[#164e4b] rounded-3xl shadow-2xl w-full max-w-md overflow-hidden text-[#e2e8f0] p-6 text-center space-y-4 transform transition-all">
+      <div v-if="isOpen" class="fixed inset-0 z-50 flex items-center justify-center p-4 modal-overlay backdrop-blur-md" @click.self="$emit('close')">
+        <div class="modal-panel bg-hospital-secondary border border-hospital-border rounded-3xl shadow-2xl w-full max-w-md overflow-hidden text-hospital-text p-6 text-center space-y-4 transform transition-all">
           
           <!-- Icono  -->
-          <div class="icon-wrap relative w-16 h-16 mx-auto rounded-2xl flex items-center justify-center shadow-inner" :class="[isError ? 'icon-error bg-red-950/80 border border-red-800 text-red-400' : 'icon-success bg-[#134642] border border-[#164e4b] text-[#3bf4c7]']">
+          <div class="icon-wrap relative w-16 h-16 mx-auto rounded-2xl flex items-center justify-center shadow-inner" :class="[isError ? 'icon-error bg-red-950/80 light:bg-red-100 border border-red-800 light:border-red-300 text-red-400 light:text-red-600' : 'icon-success bg-hospital-soft border border-hospital-border text-hospital-accent']">
             <i class="bi text-2xl" :class="isError ? 'bi-exclamation-triangle-fill' : 'bi-check-circle-fill'"></i>
 
             <!-- Partículas de celebración (solo éxito) -->
@@ -17,8 +17,8 @@
 
           <!-- Título y Mensaje -->
           <div class="text-block space-y-1">
-            <h3 class="text-white font-bold text-lg tracking-tight">{{ title }}</h3>
-            <p class="text-xs text-gray-300">{{ message }}</p>
+            <h3 class="text-hospital-strong font-bold text-lg tracking-tight">{{ title }}</h3>
+            <p class="text-xs text-hospital-subtle">{{ message }}</p>
           </div>
 
           <!-- Botón de Aceptación -->
@@ -27,7 +27,7 @@
 
               type="button" 
               class="btn-fx relative overflow-hidden w-full py-2.5 text-xs font-bold rounded-xl transition-all cursor-pointer shadow-lg active:scale-95"
-              :class="isError ? 'bg-red-600 text-white hover:bg-red-700 shadow-red-900/30' : 'btn-shine bg-[#3bf4c7] text-[#051614] hover:bg-[#22d3a7] shadow-[#3bf4c7]/20'"
+              :class="isError ? 'bg-red-600 text-white hover:bg-red-700 shadow-red-900/30' : 'btn-shine bg-hospital-accent text-hospital-on-accent hover:bg-hospital-accent-hover shadow-hospital-accent/20'"
               @click="$emit('close')"
             >
               Aceptar
@@ -61,6 +61,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
 </script>
 
 <style scoped>
+/* Colores que dependen del tema */
+.modal-overlay { background: var(--overlay); }
+
 /* ---------- Apertura / cierre ---------- */
 .modal-fade-enter-active,
 .modal-fade-leave-active {
@@ -130,7 +133,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
   height: 6px;
   margin: -3px 0 0 -3px;
   border-radius: 9999px;
-  background: #3bf4c7;
+  background: var(--accent);
   opacity: 0;
   pointer-events: none;
   animation: sparkBurst 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;

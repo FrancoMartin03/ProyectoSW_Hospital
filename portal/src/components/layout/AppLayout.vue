@@ -1,22 +1,22 @@
 <template>
   <div 
     @mousemove="handleMouseMove"
-    class="min-h-screen w-full bg-[#051614] text-[#e2e8f0] flex flex-col md:flex-row font-sans selection:bg-[#3bf4c7] selection:text-[#051614] pb-16 md:pb-0 relative overflow-hidden"
+    class="min-h-screen w-full bg-hospital-primary text-hospital-text flex flex-col md:flex-row font-sans selection:bg-hospital-accent selection:text-hospital-on-accent pb-16 md:pb-0 relative overflow-hidden"
   >    
     <!-- FONDO INTERACTIVO  -->
-    <div class="absolute inset-0 bg-[linear-gradient(to_right,#164e4b22_1px,transparent_1px),linear-gradient(to_bottom,#164e4b22_1px,transparent_1px)] bg-[size:40px_40px] [mask-image:radial-gradient(ellipse_80%_80%_at_50%_50%,#000_60%,transparent_100%)] pointer-events-none z-0"></div>
+    <div class="absolute inset-0 app-grid pointer-events-none z-0"></div>
     <div 
       class="pointer-events-none fixed inset-0 transition-opacity duration-300 z-0"
       :style="{
-        background: `radial-gradient(600px circle at ${mouseX}px ${mouseY}px, rgba(59, 244, 199, 0.07), transparent 40%)`
+        background: `radial-gradient(600px circle at ${mouseX}px ${mouseY}px, var(--spotlight), transparent 40%)`
       }"
     ></div>
-    <div class="absolute top-10 left-10 w-72 h-72 bg-[#3bf4c7]/10 rounded-full blur-[100px] pointer-events-none animate-float-slow z-0"></div>
-    <div class="absolute bottom-10 right-10 w-96 h-96 bg-[#164e4b]/40 rounded-full blur-[120px] pointer-events-none animate-float-reverse z-0"></div>
+    <div class="absolute top-10 left-10 w-72 h-72 bg-hospital-accent/10 rounded-full blur-[100px] pointer-events-none animate-float-slow z-0"></div>
+    <div class="absolute bottom-10 right-10 w-96 h-96 bg-hospital-border/40 rounded-full blur-[120px] pointer-events-none animate-float-reverse z-0"></div>
 
     <!-- CONTENIDO PRINCIPAL Y SIDEBAR -->
     <aside 
-      class="app-aside fixed bottom-0 left-0 right-0 z-50 bg-[#0d3330]/90 backdrop-blur-md border-t border-[#164e4b] flex flex-row items-center justify-between px-2 py-2 overflow-x-auto shadow-2xl md:static md:inset-y-0 md:w-64 md:shrink-0 md:flex-col md:justify-start md:border-t-0 md:border-r md:p-5 md:overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]"
+      class="app-aside fixed bottom-0 left-0 right-0 z-50 bg-hospital-secondary/90 backdrop-blur-md border-t border-hospital-border flex flex-row items-center justify-between px-2 py-2 overflow-x-auto shadow-2xl md:static md:inset-y-0 md:w-64 md:shrink-0 md:flex-col md:justify-start md:border-t-0 md:border-r md:p-5 md:overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]"
       aria-label="Menú de Navegación"
     >
       <!-- HEADER DEL SIDEBAR  -->
@@ -24,23 +24,25 @@
         <router-link :to="{ name: 'home' }" class="no-underline group flex flex-col items-center">
           
           <!-- LOGO SVG ANIMADO -->
-          <div class="logo-box w-20 h-20 mb-3 flex items-center justify-center rounded-2xl bg-[#051614]/60 border border-[#164e4b] shadow-lg group-hover:border-[#3bf4c7]/50 transition-colors overflow-hidden p-2">
-            <img :src="hospitalLogo" alt="Logo Gestión Hospital" class="w-full h-full object-contain" />
+          <div class="logo-box w-20 h-20 mb-3 flex items-center justify-center rounded-2xl bg-hospital-primary/60 border border-hospital-border shadow-lg group-hover:border-hospital-accent/50 transition-colors overflow-hidden p-2">
+            <Transition name="logo-swap" mode="out-in">
+              <img :key="isDarkTheme ? 'dark' : 'light'" :src="hospitalLogo" alt="Logo Gestión Hospital" class="w-full h-full object-contain" />
+            </Transition>
           </div>
 
-          <small class="logo-caption text-[#3bf4c7] text-xs font-medium tracking-wide">Servicio <br> Alimentación</small>
+          <small class="logo-caption text-hospital-accent text-xs font-medium tracking-wide">Servicio <br> Alimentación</small>
         </router-link>
       </div>
-      <hr class="hidden md:block border-[#164e4b] opacity-40 my-2 w-full">
+      <hr class="hidden md:block border-hospital-border opacity-40 my-2 w-full">
 
       <!-- ENLACES DE NAVEGACIÓN -->
-      <nav class="flex flex-row md:flex-col w-full items-center md:items-stretch gap-1 md:space-y-1.5 md:overflow-y-auto [&::-webkit-scrollbar]:w-[5px] [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-[#164e4b] [&::-webkit-scrollbar-thumb]:rounded-full">
+      <nav class="flex flex-row md:flex-col w-full items-center md:items-stretch gap-1 md:space-y-1.5 md:overflow-y-auto [&::-webkit-scrollbar]:w-[5px] [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-hospital-border [&::-webkit-scrollbar-thumb]:rounded-full">
         
         <!-- Inicio -->
         <router-link 
           :to="{ name: 'home' }" 
-          class="nav-link relative flex flex-col md:flex-row items-center justify-center md:justify-start px-3 py-2 md:px-4 md:py-2.5 text-[#cbd5e1] text-xs md:text-sm rounded-lg no-underline transition-all hover:bg-[#164e4b]/40 hover:text-white shrink-0 min-w-[70px] md:min-w-0"
-          active-class="nav-active bg-transparent md:bg-[#164e4b] text-[#3bf4c7] font-semibold shadow-none md:shadow-sm"
+          class="nav-link relative flex flex-col md:flex-row items-center justify-center md:justify-start px-3 py-2 md:px-4 md:py-2.5 text-hospital-subtle text-xs md:text-sm rounded-lg no-underline transition-all hover:bg-hospital-border/40 hover:text-hospital-strong shrink-0 min-w-[70px] md:min-w-0"
+          active-class="nav-active bg-transparent md:bg-hospital-soft text-hospital-accent font-semibold shadow-none md:shadow-sm"
         >
           <i class="bi bi-house-door text-xl md:text-lg md:mr-3"></i> 
           <span class="text-[10px] md:text-sm mt-1 md:mt-0">Inicio</span>
@@ -50,8 +52,8 @@
         <router-link 
           v-if="['Servicio de Alimentación'].includes(userRole)" 
           to="/authorizations" 
-          class="nav-link relative flex flex-col md:flex-row items-center justify-center md:justify-start px-3 py-2 md:px-4 md:py-2.5 text-[#cbd5e1] text-xs md:text-sm rounded-lg no-underline transition-all hover:bg-[#164e4b]/40 hover:text-white shrink-0 min-w-[70px] md:min-w-0"
-          active-class="nav-active bg-transparent md:bg-[#164e4b] text-[#3bf4c7] font-semibold shadow-none md:shadow-sm"
+          class="nav-link relative flex flex-col md:flex-row items-center justify-center md:justify-start px-3 py-2 md:px-4 md:py-2.5 text-hospital-subtle text-xs md:text-sm rounded-lg no-underline transition-all hover:bg-hospital-border/40 hover:text-hospital-strong shrink-0 min-w-[70px] md:min-w-0"
+          active-class="nav-active bg-transparent md:bg-hospital-soft text-hospital-accent font-semibold shadow-none md:shadow-sm"
         >
           <i class="bi bi-check2-square text-xl md:text-lg md:mr-3"></i> 
           <span class="text-[10px] md:text-sm mt-1 md:mt-0">Autorizaciones</span>
@@ -61,8 +63,8 @@
         <router-link 
           v-if="['Servicio de Alimentación', 'Sector Comedor'].includes(userRole)" 
           to="/meals" 
-          class="nav-link relative flex flex-col md:flex-row items-center justify-center md:justify-start px-3 py-2 md:px-4 md:py-2.5 text-[#cbd5e1] text-xs md:text-sm rounded-lg no-underline transition-all hover:bg-[#164e4b]/40 hover:text-white shrink-0 min-w-[70px] md:min-w-0"
-          active-class="nav-active bg-transparent md:bg-[#164e4b] text-[#3bf4c7] font-semibold shadow-none md:shadow-sm"
+          class="nav-link relative flex flex-col md:flex-row items-center justify-center md:justify-start px-3 py-2 md:px-4 md:py-2.5 text-hospital-subtle text-xs md:text-sm rounded-lg no-underline transition-all hover:bg-hospital-border/40 hover:text-hospital-strong shrink-0 min-w-[70px] md:min-w-0"
+          active-class="nav-active bg-transparent md:bg-hospital-soft text-hospital-accent font-semibold shadow-none md:shadow-sm"
         >
           <i class="bi bi-bag-check text-xl md:text-lg md:mr-3"></i> 
           <span class="text-[10px] md:text-sm mt-1 md:mt-0">Solicitudes</span>
@@ -72,8 +74,8 @@
         <router-link 
           v-if="['Servicio de Alimentación', 'Sector Comedor'].includes(userRole)" 
           to="/sectors" 
-          class="nav-link relative flex flex-col md:flex-row items-center justify-center md:justify-start px-3 py-2 md:px-4 md:py-2.5 text-[#cbd5e1] text-xs md:text-sm rounded-lg no-underline transition-all hover:bg-[#164e4b]/40 hover:text-white shrink-0 min-w-[70px] md:min-w-0"
-          active-class="nav-active bg-transparent md:bg-[#164e4b] text-[#3bf4c7] font-semibold shadow-none md:shadow-sm"
+          class="nav-link relative flex flex-col md:flex-row items-center justify-center md:justify-start px-3 py-2 md:px-4 md:py-2.5 text-hospital-subtle text-xs md:text-sm rounded-lg no-underline transition-all hover:bg-hospital-border/40 hover:text-hospital-strong shrink-0 min-w-[70px] md:min-w-0"
+          active-class="nav-active bg-transparent md:bg-hospital-soft text-hospital-accent font-semibold shadow-none md:shadow-sm"
         >
           <i class="bi bi-building text-xl md:text-lg md:mr-3"></i> 
           <span class="text-[10px] md:text-sm mt-1 md:mt-0">Sectores</span>
@@ -83,8 +85,8 @@
         <router-link 
           v-if="['Servicio de Alimentación', 'Jefe de Servicio'].includes(userRole)" 
           to="/quotas" 
-          class="nav-link relative flex flex-col md:flex-row items-center justify-center md:justify-start px-3 py-2 md:px-4 md:py-2.5 text-[#cbd5e1] text-xs md:text-sm rounded-lg no-underline transition-all hover:bg-[#164e4b]/40 hover:text-white shrink-0 min-w-[70px] md:min-w-0"
-          active-class="nav-active bg-transparent md:bg-[#164e4b] text-[#3bf4c7] font-semibold shadow-none md:shadow-sm"
+          class="nav-link relative flex flex-col md:flex-row items-center justify-center md:justify-start px-3 py-2 md:px-4 md:py-2.5 text-hospital-subtle text-xs md:text-sm rounded-lg no-underline transition-all hover:bg-hospital-border/40 hover:text-hospital-strong shrink-0 min-w-[70px] md:min-w-0"
+          active-class="nav-active bg-transparent md:bg-hospital-soft text-hospital-accent font-semibold shadow-none md:shadow-sm"
         >
           <i class="bi bi-speedometer2 text-xl md:text-lg md:mr-3"></i> 
           <span class="text-[10px] md:text-sm mt-1 md:mt-0">Cupos</span>
@@ -94,8 +96,8 @@
         <router-link 
           v-if="['Servicio de Alimentación', 'Jefe de Servicio'].includes(userRole)" 
           to="/personnel" 
-          class="nav-link relative flex flex-col md:flex-row items-center justify-center md:justify-start px-3 py-2 md:px-4 md:py-2.5 text-[#cbd5e1] text-xs md:text-sm rounded-lg no-underline transition-all hover:bg-[#164e4b]/40 hover:text-white shrink-0 min-w-[70px] md:min-w-0"
-          active-class="nav-active bg-transparent md:bg-[#164e4b] text-[#3bf4c7] font-semibold shadow-none md:shadow-sm"
+          class="nav-link relative flex flex-col md:flex-row items-center justify-center md:justify-start px-3 py-2 md:px-4 md:py-2.5 text-hospital-subtle text-xs md:text-sm rounded-lg no-underline transition-all hover:bg-hospital-border/40 hover:text-hospital-strong shrink-0 min-w-[70px] md:min-w-0"
+          active-class="nav-active bg-transparent md:bg-hospital-soft text-hospital-accent font-semibold shadow-none md:shadow-sm"
         >
           <i class="bi bi-person-badge text-xl md:text-lg md:mr-3"></i> 
           <span class="text-[10px] md:text-sm mt-1 md:mt-0">Personal</span>
@@ -103,16 +105,16 @@
 
         <!-- Pedidos (Desplegable) (Jefe de Servicio) -->
         <div v-if="['Jefe de Servicio'].includes(userRole)" class="relative group/menu shrink-0">
-          <button @click="toggleMenu('requests')" class="nav-link relative flex flex-col md:flex-row items-center justify-center md:justify-between px-3 py-2 md:px-4 md:py-2.5 text-[#cbd5e1] text-xs md:text-sm rounded-lg transition-all hover:bg-[#164e4b]/40 hover:text-white w-full cursor-pointer min-w-[70px] md:min-w-0">
+          <button @click="toggleMenu('requests')" class="nav-link relative flex flex-col md:flex-row items-center justify-center md:justify-between px-3 py-2 md:px-4 md:py-2.5 text-hospital-subtle text-xs md:text-sm rounded-lg transition-all hover:bg-hospital-border/40 hover:text-hospital-strong w-full cursor-pointer min-w-[70px] md:min-w-0">
             <span class="flex flex-col md:flex-row items-center"><i class="bi bi-cart text-xl md:text-lg md:mr-3"></i> <span class="text-[10px] md:text-sm mt-1 md:mt-0">Pedidos</span></span>
             <i class="bi bi-chevron-down text-xs hidden md:inline transition-transform duration-200" :class="openMenus.requests ? 'rotate-180' : ''"></i>
           </button>
           <Transition name="submenu">
-          <div v-show="openMenus.requests" class="submenu absolute bottom-full md:bottom-auto md:relative left-0 mb-2 md:mb-0 w-48 md:w-full bg-[#0d3330] md:bg-transparent border border-[#164e4b] md:border-none rounded-xl md:rounded-none shadow-xl md:shadow-none p-2 md:pl-6 space-y-1 md:pt-1 md:border-l md:border-[#164e4b] md:ml-4 z-50">
-            <router-link to="/requests/new" class="sub-link flex items-center px-3 py-2 text-[#94a3b8] text-xs rounded-md transition-all hover:bg-[#164e4b]/20 hover:text-white" active-class="sub-active text-[#3bf4c7] font-semibold">
+          <div v-show="openMenus.requests" class="submenu absolute bottom-full md:bottom-auto md:relative left-0 mb-2 md:mb-0 w-48 md:w-full bg-hospital-secondary md:bg-transparent border border-hospital-border md:border-none rounded-xl md:rounded-none shadow-xl md:shadow-none p-2 md:pl-6 space-y-1 md:pt-1 md:border-l md:border-hospital-border md:ml-4 z-50">
+            <router-link to="/requests/new" class="sub-link flex items-center px-3 py-2 text-hospital-muted text-xs rounded-md transition-all hover:bg-hospital-border/20 hover:text-hospital-strong" active-class="sub-active text-hospital-accent font-semibold">
               <i class="bi bi-plus-circle mr-2"></i> Nuevo pedido
             </router-link>
-            <router-link to="/requests" class="sub-link flex items-center px-3 py-2 text-[#94a3b8] text-xs rounded-md transition-all hover:bg-[#164e4b]/20 hover:text-white" active-class="sub-active text-[#3bf4c7] font-semibold">
+            <router-link to="/requests" class="sub-link flex items-center px-3 py-2 text-hospital-muted text-xs rounded-md transition-all hover:bg-hospital-border/20 hover:text-hospital-strong" active-class="sub-active text-hospital-accent font-semibold">
               <i class="bi bi-cart-check mr-2"></i> Mis pedidos
             </router-link>
           </div>
@@ -121,19 +123,19 @@
 
         <!-- Entregas (Desplegable) (Servicio de Alimentación, Sector Comedor) -->
         <div v-if="['Servicio de Alimentación', 'Sector Comedor'].includes(userRole)" class="relative group/menu shrink-0">
-          <button @click="toggleMenu('deliveries')" class="nav-link relative flex flex-col md:flex-row items-center justify-center md:justify-between px-3 py-2 md:px-4 md:py-2.5 text-[#cbd5e1] text-xs md:text-sm rounded-lg transition-all hover:bg-[#164e4b]/40 hover:text-white w-full cursor-pointer min-w-[70px] md:min-w-0">
+          <button @click="toggleMenu('deliveries')" class="nav-link relative flex flex-col md:flex-row items-center justify-center md:justify-between px-3 py-2 md:px-4 md:py-2.5 text-hospital-subtle text-xs md:text-sm rounded-lg transition-all hover:bg-hospital-border/40 hover:text-hospital-strong w-full cursor-pointer min-w-[70px] md:min-w-0">
             <span class="flex flex-col md:flex-row items-center"><i class="bi bi-box-seam text-xl md:text-lg md:mr-3"></i> <span class="text-[10px] md:text-sm mt-1 md:mt-0">Entregas</span></span>
             <i class="bi bi-chevron-down text-xs hidden md:inline transition-transform duration-200" :class="openMenus.deliveries ? 'rotate-180' : ''"></i>
           </button>
           <Transition name="submenu">
-          <div v-show="openMenus.deliveries" class="submenu absolute bottom-full md:bottom-auto md:relative left-0 mb-2 md:mb-0 w-52 md:w-full bg-[#0d3330] md:bg-transparent border border-[#164e4b] md:border-none rounded-xl md:rounded-none shadow-xl md:shadow-none p-2 md:pl-6 space-y-1 md:pt-1 md:border-l md:border-[#164e4b] md:ml-4 z-50">
-            <router-link to="/deliveries" class="sub-link flex items-center px-3 py-2 text-[#94a3b8] text-xs rounded-md transition-all hover:bg-[#164e4b]/20 hover:text-white" active-class="sub-active text-[#3bf4c7] font-semibold">
+          <div v-show="openMenus.deliveries" class="submenu absolute bottom-full md:bottom-auto md:relative left-0 mb-2 md:mb-0 w-52 md:w-full bg-hospital-secondary md:bg-transparent border border-hospital-border md:border-none rounded-xl md:rounded-none shadow-xl md:shadow-none p-2 md:pl-6 space-y-1 md:pt-1 md:border-l md:border-hospital-border md:ml-4 z-50">
+            <router-link to="/deliveries" class="sub-link flex items-center px-3 py-2 text-hospital-muted text-xs rounded-md transition-all hover:bg-hospital-border/20 hover:text-hospital-strong" active-class="sub-active text-hospital-accent font-semibold">
               <i class="bi bi-box-seam mr-2"></i> Listar Entregas
             </router-link>
-            <router-link to="/deliveries/register" class="sub-link flex items-center px-3 py-2 text-[#94a3b8] text-xs rounded-md transition-all hover:bg-[#164e4b]/20 hover:text-white" active-class="sub-active text-[#3bf4c7] font-semibold">
+            <router-link to="/deliveries/register" class="sub-link flex items-center px-3 py-2 text-hospital-muted text-xs rounded-md transition-all hover:bg-hospital-border/20 hover:text-hospital-strong" active-class="sub-active text-hospital-accent font-semibold">
               <i class="bi bi-person-check mr-2"></i> Registrar
             </router-link>
-            <router-link to="/deliveries/summary" class="sub-link flex items-center px-3 py-2 text-[#94a3b8] text-xs rounded-md transition-all hover:bg-[#164e4b]/20 hover:text-white" active-class="sub-active text-[#3bf4c7] font-semibold">
+            <router-link to="/deliveries/summary" class="sub-link flex items-center px-3 py-2 text-hospital-muted text-xs rounded-md transition-all hover:bg-hospital-border/20 hover:text-hospital-strong" active-class="sub-active text-hospital-accent font-semibold">
               <i class="bi bi-bar-chart-line mr-2"></i> Resumen
             </router-link>
           </div>
@@ -144,8 +146,8 @@
         <router-link 
           v-if="['Servicio de Alimentación', 'Jefe de Servicio'].includes(userRole)" 
           to="/menus" 
-          class="nav-link relative flex flex-col md:flex-row items-center justify-center md:justify-start px-3 py-2 md:px-4 md:py-2.5 text-[#cbd5e1] text-xs md:text-sm rounded-lg no-underline transition-all hover:bg-[#164e4b]/40 hover:text-white shrink-0 min-w-[70px] md:min-w-0"
-          active-class="nav-active bg-transparent md:bg-[#164e4b] text-[#3bf4c7] font-semibold shadow-none md:shadow-sm"
+          class="nav-link relative flex flex-col md:flex-row items-center justify-center md:justify-start px-3 py-2 md:px-4 md:py-2.5 text-hospital-subtle text-xs md:text-sm rounded-lg no-underline transition-all hover:bg-hospital-border/40 hover:text-hospital-strong shrink-0 min-w-[70px] md:min-w-0"
+          active-class="nav-active bg-transparent md:bg-hospital-soft text-hospital-accent font-semibold shadow-none md:shadow-sm"
         >
           <i class="bi bi-journal-text text-xl md:text-lg md:mr-3"></i> 
           <span class="text-[10px] md:text-sm mt-1 md:mt-0">Menús</span>
@@ -154,8 +156,8 @@
         <!-- Resúmenes -->
         <router-link 
           to="/summary" 
-          class="nav-link relative flex flex-col md:flex-row items-center justify-center md:justify-start px-3 py-2 md:px-4 md:py-2.5 text-[#cbd5e1] text-xs md:text-sm rounded-lg no-underline transition-all hover:bg-[#164e4b]/40 hover:text-white shrink-0 min-w-[70px] md:min-w-0"
-          active-class="nav-active bg-transparent md:bg-[#164e4b] text-[#3bf4c7] font-semibold shadow-none md:shadow-sm"
+          class="nav-link relative flex flex-col md:flex-row items-center justify-center md:justify-start px-3 py-2 md:px-4 md:py-2.5 text-hospital-subtle text-xs md:text-sm rounded-lg no-underline transition-all hover:bg-hospital-border/40 hover:text-hospital-strong shrink-0 min-w-[70px] md:min-w-0"
+          active-class="nav-active bg-transparent md:bg-hospital-soft text-hospital-accent font-semibold shadow-none md:shadow-sm"
         >
           <i class="bi bi-clipboard-check text-xl md:text-lg md:mr-3"></i> 
           <span class="text-[10px] md:text-sm mt-1 md:mt-0">Resumenes</span>
@@ -168,10 +170,10 @@
     <div class="flex-1 flex flex-col min-w-0 overflow-hidden relative z-10">
       
       <!-- BARRA SUPERIOR (TOPBAR) -->
-      <header class="topbar bg-[#092320]/90 backdrop-blur-md border-b border-[#164e4b] px-6 py-4 flex justify-between items-center z-30 shrink-0 shadow-sm">
+      <header class="topbar bg-hospital-bar/90 backdrop-blur-md border-b border-hospital-border px-6 py-4 flex justify-between items-center z-30 shrink-0 shadow-sm">
         <div class="flex items-center gap-4">
           <Transition name="title" mode="out-in">
-            <h4 :key="pageTitle" class="text-white font-semibold text-lg md:text-xl m-0 tracking-tight">{{ pageTitle }}</h4>
+            <h4 :key="pageTitle" class="text-hospital-strong font-semibold text-lg md:text-xl m-0 tracking-tight">{{ pageTitle }}</h4>
           </Transition>
         </div>
         
@@ -179,41 +181,41 @@
         <div class="relative" ref="dropdownRef">
           <button 
             @click="isUserDropdownOpen = !isUserDropdownOpen"
-            class="flex items-center gap-3 text-white group cursor-pointer bg-transparent border-0 p-1 rounded-lg hover:bg-[#0d3330] transition-colors"
+            class="flex items-center gap-3 text-hospital-strong group cursor-pointer bg-transparent border-0 p-1 rounded-lg hover:bg-hospital-border/40 transition-colors"
           >
-            <div class="user-avatar w-9 h-9 md:w-10 md:h-10 rounded-full bg-[#3bf4c7] text-[#051614] font-bold flex items-center justify-center shadow-inner shrink-0 text-sm">
+            <div class="user-avatar w-9 h-9 md:w-10 md:h-10 rounded-full bg-hospital-accent text-hospital-on-accent font-bold flex items-center justify-center shadow-inner shrink-0 text-sm">
               {{ userInitial }}
             </div>
             <div class="hidden sm:block text-left">
-              <span class="font-bold block text-white text-sm leading-tight group-hover:text-[#3bf4c7] transition-colors">{{ userName }}</span>
-              <small class="text-[#3bf4c7] text-xs opacity-90">{{ userRole }}</small>
+              <span class="font-bold block text-hospital-strong text-sm leading-tight group-hover:text-hospital-accent transition-colors">{{ userName }}</span>
+              <small class="text-hospital-accent text-xs opacity-90">{{ userRole }}</small>
             </div>
-            <i class="bi bi-chevron-down text-xs ml-1 text-gray-400 group-hover:text-white transition duration-300" :class="isUserDropdownOpen ? 'rotate-180' : ''"></i>
+            <i class="bi bi-chevron-down text-xs ml-1 text-hospital-muted group-hover:text-hospital-strong transition duration-300" :class="isUserDropdownOpen ? 'rotate-180' : ''"></i>
           </button>
 
           <!-- Dropdown Menu Content -->
           <Transition name="dropdown">
             <div 
               v-if="isUserDropdownOpen"
-              class="dropdown-menu absolute right-0 mt-2 w-56 bg-[#0d3330] border border-[#164e4b] rounded-xl shadow-2xl py-1.5 z-50"
+              class="dropdown-menu absolute right-0 mt-2 w-56 bg-hospital-secondary border border-hospital-border rounded-xl shadow-2xl py-1.5 z-50"
             >
               <button 
                 @click="openProfileModal(); isUserDropdownOpen = false;"
-                class="dd-item w-full text-left px-4 py-2.5 text-sm text-white hover:bg-[#164e4b]/50 flex items-center transition-colors cursor-pointer"
+                class="dd-item w-full text-left px-4 py-2.5 text-sm text-hospital-strong hover:bg-hospital-border/50 flex items-center transition-colors cursor-pointer"
               >
-                <i class="dd-icon bi bi-person text-[#3bf4c7] mr-2.5 text-base"></i> Ver Perfil
+                <i class="dd-icon bi bi-person text-hospital-accent mr-2.5 text-base"></i> Ver Perfil
               </button>
             
               <!-- Botón interactivo para  cambio de tema -->
               <button 
                 @click="toggleTheme"
                 type="button"
-                class="dd-item w-full text-left px-4 py-2.5 text-sm text-white hover:bg-[#164e4b]/50 flex items-center justify-between transition-colors cursor-pointer"
+                class="dd-item w-full text-left px-4 py-2.5 text-sm text-hospital-strong hover:bg-hospital-border/50 flex items-center justify-between transition-colors cursor-pointer"
               >
                 <span class="flex items-center">
                   <i 
                     class="dd-icon bi mr-2.5 text-base transition-transform duration-300"
-                    :class="isDarkTheme ? 'bi-moon-stars text-[#3bf4c7]' : 'bi-sun-fill text-amber-400'"
+                    :class="isDarkTheme ? 'bi-moon-stars text-hospital-accent' : 'bi-sun-fill text-amber-400'"
                   ></i>
                   <span>{{ isDarkTheme ? 'Tema Oscuro' : 'Tema Claro' }}</span>
                 </span>
@@ -221,19 +223,19 @@
                 <!-- Switch animado -->
                 <span 
                   class="w-9 h-5 rounded-full p-0.5 transition-colors duration-300 flex items-center shrink-0"
-                  :class="isDarkTheme ? 'bg-[#3bf4c7]/25 border border-[#3bf4c7]/50' : 'bg-amber-400/25 border border-amber-400/50'"
+                  :class="isDarkTheme ? 'bg-hospital-accent/25 border border-hospital-accent/50' : 'bg-amber-400/25 border border-amber-400/50'"
                 >
                   <span 
                     class="w-3.5 h-3.5 rounded-full transition-transform duration-300 shadow-sm"
-                    :class="isDarkTheme ? 'translate-x-0 bg-[#3bf4c7]' : 'translate-x-4 bg-amber-400'"
+                    :class="isDarkTheme ? 'translate-x-0 bg-hospital-accent' : 'translate-x-4 bg-amber-400'"
                   ></span>
                 </span>
               </button>
             
-              <div class="h-px bg-[#164e4b] my-1 opacity-50"></div>
+              <div class="h-px bg-hospital-border my-1 opacity-50"></div>
               <button 
                 @click="handleLogout"
-                class="dd-item w-full text-left px-4 py-2.5 text-sm text-red-400 hover:bg-red-950/40 flex items-center transition-colors cursor-pointer font-medium"
+                class="dd-item w-full text-left px-4 py-2.5 text-sm text-red-400 light:text-red-600 hover:bg-red-950/40 light:hover:bg-red-50 flex items-center transition-colors cursor-pointer font-medium"
               >
                 <i class="dd-icon bi bi-box-arrow-right mr-2.5 text-base"></i> Cerrar Sesión
               </button>
@@ -272,7 +274,9 @@ import { ref, computed } from 'vue';
 import { useRoute } from 'vue-router';
 import { useUserMenu } from '../../composables/useUserMenu';
 import UserProfileModal from '../common/UserProfileModal.vue';
-import hospitalLogo from '../../assets/hospital-icon-animado.svg';
+import { useTheme } from '../../composables/useTheme';
+import logoOscuro from '../../assets/hospital-icon-animado-oscuro.svg';
+import logoClaro from '../../assets/hospital-icon-animado-claro.svg';
 
 const route = useRoute();
 
@@ -295,11 +299,11 @@ const openMenus = ref({
   settings: false
 });
 
-const isDarkTheme = ref(true);
+// Tema compartido (aplica data-theme en <html> y lo recuerda)
+const { isDarkTheme, toggleTheme } = useTheme();
 
-const toggleTheme = () => {
-  isDarkTheme.value = !isDarkTheme.value;
-};
+// El icono animado cambia  con el tema
+const hospitalLogo = computed(() => (isDarkTheme.value ? logoOscuro : logoClaro));
 
 const toggleMenu = (menu) => {
   openMenus.value[menu] = !openMenus.value[menu];
@@ -342,7 +346,7 @@ const handleMouseMove = (e) => {
 
 /* Logo */
 .logo-box { transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease; animation: logoPop 0.7s 0.2s cubic-bezier(0.34, 1.56, 0.64, 1) backwards; }
-.group:hover .logo-box { transform: scale(1.06); box-shadow: 0 8px 24px rgba(59, 244, 199, 0.18); }
+.group:hover .logo-box { transform: scale(1.06); box-shadow: 0 8px 24px color-mix(in srgb, var(--accent) 18%, transparent); }
 .group:active .logo-box { transform: scale(0.97); }
 .logo-caption { display: inline-block; transition: transform 0.3s ease; animation: fadeUp 0.5s 0.4s ease backwards; }
 .group:hover .logo-caption { transform: translateY(1px); }
@@ -391,7 +395,7 @@ nav > *:nth-child(n+9) { animation-delay: 0.68s; }
   right: 25%;
   height: 2px;
   border-radius: 9999px;
-  background: #3bf4c7;
+  background: var(--accent);
   animation: barX 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .nav-active .bi:not(.bi-chevron-down) { animation: activePop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1); }
@@ -440,6 +444,12 @@ nav > *:nth-child(n+9) { animation-delay: 0.68s; }
 .sub-link .bi { display: inline-block; transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
 .sub-link:hover .bi { transform: translateX(2px) scale(1.2); }
 
+/* Cambio de icono al cambiar de tema */
+.logo-swap-enter-active { transition: opacity 0.25s ease, transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.logo-swap-leave-active { transition: opacity 0.12s ease, transform 0.12s ease; }
+.logo-swap-enter-from { opacity: 0; transform: scale(0.8) rotate(-6deg); }
+.logo-swap-leave-to   { opacity: 0; transform: scale(0.9); }
+
 /* Título de la página */
 .title-enter-active { transition: opacity 0.25s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
 .title-leave-active { transition: opacity 0.12s ease, transform 0.12s ease; }
@@ -448,7 +458,7 @@ nav > *:nth-child(n+9) { animation-delay: 0.68s; }
 
 /* Usuario */
 .user-avatar { transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease; }
-.group:hover .user-avatar { transform: scale(1.08); box-shadow: 0 0 0 3px rgba(59, 244, 199, 0.25); }
+.group:hover .user-avatar { transform: scale(1.08); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
 .group:active .user-avatar { transform: scale(0.95); }
 
 .dropdown-menu { transform-origin: top right; }
@@ -486,6 +496,7 @@ nav > *:nth-child(n+9) { animation-delay: 0.68s; }
   .nav-active .bi, .submenu-enter-active .sub-link, .dropdown-enter-active .dd-item { animation: none !important; }
   .nav-link, .sub-link, .logo-box, .user-avatar, .dd-icon,
   .submenu-enter-active, .submenu-leave-active, .title-enter-active, .title-leave-active,
-  .dropdown-enter-active, .dropdown-leave-active, .page-enter-active, .page-leave-active { transition: none; }
+  .dropdown-enter-active, .dropdown-leave-active, .page-enter-active, .page-leave-active,
+  .logo-swap-enter-active, .logo-swap-leave-active { transition: none; }
 }
 </style>

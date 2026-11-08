@@ -2,23 +2,23 @@
 <template>
   <Teleport to="body">
     <Transition name="modal-fade" :duration="{ enter: 500, leave: 250 }">
-      <div v-if="isOpen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md overflow-y-auto" @click.self="close">
+      <div v-if="isOpen" class="fixed inset-0 z-50 flex items-center justify-center p-4 modal-overlay backdrop-blur-md overflow-y-auto" @click.self="close">
         
         <!-- Contenedor del Modal de Vista -->
-        <div class="modal-panel bg-[#0d3330] border border-[#164e4b] rounded-3xl shadow-2xl w-full max-w-lg overflow-hidden text-[#e2e8f0] transform transition-all my-8">
+        <div class="modal-panel bg-hospital-secondary border border-hospital-border rounded-3xl shadow-2xl w-full max-w-lg overflow-hidden text-hospital-text transform transition-all my-8">
           
           <!-- Header  -->
-          <header class="py-5 px-7 bg-[#092b27] border-b border-[#164e4b] flex justify-between items-center">
+          <header class="py-5 px-7 bg-hospital-bar border-b border-hospital-border flex justify-between items-center">
             <div class="flex items-center gap-3">
-              <div class="hdr-icon w-10 h-10 rounded-2xl bg-[#134642] border border-[#164e4b] text-[#3bf4c7] flex items-center justify-center shadow-inner">
+              <div class="hdr-icon w-10 h-10 rounded-2xl bg-hospital-soft border border-hospital-border text-hospital-accent flex items-center justify-center shadow-inner">
                 <i class="bi bi-person-badge-fill text-lg"></i>
               </div>
               <div>
-                <h3 class="text-white font-bold text-lg tracking-tight m-0">Información de Personal</h3>
-                <p class="text-xs text-gray-300 m-0">Información detallada del registro</p>
+                <h3 class="text-hospital-strong font-bold text-lg tracking-tight m-0">Información de Personal</h3>
+                <p class="text-xs text-hospital-subtle m-0">Información detallada del registro</p>
               </div>
             </div>
-            <button type="button" class="close-btn w-9 h-9 rounded-xl bg-[#051614] border border-[#164e4b] text-gray-400 hover:text-white hover:border-[#3bf4c7] transition-all flex items-center justify-center cursor-pointer" @click="close">
+            <button type="button" class="close-btn w-9 h-9 rounded-xl bg-hospital-primary border border-hospital-border text-hospital-muted hover:text-hospital-strong hover:border-hospital-accent transition-all flex items-center justify-center cursor-pointer" @click="close">
               <i class="bi bi-x-lg"></i>
             </button>
           </header>
@@ -27,51 +27,51 @@
           <div class="p-8 space-y-6">
             
             <!-- Perfil  -->
-            <div class="profile-card text-center space-y-3 bg-[#061c1a]/60 border border-[#164e4b]/50 p-6 rounded-3xl relative overflow-hidden">
-              <div class="glow absolute -right-6 -bottom-6 w-28 h-28 bg-[#3bf4c7]/5 rounded-full blur-2xl pointer-events-none"></div>
+            <div class="profile-card text-center space-y-3 bg-hospital-primary/60 border border-hospital-border/50 p-6 rounded-3xl relative overflow-hidden">
+              <div class="glow absolute -right-6 -bottom-6 w-28 h-28 bg-hospital-accent/5 rounded-full blur-2xl pointer-events-none"></div>
               
-              <div class="avatar rounded-3xl w-20 h-20 bg-gradient-to-br from-[#3bf4c7] to-[#14b8a6] text-[#051614] font-black text-3xl inline-flex items-center justify-center shadow-lg shadow-[#3bf4c7]/10 tracking-wider">
+              <div class="avatar rounded-3xl w-20 h-20 bg-gradient-to-br from-hospital-accent to-hospital-accent-hover text-hospital-on-accent font-black text-3xl inline-flex items-center justify-center shadow-lg shadow-hospital-accent/10 tracking-wider">
                 {{ initials }}
               </div>
               
               <div class="name-block space-y-1">
-                <h4 class="text-white font-bold text-xl tracking-tight m-0">{{ persona?.nombreCompleto }}</h4>
-                <span class="inline-block px-3 py-1 rounded-full text-xs font-semibold bg-[#134642] text-[#3bf4c7] border border-[#164e4b]">
+                <h4 class="text-hospital-strong font-bold text-xl tracking-tight m-0">{{ persona?.nombreCompleto }}</h4>
+                <span class="inline-block px-3 py-1 rounded-full text-xs font-semibold bg-hospital-soft text-hospital-accent border border-hospital-border">
                   {{ persona?.tipoPersona || 'Personal General' }}
                 </span>
               </div>
             </div>
 
             <!-- Panel de Atributos Detallados -->
-            <div class="attrs bg-[#051614] border border-[#164e4b] rounded-2xl p-5 space-y-4">
+            <div class="attrs bg-hospital-primary border border-hospital-border rounded-2xl p-5 space-y-4">
               
-              <div class="attr-row flex justify-between items-center pb-3 border-b border-[#164e4b]/50" style="--i: 0">
-                <span class="text-xs font-bold uppercase tracking-wider text-gray-400 flex items-center gap-2">
-                  <i class="bi bi-card-heading text-[#3bf4c7]"></i> DNI de Identidad
+              <div class="attr-row flex justify-between items-center pb-3 border-b border-hospital-border/50" style="--i: 0">
+                <span class="text-xs font-bold uppercase tracking-wider text-hospital-muted flex items-center gap-2">
+                  <i class="bi bi-card-heading text-hospital-accent"></i> DNI de Identidad
                 </span>
-                <span class="text-white font-mono font-bold tracking-wider text-sm">{{ persona?.dni }}</span>
+                <span class="text-hospital-strong font-mono font-bold tracking-wider text-sm">{{ persona?.dni }}</span>
               </div>
 
-              <div class="attr-row flex justify-between items-center pb-3 border-b border-[#164e4b]/50" style="--i: 1">
-                <span class="text-xs font-bold uppercase tracking-wider text-gray-400 flex items-center gap-2">
-                  <i class="bi bi-hospital text-[#3bf4c7]"></i> Sector Asignado
+              <div class="attr-row flex justify-between items-center pb-3 border-b border-hospital-border/50" style="--i: 1">
+                <span class="text-xs font-bold uppercase tracking-wider text-hospital-muted flex items-center gap-2">
+                  <i class="bi bi-hospital text-hospital-accent"></i> Sector Asignado
                 </span>
-                <span class="text-white font-medium text-sm">{{ persona?.sector }}</span>
+                <span class="text-hospital-strong font-medium text-sm">{{ persona?.sector }}</span>
               </div>
 
-              <div class="attr-row flex justify-between items-center pb-3 border-b border-[#164e4b]/50" style="--i: 2">
-                <span class="text-xs font-bold uppercase tracking-wider text-gray-400 flex items-center gap-2">
-                  <i class="bi bi-cup-hot text-[#3bf4c7]"></i> Tipo de Menú
+              <div class="attr-row flex justify-between items-center pb-3 border-b border-hospital-border/50" style="--i: 2">
+                <span class="text-xs font-bold uppercase tracking-wider text-hospital-muted flex items-center gap-2">
+                  <i class="bi bi-cup-hot text-hospital-accent"></i> Tipo de Menú
                 </span>
-                <span class="text-white font-medium text-sm">{{ persona?.tipoMenu || '-' }}</span>
+                <span class="text-hospital-strong font-medium text-sm">{{ persona?.tipoMenu || '-' }}</span>
               </div>
 
               <div class="attr-row flex justify-between items-center pt-1" style="--i: 3">
-                <span class="text-xs font-bold uppercase tracking-wider text-gray-400 flex items-center gap-2">
-                  <i class="bi bi-activity text-[#3bf4c7]"></i> Estado Operativo
+                <span class="text-xs font-bold uppercase tracking-wider text-hospital-muted flex items-center gap-2">
+                  <i class="bi bi-activity text-hospital-accent"></i> Estado Operativo
                 </span>
-                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold shadow-sm" :class="persona?.activo ? 'bg-emerald-950/80 text-emerald-400 border border-emerald-800' : 'bg-red-950/80 text-red-400 border border-red-800'">
-                  <span class="w-1.5 h-1.5 rounded-full" :class="persona?.activo ? 'bg-emerald-400 animate-pulse' : 'bg-red-400'"></span>
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold shadow-sm" :class="persona?.activo ? 'bg-emerald-950/80 light:bg-emerald-100 text-emerald-400 light:text-emerald-700 border border-emerald-800 light:border-emerald-300' : 'bg-red-950/80 light:bg-red-100 text-red-400 light:text-red-600 border border-red-800 light:border-red-300'">
+                  <span class="w-1.5 h-1.5 rounded-full" :class="persona?.activo ? 'bg-emerald-400 light:bg-emerald-500 animate-pulse' : 'bg-red-400 light:bg-red-500'"></span>
                   {{ persona?.activo ? 'Activo' : 'Inactivo' }}
                 </span>
               </div>
@@ -81,8 +81,8 @@
           </div>
 
           <!-- Pie del Modal -->
-          <footer class="py-4 px-7 bg-[#071f1d] border-t border-[#164e4b] flex justify-end">
-            <button type="button" class="btn-fx btn-shine relative overflow-hidden px-7 py-2.5 text-sm font-bold text-[#051614] bg-[#3bf4c7] rounded-xl hover:bg-[#22d3a7] transition-all cursor-pointer shadow-lg shadow-[#3bf4c7]/20 hover:shadow-[#3bf4c7]/40 active:scale-95" @click="close">
+          <footer class="py-4 px-7 bg-hospital-bar border-t border-hospital-border flex justify-end">
+            <button type="button" class="btn-fx btn-shine relative overflow-hidden px-7 py-2.5 text-sm font-bold text-hospital-on-accent bg-hospital-accent rounded-xl hover:bg-hospital-accent-hover transition-all cursor-pointer shadow-lg shadow-hospital-accent/20 hover:shadow-hospital-accent/40 active:scale-95" @click="close">
               Cerrar
             </button>
           </footer>
@@ -127,6 +127,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
 </script>
 
 <style scoped>
+/* Colores que dependen del tema */
+.modal-overlay { background: var(--overlay); }
+
 /* ---------- Apertura / cierre ---------- */
 .modal-fade-enter-active,
 .modal-fade-leave-active {
@@ -170,7 +173,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
   transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s;
   cursor: default;
 }
-.avatar:hover { box-shadow: 0 0 0 6px rgba(59, 244, 199, 0.15), 0 10px 30px rgba(59, 244, 199, 0.25); }
+.avatar:hover { box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 15%, transparent), 0 10px 30px color-mix(in srgb, var(--accent) 25%, transparent); }
 .glow { animation: glowPulse 3.5s ease-in-out infinite; }
 .name-block { animation: riseIn 0.5s 0.4s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 

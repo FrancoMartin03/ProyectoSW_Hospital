@@ -2,23 +2,23 @@
 <template>
   <Teleport to="body">
     <Transition name="modal-fade" :duration="{ enter: 500, leave: 250 }">
-      <div v-if="isOpen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md overflow-y-auto">
-        <div class="modal-panel bg-[#0d3330] border border-[#164e4b] rounded-3xl shadow-2xl w-full max-w-4xl overflow-hidden text-[#e2e8f0] transform transition-all my-8">
+      <div v-if="isOpen" class="fixed inset-0 z-50 flex items-center justify-center p-4 modal-overlay backdrop-blur-md overflow-y-auto">
+        <div class="modal-panel bg-hospital-secondary border border-hospital-border rounded-3xl shadow-2xl w-full max-w-4xl overflow-hidden text-hospital-text transform transition-all my-8">
           
           <!-- Encabezado -->
-          <header class="py-5 px-8 bg-[#071f1d] border-b border-[#164e4b] flex justify-between items-center">
+          <header class="py-5 px-8 bg-hospital-bar border-b border-hospital-border flex justify-between items-center">
             <div class="flex items-center gap-3">
-              <div class="hdr-icon w-10 h-10 rounded-2xl bg-[#134642] border border-[#164e4b] text-[#3bf4c7] flex items-center justify-center shadow-inner">
+              <div class="hdr-icon w-10 h-10 rounded-2xl bg-hospital-soft border border-hospital-border text-hospital-accent flex items-center justify-center shadow-inner">
                 <i class="bi bi-file-earmark-arrow-up-fill text-lg"></i>
               </div>
               <div>
-                <h3 class="text-white font-bold text-lg tracking-tight m-0">Importación Masiva de Personal</h3>
+                <h3 class="text-hospital-strong font-bold text-lg tracking-tight m-0">Importación Masiva de Personal</h3>
                 <Transition name="swap" mode="out-in">
-                  <p :key="step" class="text-xs text-gray-300 m-0">{{ step === 1 ? 'Paso 1: Seleccionar archivo CSV' : 'Paso 2: Análisis y selección de registros' }}</p>
+                  <p :key="step" class="text-xs text-hospital-subtle m-0">{{ step === 1 ? 'Paso 1: Seleccionar archivo CSV' : 'Paso 2: Análisis y selección de registros' }}</p>
                 </Transition>
               </div>
             </div>
-            <button type="button" class="close-btn w-9 h-9 rounded-xl bg-[#051614] border border-[#164e4b] text-gray-400 hover:text-white hover:border-[#3bf4c7] transition-all flex items-center justify-center cursor-pointer" @click="close">
+            <button type="button" class="close-btn w-9 h-9 rounded-xl bg-hospital-primary border border-hospital-border text-hospital-muted hover:text-hospital-strong hover:border-hospital-accent transition-all flex items-center justify-center cursor-pointer" @click="close">
               <i class="bi bi-x-lg"></i>
             </button>
           </header>
@@ -30,37 +30,37 @@
 
               <!-- INSTRUCCIONES Y CARGA DE ARCHIVO -->
               <div v-if="step === 1" key="step1" class="stagger-in space-y-5">
-                <div class="bg-[#051614] border border-[#164e4b] p-5 rounded-2xl space-y-3">
-                  <p class="text-xs md:text-sm text-gray-300 m-0">
-                    El archivo debe estar en formato <strong class="text-white">CSV</strong> y contener los nombres en la primera línea:
+                <div class="bg-hospital-primary border border-hospital-border p-5 rounded-2xl space-y-3">
+                  <p class="text-xs md:text-sm text-hospital-subtle m-0">
+                    El archivo debe estar en formato <strong class="text-hospital-strong">CSV</strong> y contener los nombres en la primera línea:
                   </p>
-                  <div class="bg-black/80 p-3 rounded-xl text-xs font-mono text-[#3bf4c7] border border-[#164e4b] shadow-inner overflow-x-auto">
+                  <div class="bg-hospital-primary p-3 rounded-xl text-xs font-mono text-hospital-accent border border-hospital-border shadow-inner overflow-x-auto">
                     DNI, Nombre Completo, Tipo Personal, Tipo de Menu, Sector
                   </div>
-                  <ul class="li-stagger text-xs text-gray-300 space-y-1.5 pl-4 list-disc">
-                    <li><strong class="text-white">DNI:</strong> 7 u 8 dígitos numéricos.</li>
-                    <li><strong class="text-white">Nombre Completo:</strong> Nombre y apellido.</li>
-                    <li><strong class="text-white">Tipo Personal:</strong> Nombre del tipo</li>
-                    <li><strong class="text-white">Tipo de Menu:</strong> Nombre del menú (ej: General, Vegano, Celíaco).</li>
-                    <li><strong class="text-white">Sector:</strong> Nombre del sector (opcional si es Residente).</li>
+                  <ul class="li-stagger text-xs text-hospital-subtle space-y-1.5 pl-4 list-disc">
+                    <li><strong class="text-hospital-strong">DNI:</strong> 7 u 8 dígitos numéricos.</li>
+                    <li><strong class="text-hospital-strong">Nombre Completo:</strong> Nombre y apellido.</li>
+                    <li><strong class="text-hospital-strong">Tipo Personal:</strong> Nombre del tipo</li>
+                    <li><strong class="text-hospital-strong">Tipo de Menu:</strong> Nombre del menú (ej: General, Vegano, Celíaco).</li>
+                    <li><strong class="text-hospital-strong">Sector:</strong> Nombre del sector (opcional si es Residente).</li>
                   </ul>
                 </div>
 
                 <div class="space-y-2">
-                  <label for="archivoCsvInput" class="block text-xs font-bold uppercase tracking-wider text-gray-300">Seleccionar archivo CSV:</label>
+                  <label for="archivoCsvInput" class="block text-xs font-bold uppercase tracking-wider text-hospital-subtle">Seleccionar archivo CSV:</label>
                   <input 
                     type="file" 
                     id="archivoCsvInput" 
                     @change="file = $event.target.files[0]"
                     accept=".csv"
-                    class="file-input w-full bg-[#051614] border border-[#164e4b] text-white text-xs rounded-xl px-4 py-3 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-[#134642] file:text-[#3bf4c7] hover:file:bg-[#164e4b] hover:border-[#3bf4c7]/50 file:transition-all file:cursor-pointer cursor-pointer transition-all"
-                    :class="file ? 'border-[#3bf4c7]/60 ring-2 ring-[#3bf4c7]/15' : ''"
+                    class="file-input w-full bg-hospital-primary border border-hospital-border text-hospital-strong text-xs rounded-xl px-4 py-3 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-hospital-soft file:text-hospital-accent hover:file:bg-hospital-border hover:border-hospital-accent/50 file:transition-all file:cursor-pointer cursor-pointer transition-all"
+                    :class="file ? 'border-hospital-accent/60 ring-2 ring-hospital-accent/15' : ''"
                   >
                 </div>
 
                 <Transition name="fade-slide">
-                  <div v-if="loading" class="flex items-center justify-center gap-3 py-4 text-[#3bf4c7]">
-                    <div class="w-5 h-5 border-2 border-[#3bf4c7] border-t-transparent rounded-full animate-spin"></div>
+                  <div v-if="loading" class="flex items-center justify-center gap-3 py-4 text-hospital-accent">
+                    <div class="w-5 h-5 border-2 border-hospital-accent border-t-transparent rounded-full animate-spin"></div>
                     <span class="text-xs font-medium animate-pulse">Analizando archivo y mapeando datos...</span>
                   </div>
                 </Transition>
@@ -70,16 +70,16 @@
               <div v-else key="step2" class="space-y-5">
                 
                 <!-- Pestañas (Tabs) estilo moderno -->
-                <div class="tabs-bar flex flex-wrap justify-between items-center border-b border-[#164e4b] pb-3 gap-3">
+                <div class="tabs-bar flex flex-wrap justify-between items-center border-b border-hospital-border pb-3 gap-3">
                   <div class="flex flex-wrap gap-2">
                     <button 
                       type="button" 
                       class="tab-btn px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2"
-                      :class="activeTab === 'nuevos' ? 'tab-on bg-[#3bf4c7] text-[#051614] shadow-md' : 'bg-[#051614] text-gray-300 border border-[#164e4b] hover:bg-[#164e4b]/40'"
+                      :class="activeTab === 'nuevos' ? 'tab-on bg-hospital-accent text-hospital-on-accent shadow-md' : 'bg-hospital-primary text-hospital-subtle border border-hospital-border hover:bg-hospital-border/40'"
                       @click="activeTab = 'nuevos'"
                     >
                       Nuevos a Importar 
-                      <span class="px-2 py-0.5 rounded-full text-[10px] transition-colors" :class="activeTab === 'nuevos' ? 'bg-[#051614] text-[#3bf4c7]' : 'bg-[#134642] text-white'">
+                      <span class="px-2 py-0.5 rounded-full text-[10px] transition-colors" :class="activeTab === 'nuevos' ? 'bg-hospital-primary text-hospital-accent' : 'bg-hospital-soft text-hospital-strong'">
                         {{ previewData.nuevos?.length || 0 }}
                       </span>
                     </button>
@@ -87,11 +87,11 @@
                     <button 
                       type="button" 
                       class="tab-btn px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2"
-                      :class="activeTab === 'existentes' ? 'tab-on bg-[#3bf4c7] text-[#051614] shadow-md' : 'bg-[#051614] text-gray-300 border border-[#164e4b] hover:bg-[#164e4b]/40'"
+                      :class="activeTab === 'existentes' ? 'tab-on bg-hospital-accent text-hospital-on-accent shadow-md' : 'bg-hospital-primary text-hospital-subtle border border-hospital-border hover:bg-hospital-border/40'"
                       @click="activeTab = 'existentes'"
                     >
                       Ya Registrados 
-                      <span class="px-2 py-0.5 rounded-full text-[10px] transition-colors" :class="activeTab === 'existentes' ? 'bg-[#051614] text-[#3bf4c7]' : 'bg-[#134642] text-white'">
+                      <span class="px-2 py-0.5 rounded-full text-[10px] transition-colors" :class="activeTab === 'existentes' ? 'bg-hospital-primary text-hospital-accent' : 'bg-hospital-soft text-hospital-strong'">
                         {{ previewData.existentes?.length || 0 }}
                       </span>
                     </button>
@@ -99,11 +99,11 @@
                     <button 
                       type="button" 
                       class="tab-btn px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2"
-                      :class="activeTab === 'errores' ? 'tab-on bg-red-600 text-white shadow-md' : 'bg-[#051614] text-gray-300 border border-[#164e4b] hover:bg-[#164e4b]/40'"
+                      :class="activeTab === 'errores' ? 'tab-on bg-red-600 text-white shadow-md' : 'bg-hospital-primary text-hospital-subtle border border-hospital-border hover:bg-hospital-border/40'"
                       @click="activeTab = 'errores'"
                     >
                       Con Errores 
-                      <span class="px-2 py-0.5 rounded-full text-[10px] transition-colors" :class="activeTab === 'errores' ? 'bg-black text-red-400' : 'bg-red-950 text-red-400'">
+                      <span class="px-2 py-0.5 rounded-full text-[10px] transition-colors" :class="activeTab === 'errores' ? 'bg-black light:bg-white text-red-400 light:text-red-600' : 'bg-red-950 light:bg-red-100 text-red-400 light:text-red-600'">
                         {{ previewData.errores?.length || 0 }}
                       </span>
                     </button>
@@ -112,9 +112,9 @@
                   <!-- Botones de selección rápida para la pestaña nuevos -->
                   <Transition name="fade-slide">
                     <div v-if="activeTab === 'nuevos'" class="flex items-center gap-2 text-xs">
-                      <button type="button" class="quick-link text-[#3bf4c7] hover:underline cursor-pointer" @click="selectAllItems(true)">Seleccionar todos</button>
-                      <span class="text-gray-600">|</span>
-                      <button type="button" class="quick-link text-gray-400 hover:text-white cursor-pointer" @click="selectAllItems(false)">Deseleccionar todos</button>
+                      <button type="button" class="quick-link text-hospital-accent hover:underline cursor-pointer" @click="selectAllItems(true)">Seleccionar todos</button>
+                      <span class="text-hospital-muted/50">|</span>
+                      <button type="button" class="quick-link text-hospital-muted hover:text-hospital-strong cursor-pointer" @click="selectAllItems(false)">Deseleccionar todos</button>
                     </div>
                   </Transition>
                 </div>
@@ -124,15 +124,15 @@
 
                   <!-- Tab 1: Nuevos  -->
                   <div v-if="activeTab === 'nuevos'" key="nuevos" class="space-y-3">
-                    <div class="bg-[#051614]/80 border border-[#3bf4c7]/30 p-3 rounded-xl flex items-center justify-between text-xs text-[#3bf4c7]">
+                    <div class="bg-hospital-primary/80 border border-hospital-accent/30 p-3 rounded-xl flex items-center justify-between text-xs text-hospital-accent">
                       <span><i class="bi bi-info-circle-fill me-1.5"></i> Haga clic en cualquier parte de la fila para seleccionar o deseleccionar el registro.</span>
                       <span class="font-bold">Seleccionados: <span :key="selectedItems.length" class="count-bump inline-block">{{ selectedItems.length }}</span> de {{ previewData.nuevos?.length || 0 }}</span>
                     </div>
 
-                    <div class="bg-[#051614] border border-[#164e4b] rounded-2xl overflow-hidden max-h-[280px] overflow-y-auto">
+                    <div class="bg-hospital-primary border border-hospital-border rounded-2xl overflow-hidden max-h-[280px] overflow-y-auto">
                       <table class="w-full text-left border-collapse text-xs">
                         <thead>
-                          <tr class="bg-[#071f1d] text-[#3bf4c7] border-b border-[#164e4b] sticky top-0">
+                          <tr class="bg-hospital-bar text-hospital-accent border-b border-hospital-border sticky top-0">
                             <th class="py-3 px-4 w-12 text-center">
                               <i class="bi bi-check-all text-sm"></i>
                             </th>
@@ -143,13 +143,13 @@
                             <th class="py-3 px-4 font-bold">Sector</th>
                           </tr>
                         </thead>
-                        <tbody class="divide-y divide-[#164e4b]/40">
+                        <tbody class="divide-y divide-hospital-border/40">
                           <tr 
                             v-for="(item, index) in previewData.nuevos" 
                             :key="index" 
                             :style="{ '--i': index }"
                             class="tab-row transition-colors cursor-pointer group"
-                            :class="isItemSelected(item) ? 'bg-[#3bf4c7]/10 hover:bg-[#3bf4c7]/15 border-l-4 border-l-[#3bf4c7]' : 'hover:bg-[#164e4b]/30 opacity-70'"
+                            :class="isItemSelected(item) ? 'bg-hospital-accent/10 hover:bg-hospital-accent/15 border-l-4 border-l-hospital-accent' : 'hover:bg-hospital-border/30 opacity-70'"
                             @click="toggleSelectItem(item)"
                           >
                             <td class="py-3 px-4 text-center">
@@ -157,17 +157,17 @@
                                 type="checkbox" 
                                 :checked="isItemSelected(item)" 
                                 @click.stop="toggleSelectItem(item)"
-                                class="chk rounded bg-[#051614] border-[#164e4b] text-[#3bf4c7] focus:ring-0 cursor-pointer w-4 h-4"
+                                class="chk rounded bg-hospital-primary border-hospital-border text-hospital-accent focus:ring-0 cursor-pointer w-4 h-4"
                               >
                             </td>
-                            <td class="py-3 px-4 font-mono font-bold text-white group-hover:text-[#3bf4c7] transition-colors">{{ item.dni }}</td>
-                            <td class="py-3 px-4 text-gray-200 font-medium">{{ item.nombreCompleto || item.nombre_completo }}</td>
-                            <td class="py-3 px-4 text-gray-300">{{ item.nombre_tipo || item.tipoPersona || item.tipo_persona || '-' }}</td>
-                            <td class="py-3 px-4 text-gray-300">{{ item.nombre_menu || item.tipoMenu || item.tipo_menu || '-' }}</td>
-                            <td class="py-3 px-4 text-gray-300">{{ item.nombre_sector || item.sector || 'Sin sector fijo' }}</td>
+                            <td class="py-3 px-4 font-mono font-bold text-hospital-strong group-hover:text-hospital-accent transition-colors">{{ item.dni }}</td>
+                            <td class="py-3 px-4 text-hospital-text font-medium">{{ item.nombreCompleto || item.nombre_completo }}</td>
+                            <td class="py-3 px-4 text-hospital-subtle">{{ item.nombre_tipo || item.tipoPersona || item.tipo_persona || '-' }}</td>
+                            <td class="py-3 px-4 text-hospital-subtle">{{ item.nombre_menu || item.tipoMenu || item.tipo_menu || '-' }}</td>
+                            <td class="py-3 px-4 text-hospital-subtle">{{ item.nombre_sector || item.sector || 'Sin sector fijo' }}</td>
                           </tr>
                           <tr v-if="!previewData.nuevos || previewData.nuevos.length === 0">
-                            <td colspan="6" class="text-center py-6 text-gray-500 italic">No hay registros nuevos para importar.</td>
+                            <td colspan="6" class="text-center py-6 text-hospital-muted italic">No hay registros nuevos para importar.</td>
                           </tr>
                         </tbody>
                       </table>
@@ -176,26 +176,26 @@
 
                   <!-- Tab 2: Existentes -->
                   <div v-else-if="activeTab === 'existentes'" key="existentes" class="space-y-3">
-                    <p class="text-xs text-gray-400 m-0">Las siguientes personas ya se encuentran registradas en el sistema y serán omitidas automáticamente:</p>
-                    <div class="bg-[#051614] border border-[#164e4b] rounded-2xl overflow-hidden max-h-[300px] overflow-y-auto">
+                    <p class="text-xs text-hospital-muted m-0">Las siguientes personas ya se encuentran registradas en el sistema y serán omitidas automáticamente:</p>
+                    <div class="bg-hospital-primary border border-hospital-border rounded-2xl overflow-hidden max-h-[300px] overflow-y-auto">
                       <table class="w-full text-left border-collapse text-xs">
                         <thead>
-                          <tr class="bg-[#071f1d] text-[#3bf4c7] border-b border-[#164e4b] sticky top-0">
+                          <tr class="bg-hospital-bar text-hospital-accent border-b border-hospital-border sticky top-0">
                             <th class="py-3 px-4 font-bold">DNI</th>
                             <th class="py-3 px-4 font-bold">Nombre Completo</th>
                             <th class="py-3 px-4 font-bold">Tipo</th>
                             <th class="py-3 px-4 font-bold">Menú</th>
                           </tr>
                         </thead>
-                        <tbody class="divide-y divide-[#164e4b]/40">
-                          <tr v-for="(item, index) in previewData.existentes" :key="index" :style="{ '--i': index }" class="tab-row hover:bg-red-950/10 transition-colors">
-                            <td class="py-2.5 px-4 font-mono font-bold text-white">{{ item.dni }}</td>
-                            <td class="py-2.5 px-4 text-gray-200">{{ item.nombreCompleto || item.nombre_completo }}</td>
-                            <td class="py-2.5 px-4 text-gray-300">{{ item.nombre_tipo || item.tipoPersona || item.tipo_persona || '-' }}</td>
-                            <td class="py-2.5 px-4 text-gray-300">{{ item.nombre_menu || item.tipoMenu || item.tipo_menu || '-' }}</td>
+                        <tbody class="divide-y divide-hospital-border/40">
+                          <tr v-for="(item, index) in previewData.existentes" :key="index" :style="{ '--i': index }" class="tab-row hover:bg-red-950/10 light:hover:bg-red-50 transition-colors">
+                            <td class="py-2.5 px-4 font-mono font-bold text-hospital-strong">{{ item.dni }}</td>
+                            <td class="py-2.5 px-4 text-hospital-text">{{ item.nombreCompleto || item.nombre_completo }}</td>
+                            <td class="py-2.5 px-4 text-hospital-subtle">{{ item.nombre_tipo || item.tipoPersona || item.tipo_persona || '-' }}</td>
+                            <td class="py-2.5 px-4 text-hospital-subtle">{{ item.nombre_menu || item.tipoMenu || item.tipo_menu || '-' }}</td>
                           </tr>
                           <tr v-if="!previewData.existentes || previewData.existentes.length === 0">
-                            <td colspan="4" class="text-center py-6 text-gray-500 italic">No hay registros existentes repetidos.</td>
+                            <td colspan="4" class="text-center py-6 text-hospital-muted italic">No hay registros existentes repetidos.</td>
                           </tr>
                         </tbody>
                       </table>
@@ -204,26 +204,26 @@
 
                   <!-- Tab 3: Errores -->
                   <div v-else key="errores" class="space-y-3">
-                    <p class="text-xs text-red-400 m-0">Los siguientes registros presentaron fallos o campos vacíos y no podrán importarse:</p>
-                    <div class="bg-[#051614] border border-red-950 rounded-2xl overflow-hidden max-h-[300px] overflow-y-auto">
+                    <p class="text-xs text-red-400 light:text-red-600 m-0">Los siguientes registros presentaron fallos o campos vacíos y no podrán importarse:</p>
+                    <div class="bg-hospital-primary border border-red-950 light:border-red-200 rounded-2xl overflow-hidden max-h-[300px] overflow-y-auto">
                       <table class="w-full text-left border-collapse text-xs">
                         <thead>
-                          <tr class="bg-red-950/40 text-red-300 border-b border-red-900/50 sticky top-0">
+                          <tr class="bg-red-950/40 light:bg-red-100 text-red-300 light:text-red-700 border-b border-red-900/50 light:border-red-300 sticky top-0">
                             <th class="py-3 px-4 font-bold">Fila CSV</th>
                             <th class="py-3 px-4 font-bold">DNI Ingresado</th>
                             <th class="py-3 px-4 font-bold">Nombre Ingresado</th>
                             <th class="py-3 px-4 font-bold">Motivo del Error</th>
                           </tr>
                         </thead>
-                        <tbody class="divide-y divide-[#164e4b]/40">
-                          <tr v-for="(err, index) in previewData.errores" :key="index" :style="{ '--i': index }" class="tab-row hover:bg-red-950/20 transition-colors">
-                            <td class="py-2.5 px-4 font-mono text-gray-400">#{{ err.fila || err.row }}</td>
-                            <td class="py-2.5 px-4 font-mono font-bold text-white">{{ err.dni || '-' }}</td>
-                            <td class="py-2.5 px-4 text-gray-200">{{ err.nombreCompleto || err.nombre || '-' }}</td>
-                            <td class="py-2.5 px-4 text-red-400 font-medium">{{ err.error || err.motivo }}</td>
+                        <tbody class="divide-y divide-hospital-border/40">
+                          <tr v-for="(err, index) in previewData.errores" :key="index" :style="{ '--i': index }" class="tab-row hover:bg-red-950/20 light:hover:bg-red-50 transition-colors">
+                            <td class="py-2.5 px-4 font-mono text-hospital-muted">#{{ err.fila || err.row }}</td>
+                            <td class="py-2.5 px-4 font-mono font-bold text-hospital-strong">{{ err.dni || '-' }}</td>
+                            <td class="py-2.5 px-4 text-hospital-text">{{ err.nombreCompleto || err.nombre || '-' }}</td>
+                            <td class="py-2.5 px-4 text-red-400 light:text-red-600 font-medium">{{ err.error || err.motivo }}</td>
                           </tr>
                           <tr v-if="!previewData.errores || previewData.errores.length === 0">
-                            <td colspan="4" class="text-center py-6 text-gray-500 italic">¡Excelente! No se detectaron errores en el archivo.</td>
+                            <td colspan="4" class="text-center py-6 text-hospital-muted italic">¡Excelente! No se detectaron errores en el archivo.</td>
                           </tr>
                         </tbody>
                       </table>
@@ -239,8 +239,8 @@
           </div>
 
           <!-- Pie del Modal -->
-          <footer class="py-4 px-8 bg-[#071f1d] border-t border-[#164e4b] flex justify-between items-center">
-            <button type="button" class="btn-fx px-5 py-2.5 text-xs font-medium text-gray-300 bg-transparent border border-[#164e4b] rounded-xl hover:bg-[#164e4b]/40 transition-all cursor-pointer active:scale-95" @click="close">
+          <footer class="py-4 px-8 bg-hospital-bar border-t border-hospital-border flex justify-between items-center">
+            <button type="button" class="btn-fx px-5 py-2.5 text-xs font-medium text-hospital-subtle bg-transparent border border-hospital-border rounded-xl hover:bg-hospital-border/40 transition-all cursor-pointer active:scale-95" @click="close">
               Cancelar
             </button>
             
@@ -249,7 +249,7 @@
                 v-if="step === 1" 
 
                 type="button" 
-                class="btn-fx btn-shine btn-main relative overflow-hidden px-6 py-2.5 text-xs font-bold text-[#051614] bg-[#3bf4c7] rounded-xl hover:bg-[#22d3a7] transition-all cursor-pointer shadow-lg shadow-[#3bf4c7]/20 active:scale-95 flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                class="btn-fx btn-shine btn-main relative overflow-hidden px-6 py-2.5 text-xs font-bold text-hospital-on-accent bg-hospital-accent rounded-xl hover:bg-hospital-accent-hover transition-all cursor-pointer shadow-lg shadow-hospital-accent/20 active:scale-95 flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                 :disabled="!file || loading"
                 @click="handleAnalyze"
               >
@@ -369,6 +369,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
 </script>
 
 <style scoped>
+/* Colores que dependen del tema */
+.modal-overlay { background: var(--overlay); }
+
 /* ---------- Apertura / cierre ---------- */
 .modal-fade-enter-active,
 .modal-fade-leave-active {

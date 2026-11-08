@@ -1,21 +1,21 @@
 <!-- src/modules/personnel/PersonnelFilters.vue -->
 <template>
-  <section class="bg-[#0d3330] border border-[#164e4b] rounded-3xl shadow-xl overflow-hidden transition-all duration-300 hover:border-[#3bf4c7]/30 hover:shadow-2xl">
+  <section class="bg-hospital-secondary border border-hospital-border rounded-3xl shadow-xl overflow-hidden transition-all duration-300 hover:border-hospital-accent/30 hover:shadow-2xl">
     
     <!-- Header del Panel de Filtros -->
-    <div class="hdr bg-[#071f1d] border-b border-[#164e4b] py-4 px-6 flex justify-between items-center cursor-pointer select-none transition-colors duration-200 hover:bg-[#0a2826]" @click="isOpen = !isOpen">
+    <div class="hdr bg-hospital-bar border-b border-hospital-border py-4 px-6 flex justify-between items-center cursor-pointer select-none transition-colors duration-200 hover:bg-hospital-border/25" @click="isOpen = !isOpen">
       <div class="flex items-center gap-3">
-        <div class="hdr-icon w-8 h-8 rounded-xl bg-[#134642] border border-[#164e4b] text-[#3bf4c7] flex items-center justify-center shadow-inner">
+        <div class="hdr-icon w-8 h-8 rounded-xl bg-hospital-soft border border-hospital-border text-hospital-accent flex items-center justify-center shadow-inner">
           <i class="bi bi-funnel-fill text-sm"></i>
         </div>
         <div>
-          <h4 class="text-xs font-bold uppercase tracking-wider text-white m-0">Panel de Filtros y Búsqueda</h4>
-          <p class="text-[11px] text-gray-400 m-0">Filtre los registros por DNI, nombre, sector o estado operativo</p>
+          <h4 class="text-xs font-bold uppercase tracking-wider text-hospital-strong m-0">Panel de Filtros y Búsqueda</h4>
+          <p class="text-[11px] text-hospital-muted m-0">Filtre los registros por DNI, nombre, sector o estado operativo</p>
         </div>
       </div>
       <button 
         type="button" 
-        class="chev-btn w-8 h-8 rounded-xl bg-[#051614] border border-[#164e4b] text-gray-400 hover:text-white hover:border-[#3bf4c7] transition-all flex items-center justify-center cursor-pointer focus:outline-none"
+        class="chev-btn w-8 h-8 rounded-xl bg-hospital-primary border border-hospital-border text-hospital-muted hover:text-hospital-strong hover:border-hospital-accent transition-all flex items-center justify-center cursor-pointer focus:outline-none"
         :aria-expanded="isOpen"
       >
         <i class="bi bi-chevron-down transform transition-transform duration-500" :class="{ 'rotate-180': !isOpen }"></i>
@@ -32,8 +32,8 @@
             
             <!-- DNI -->
             <div class="field filter-item space-y-1.5" style="--i: 0">
-              <label for="dni" class="block text-[11px] font-bold uppercase tracking-wider text-gray-300 flex items-center gap-1.5">
-                <i class="bi bi-card-heading text-[#3bf4c7]"></i> DNI
+              <label for="dni" class="block text-[11px] font-bold uppercase tracking-wider text-hospital-subtle flex items-center gap-1.5">
+                <i class="bi bi-card-heading text-hospital-accent"></i> DNI
               </label>
               <input 
                 type="text" 
@@ -41,14 +41,14 @@
                 :value="filters.dni" 
                 @input="$emit('update:filters', { ...filters, dni: $event.target.value }); debouncedFetch()" 
                 placeholder="Ej: 35123456"
-                class="w-full bg-[#051614] border border-[#164e4b] text-white text-xs rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-[#3bf4c7] focus:ring-2 focus:ring-[#3bf4c7]/20 hover:border-[#3bf4c7]/40 placeholder:text-gray-600 transition-all shadow-inner"
+                class="w-full bg-hospital-primary border border-hospital-border text-hospital-strong text-xs rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-hospital-accent focus:ring-2 focus:ring-hospital-accent/20 hover:border-hospital-accent/40 placeholder:text-hospital-muted/50 transition-all shadow-inner"
               >
             </div>
 
             <!-- Nombre / Apellido -->
             <div class="field filter-item space-y-1.5" style="--i: 1">
-              <label for="nombre" class="block text-[11px] font-bold uppercase tracking-wider text-gray-300 flex items-center gap-1.5">
-                <i class="bi bi-person text-[#3bf4c7]"></i> Nombre / Apellido
+              <label for="nombre" class="block text-[11px] font-bold uppercase tracking-wider text-hospital-subtle flex items-center gap-1.5">
+                <i class="bi bi-person text-hospital-accent"></i> Nombre / Apellido
               </label>
               <input 
                 type="text" 
@@ -56,20 +56,20 @@
                 :value="filters.nombre" 
                 @input="$emit('update:filters', { ...filters, nombre: $event.target.value }); debouncedFetch()" 
                 placeholder="Ej: Juan Pérez"
-                class="w-full bg-[#051614] border border-[#164e4b] text-white text-xs rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-[#3bf4c7] focus:ring-2 focus:ring-[#3bf4c7]/20 hover:border-[#3bf4c7]/40 placeholder:text-gray-600 transition-all shadow-inner"
+                class="w-full bg-hospital-primary border border-hospital-border text-hospital-strong text-xs rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-hospital-accent focus:ring-2 focus:ring-hospital-accent/20 hover:border-hospital-accent/40 placeholder:text-hospital-muted/50 transition-all shadow-inner"
               >
             </div>
 
             <!-- Tipo de Personal -->
             <div class="field filter-item space-y-1.5" style="--i: 2">
-              <label for="tipo_id" class="block text-[11px] font-bold uppercase tracking-wider text-gray-300 flex items-center gap-1.5">
-                <i class="bi bi-people text-[#3bf4c7]"></i> Tipo Personal
+              <label for="tipo_id" class="block text-[11px] font-bold uppercase tracking-wider text-hospital-subtle flex items-center gap-1.5">
+                <i class="bi bi-people text-hospital-accent"></i> Tipo Personal
               </label>
               <select 
                 id="tipo_id" 
                 :value="filters.tipo_id" 
                 @change="$emit('update:filters', { ...filters, tipo_id: $event.target.value }); $emit('filter')"
-                class="w-full bg-[#051614] border border-[#164e4b] text-white text-xs rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-[#3bf4c7] focus:ring-2 focus:ring-[#3bf4c7]/20 hover:border-[#3bf4c7]/40 transition-all cursor-pointer shadow-inner"
+                class="w-full bg-hospital-primary border border-hospital-border text-hospital-strong text-xs rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-hospital-accent focus:ring-2 focus:ring-hospital-accent/20 hover:border-hospital-accent/40 transition-all cursor-pointer shadow-inner"
               >
                 <option value="">Todos los tipos</option>
                 <option v-for="tp in metadata.tipos_personal" :key="tp.id" :value="tp.id">{{ tp.nombre }}</option>
@@ -78,14 +78,14 @@
 
             <!-- Sector -->
             <div class="field filter-item space-y-1.5" style="--i: 3">
-              <label for="sector_id" class="block text-[11px] font-bold uppercase tracking-wider text-gray-300 flex items-center gap-1.5">
-                <i class="bi bi-hospital text-[#3bf4c7]"></i> Sector
+              <label for="sector_id" class="block text-[11px] font-bold uppercase tracking-wider text-hospital-subtle flex items-center gap-1.5">
+                <i class="bi bi-hospital text-hospital-accent"></i> Sector
               </label>
               <select 
                 id="sector_id" 
                 :value="filters.sector_id" 
                 @change="$emit('update:filters', { ...filters, sector_id: $event.target.value }); $emit('filter')"
-                class="w-full bg-[#051614] border border-[#164e4b] text-white text-xs rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-[#3bf4c7] focus:ring-2 focus:ring-[#3bf4c7]/20 hover:border-[#3bf4c7]/40 transition-all cursor-pointer shadow-inner"
+                class="w-full bg-hospital-primary border border-hospital-border text-hospital-strong text-xs rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-hospital-accent focus:ring-2 focus:ring-hospital-accent/20 hover:border-hospital-accent/40 transition-all cursor-pointer shadow-inner"
               >
                 <option value="">Todos los sectores</option>
                 <option v-for="sec in metadata.sectores" :key="sec.id" :value="sec.id">{{ sec.nombre }}</option>
@@ -94,14 +94,14 @@
 
             <!-- Tipo de Menú -->
             <div class="field filter-item space-y-1.5" style="--i: 4">
-              <label for="tipo_menu_id" class="block text-[11px] font-bold uppercase tracking-wider text-gray-300 flex items-center gap-1.5">
-                <i class="bi bi-cup-hot text-[#3bf4c7]"></i> Tipo de Menú
+              <label for="tipo_menu_id" class="block text-[11px] font-bold uppercase tracking-wider text-hospital-subtle flex items-center gap-1.5">
+                <i class="bi bi-cup-hot text-hospital-accent"></i> Tipo de Menú
               </label>
               <select 
                 id="tipo_menu_id" 
                 :value="filters.tipo_menu_id" 
                 @change="$emit('update:filters', { ...filters, tipo_menu_id: $event.target.value }); $emit('filter')"
-                class="w-full bg-[#051614] border border-[#164e4b] text-white text-xs rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-[#3bf4c7] focus:ring-2 focus:ring-[#3bf4c7]/20 hover:border-[#3bf4c7]/40 transition-all cursor-pointer shadow-inner"
+                class="w-full bg-hospital-primary border border-hospital-border text-hospital-strong text-xs rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-hospital-accent focus:ring-2 focus:ring-hospital-accent/20 hover:border-hospital-accent/40 transition-all cursor-pointer shadow-inner"
               >
                 <option value="">Todos los menús</option>
                 <option v-for="tm in metadata.tipos_menu" :key="tm.id" :value="tm.id">{{ tm.nombre }}</option>
@@ -110,14 +110,14 @@
 
             <!-- Estado -->
             <div class="field filter-item space-y-1.5" style="--i: 5">
-              <label for="activo" class="block text-[11px] font-bold uppercase tracking-wider text-gray-300 flex items-center gap-1.5">
-                <i class="bi bi-activity text-[#3bf4c7]"></i> Estado
+              <label for="activo" class="block text-[11px] font-bold uppercase tracking-wider text-hospital-subtle flex items-center gap-1.5">
+                <i class="bi bi-activity text-hospital-accent"></i> Estado
               </label>
               <select 
                 id="activo" 
                 :value="filters.activo" 
                 @change="$emit('update:filters', { ...filters, activo: $event.target.value === 'true' }); $emit('filter')"
-                class="w-full bg-[#051614] border border-[#164e4b] text-white text-xs rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-[#3bf4c7] focus:ring-2 focus:ring-[#3bf4c7]/20 hover:border-[#3bf4c7]/40 transition-all cursor-pointer shadow-inner"
+                class="w-full bg-hospital-primary border border-hospital-border text-hospital-strong text-xs rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-hospital-accent focus:ring-2 focus:ring-hospital-accent/20 hover:border-hospital-accent/40 transition-all cursor-pointer shadow-inner"
               >
                 <option :value="true">Activos</option>
                 <option :value="false">Inactivos</option>
@@ -127,19 +127,19 @@
           </div>
 
           <!-- Barra Inferior con Botones de Acción -->
-          <div class="filter-item flex flex-col sm:flex-row justify-end items-center gap-3 pt-4 border-t border-[#164e4b]/50" style="--i: 6">
+          <div class="filter-item flex flex-col sm:flex-row justify-end items-center gap-3 pt-4 border-t border-hospital-border/50" style="--i: 6">
             <button 
 
               type="button" 
-              class="btn-fx btn-reset w-full sm:w-auto px-5 py-2.5 text-xs font-semibold text-gray-300 bg-[#051614] border border-[#164e4b] rounded-xl hover:bg-[#164e4b]/40 hover:text-white transition-all cursor-pointer flex items-center justify-center gap-2 active:scale-95" 
+              class="btn-fx btn-reset w-full sm:w-auto px-5 py-2.5 text-xs font-semibold text-hospital-subtle bg-hospital-primary border border-hospital-border rounded-xl hover:bg-hospital-border/40 hover:text-hospital-strong transition-all cursor-pointer flex items-center justify-center gap-2 active:scale-95" 
               @click="$emit('reset')"
             >
-              <i class="bi bi-x-circle text-gray-400"></i> Limpiar Filtros
+              <i class="bi bi-x-circle text-hospital-muted"></i> Limpiar Filtros
             </button>
             <button 
 
               type="button" 
-              class="btn-fx btn-shine btn-search relative overflow-hidden w-full sm:w-auto px-6 py-2.5 text-xs font-bold text-[#051614] bg-[#3bf4c7] rounded-xl hover:bg-[#22d3a7] transition-all cursor-pointer flex items-center justify-center gap-2 shadow-lg shadow-[#3bf4c7]/20 hover:shadow-[#3bf4c7]/40 active:scale-95" 
+              class="btn-fx btn-shine btn-search relative overflow-hidden w-full sm:w-auto px-6 py-2.5 text-xs font-bold text-hospital-on-accent bg-hospital-accent rounded-xl hover:bg-hospital-accent-hover transition-all cursor-pointer flex items-center justify-center gap-2 shadow-lg shadow-hospital-accent/20 hover:shadow-hospital-accent/40 active:scale-95" 
               @click="$emit('filter')"
             >
               <i class="bi bi-search"></i> Aplicar Filtros
@@ -223,7 +223,7 @@ const debouncedFetch = () => {
 /* ---------- Campos: etiqueta e icono reaccionan al foco ---------- */
 .field label { transition: color 0.2s ease, transform 0.2s ease; }
 .field label i { display: inline-block; }
-.field:focus-within label { color: #3bf4c7; transform: translateX(2px); }
+.field:focus-within label { color: var(--accent); transform: translateX(2px); }
 .field:focus-within label i { animation: iconPop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1); }
 @keyframes iconPop {
   0% { transform: scale(1) rotate(0); }

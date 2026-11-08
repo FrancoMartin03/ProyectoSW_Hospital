@@ -2,44 +2,44 @@
 <template>
   <div 
     @mousemove="handleMouseMove"
-    class="p-4 md:p-6 space-y-6 text-[#e2e8f0] animate-fadeIn relative min-h-full overflow-hidden"
+    class="p-4 md:p-6 space-y-6 text-hospital-text animate-fadeIn relative min-h-full overflow-hidden"
   >
     <!-- FONDO INTERACTIVO AVANZADO -->
-    <div class="absolute inset-0 bg-[linear-gradient(to_right,#164e4b22_1px,transparent_1px),linear-gradient(to_bottom,#164e4b22_1px,transparent_1px)] bg-[size:40px_40px] [mask-image:radial-gradient(ellipse_80%_80%_at_50%_50%,#000_60%,transparent_100%)] pointer-events-none z-0"></div>
+    <div class="absolute inset-0 app-grid pointer-events-none z-0"></div>
     <div 
       class="pointer-events-none fixed inset-0 transition-opacity duration-300 z-0"
       :style="{
-        background: `radial-gradient(600px circle at ${mouseX}px ${mouseY}px, rgba(59, 244, 199, 0.07), transparent 40%)`
+        background: `radial-gradient(600px circle at ${mouseX}px ${mouseY}px, var(--spotlight), transparent 40%)`
       }"
     ></div>
-    <div class="absolute top-10 left-10 w-72 h-72 bg-[#3bf4c7]/10 rounded-full blur-[100px] pointer-events-none animate-float-slow z-0"></div>
-    <div class="absolute bottom-10 right-10 w-96 h-96 bg-[#164e4b]/40 rounded-full blur-[120px] pointer-events-none animate-float-reverse z-0"></div>
+    <div class="absolute top-10 left-10 w-72 h-72 bg-hospital-accent/10 rounded-full blur-[100px] pointer-events-none animate-float-slow z-0"></div>
+    <div class="absolute bottom-10 right-10 w-96 h-96 bg-hospital-border/40 rounded-full blur-[120px] pointer-events-none animate-float-reverse z-0"></div>
 
     <!-- CONTENIDO PRINCIPAL (z-10) -->
     <div class="relative z-10 space-y-6">
       
       <!-- ENCABEZADO -->
-      <header class="anim-rise bg-[#0d3330]/90 backdrop-blur-md border border-[#164e4b] rounded-2xl shadow-xl p-5 flex flex-col sm:flex-row justify-between items-sm-center gap-4 transition-all duration-300 hover:border-[#3bf4c7]/30 hover:shadow-2xl" style="--d: 0ms">
+      <header class="anim-rise bg-hospital-secondary/90 backdrop-blur-md border border-hospital-border rounded-2xl shadow-xl p-5 flex flex-col sm:flex-row justify-between items-sm-center gap-4 transition-all duration-300 hover:border-hospital-accent/30 hover:shadow-2xl" style="--d: 0ms">
         <div>
-          <h5 class="text-xl font-bold text-white mb-1 tracking-tight">Listado de Personal</h5>
-          <p class="text-[#cbd5e1] text-sm m-0">Administración del personal del hospital.</p>
+          <h5 class="text-xl font-bold text-hospital-strong mb-1 tracking-tight">Listado de Personal</h5>
+          <p class="text-hospital-subtle text-sm m-0">Administración del personal del hospital.</p>
         </div>
         <div class="flex items-center gap-2">
           <!-- Botón Importar CSV -->
           <button 
             v-if="authStore.hasPermission('importar_personal')" 
             type="button" 
-            class="btn-fx px-4 py-2 text-xs md:text-sm font-medium text-white bg-[#051614] border border-[#164e4b] rounded-xl hover:bg-[#164e4b]/50 hover:border-[#3bf4c7]/50 transition-all duration-200 flex items-center gap-2 cursor-pointer shadow-sm active:scale-95" 
+            class="btn-fx px-4 py-2 text-xs md:text-sm font-medium text-hospital-strong bg-hospital-primary border border-hospital-border rounded-xl hover:bg-hospital-border/50 hover:border-hospital-accent/50 transition-all duration-200 flex items-center gap-2 cursor-pointer shadow-sm active:scale-95" 
             @click="openImportModal"
           >
-            <i class="bi bi-file-earmark-arrow-up-fill text-[#3bf4c7]"></i> Importar Personal
+            <i class="bi bi-file-earmark-arrow-up-fill text-hospital-accent"></i> Importar Personal
           </button>
           
           <!-- Botón Nuevo Personal -->
           <button 
             v-if="authStore.hasPermission('crear_personal')" 
             type="button" 
-            class="btn-fx btn-shine relative overflow-hidden px-4 py-2 text-xs md:text-sm font-semibold text-[#051614] bg-[#3bf4c7] rounded-xl hover:bg-[#22d3a7] transition-all duration-200 flex items-center gap-2 cursor-pointer shadow-md hover:shadow-[#3bf4c7]/30 hover:shadow-lg active:scale-95" 
+            class="btn-fx btn-shine relative overflow-hidden px-4 py-2 text-xs md:text-sm font-semibold text-hospital-on-accent bg-hospital-accent rounded-xl hover:bg-hospital-accent-hover transition-all duration-200 flex items-center gap-2 cursor-pointer shadow-md hover:shadow-hospital-accent/30 hover:shadow-lg active:scale-95" 
             @click="openCreateModal"
           >
             <i class="bi bi-person-plus-fill"></i> Nuevo Personal
@@ -58,13 +58,13 @@
         @debounced-fetch="debouncedFetch"
       />
 
-      <section class="anim-rise bg-[#0d3330]/90 backdrop-blur-md border border-[#164e4b] rounded-2xl shadow-xl overflow-hidden" style="--d: 180ms">
+      <section class="anim-rise bg-hospital-secondary/90 backdrop-blur-md border border-hospital-border rounded-2xl shadow-xl overflow-hidden" style="--d: 180ms">
         
         <!-- VISTA DE TABLA (para version de escritorio) -->
         <div class="hidden md:block overflow-x-auto">
           <table class="w-full text-left border-collapse">
             <thead>
-              <tr class="bg-[#051614]/80 text-xs uppercase tracking-wider text-[#3bf4c7] border-b border-[#164e4b]">
+              <tr class="bg-hospital-primary/80 text-xs uppercase tracking-wider text-hospital-accent border-b border-hospital-border">
                 <th class="py-3.5 px-4 pl-6 font-bold">DNI</th>
                 <th class="py-3.5 px-4 font-bold">Nombre Completo</th>
                 <th class="py-3.5 px-4 font-bold">Tipo de Personal</th>
@@ -74,33 +74,33 @@
                 <th class="py-3.5 px-4 pr-6 text-right font-bold">Acciones</th>
               </tr>
             </thead>
-            <TransitionGroup tag="tbody" name="row" appear class="divide-y divide-[#164e4b]/40 text-sm">
+            <TransitionGroup tag="tbody" name="row" appear class="divide-y divide-hospital-border/40 text-sm">
               <tr 
                 v-for="(persona, index) in personnelStore.personnelList" 
                 :key="persona.dni" 
                 :style="{ '--i': index }"
-                class="row-fx hover:bg-[#3bf4c7]/5 transition-all duration-150 cursor-pointer group"
+                class="row-fx hover:bg-hospital-accent/5 transition-all duration-150 cursor-pointer group"
                 @click="openViewModal(persona)"
               >
-                <td class="py-3.5 px-4 pl-6 font-mono font-bold text-white group-hover:text-[#3bf4c7] transition-colors">{{ persona.dni }}</td>
-                <td class="name-cell py-3.5 px-4 font-semibold text-white">{{ persona.nombreCompleto }}</td>
+                <td class="py-3.5 px-4 pl-6 font-mono font-bold text-hospital-strong group-hover:text-hospital-accent transition-colors">{{ persona.dni }}</td>
+                <td class="name-cell py-3.5 px-4 font-semibold text-hospital-strong">{{ persona.nombreCompleto }}</td>
                 <td class="py-3.5 px-4">
-                  <span class="badge-fx inline-block px-3 py-1 rounded-full text-xs font-semibold bg-[#134642] text-[#3bf4c7] border border-[#164e4b]">
+                  <span class="badge-fx inline-block px-3 py-1 rounded-full text-xs font-semibold bg-hospital-soft text-hospital-accent border border-hospital-border">
                     {{ persona.tipoPersona || '-' }}
                   </span>
                 </td>
-                <td class="py-3 px-4 text-[#cbd5e1] font-medium">{{ persona.sector }}</td>
-                <td class="py-3 px-4 text-[#cbd5e1] font-medium">{{ persona.tipoMenu || '-' }}</td>
+                <td class="py-3 px-4 text-hospital-subtle font-medium">{{ persona.sector }}</td>
+                <td class="py-3 px-4 text-hospital-subtle font-medium">{{ persona.tipoMenu || '-' }}</td>
                 <td class="py-3.5 px-4">
-                  <span v-if="persona.activo" class="badge-fx inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-950/80 text-emerald-400 border border-emerald-800 shadow-sm">Activo</span>
-                  <span v-else class="badge-fx inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-950/80 text-red-400 border border-red-800 shadow-sm">Inactivo</span>
+                  <span v-if="persona.activo" class="badge-fx inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-950/80 light:bg-emerald-100 text-emerald-400 light:text-emerald-700 border border-emerald-800 light:border-emerald-300 shadow-sm">Activo</span>
+                  <span v-else class="badge-fx inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-950/80 light:bg-red-100 text-red-400 light:text-red-600 border border-red-800 light:border-red-300 shadow-sm">Inactivo</span>
                 </td>
                 <td class="py-3.5 px-4 pr-6 text-right" @click.stop>
                   <div class="inline-flex items-center gap-2">
                     <button 
                       v-if="authStore.hasPermission('editar_personal')" 
                       type="button" 
-                      class="icon-btn icon-btn-edit p-2 text-[#3bf4c7] bg-[#051614] border border-[#164e4b] hover:bg-[#164e4b] rounded-xl transition-all shadow-sm cursor-pointer active:scale-90" 
+                      class="icon-btn icon-btn-edit p-2 text-hospital-accent bg-hospital-primary border border-hospital-border hover:bg-hospital-border rounded-xl transition-all shadow-sm cursor-pointer active:scale-90" 
                       @click="openEditModal(persona)" 
                       title="Editar"
                     >
@@ -110,7 +110,7 @@
                     <button 
                       v-if="authStore.hasPermission('eliminar_personal')" 
                       type="button" 
-                      class="icon-btn icon-btn-del p-2 text-red-400 bg-[#051614] border border-red-900/40 hover:bg-red-950/50 rounded-xl transition-all shadow-sm cursor-pointer active:scale-90" 
+                      class="icon-btn icon-btn-del p-2 text-red-400 light:text-red-600 bg-hospital-primary border border-red-900/40 light:border-red-300 hover:bg-red-950/50 light:hover:bg-red-50 rounded-xl transition-all shadow-sm cursor-pointer active:scale-90" 
                       @click="openDeleteModal(persona)" 
                       title="Eliminar"
                     >
@@ -121,7 +121,7 @@
               </tr>
 
               <tr v-if="personnelStore.personnelList.length === 0" key="empty" class="empty-row">
-                <td colspan="7" class="text-center py-10 text-gray-400 italic">
+                <td colspan="7" class="text-center py-10 text-hospital-muted italic">
                   No se encontraron registros de personal con los filtros aplicados.
                 </td>
               </tr>
@@ -135,40 +135,40 @@
             v-for="(persona, index) in personnelStore.personnelList" 
             :key="persona.dni" 
             :style="{ '--i': index }"
-            class="card-fx bg-[#051614] border border-[#164e4b] rounded-xl p-4 shadow-md space-y-3 relative active:border-[#3bf4c7] transition-all"
+            class="card-fx bg-hospital-primary border border-hospital-border rounded-xl p-4 shadow-md space-y-3 relative active:border-hospital-accent transition-all"
             @click="openViewModal(persona)"
           >
             <div class="flex justify-between items-start gap-2">
               <div>
-                <span class="text-xs font-mono text-[#3bf4c7] font-bold">DNI: {{ persona.dni }}</span>
-                <h4 class="text-white font-bold text-base m-0 mt-0.5">{{ persona.nombreCompleto }}</h4>
+                <span class="text-xs font-mono text-hospital-accent font-bold">DNI: {{ persona.dni }}</span>
+                <h4 class="text-hospital-strong font-bold text-base m-0 mt-0.5">{{ persona.nombreCompleto }}</h4>
               </div>
               <div>
-                <span v-if="persona.activo" class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-950 text-emerald-400 border border-emerald-800">Activo</span>
-                <span v-else class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-red-950 text-red-400 border border-red-800">Inactivo</span>
+                <span v-if="persona.activo" class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-950 light:bg-emerald-100 text-emerald-400 light:text-emerald-700 border border-emerald-800 light:border-emerald-300">Activo</span>
+                <span v-else class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-red-950 light:bg-red-100 text-red-400 light:text-red-600 border border-red-800 light:border-red-300">Inactivo</span>
               </div>
             </div>
 
-            <div class="grid grid-cols-2 gap-2 text-xs pt-2 border-t border-[#164e4b]/60">
+            <div class="grid grid-cols-2 gap-2 text-xs pt-2 border-t border-hospital-border/60">
               <div>
-                <span class="text-[#94a3b8] block">Tipo de Personal:</span>
-                <span class="text-white font-medium">{{ persona.tipoPersona || '-' }}</span>
+                <span class="text-hospital-muted block">Tipo de Personal:</span>
+                <span class="text-hospital-strong font-medium">{{ persona.tipoPersona || '-' }}</span>
               </div>
               <div>
-                <span class="text-[#94a3b8] block">Sector:</span>
-                <span class="text-white font-medium truncate">{{ persona.sector }}</span>
+                <span class="text-hospital-muted block">Sector:</span>
+                <span class="text-hospital-strong font-medium truncate">{{ persona.sector }}</span>
               </div>
               <div class="col-span-2 pt-1">
-                <span class="text-[#94a3b8] block">Tipo de Menú:</span>
-                <span class="text-white font-medium">{{ persona.tipoMenu || '-' }}</span>
+                <span class="text-hospital-muted block">Tipo de Menú:</span>
+                <span class="text-hospital-strong font-medium">{{ persona.tipoMenu || '-' }}</span>
               </div>
             </div>
 
-            <div class="flex justify-end gap-2 pt-2 border-t border-[#164e4b]/60" @click.stop>
+            <div class="flex justify-end gap-2 pt-2 border-t border-hospital-border/60" @click.stop>
               <button 
                 v-if="authStore.hasPermission('editar_personal')" 
                 type="button" 
-                class="icon-btn icon-btn-edit px-3 py-1 text-xs font-medium text-[#3bf4c7] border border-[#164e4b] rounded-lg hover:bg-[#164e4b]/40 cursor-pointer flex items-center gap-1" 
+                class="icon-btn icon-btn-edit px-3 py-1 text-xs font-medium text-hospital-accent border border-hospital-border rounded-lg hover:bg-hospital-border/40 cursor-pointer flex items-center gap-1" 
                 @click="openEditModal(persona)"
               >
                 <i class="bi bi-pencil"></i> Editar
@@ -177,7 +177,7 @@
               <button 
                 v-if="authStore.hasPermission('eliminar_personal')" 
                 type="button" 
-                class="icon-btn icon-btn-del px-3 py-1 text-xs font-medium text-red-400 border border-red-900/50 rounded-lg hover:bg-red-950/40 cursor-pointer flex items-center gap-1" 
+                class="icon-btn icon-btn-del px-3 py-1 text-xs font-medium text-red-400 light:text-red-600 border border-red-900/50 light:border-red-300 rounded-lg hover:bg-red-950/40 light:hover:bg-red-50 cursor-pointer flex items-center gap-1" 
                 @click="openDeleteModal(persona)"
               >
                 <i class="bi bi-trash-fill"></i> Baja
@@ -185,18 +185,18 @@
             </div>
           </div>
 
-          <div v-if="personnelStore.personnelList.length === 0" key="empty" class="text-center py-6 text-gray-400 text-sm">
+          <div v-if="personnelStore.personnelList.length === 0" key="empty" class="text-center py-6 text-hospital-muted text-sm">
             No se encontraron registros de personal.
           </div>
         </TransitionGroup>
 
         <!-- PAGINACIÓN Y FOOTER -->
-        <footer class="bg-[#051614]/70 py-3.5 px-5 border-t border-[#164e4b] flex flex-col sm:flex-row justify-between items-center gap-3">
+        <footer class="bg-hospital-primary/70 py-3.5 px-5 border-t border-hospital-border flex flex-col sm:flex-row justify-between items-center gap-3">
           <div class="flex items-center gap-2">
-            <label for="selectPerPage" class="text-xs text-[#cbd5e1] mb-0 font-medium">Mostrar:</label>
+            <label for="selectPerPage" class="text-xs text-hospital-subtle mb-0 font-medium">Mostrar:</label>
             <select 
               id="selectPerPage" 
-              class="bg-[#051614] border border-[#164e4b] text-white text-xs rounded-xl px-3 py-1.5 focus:outline-none focus:border-[#3bf4c7] focus:ring-2 focus:ring-[#3bf4c7]/20 hover:border-[#3bf4c7]/50 transition-all cursor-pointer" 
+              class="bg-hospital-primary border border-hospital-border text-hospital-strong text-xs rounded-xl px-3 py-1.5 focus:outline-none focus:border-hospital-accent focus:ring-2 focus:ring-hospital-accent/20 hover:border-hospital-accent/50 transition-all cursor-pointer" 
               v-model="personnelStore.perPage" 
               @change="loadData"
             >
@@ -206,14 +206,14 @@
               <option value="20">20</option>
               <option value="25">25</option>
             </select>
-            <span class="text-xs text-gray-400">registros</span>
+            <span class="text-xs text-hospital-muted">registros</span>
           </div>
 
           <nav v-if="personnelStore.totalPages > 1" class="m-0">
             <ul class="flex items-center gap-1.5 m-0 list-none">
               <li>
                 <button 
-                  class="page-btn px-3 py-1.5 text-xs font-medium rounded-xl bg-[#051614] border border-[#164e4b] text-white hover:bg-[#164e4b]/60 disabled:opacity-40 cursor-pointer transition-all active:scale-95"
+                  class="page-btn px-3 py-1.5 text-xs font-medium rounded-xl bg-hospital-primary border border-hospital-border text-hospital-strong hover:bg-hospital-border/60 disabled:opacity-40 cursor-pointer transition-all active:scale-95"
                   :disabled="personnelStore.currentPage === 1"
                   @click="changePage(personnelStore.currentPage - 1)"
                 >
@@ -223,7 +223,7 @@
               <li v-for="page_num in personnelStore.totalPages" :key="page_num">
                 <button 
                   class="page-btn px-3 py-1.5 text-xs font-bold rounded-xl border transition-all cursor-pointer active:scale-95"
-                  :class="page_num === personnelStore.currentPage ? 'page-active bg-[#3bf4c7] text-[#051614] border-[#3bf4c7] shadow-sm' : 'bg-[#051614] border-[#164e4b] text-white hover:bg-[#164e4b]/60'"
+                  :class="page_num === personnelStore.currentPage ? 'page-active bg-hospital-accent text-hospital-on-accent border-hospital-accent shadow-sm' : 'bg-hospital-primary border-hospital-border text-hospital-strong hover:bg-hospital-border/60'"
                   @click="changePage(page_num)"
                 >
                   {{ page_num }}
@@ -231,7 +231,7 @@
               </li>
               <li>
                 <button 
-                  class="page-btn px-3 py-1.5 text-xs font-medium rounded-xl bg-[#051614] border border-[#164e4b] text-white hover:bg-[#164e4b]/60 disabled:opacity-40 cursor-pointer transition-all active:scale-95"
+                  class="page-btn px-3 py-1.5 text-xs font-medium rounded-xl bg-hospital-primary border border-hospital-border text-hospital-strong hover:bg-hospital-border/60 disabled:opacity-40 cursor-pointer transition-all active:scale-95"
                   :disabled="personnelStore.currentPage === personnelStore.totalPages"
                   @click="changePage(personnelStore.currentPage + 1)"
                 >
@@ -493,7 +493,7 @@ onMounted(() => {
 }
 .icon-btn:hover { transform: translateY(-2px) scale(1.08); }
 .icon-btn:active { transform: scale(0.88); }
-.icon-btn-edit:hover { box-shadow: 0 0 0 3px rgba(59, 244, 199, 0.15); }
+.icon-btn-edit:hover { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 15%, transparent); }
 .icon-btn-del:hover  { box-shadow: 0 0 0 3px rgba(248, 113, 113, 0.15); }
 .icon-btn i { display: inline-block; }
 .icon-btn-edit:hover i { animation: pencilWrite 0.6s ease; }
@@ -525,10 +525,10 @@ onMounted(() => {
 }
 
 .row-fx td:first-child { transition: box-shadow 0.25s ease; }
-.row-fx:hover td:first-child { box-shadow: inset 3px 0 0 #3bf4c7; }
+.row-fx:hover td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
 .row-fx .name-cell { transition: transform 0.25s ease; }
 .row-fx:hover .name-cell { transform: translateX(3px); }
-.row-fx:active { background-color: rgba(59, 244, 199, 0.1); }
+.row-fx:active { background-color: color-mix(in srgb, var(--accent) 10%, transparent); }
 
 .badge-fx { transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s; }
 .row-fx:hover .badge-fx { transform: scale(1.08); }
@@ -548,7 +548,7 @@ onMounted(() => {
 }
 
 .card-fx { transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease; }
-.card-fx:active { transform: scale(0.98); box-shadow: 0 0 0 3px rgba(59, 244, 199, 0.12); }
+.card-fx:active { transform: scale(0.98); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 12%, transparent); }
 
 /* Paginación */
 .page-btn i { display: inline-block; transition: transform 0.2s ease; }

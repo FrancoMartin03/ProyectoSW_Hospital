@@ -2,23 +2,23 @@
 <template>
   <Teleport to="body">
     <Transition name="modal-fade" :duration="{ enter: 500, leave: 250 }">
-      <div v-if="isOpen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md overflow-y-auto">
+      <div v-if="isOpen" class="fixed inset-0 z-50 flex items-center justify-center p-4 modal-overlay backdrop-blur-md overflow-y-auto">
         
         <!-- Contenedor del Modal -->
-        <div class="modal-panel bg-[#0d3330] border border-[#164e4b] rounded-3xl shadow-2xl w-full max-w-2xl overflow-hidden text-[#e2e8f0] transform transition-all my-8">
+        <div class="modal-panel bg-hospital-secondary border border-hospital-border rounded-3xl shadow-2xl w-full max-w-2xl overflow-hidden text-hospital-text transform transition-all my-8">
           
           <!-- Encabezado  -->
-          <header class="py-5 px-8 border-b border-[#164e4b] flex justify-between items-center transition-colors duration-300" :class="mode === 'delete' ? 'bg-[#3b0d0d]/80' : 'bg-[#071f1d]'">
+          <header class="py-5 px-8 border-b border-hospital-border flex justify-between items-center transition-colors duration-300" :class="mode === 'delete' ? 'bg-red-950/80 light:bg-red-100' : 'bg-hospital-bar'">
             <div class="flex items-center gap-3">
-              <div class="hdr-icon w-10 h-10 rounded-2xl flex items-center justify-center shadow-inner" :class="mode === 'delete' ? 'bg-red-900/50 text-red-400' : 'bg-[#134642] text-[#3bf4c7]'">
+              <div class="hdr-icon w-10 h-10 rounded-2xl flex items-center justify-center shadow-inner" :class="mode === 'delete' ? 'bg-red-900/50 light:bg-red-100 text-red-400 light:text-red-600' : 'bg-hospital-soft text-hospital-accent'">
                 <i :class="[headerIcon, 'text-lg']"></i>
               </div>
               <div>
-                <h3 class="text-white font-bold text-lg tracking-tight m-0">{{ modalTitle }}</h3>
-                <p class="text-xs text-gray-300 m-0">Complete la información requerida en el sistema</p>
+                <h3 class="text-hospital-strong font-bold text-lg tracking-tight m-0">{{ modalTitle }}</h3>
+                <p class="text-xs text-hospital-subtle m-0">Complete la información requerida en el sistema</p>
               </div>
             </div>
-            <button type="button" class="close-btn w-9 h-9 rounded-xl bg-[#051614] border border-[#164e4b] text-gray-400 hover:text-white hover:border-[#3bf4c7] transition-all flex items-center justify-center cursor-pointer" @click="close">
+            <button type="button" class="close-btn w-9 h-9 rounded-xl bg-hospital-primary border border-hospital-border text-hospital-muted hover:text-hospital-strong hover:border-hospital-accent transition-all flex items-center justify-center cursor-pointer" @click="close">
               <i class="bi bi-x-lg"></i>
             </button>
           </header>
@@ -27,11 +27,11 @@
             <div class="p-8 space-y-6 max-h-[75vh] overflow-y-auto custom-scrollbar">
               
               <!-- Mensaje para Baja / Eliminación -->
-              <div v-if="mode === 'delete'" class="warn-box bg-red-950/50 border border-red-900/60 p-5 rounded-2xl flex items-start gap-4 text-red-200 text-sm">
-                <i class="warn-icon bi bi-exclamation-triangle-fill text-red-400 text-xl shrink-0 mt-0.5"></i>
+              <div v-if="mode === 'delete'" class="warn-box bg-red-950/50 light:bg-red-100 border border-red-900/60 light:border-red-300 p-5 rounded-2xl flex items-start gap-4 text-red-200 light:text-red-900 text-sm">
+                <i class="warn-icon bi bi-exclamation-triangle-fill text-red-400 light:text-red-600 text-xl shrink-0 mt-0.5"></i>
                 <div class="space-y-1">
-                  <span class="font-bold text-white block">Atención sobre la baja de personal</span>
-                  <p class="m-0 text-red-300">{{ deleteMessage }}</p>
+                  <span class="font-bold text-hospital-strong block">Atención sobre la baja de personal</span>
+                  <p class="m-0 text-red-300 light:text-red-700">{{ deleteMessage }}</p>
                 </div>
               </div>
 
@@ -40,7 +40,7 @@
                 
                 <!-- DNI -->
                 <div class="field space-y-1.5">
-                  <label for="dni" class="block text-xs font-bold uppercase tracking-wider text-gray-300">DNI <span class="text-[#3bf4c7]">*</span></label>
+                  <label for="dni" class="block text-xs font-bold uppercase tracking-wider text-hospital-subtle">DNI <span class="text-hospital-accent">*</span></label>
                   <input 
                     type="text" 
                     id="dni" 
@@ -48,35 +48,35 @@
                     :readonly="mode === 'edit'"
                     placeholder="Ej: 35123456"
                     required
-                    class="w-full bg-[#051614] border border-[#164e4b] text-white text-sm rounded-2xl px-4 py-3 focus:outline-none focus:border-[#3bf4c7] focus:ring-2 focus:ring-[#3bf4c7]/20 hover:border-[#3bf4c7]/40 disabled:opacity-50 transition-all placeholder:text-gray-600"
+                    class="w-full bg-hospital-primary border border-hospital-border text-hospital-strong text-sm rounded-2xl px-4 py-3 focus:outline-none focus:border-hospital-accent focus:ring-2 focus:ring-hospital-accent/20 hover:border-hospital-accent/40 disabled:opacity-50 transition-all placeholder:text-hospital-muted/50"
                   >
                 </div>
 
                 <!-- Nombre Completo -->
                 <div class="field space-y-1.5">
-                  <label for="nombreCompleto" class="block text-xs font-bold uppercase tracking-wider text-gray-300">Nombre Completo <span class="text-[#3bf4c7]">*</span></label>
+                  <label for="nombreCompleto" class="block text-xs font-bold uppercase tracking-wider text-hospital-subtle">Nombre Completo <span class="text-hospital-accent">*</span></label>
                   <input 
                     type="text" 
                     id="nombreCompleto" 
                     v-model="form.nombreCompleto" 
                     placeholder="Ej: Juan Pérez"
                     required
-                    class="w-full bg-[#051614] border border-[#164e4b] text-white text-sm rounded-2xl px-4 py-3 focus:outline-none focus:border-[#3bf4c7] focus:ring-2 focus:ring-[#3bf4c7]/20 hover:border-[#3bf4c7]/40 transition-all placeholder:text-gray-600"
+                    class="w-full bg-hospital-primary border border-hospital-border text-hospital-strong text-sm rounded-2xl px-4 py-3 focus:outline-none focus:border-hospital-accent focus:ring-2 focus:ring-hospital-accent/20 hover:border-hospital-accent/40 transition-all placeholder:text-hospital-muted/50"
                   >
                 </div>
 
                 <!-- Tipo de Personal -->
                 <div class="field space-y-1.5">
-                  <label for="tipo_id" class="block text-xs font-bold uppercase tracking-wider text-gray-300">Tipo de Personal <span class="text-[#3bf4c7]">*</span></label>
+                  <label for="tipo_id" class="block text-xs font-bold uppercase tracking-wider text-hospital-subtle">Tipo de Personal <span class="text-hospital-accent">*</span></label>
                   <select 
                     id="tipo_id" 
                     v-model="form.tipo_id" 
                     @change="checkResidente"
                     required
-                    class="w-full bg-[#051614] border border-[#164e4b] text-white text-sm rounded-2xl px-4 py-3 focus:outline-none focus:border-[#3bf4c7] focus:ring-2 focus:ring-[#3bf4c7]/20 hover:border-[#3bf4c7]/40 transition-all cursor-pointer"
+                    class="w-full bg-hospital-primary border border-hospital-border text-hospital-strong text-sm rounded-2xl px-4 py-3 focus:outline-none focus:border-hospital-accent focus:ring-2 focus:ring-hospital-accent/20 hover:border-hospital-accent/40 transition-all cursor-pointer"
                   >
                     <option value="" disabled>Seleccione un tipo...</option>
-                    <option v-for="tp in metadata.tipos_personal" :key="tp.id" :value="tp.id" class="bg-[#051614]">
+                    <option v-for="tp in metadata.tipos_personal" :key="tp.id" :value="tp.id" class="bg-hospital-primary">
                       {{ tp.nombre }}
                     </option>
                   </select>
@@ -84,32 +84,32 @@
 
                 <!-- Sector -->
                 <div class="field space-y-1.5">
-                  <label for="sector_id" class="block text-xs font-bold uppercase tracking-wider text-gray-300">Sector</label>
+                  <label for="sector_id" class="block text-xs font-bold uppercase tracking-wider text-hospital-subtle">Sector</label>
                   <select 
                     id="sector_id" 
                     v-model="form.sector_id" 
                     :disabled="isResidente"
-                    class="w-full bg-[#051614] border border-[#164e4b] text-white text-sm rounded-2xl px-4 py-3 focus:outline-none focus:border-[#3bf4c7] focus:ring-2 focus:ring-[#3bf4c7]/20 hover:border-[#3bf4c7]/40 disabled:opacity-40 transition-all cursor-pointer"
+                    class="w-full bg-hospital-primary border border-hospital-border text-hospital-strong text-sm rounded-2xl px-4 py-3 focus:outline-none focus:border-hospital-accent focus:ring-2 focus:ring-hospital-accent/20 hover:border-hospital-accent/40 disabled:opacity-40 transition-all cursor-pointer"
                   >
                     <option value="">Sin sector fijo (Residentes)</option>
-                    <option v-for="sec in metadata.sectores" :key="sec.id" :value="sec.id" class="bg-[#051614]">
+                    <option v-for="sec in metadata.sectores" :key="sec.id" :value="sec.id" class="bg-hospital-primary">
                       {{ sec.nombre }}
                     </option>
                   </select>
-                  <span class="helper text-[11px] block pl-1 transition-all duration-300" :class="isResidente ? 'text-[#3bf4c7] translate-x-1' : 'text-gray-400'">Los residentes no requieren sector fijo asignado.</span>
+                  <span class="helper text-[11px] block pl-1 transition-all duration-300" :class="isResidente ? 'text-hospital-accent translate-x-1' : 'text-hospital-muted'">Los residentes no requieren sector fijo asignado.</span>
                 </div>
 
                 <!-- Tipo de Menú -->
                 <div class="field sm:col-span-2 space-y-1.5">
-                  <label for="tipoMenu_id" class="block text-xs font-bold uppercase tracking-wider text-gray-300">Tipo de Menú <span class="text-[#3bf4c7]">*</span></label>
+                  <label for="tipoMenu_id" class="block text-xs font-bold uppercase tracking-wider text-hospital-subtle">Tipo de Menú <span class="text-hospital-accent">*</span></label>
                   <select 
                     id="tipoMenu_id" 
                     v-model="form.tipoMenu_id" 
                     required
-                    class="w-full bg-[#051614] border border-[#164e4b] text-white text-sm rounded-2xl px-4 py-3 focus:outline-none focus:border-[#3bf4c7] focus:ring-2 focus:ring-[#3bf4c7]/20 hover:border-[#3bf4c7]/40 transition-all cursor-pointer"
+                    class="w-full bg-hospital-primary border border-hospital-border text-hospital-strong text-sm rounded-2xl px-4 py-3 focus:outline-none focus:border-hospital-accent focus:ring-2 focus:ring-hospital-accent/20 hover:border-hospital-accent/40 transition-all cursor-pointer"
                   >
                     <option value="" disabled>Seleccione un menú...</option>
-                    <option v-for="tm in metadata.tipos_menu" :key="tm.id" :value="tm.id" class="bg-[#051614]">
+                    <option v-for="tm in metadata.tipos_menu" :key="tm.id" :value="tm.id" class="bg-hospital-primary">
                       {{ tm.nombre }}
                     </option>
                   </select>
@@ -120,15 +120,15 @@
             </div>
 
             <!-- Pie del Modal -->
-            <footer class="py-4 px-8 bg-[#071f1d] border-t border-[#164e4b] flex justify-end gap-3">
-              <button type="button" class="btn-fx px-6 py-2.5 text-sm font-medium text-gray-300 bg-transparent border border-[#164e4b] rounded-xl hover:bg-[#164e4b]/40 hover:text-white transition-all cursor-pointer active:scale-95" @click="close">
+            <footer class="py-4 px-8 bg-hospital-bar border-t border-hospital-border flex justify-end gap-3">
+              <button type="button" class="btn-fx px-6 py-2.5 text-sm font-medium text-hospital-subtle bg-transparent border border-hospital-border rounded-xl hover:bg-hospital-border/40 hover:text-hospital-strong transition-all cursor-pointer active:scale-95" @click="close">
                 Cancelar
               </button>
               <button 
 
                 type="submit" 
                 class="btn-fx btn-submit relative overflow-hidden px-7 py-2.5 text-sm font-bold rounded-xl transition-all cursor-pointer shadow-lg active:scale-95 flex items-center gap-2"
-                :class="mode === 'delete' ? 'btn-danger bg-red-600 text-white hover:bg-red-700 shadow-red-900/30' : 'btn-shine bg-[#3bf4c7] text-[#051614] hover:bg-[#22d3a7] shadow-[#3bf4c7]/20 hover:shadow-[#3bf4c7]/40'"
+                :class="mode === 'delete' ? 'btn-danger bg-red-600 text-white hover:bg-red-700 shadow-red-900/30' : 'btn-shine bg-hospital-accent text-hospital-on-accent hover:bg-hospital-accent-hover shadow-hospital-accent/20 hover:shadow-hospital-accent/40'"
               >
                 <i :class="mode === 'delete' ? 'bi bi-trash-fill' : 'bi bi-check-lg'"></i>
                 {{ submitButtonText }}
@@ -231,6 +231,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
 </script>
 
 <style scoped>
+/* Colores que dependen del tema */
+.modal-overlay { background: var(--overlay); }
+
 /* ---------- Apertura / cierre ---------- */
 .modal-fade-enter-active,
 .modal-fade-leave-active {
@@ -280,9 +283,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
 }
 
 .field label { transition: color 0.2s ease, transform 0.2s ease; }
-.field:focus-within label { color: #3bf4c7; transform: translateX(2px); }
+.field:focus-within label { color: var(--accent); transform: translateX(2px); }
 .field input:focus,
-.field select:focus { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(59, 244, 199, 0.08); }
+.field select:focus { transform: translateY(-1px); box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 8%, transparent); }
 .helper { display: block; }
 
 /* ---------- Aviso de baja ---------- */

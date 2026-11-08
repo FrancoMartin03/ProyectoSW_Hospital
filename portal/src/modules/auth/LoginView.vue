@@ -148,7 +148,7 @@
 import { ref, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '../../stores/authStore';
-import hospitalLogo from '../../assets/hospital-icon-animado.svg';
+import hospitalLogo from '../../assets/hospital-icon-animado-oscuro.svg';
 
 const router = useRouter();
 const authStore = useAuthStore();
