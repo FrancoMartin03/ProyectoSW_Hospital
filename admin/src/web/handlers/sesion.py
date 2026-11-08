@@ -1,6 +1,6 @@
 from flask import session
 
-from core.services.userService import UserService
+from src.core.services.userService import UserService
 
 
 def sector_del_usuario():

@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 from http import HTTPStatus
-from core.services.authService import AuthService
+from src.core.services.authService import AuthService
 from flask import Blueprint, jsonify, g, request, current_app
 from google.oauth2 import id_token
 from google.auth.transport import requests as google_requests
