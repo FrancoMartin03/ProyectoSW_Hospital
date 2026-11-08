@@ -60,6 +60,60 @@ def list_deliveries():
     }), HTTPStatus.OK
 
 
+@delivery_api_bp.route("/registration/add", methods=["POST"])
+@token_required
+@permission_required("registrar_entregas_agregar")
+def add_delivery_to_registration():
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"error": "El cuerpo debe ser un objeto JSON válido."}), HTTPStatus.BAD_REQUEST
+
+    raw_dni = data.get("dni", "")
+    raw_tipo_comida = data.get("tipo_comida", "")
+    if not isinstance(raw_dni, str) or not isinstance(raw_tipo_comida, str):
+        return jsonify({
+            "error": "El DNI y el tipo de comida deben ser cadenas de texto."
+        }), HTTPStatus.BAD_REQUEST
+
+    dni = raw_dni.strip()
+    try:
+        try:
+            tipo_comida = TipoComida(raw_tipo_comida.strip())
+        except ValueError:
+            raise InvalidMealTypeError(dni)
+
+        if not dni.isascii() or not dni.isdigit() or not 7 <= len(dni) <= 8:
+            raise InvalidPersonDNIError(dni)
+
+        solicitud = DeliveryService.validate_meal(dni, tipo_comida)
+        if solicitud is None:
+            raise MealNotAuthorizedError(dni)
+        if solicitud.estado == EstadoSolicitud.ENTREGADA:
+            raise MealAlreadyDeliveredError(dni)
+
+    except MealNotAuthorizedError as error:
+        return jsonify({"error": f"El DNI {error.dni} no posee autorización vigente para esa comida."}), HTTPStatus.UNPROCESSABLE_ENTITY
+
+    except MealAlreadyDeliveredError as error:
+        return jsonify({"error": f"La comida de {error.dni} ya fue entregada o está duplicada."}), HTTPStatus.CONFLICT
+
+    except (InvalidPersonDNIError, InvalidMealTypeError) as error:
+        if isinstance(error, InvalidPersonDNIError):
+            message = f"El DNI de la persona {error.dni} no es válido."
+        else:
+            message = f"Tipo de comida inválido para {error.dni}."
+        return jsonify({"error": message}), HTTPStatus.BAD_REQUEST
+
+    except AmbiguousAuthorizedMealError as error:
+        return jsonify({"error": str(error)}), HTTPStatus.BAD_REQUEST
+
+    return jsonify({
+        "person_id": dni,
+        "tipo_comida": tipo_comida.value,
+        "tipo_menu": solicitud.tipoMenu.tipo.value,
+    }), HTTPStatus.OK
+
+
 @delivery_api_bp.route("/", methods=["POST"], strict_slashes=False)
 @token_required
 @permission_required("registrar_entregas")
@@ -142,44 +196,6 @@ def register_delivery():
             for entrega in entregas
         ],
     }), HTTPStatus.CREATED
-
-
-@delivery_api_bp.route("/meal-info/authorized", methods=["GET"])
-@token_required
-@permission_required("registrar_entregas_agregar")
-def delivery_meal_info():
-    """Devuelve el menú de una solicitud autorizada para agregarla al retiro."""
-    dni = request.args.get("dni", "").strip()
-    tipo_comida_value = request.args.get("tipo_comida", "").strip()
-    if not dni.isascii() or not dni.isdigit() or not 7 <= len(dni) <= 8:
-        return jsonify({"error": "El DNI debe tener 7 u 8 dígitos."}), HTTPStatus.BAD_REQUEST
-
-    try:
-        tipo_comida = TipoComida(tipo_comida_value)
-    except ValueError:
-        return jsonify({
-            "error": "El tipo de comida seleccionado no es válido."
-        }), HTTPStatus.BAD_REQUEST
-
-    try:
-        solicitud = DeliveryService.validate_meal(dni, tipo_comida)
-    except AmbiguousAuthorizedMealError as error:
-        return jsonify({"error": str(error)}), HTTPStatus.BAD_REQUEST
-
-    if solicitud is None:
-        return jsonify({
-            "error": f"El DNI {dni} no posee autorización vigente para esa comida."
-        }), HTTPStatus.NOT_FOUND
-    if solicitud.estado == EstadoSolicitud.ENTREGADA:
-        return jsonify({
-            "error": f"La comida de {dni} ya fue entregada."
-        }), HTTPStatus.CONFLICT
-
-    return jsonify({
-        "person_id": dni,
-        "tipo_comida": tipo_comida.value,
-        "tipo_menu": solicitud.tipoMenu.tipo.value,
-    }), HTTPStatus.OK
 
 
 @delivery_api_bp.route("/detail/<int:delivery_id>", methods=["GET"])

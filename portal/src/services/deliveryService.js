@@ -9,7 +9,7 @@ export const deliveryService = {
 
     //Agregar solicitud autorizada al listado para entregar
     async addDelivery(data){
-        const response = await api.get('/deliveries/meal-info/authorized', { params: data });
+        const response = await api.post('/deliveries/registration/add', data);
         return response.data;
     },
 

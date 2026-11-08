@@ -203,7 +203,7 @@ def add_delivery_to_registration():
     return _render_registration_form(people=people,form=form_data,), 200
 
 
-@delivery_bp.route('/register/submit', methods=['POST'])
+@delivery_bp.route('/', methods=['POST'])
 @permission_required('registrar_entregas')
 def register_delivery():
     """Registra las comidas autorizadas enviadas mediante el formulario."""
