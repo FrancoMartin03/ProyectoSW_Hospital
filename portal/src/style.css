@@ -12,7 +12,7 @@
   --bg-card: rgba(13, 51, 48, 0.9);
   --border-color: #164e4b;
   --text-main: #e2e8f0;
-  --text-muted: #94a3b8;
+  --text-muted: #62666b;
   --accent: #3bf4c7;
   --accent-hover: #22d3a7;
 
@@ -31,18 +31,18 @@
 [data-theme="light"] {
   color-scheme: light;
   --bg-primary: #dbe3e7;
-  --bg-secondary: #e7edf0;
+  --bg-secondary: rgb(197, 224, 224);
   --bg-card: rgba(231, 237, 240, 0.92);
   --border-color: #b4c3ca;
   --text-main: #14262c;
   --text-secondary: #31494f;
-  --text-muted: #5b6f77;
-  --accent: #0e7490;
+  --text-muted: #4a5458;
+  --accent: #126981;
   --accent-hover: #155e75;
   --accent-soft: #cbe6ec;
 
   /* Tokens agregados */
-  --bg-bar: #e1e8ec;
+  --bg-bar: rgb(197, 224, 224);
   --text-strong: #14262c;
   --accent-contrast: #ffffff;
   --overlay: rgba(20, 38, 44, 0.45);
