@@ -1,7 +1,7 @@
 from flask import Blueprint, flash, render_template, request, session, redirect, url_for
 from datetime import date
-from core.enums.tipoComida_enum import TipoComida
-from core.services.authorizedMealsService import MealsService
+from src.core.enums.tipoComida_enum import TipoComida
+from src.core.services.authorizedMealsService import MealsService
 from web.handlers.permisos import permission_required
 from web.handlers.pagination import parse_page_size
 

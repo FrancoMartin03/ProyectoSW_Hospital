@@ -1,7 +1,7 @@
 from flask import Blueprint, request, session, jsonify, render_template, redirect, url_for, flash
 from dataclasses import asdict
-from core.services.userService import UserService
-from core.DTOs.user_dto import UserCreateDTO, UserUpdateDTO
+from src.core.services.userService import UserService
+from src.core.DTOs.user_dto import UserCreateDTO, UserUpdateDTO
 from web.handlers.permisos import permission_required
 from web.handlers.pagination import parse_page_size
 

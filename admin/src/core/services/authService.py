@@ -7,10 +7,10 @@ import math
 import re
 import time
 from flask import current_app
-from core.database import db
-from core.modelos.users.user import Usuario
-from core.modelos.users.rol import Rol, rol_permiso
-from core.modelos.users.permiso import Permiso
+from src.core.database import db
+from src.core.modelos.users.user import Usuario
+from src.core.modelos.users.rol import Rol, rol_permiso
+from src.core.modelos.users.permiso import Permiso
 from sqlalchemy import select
 
 class AuthService:

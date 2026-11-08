@@ -1,6 +1,6 @@
 from flask import Blueprint, render_template, request, jsonify, session, redirect, flash, url_for
-from src.web.handlers.permisos import permission_required, check_permission
-from src.web.handlers.pagination import parse_page_size
+from web.handlers.permisos import permission_required, check_permission
+from web.handlers.pagination import parse_page_size
 from src.core.modelos.users.user import Usuario
 from src.core.modelos.users.rol import Rol
 from src.core.services.sectorService import SectorService
@@ -9,7 +9,7 @@ from src.core.DTOs.sector_dto import SectorCreateDTO, SectorUpdateDTO
 from src.core.validators.sectorValidator import validar_crear_sector
 from datetime import date
 from sqlalchemy import func, select 
-from core.database import db
+from src.core.database import db
 import re
 
 sector_bp = Blueprint('sector', __name__, url_prefix='/api/sectors')

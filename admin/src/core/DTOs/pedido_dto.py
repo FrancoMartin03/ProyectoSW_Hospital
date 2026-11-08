@@ -1,6 +1,6 @@
 from dataclasses import dataclass
-from core.modelos.pedidos.pedido import Pedido
-from core.DTOs.solicitud_dto import SolicitudDTO
+from src.core.modelos.pedidos.pedido import Pedido
+from src.core.DTOs.solicitud_dto import SolicitudDTO
 
 def calcular_totales(solicitudes):
     totales = {}

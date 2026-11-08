@@ -1,13 +1,13 @@
 from sqlalchemy import select, func
-from core.database import db
-from core.modelos.cuotas.cuota import Cuota
-from core.modelos.sectores.sector import Sector
-from core.modelos.pedidos.pedido import Pedido
-from core.modelos.solicitudes.solicitudComida import SolicitudComida
-from core.modelos.solicitudes.menu import Menu
-from core.enums.tipoComida_enum import TipoComida
-from core.DTOs.quota_dto import QuotaDTO
-from core.exceptions import ForbiddenSectorError
+from src.core.database import db
+from src.core.modelos.cuotas.cuota import Cuota
+from src.core.modelos.sectores.sector import Sector
+from src.core.modelos.pedidos.pedido import Pedido
+from src.core.modelos.solicitudes.solicitudComida import SolicitudComida
+from src.core.modelos.solicitudes.menu import Menu
+from src.core.enums.tipoComida_enum import TipoComida
+from src.core.DTOs.quota_dto import QuotaDTO
+from src.core.exceptions import ForbiddenSectorError
 
 class QuotaService:
 

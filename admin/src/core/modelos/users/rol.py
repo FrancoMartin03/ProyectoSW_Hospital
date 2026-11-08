@@ -1,6 +1,6 @@
 from sqlalchemy import String, Table, Column, ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from core.database import BaseModel
+from src.core.database import BaseModel
 
 # Tabla para la relación N a N entre roles y permisos
 rol_permiso = Table(
