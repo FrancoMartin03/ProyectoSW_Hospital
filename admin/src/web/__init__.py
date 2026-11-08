@@ -1,15 +1,14 @@
 from flask import Flask, redirect, url_for, session, render_template, request, jsonify
 from flask_cors import  CORS
 from flask_session import Session
-from src.core.database import db, init_app as init_db
-from src.web.config import config  
+from core.database import db, init_app as init_db
+from web.config import config  
 import os
 import shutil
 
 # Inicializar la extensión de FlaskSession
 server_session = Session()
 
-#Al validar en create_app, se revisa solo lo que exige el entorno que realmente elegiste.
 def _verificar_variables_requeridas(app):
     """Detiene el arranque si falta alguna variable de entorno obligatoria del entorno elegido."""
     faltantes = [
@@ -46,26 +45,26 @@ def create_app(env_name='development'):
     server_session.init_app(app)
     init_db(app)
 
-    from src.web.handlers.error import error_401, error_403, error_404, error_500
+    from web.handlers.error import error_401, error_403, error_404, error_500
     app.register_error_handler(401, error_401)
     app.register_error_handler(403, error_403)
     app.register_error_handler(404, error_404)
     app.register_error_handler(500, error_500)
     
     with app.app_context():
-        from src.core.modelos.users.user import Usuario
-        from src.core.modelos.users.rol import Rol
-        from src.core.modelos.users.permiso import Permiso
-        from src.core.modelos.sectores.sector import Sector
-        from src.core.modelos.pedidos.pedido import Pedido  
-        from src.core.modelos.solicitudes.solicitudComida import SolicitudComida
-        from src.core.modelos.solicitudes.menu import Menu
-        from src.core.modelos.solicitudes.tipoMenu import TipoMenu
-        from src.core.modelos.entregas.entrega import Entrega
-        from src.core.modelos.autorizaciones.autorizacion import Autorizacion
-        from src.core.modelos.cuotas.cuota import Cuota
-        from src.core.modelos.personas.persona import Persona
-        from src.core.modelos.personas.tipoPersona import TipoPersona
+        from core.modelos.users.user import Usuario
+        from core.modelos.users.rol import Rol
+        from core.modelos.users.permiso import Permiso
+        from core.modelos.sectores.sector import Sector
+        from core.modelos.pedidos.pedido import Pedido  
+        from core.modelos.solicitudes.solicitudComida import SolicitudComida
+        from core.modelos.solicitudes.menu import Menu
+        from core.modelos.solicitudes.tipoMenu import TipoMenu
+        from core.modelos.entregas.entrega import Entrega
+        from core.modelos.autorizaciones.autorizacion import Autorizacion
+        from core.modelos.cuotas.cuota import Cuota
+        from core.modelos.personas.persona import Persona
+        from core.modelos.personas.tipoPersona import TipoPersona
         
     @app.route('/')
     def home():
@@ -74,33 +73,33 @@ def create_app(env_name='development'):
         return render_template('home.html')
 
     # importacion y registro de todos los blueprints
-    from src.web.controllers.authController import auth_bp
+    from web.controllers.authController import auth_bp
     app.register_blueprint(auth_bp)
-    from src.web.controllers.userController import users_bp
+    from web.controllers.userController import users_bp
     app.register_blueprint(users_bp)
-    from src.web.controllers.personnelController import personnel_bp
+    from web.controllers.personnelController import personnel_bp
     app.register_blueprint(personnel_bp)
-    from src.web.controllers.authorizationController import authorizations_bp
+    from web.controllers.authorizationController import authorizations_bp
     app.register_blueprint(authorizations_bp)
-    from src.web.controllers.deliveryController import delivery_bp
+    from web.controllers.deliveryController import delivery_bp
     app.register_blueprint(delivery_bp)
-    from src.web.controllers.authorizedMealsController import meals_bp
+    from web.controllers.authorizedMealsController import meals_bp
     app.register_blueprint(meals_bp)
-    from src.web.controllers.requestController import requests_bp, requests_view_bp
+    from web.controllers.requestController import requests_bp, requests_view_bp
     app.register_blueprint(requests_bp)
     app.register_blueprint(requests_view_bp)
-    from src.web.controllers.quotaController import quotas_bp, quotas_view_bp
+    from web.controllers.quotaController import quotas_bp, quotas_view_bp
     app.register_blueprint(quotas_bp)
     app.register_blueprint(quotas_view_bp)
-    from src.web.controllers.summaryController import summary_bp         
+    from web.controllers.summaryController import summary_bp         
     app.register_blueprint(summary_bp)
-    from src.web.controllers.sectorController import sector_bp           
+    from web.controllers.sectorController import sector_bp           
     app.register_blueprint(sector_bp)
-    from src.web.controllers.generalSettingsController import generalSettings_bp
+    from web.controllers.generalSettingsController import generalSettings_bp
     app.register_blueprint(generalSettings_bp)
 
     # Blueprints de la API
-    from src.web.api.auth import auth_api_bp
+    from web.api.auth import auth_api_bp
     app.register_blueprint(auth_api_bp)
     from src.web.api.api_authorizedMeals import meals_api_bp
     app.register_blueprint(meals_api_bp)
@@ -127,17 +126,16 @@ def create_app(env_name='development'):
             return
 
         if app.config.get("MAINTENANCE_MODE", False):
-            # Permitir que los administradores sigan ingresando para operar o desactivar el mantenimiento
+            # Permitir que los administradores sigan ingresando
             if session.get('role') == 'Administrador':
                 return
 
             mensaje = app.config.get("MAINTENANCE_MESSAGE", "Sitio en mantenimiento.")
             
-            # Devuelve json en la consola
-            if request.is_json or request.headers.get('Accept') == 'application/json':
-                print(f"[API CONSOLE LOG] 503 Service Unavailable: {{'error': '{mensaje}', 'status': 503}}")
+            if request.path.startswith('/api/'):
                 return jsonify({"error": mensaje, "status": 503}), 503
             
+            # Para la app privada de plantillas Jinja
             return render_template('mantenimiento.html', mensaje=mensaje), 503
 
     return app

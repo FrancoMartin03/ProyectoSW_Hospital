@@ -1,6 +1,6 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash, session
 from datetime import date
-from src.core.services.deliveryService import (
+from core.services.deliveryService import (
     DeliveryService,
     AmbiguousAuthorizedMealError,
     InvalidMealTypeError,

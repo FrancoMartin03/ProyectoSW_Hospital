@@ -1,9 +1,9 @@
-from src.core.database import db
-from src.core.modelos.personas.persona import Persona
-from src.core.modelos.personas.tipoPersona import TipoPersona
-from src.core.modelos.sectores.sector import Sector
-from src.core.modelos.solicitudes.tipoMenu import TipoMenu
-from src.core.modelos.historiales.historialSector import HistorialSector
+from core.database import db
+from core.modelos.personas.persona import Persona
+from core.modelos.personas.tipoPersona import TipoPersona
+from core.modelos.sectores.sector import Sector
+from core.modelos.solicitudes.tipoMenu import TipoMenu
+from core.modelos.historiales.historialSector import HistorialSector
 from datetime import datetime
 from sqlalchemy import select, func, or_
 import math

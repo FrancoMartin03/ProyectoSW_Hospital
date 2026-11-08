@@ -8,6 +8,7 @@ import ListDeliveries from '../modules/deliveries/ListDeliveriesView.vue';
 import RegisterDeliveries from '../modules/deliveries/RegisterDeliveriesView.vue';
 import DeliveriesSummary from '../modules/deliveries/DeliveriesSummaryView.vue';
 import DeliveryDetailView from '../modules/deliveries/DeliveryDetailView.vue';
+import MaintenanceView from '../modules/system/MaintenanceView.vue';
 
 const routes = [
   {
@@ -74,6 +75,12 @@ const routes = [
       }
       // Resto de rutas
     ]
+  },
+  { //para el mantenimiento del frontend
+    path: '/maintenance',
+    name: 'maintenance',
+    component: MaintenanceView,
+    meta: { title: 'Sistema en Mantenimiento' }
   },
   // Redirección por defecto para rutas no encontradas (404)
   {

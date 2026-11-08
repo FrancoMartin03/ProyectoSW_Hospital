@@ -5,7 +5,7 @@ from http import HTTPStatus
 import jwt
 from flask import jsonify, g, request
 
-from src.core.auth import get_user_by_id, has_permission, is_token_revoked
+from core.auth import get_user_by_id, has_permission, is_token_revoked
 from .tokens import decode_access_token
 
 

@@ -1,7 +1,7 @@
 import bcrypt
-from src.core.modelos.users.user import Usuario  
-from src.core.auth.revoked_token import RevokedToken
-from src.core.database import db
+from core.modelos.users.user import Usuario  
+from core.auth.revoked_token import RevokedToken
+from core.database import db
 
 def get_user_by_email(email):
     """Obtiene un usuario por su correo electrónico. Devuelve None si no se encuentra."""

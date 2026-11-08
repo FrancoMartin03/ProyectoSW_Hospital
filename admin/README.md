@@ -85,3 +85,16 @@ leer eso, asi solamente hay que agregar dos lineas antes de cada metodo de accio
 
 - En cuanto a los nombres de los archivos de la carpeta /api, poner primero "api_" seguido del modulo para diferenciar de los 
 archivos ya creados y no confundir con los nombres de la app privada.
+
+## Para tener el funcionamiento de login con OAuth
+- Correr el requirements.txt 
+- Funcionamiento del login: 
+   - El usuario selecciona el "Login con Google", y selecciona su cuenta.
+   - Seguido de eso, Google emite un ticket (JWT firmado) y lo devuelve al cliente en el navegador.
+   - El frontend toma ese token y hace la peticion al endpoint /api/auth/google mandando la credencial.
+   - El backend recibe el tocken y usa las librerias de google para verificar que es autentico, osea la firma, fecha de expiracion
+y corresponde al cliente configurado en GOOGLE_CLIENT_ID (en el archivo .env)
+   - Cuando se verifica el correo extraido del token, el sitema hace validaciones a la BD, como por ejemplo: que el usuario este 
+registrado, y/o este habilitado.
+   - Por ultimo, si todo esta OK, el backend genera el JWT de la sesion y lo devuelve junto con los datos del usuario para que el 
+frontend almacene la sesion y muestre el incio de la web

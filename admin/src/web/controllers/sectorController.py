@@ -9,7 +9,7 @@ from src.core.DTOs.sector_dto import SectorCreateDTO, SectorUpdateDTO
 from src.core.validators.sectorValidator import validar_crear_sector
 from datetime import date
 from sqlalchemy import func, select 
-from src.core.database import db
+from core.database import db
 import re
 
 sector_bp = Blueprint('sector', __name__, url_prefix='/api/sectors')

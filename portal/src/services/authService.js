@@ -18,5 +18,11 @@ export const authService = {
   async logout() {
     const response = await api.post('/auth/logout');
     return response.data;
+  },
+
+  //lama a la ruta de login con google, enviando el token de google
+  async loginWithGoogle(credentials) {
+    const response = await api.post('/auth/google', credentials); 
+    return response.data;
   }
 };

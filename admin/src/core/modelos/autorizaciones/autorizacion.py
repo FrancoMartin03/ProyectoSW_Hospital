@@ -2,13 +2,13 @@ from sqlalchemy import String, Table, Column, ForeignKey, Boolean, DateTime, fun
 from datetime import datetime
 from typing import TYPE_CHECKING
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from src.core.database import BaseModel
+from core.database import BaseModel
 
 if TYPE_CHECKING:
-    from src.core.modelos.entregas.entrega import Entrega
-    from src.core.modelos.pedidos.pedido import Pedido
-    from src.core.modelos.solicitudes.solicitudComida import SolicitudComida
-    from src.core.modelos.users.user import Usuario
+    from core.modelos.entregas.entrega import Entrega
+    from core.modelos.pedidos.pedido import Pedido
+    from core.modelos.solicitudes.solicitudComida import SolicitudComida
+    from core.modelos.users.user import Usuario
 
 class Autorizacion(BaseModel):
     __tablename__ = 'autorizacion'

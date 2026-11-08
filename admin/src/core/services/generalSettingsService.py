@@ -3,16 +3,16 @@ from datetime import date, datetime
 from sqlalchemy import func, select
 from sqlalchemy.orm import joinedload, selectinload
 
-from src.core.database import db
-from src.core.enums.pedido_enum import EstadoPedido
-from src.core.enums.tipoComida_enum import TipoComida
-from src.core.modelos.autorizaciones.autorizacion import Autorizacion
-from src.core.modelos.pedidos.pedido import Pedido
-from src.core.modelos.sectores.sector import Sector
-from src.core.modelos.solicitudes.menu import Menu
-from src.core.modelos.solicitudes.solicitudComida import SolicitudComida
-from src.core.modelos.solicitudes.tipoMenu import TipoMenu
-from src.core.modelos.personas.tipoPersona import TipoPersona
+from core.database import db
+from core.enums.pedido_enum import EstadoPedido
+from core.enums.tipoComida_enum import TipoComida
+from core.modelos.autorizaciones.autorizacion import Autorizacion
+from core.modelos.pedidos.pedido import Pedido
+from core.modelos.sectores.sector import Sector
+from core.modelos.solicitudes.menu import Menu
+from core.modelos.solicitudes.solicitudComida import SolicitudComida
+from core.modelos.solicitudes.tipoMenu import TipoMenu
+from core.modelos.personas.tipoPersona import TipoPersona
 
 class generalSettingsService:
 
