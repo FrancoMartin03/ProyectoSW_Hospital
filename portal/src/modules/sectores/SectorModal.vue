@@ -153,6 +153,7 @@ const loadJefesData = async () => {
     loadingJefes.value = true;
     try {
       const response = await api.get(`/api/sectors/${props.sectorData.sector_id}`);
+      //  Usa los nombres devueltos por api_sectors.py
       jefesDisponibles.value = response.data.jefes_disponibles || [];
       form.jefes_ids = response.data.selected_jefes || [];
     } catch (error) {
@@ -162,6 +163,7 @@ const loadJefesData = async () => {
       loadingJefes.value = false;
     }
   } else {
+    // Modo creación: usar los jefes recibidos en la metadata inicial
     jefesDisponibles.value = props.metadata.jefes_filtro || [];
   }
 };

@@ -245,7 +245,7 @@
       :metadata="metadata"
       @close="isSectorModalOpen = false"
       @save="handleSaveSector"
-    />
+    />  
 
     <SectorDetailModal 
       :is-open="isDetailModalOpen" 
@@ -310,16 +310,14 @@ const showConfirmation = (title, message, isError = false) => {
 
 // Cargar el listado principal y obtener los jefes del filtro (provenientes de /api/sectors)
 const loadData = async () => {
-  const queryParams = {
-    estado: filters.estado
-  };
+  const queryParams = { estado: filters.estado };
   if (filters.nombre) queryParams.nombre = filters.nombre;
   if (filters.jefe_id) queryParams.jefe_id = filters.jefe_id;
 
   try {
     const responseData = await sectorStore.fetchSectors(queryParams);
-    // api_sectors.py envía "jefes_filtro" en el index
     if (responseData && responseData.jefes_filtro) {
+      //  Actualiza la reactividad para que el selector del filtro y del modal se pueblen
       metadata.jefes_filtro = responseData.jefes_filtro;
     }
   } catch (error) {

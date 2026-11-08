@@ -1,11 +1,11 @@
-from src.core.database import db
-from src.core.modelos.sectores.sector import Sector
-from src.core.modelos.personas.persona import Persona
-from src.core.modelos.users.user import Usuario
-from src.core.modelos.users.rol import Rol
-from src.core.modelos.pedidos.pedido import Pedido
-from src.core.modelos.historiales.historialSector import HistorialSector
-from src.core.excepciones.excepciones import ValidationError, ConflictError, NotFoundError
+from core.database import db
+from core.modelos.sectores.sector import Sector
+from core.modelos.personas.persona import Persona
+from core.modelos.users.user import Usuario
+from core.modelos.users.rol import Rol
+from core.modelos.pedidos.pedido import Pedido
+from core.modelos.historiales.historialSector import HistorialSector
+from core.excepciones.excepciones import ValidationError, ConflictError, NotFoundError
 from sqlalchemy.orm import joinedload
 from sqlalchemy import or_, select, func
 from datetime import date,datetime,time

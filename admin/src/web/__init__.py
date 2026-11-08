@@ -103,9 +103,9 @@ def create_app(env_name='development'):
     app.register_blueprint(auth_api_bp)
     from web.api.api_personnel import personnel_api_bp
     app.register_blueprint(personnel_api_bp)
-    from src.web.api.api_sectors import sector_api_bp
+    from web.api.api_sectors import sector_api_bp
     app.register_blueprint(sector_api_bp)
-    from src.web.api.api_summary import summary_api_bp
+    from web.api.api_summary import summary_api_bp
     app.register_blueprint(summary_api_bp)
     # Deshabilitar almacenamiento en caché para respuestas HTML
     @app.after_request

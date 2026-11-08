@@ -1,14 +1,14 @@
 from http import HTTPStatus
-from src.web.handlers.csv import responder_csv
+from web.handlers.csv import responder_csv
 from flask import Blueprint, jsonify, request, g
 
-from src.core.services.summaryService import SummaryService
-from src.core.services.sectorService import SectorService
-from src.core.services.generalSettingsService import generalSettingsService
-from src.core.excepciones.excepciones import ValidationError
-from src.web.handlers.pagination import parse_page_size
+from core.services.summaryService import SummaryService
+from core.services.sectorService import SectorService
+from core.services.generalSettingsService import generalSettingsService
+from core.excepciones.excepciones import ValidationError
+from web.handlers.pagination import parse_page_size
 from .decorators import token_required, error_response
-from src.web.handlers.permisos import permission_required
+from web.handlers.permisos import permission_required
 
 summary_api_bp = Blueprint("summary_api", __name__, url_prefix="/api/summaries")
 
