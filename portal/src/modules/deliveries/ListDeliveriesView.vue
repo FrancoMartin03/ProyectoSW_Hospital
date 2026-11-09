@@ -15,13 +15,8 @@
       @reset="resetFilters"
     />
 
+    <!--Listado o error/cargando-->
     <section class="bg-hospital-secondary border border-hospital-border rounded-2xl shadow-xl overflow-hidden">
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 p-5 border-b border-hospital-border">
-        <h2 class="text-sm font-bold text-hospital-strong m-0">Entregas registradas</h2>
-        <span class="text-xs text-hospital-muted">
-          {{ pagination.total }} {{ pagination.total === 1 ? 'resultado' : 'resultados' }}
-        </span>
-      </div>
 
       <div v-if="loading" class="p-10 text-center text-sm text-hospital-accent" role="status">
         Cargando entregas...
@@ -42,7 +37,7 @@
         No se encontraron entregas con los filtros seleccionados.
       </div>
 
-      <div v-else class="overflow-x-auto">
+      <div v-else class="hidden md:block overflow-x-auto">
         <table class="w-full text-left border-collapse">
           <thead>
             <tr class="bg-hospital-primary/80 text-xs uppercase tracking-wider text-hospital-accent border-b border-hospital-border">
@@ -50,7 +45,7 @@
               <th class="py-3.5 px-5 font-bold">Sector</th>
               <th class="py-3.5 px-5 font-bold">Tipo de comida</th>
               <th class="py-3.5 px-5 font-bold">DNI responsable</th>
-              <th class="py-3.5 px-5 text-right font-bold">Detalle</th>
+              <th class="py-3.5 px-5 text-center font-bold">Detalle</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-hospital-border/40 text-sm">
@@ -59,21 +54,21 @@
               :key="delivery.entrega_id"
               class="hover:bg-hospital-accent/5 transition-colors"
             >
-              <td class="py-3.5 px-5 text-hospital-strong">{{ delivery.fecha_retiro }}</td>
-              <td class="py-3.5 px-5 text-hospital-subtle">{{ delivery.sector }}</td>
-              <td class="py-3.5 px-5 text-hospital-subtle">{{ delivery.tipo_comida || '—' }}</td>
-              <td class="py-3.5 px-5 font-mono text-hospital-subtle">
+              <td class="py-3.5 px-4 font-medium text-hospital-strong">{{ delivery.fecha_retiro }}</td>
+              <td class="py-3 px-4 text-hospital-subtle font-medium">{{ delivery.sector }}</td>
+              <td class="py-3 px-4 text-hospital-subtle font-medium">{{ delivery.tipo_comida || '—' }}</td>
+              <td class="py-3.5 px-4 font-mono text-hospital-subtle">
                 {{ delivery.responsable_dni || '—' }}
               </td>
-              <td class="py-3.5 px-5 text-right">
+              <td class="py-3.5 px-4 text-center">
                 <button
                   v-if="authStore.hasPermission('listar_entregas_detalle')"
                   type="button"
-                  class="delivery-detail-button p-2 text-hospital-accent bg-hospital-primary border border-hospital-border hover:bg-hospital-accent/10 hover:border-hospital-accent/50 rounded-xl transition-[transform,background-color,border-color,box-shadow] duration-[250ms] [transition-timing-function:cubic-bezier(0.34,1.56,0.64,1)] hover:-translate-y-0.5 hover:scale-[1.08] active:translate-y-0 active:scale-[0.88]"
+                  class="delivery-detail-button icon-btn icon-btn-edit p-2 text-hospital-accent bg-hospital-primary border border-hospital-border hover:bg-hospital-accent/10 hover:border-hospital-accent/50 rounded-xl transition-[transform,background-color,border-color,box-shadow] duration-[250ms] [transition-timing-function:cubic-bezier(0.34,1.56,0.64,1)] hover:-translate-y-0.5 hover:scale-[1.08] active:translate-y-0 active:scale-[0.88] shadow-sm cursor-pointer inline-flex items-center justify-center"
                   @click="openDeliveryDetail(delivery.entrega_id)"
                   :aria-label="`Ver detalle de la entrega ${delivery.entrega_id}`"
                 >
-                  <i class="bi bi-eye" aria-hidden="true"></i>
+                  <i class="bi bi-eye text-sm" aria-hidden="true"></i>
                 </button>
               </td>
             </tr>
@@ -81,6 +76,51 @@
         </table>
       </div>
 
+      <!-- Vista de tarjetas para dispositivos móviles -->
+      <div v-if="!loading && !error && deliveries.length > 0" class="block md:hidden p-4 space-y-3">
+        <article
+          v-for="delivery in deliveries"
+          :key="delivery.entrega_id"
+          class="bg-hospital-primary border border-hospital-border rounded-xl p-4 shadow-md space-y-3 transition-all active:border-hospital-accent"
+        >
+          <div class="flex justify-between items-start gap-2">
+            <div class="min-w-0">
+              <span class="text-xs font-mono text-hospital-accent font-bold">
+                Entrega #{{ delivery.entrega_id }}
+              </span>
+              <h3 class="text-hospital-strong font-bold text-base m-0 mt-0.5">
+                {{ delivery.tipo_comida || 'Comida no especificada' }}
+              </h3>
+            </div>
+            <button
+              v-if="authStore.hasPermission('listar_entregas_detalle')"
+              type="button"
+              class="delivery-detail-button icon-btn icon-btn-edit p-2 text-hospital-accent bg-hospital-primary border border-hospital-border hover:bg-hospital-accent/10 hover:border-hospital-accent/50 rounded-xl transition-[transform,background-color,border-color,box-shadow] duration-[250ms] [transition-timing-function:cubic-bezier(0.34,1.56,0.64,1)] hover:-translate-y-0.5 hover:scale-[1.08] active:translate-y-0 active:scale-[0.88] shadow-sm cursor-pointer shrink-0"
+              @click="openDeliveryDetail(delivery.entrega_id)"
+              :aria-label="`Ver detalle de la entrega ${delivery.entrega_id}`"
+            >
+              <i class="bi bi-eye text-sm" aria-hidden="true"></i>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 text-xs pt-2 border-t border-hospital-border/60">
+            <div>
+              <span class="text-hospital-muted block">Fecha de retiro:</span>
+              <span class="text-hospital-strong font-medium">{{ delivery.fecha_retiro }}</span>
+            </div>
+            <div>
+              <span class="text-hospital-muted block">Sector:</span>
+              <span class="text-hospital-strong font-medium truncate">{{ delivery.sector }}</span>
+            </div>
+            <div class="col-span-2 pt-1">
+              <span class="text-hospital-muted block">DNI responsable:</span>
+              <span class="text-hospital-strong font-medium font-mono">{{ delivery.responsable_dni || '—' }}</span>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <!--Paginacion-->
       <nav
         v-if="!loading && !error && pagination.pages > 1"
         class="flex items-center justify-between gap-3 p-4 border-t border-hospital-border"
@@ -226,7 +266,7 @@ onMounted(loadDeliveries);
 
 @keyframes eyeBlink {
   0%, 40%, 55%, 100% { transform: scaleY(1); }
-  47% { transform: scaleY(0.08); }
+  47% { transform: scaleY(0.1); }
 }
 
 @media (prefers-reduced-motion: reduce) {
