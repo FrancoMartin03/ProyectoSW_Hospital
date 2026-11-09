@@ -26,8 +26,8 @@ export const deliveryService = {
     },
 
     //Obtener el resumen de entregas, diferenciando comidas entregadas y no entregadas(autorizadas)
-    async summary(){
-        const response = await api.get('/deliveries/summary/data');
+    async summary(params = {}){
+        const response = await api.get('/deliveries/summary/data', { params });
         return response.data;
     }
 };
