@@ -15,7 +15,9 @@
         </span>
         <span>
           <h4 class="block text-xs font-bold uppercase tracking-wider text-hospital-strong">Panel de Filtros y Búsqueda</h4>
-          <p class="block text-[11px] text-hospital-muted">Filtrá las entregas por fecha, sector o tipo de comida</p>
+          <p class="block text-[11px] text-hospital-muted">
+            {{ dateMode === 'single' ? 'Filtrá el resumen por fecha del pedido, sector o tipo de comida' : 'Filtrá las entregas por rango de fechas, sector o tipo de comida' }}
+          </p>
         </span>
       </span>
       <span class="w-8 h-8 rounded-xl bg-hospital-primary border border-hospital-border text-hospital-muted hover:text-hospital-strong hover:border-hospital-accent transition-all flex items-center justify-center">
@@ -28,9 +30,29 @@
     </button>
 
     <!--Contenido del panel-->
-    <div id="delivery-filters-panel" v-show="isOpen" class="p-6 transition-all duration-300 space-y-5">
-      <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-      <div class="space-y-1.5">
+    <div
+      id="delivery-filters-panel"
+      class="collapse-grid"
+      :class="{ 'is-open': isOpen }"
+      :inert="!isOpen ? '' : null"
+    >
+      <div class="collapse-inner">
+        <div class="p-6 space-y-5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      <div v-if="dateMode === 'single'" class="field filter-item space-y-1.5" style="--i: 0">
+        <label for="delivery-summary-date" class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-hospital-subtle">
+          <i class="bi bi-calendar-event text-hospital-accent" aria-hidden="true"></i> Fecha del pedido
+        </label>
+        <input
+          id="delivery-summary-date"
+          type="date"
+          :value="filters.fecha"
+          class="w-full bg-hospital-primary border border-hospital-border text-hospital-strong text-xs rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-hospital-accent focus:ring-2 focus:ring-hospital-accent/20 hover:border-hospital-accent/40 transition-all shadow-inner"
+          @input="updateFilter('fecha', $event.target.value)"
+        >
+      </div>
+
+      <div v-if="dateMode !== 'single'" class="field filter-item space-y-1.5" style="--i: 0">
         <label for="delivery-date-from" class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-hospital-subtle">
           <i class="bi bi-calendar-event text-hospital-accent" aria-hidden="true"></i> Desde
         </label>
@@ -43,7 +65,7 @@
         >
       </div>
 
-      <div class="space-y-1.5">
+      <div v-if="dateMode !== 'single'" class="field filter-item space-y-1.5" style="--i: 1">
         <label for="delivery-date-to" class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-hospital-subtle">
           <i class="bi bi-calendar-check text-hospital-accent" aria-hidden="true"></i> Hasta
         </label>
@@ -56,7 +78,7 @@
         >
       </div>
 
-      <div class="space-y-1.5">
+      <div class="field filter-item space-y-1.5" :style="{ '--i': dateMode === 'single' ? 1 : 2 }">
         <label for="delivery-sector" class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-hospital-subtle">
           <i class="bi bi-hospital text-hospital-accent" aria-hidden="true"></i> Sector
         </label>
@@ -77,7 +99,7 @@
         </select>
       </div>
 
-      <div class="space-y-1.5">
+      <div class="field filter-item space-y-1.5" :style="{ '--i': dateMode === 'single' ? 2 : 3 }">
         <label for="delivery-meal-type" class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-hospital-subtle">
           <i class="bi bi-cup-hot text-hospital-accent" aria-hidden="true"></i> Tipo de comida
         </label>
@@ -93,24 +115,27 @@
           </option>
         </select>
       </div>
-    </div>
+          </div>
 
-      <div class="flex flex-col-reverse sm:flex-row justify-end items-center gap-3 pt-4 border-t border-hospital-border/50">
-      <button
-        type="button"
-        class="px-5 py-2.5 text-xs font-semibold text-hospital-subtle bg-hospital-primary border border-hospital-border rounded-xl hover:bg-hospital-border/25 hover:border-hospital-accent/40 transition-colors"
-        @click="$emit('reset')"
-      >
-        Limpiar filtros
-      </button>
-      <button
-        type="button"
-        class="px-6 py-2.5 text-xs font-bold text-hospital-on-accent bg-hospital-accent rounded-xl hover:bg-hospital-accent-hover transition-colors"
-        @click="$emit('filter')"
-      >
-        <i class="bi bi-search mr-2" aria-hidden="true"></i>
-        Aplicar filtros
-      </button>
+          <div class="flex flex-col sm:flex-row justify-end items-center gap-3 pt-4 border-t border-hospital-border/50">
+            <button
+              type="button"
+              class="w-full sm:w-auto px-5 py-2.5 text-xs font-semibold text-hospital-subtle bg-hospital-primary border border-hospital-border rounded-xl hover:bg-hospital-border/40 hover:text-hospital-strong transition-all cursor-pointer flex items-center justify-center gap-2 active:scale-95"
+              @click="$emit('reset')"
+            >
+              <i class="bi bi-x-circle text-hospital-muted" aria-hidden="true"></i>
+              Limpiar filtros
+            </button>
+            <button
+              type="button"
+              class="w-full sm:w-auto px-6 py-2.5 text-xs font-bold text-hospital-on-accent bg-hospital-accent rounded-xl hover:bg-hospital-accent-hover cursor-pointer transition-colors flex items-center justify-center gap-2 active:scale-95"
+              @click="$emit('filter')"
+            >
+              <i class="bi bi-search" aria-hidden="true"></i>
+              Aplicar filtros
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   </section>
@@ -121,7 +146,8 @@ import { ref } from 'vue';
 
 const props = defineProps({
   filters: { type: Object, required: true },
-  metadata: { type: Object, required: true }
+  metadata: { type: Object, required: true },
+  dateMode: { type: String, default: 'range', validator: value => ['range', 'single'].includes(value) }
 });
 
 
@@ -134,3 +160,50 @@ function updateFilter(key, value) {
   emit('update:filters', { ...props.filters, [key]: value });
 }
 </script>
+
+<style scoped>
+.collapse-grid {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    grid-template-rows 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.3s ease,
+    visibility 0s linear 0.5s;
+}
+.collapse-grid.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+  transition:
+    grid-template-rows 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.35s ease 0.05s,
+    visibility 0s;
+}
+.collapse-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
+/* ---------- Entrada escalonada de los filtros ---------- */
+.is-open .filter-item {
+  animation: itemIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: calc(var(--i, 0) * 60ms + 120ms);
+}
+@keyframes itemIn {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .collapse-grid,
+  .collapse-grid.is-open {
+    transition: none;
+  }
+
+  .is-open .filter-item {
+    animation: none;
+  }
+}
+</style>
