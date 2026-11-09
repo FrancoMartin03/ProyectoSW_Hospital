@@ -6,6 +6,10 @@ from src.core.modelos.autorizaciones.autorizacion import Autorizacion
 from src.core.modelos.entregas.entrega import Entrega
 from src.core.enums.solicitud_enum import EstadoSolicitud
 from datetime import datetime
+from src.core.modelos.personas.persona import Persona
+from src.core.modelos.personas.tipoPersona import TipoPersona
+from src.core.enums.solicitud_enum import CondicionSolicitud
+from src.core.excepciones.excepciones import ValidationError
 from sqlalchemy import or_, select, func, case, distinct
 
 def parsear_fecha(valor, nombrecampo):
