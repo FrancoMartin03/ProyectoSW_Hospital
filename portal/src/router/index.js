@@ -7,7 +7,6 @@ import PersonnelView from '../modules/personnel/PersonnelView.vue';
 import ListDeliveries from '../modules/deliveries/ListDeliveriesView.vue';
 import RegisterDeliveries from '../modules/deliveries/RegisterDeliveriesView.vue';
 import DeliveriesSummary from '../modules/deliveries/DeliveriesSummaryView.vue';
-import DeliveryDetailView from '../modules/deliveries/DeliveryDetailView.vue';
 import MaintenanceView from '../modules/system/MaintenanceView.vue';
 
 const routes = [
@@ -44,15 +43,6 @@ const routes = [
         meta: {
           title: 'Listado de Entregas',
           roles: ['Sector Comedor','Servicio de Alimentación'],
-        }
-      },
-      {
-        path: 'deliveries/:id',
-        name: 'delivery-detail',
-        component: DeliveryDetailView,
-        meta: {
-          title: 'Detalle de Entrega',
-          roles: ['Sector Comedor','Servicio de Alimentación']
         }
       },
       {

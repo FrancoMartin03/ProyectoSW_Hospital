@@ -1,8 +1,8 @@
 <template>
-  <div class="p-4 md:p-6 space-y-6 text-[#e2e8f0]">
-    <header class="bg-[#0d3330] border border-[#164e4b] rounded-2xl shadow-xl p-5">
-      <h4 class="text-lg font-bold uppercase tracking-wider text-white m-0">Listado de Entregas</h4>
-      <p class="text-[11px] text-gray-400 m-0">
+  <div class="p-4 md:p-6 space-y-6 text-hospital-text">
+    <header class="bg-hospital-secondary border border-hospital-border rounded-2xl shadow-xl p-5">
+      <h4 class="text-lg font-bold uppercase tracking-wider text-hospital-strong m-0">Listado de Entregas</h4>
+      <p class="text-[11px] text-hospital-muted m-0">
         Consultá las comidas entregadas y filtrá por fechas, sector o tipo de comida.
       </p>
     </header>
@@ -15,37 +15,37 @@
       @reset="resetFilters"
     />
 
-    <section class="bg-[#0d3330] border border-[#164e4b] rounded-2xl shadow-xl overflow-hidden">
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 p-5 border-b border-[#164e4b]">
-        <h2 class="text-sm font-bold text-white m-0">Entregas registradas</h2>
-        <span class="text-xs text-[#94a3b8]">
+    <section class="bg-hospital-secondary border border-hospital-border rounded-2xl shadow-xl overflow-hidden">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 p-5 border-b border-hospital-border">
+        <h2 class="text-sm font-bold text-hospital-strong m-0">Entregas registradas</h2>
+        <span class="text-xs text-hospital-muted">
           {{ pagination.total }} {{ pagination.total === 1 ? 'resultado' : 'resultados' }}
         </span>
       </div>
 
-      <div v-if="loading" class="p-10 text-center text-sm text-[#94a3b8]" role="status">
+      <div v-if="loading" class="p-10 text-center text-sm text-hospital-accent" role="status">
         Cargando entregas...
       </div>
 
-      <div v-else-if="error" class="m-5 p-4 rounded-xl border border-red-800 bg-red-950/50 text-red-200 text-sm" role="alert">
+      <div v-else-if="error" class="m-5 p-4 rounded-xl border border-red-800 light:border-red-300 bg-red-950/50 light:bg-red-100 text-red-200 light:text-red-700 text-sm" role="alert">
         {{ error }}
         <button
           type="button"
-          class="ml-3 underline underline-offset-2"
+          class="ml-3 underline underline-offset-2 text-hospital-accent hover:text-hospital-accent-hover"
           @click="loadDeliveries"
         >
           Reintentar
         </button>
       </div>
 
-      <div v-else-if="deliveries.length === 0" class="p-10 text-center text-sm text-[#94a3b8]">
+      <div v-else-if="deliveries.length === 0" class="p-10 text-center text-sm text-hospital-muted">
         No se encontraron entregas con los filtros seleccionados.
       </div>
 
       <div v-else class="overflow-x-auto">
         <table class="w-full text-left border-collapse">
           <thead>
-            <tr class="bg-[#051614]/80 text-xs uppercase tracking-wider text-[#3bf4c7] border-b border-[#164e4b]">
+            <tr class="bg-hospital-primary/80 text-xs uppercase tracking-wider text-hospital-accent border-b border-hospital-border">
               <th class="py-3.5 px-5 font-bold">Fecha de retiro</th>
               <th class="py-3.5 px-5 font-bold">Sector</th>
               <th class="py-3.5 px-5 font-bold">Tipo de comida</th>
@@ -53,26 +53,28 @@
               <th class="py-3.5 px-5 text-right font-bold">Detalle</th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-[#164e4b]/40 text-sm">
+          <tbody class="divide-y divide-hospital-border/40 text-sm">
             <tr
               v-for="delivery in deliveries"
               :key="delivery.entrega_id"
-              class="hover:bg-[#3bf4c7]/5 transition-colors"
+              class="hover:bg-hospital-accent/5 transition-colors"
             >
-              <td class="py-3.5 px-5 text-white">{{ delivery.fecha_retiro }}</td>
-              <td class="py-3.5 px-5 text-[#cbd5e1]">{{ delivery.sector }}</td>
-              <td class="py-3.5 px-5 text-[#cbd5e1]">{{ delivery.tipo_comida || '—' }}</td>
-              <td class="py-3.5 px-5 font-mono text-[#cbd5e1]">
+              <td class="py-3.5 px-5 text-hospital-strong">{{ delivery.fecha_retiro }}</td>
+              <td class="py-3.5 px-5 text-hospital-subtle">{{ delivery.sector }}</td>
+              <td class="py-3.5 px-5 text-hospital-subtle">{{ delivery.tipo_comida || '—' }}</td>
+              <td class="py-3.5 px-5 font-mono text-hospital-subtle">
                 {{ delivery.responsable_dni || '—' }}
               </td>
               <td class="py-3.5 px-5 text-right">
-                <RouterLink
-                  :to="{ name: 'delivery-detail', params: { id: delivery.entrega_id } }"
-                  class="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-[#164e4b] text-[#3bf4c7] hover:bg-[#164e4b]/50 transition-colors"
+                <button
+                  v-if="authStore.hasPermission('listar_entregas_detalle')"
+                  type="button"
+                  class="delivery-detail-button p-2 text-hospital-accent bg-hospital-primary border border-hospital-border hover:bg-hospital-accent/10 hover:border-hospital-accent/50 rounded-xl transition-[transform,background-color,border-color,box-shadow] duration-[250ms] [transition-timing-function:cubic-bezier(0.34,1.56,0.64,1)] hover:-translate-y-0.5 hover:scale-[1.08] active:translate-y-0 active:scale-[0.88]"
+                  @click="openDeliveryDetail(delivery.entrega_id)"
                   :aria-label="`Ver detalle de la entrega ${delivery.entrega_id}`"
                 >
                   <i class="bi bi-eye" aria-hidden="true"></i>
-                </RouterLink>
+                </button>
               </td>
             </tr>
           </tbody>
@@ -81,23 +83,23 @@
 
       <nav
         v-if="!loading && !error && pagination.pages > 1"
-        class="flex items-center justify-between gap-3 p-4 border-t border-[#164e4b]"
+        class="flex items-center justify-between gap-3 p-4 border-t border-hospital-border"
         aria-label="Paginación de entregas"
       >
         <button
           type="button"
-          class="px-3 py-2 rounded-lg border border-[#164e4b] text-sm text-white disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[#164e4b]/50"
+          class="px-3 py-2 rounded-lg border border-hospital-border text-sm text-hospital-strong disabled:opacity-40 disabled:cursor-not-allowed hover:bg-hospital-border/25 hover:border-hospital-accent/50"
           :disabled="pagination.current_page <= 1"
           @click="changePage(pagination.current_page - 1)"
         >
           Anterior
         </button>
-        <span class="text-xs text-[#94a3b8]">
+        <span class="text-xs text-hospital-muted">
           Página {{ pagination.current_page }} de {{ pagination.pages }}
         </span>
         <button
           type="button"
-          class="px-3 py-2 rounded-lg border border-[#164e4b] text-sm text-white disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[#164e4b]/50"
+          class="px-3 py-2 rounded-lg border border-hospital-border text-sm text-hospital-strong disabled:opacity-40 disabled:cursor-not-allowed hover:bg-hospital-border/25 hover:border-hospital-accent/50"
           :disabled="pagination.current_page >= pagination.pages"
           @click="changePage(pagination.current_page + 1)"
         >
@@ -106,14 +108,22 @@
       </nav>
     </section>
   </div>
+
+  <DeliveryDetailModal
+    :is-open="isDetailModalOpen"
+    :delivery-id="selectedDeliveryId"
+    @close="closeDeliveryDetail"
+  />
 </template>
 
 <script setup>
 import { onMounted, reactive, ref } from 'vue';
-import { RouterLink } from 'vue-router';
 import { deliveryService } from '../../services/deliveryService';
 import DeliveriesFilters from './DeliveriesFilters.vue';
+import DeliveryDetailModal from './DeliveryDetailModal.vue';
+import { useAuthStore } from '../../stores/authStore';
 
+const authStore = useAuthStore();
 const filters = reactive({
   fecha_desde: '',
   fecha_hasta: '',
@@ -129,6 +139,8 @@ const metadata = reactive({
 const deliveries = ref([]);
 const loading = ref(false);
 const error = ref('');
+const isDetailModalOpen = ref(false);
+const selectedDeliveryId = ref(null);
 const pagination = reactive({
   total: 0,
   pages: 1,
@@ -188,5 +200,38 @@ function changePage(page) {
   loadDeliveries();
 }
 
+function openDeliveryDetail(deliveryId) {
+  selectedDeliveryId.value = deliveryId;
+  isDetailModalOpen.value = true;
+}
+
+function closeDeliveryDetail() {
+  isDetailModalOpen.value = false;
+  selectedDeliveryId.value = null;
+}
+
 onMounted(loadDeliveries);
 </script>
+
+<style scoped>
+.delivery-detail-button:hover i {
+  animation: eyeBlink 0.6s ease;
+}
+
+.delivery-detail-button i {
+  display: inline-block;
+  transform-origin: center;
+  -webkit-text-stroke: 0.25px currentColor;
+}
+
+@keyframes eyeBlink {
+  0%, 40%, 55%, 100% { transform: scaleY(1); }
+  47% { transform: scaleY(0.08); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .delivery-detail-button:hover i {
+    animation: none;
+  }
+}
+</style>
