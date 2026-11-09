@@ -35,7 +35,7 @@ def validar_sin_activos_para_desactivar(sector_id: int, nuevos_ids: set[int] | l
   # Consulta optimizada que evalúa en una sola pasada si existe alguno
   tiene_activos = db.session.scalar(select(or_(hay_usuarios_activos, hay_personas_activas)))
   if tiene_activos or len(ids_set) > 0:
-    raise ValueError( "No se puede desactivar ni eliminar el sector porque tiene usuarios y/o personal activos asignados. Desasigne o inhabilite al personal antes de desactivarlo.")
+    raise ConflictError( "No se puede desactivar ni eliminar el sector porque tiene usuarios y/o personal activos asignados. Desasigne o inhabilite al personal antes de desactivarlo.")
 
 class SectorService:
     @staticmethod
@@ -74,21 +74,21 @@ class SectorService:
         luego se envia la consulta a la base de datos y se hace commit, en caso de error se hace rollback"""
         # --Validacion sobre nombre --#
         if not dto.nomb:
-            raise ValueError("Debe ingresar un nombre de sector")
+            raise ValidationError("Debe ingresar un nombre de sector")
         nombre_limpio=dto.nomb.strip()
         if len(nombre_limpio) > 100:
-            raise ValueError("El nombre ingresado supera los caracateres maximos(100)")
-
-        if not nombre_limpio.replace(" ", "").isalpha(): #valida formato
-            raise ValueError("El nombre del sector solo puede contener letras y espacios.")
+            raise ValidationError("El nombre ingresado supera los caracateres maximos(100)")
+        # Permite letras (con tildes y ñ/Ñ), dígitos, espacios, puntos y paréntesis con ese patrón
+        if not re.match(r'^[a-zA-ZáéíóúÁÉÍÓÚñÑ0-9\s().]+$', nombre_limpio):
+            raise ValidationError("El nombre del sector solo puede contener letras, números, espacios, puntos y paréntesis.")
         
         control = db.session.scalar(select(Sector).where(func.lower(Sector.nombre) == nombre_limpio.lower()))
         if control is not None:
-            raise ValueError("Este nombre de sector ya está siendo utilizado")
+            raise ConflictError("Este nombre de sector ya está siendo utilizado")
         # --Validacion descripcion --#
         desc_limpia = dto.desc.strip() if dto.desc else None
         if desc_limpia and len(desc_limpia) > 255:
-            raise ValueError("La descripcion supera los caracteres maximos(255)")
+            raise ValidationError("La descripcion supera los caracteres maximos(255)")
         # -- Validacion jefes de servicio --#
         usuarios_jefes: list[Usuario] = []
         if dto.jefes_ids:
@@ -104,19 +104,19 @@ class SectorService:
 
             # Validar que existan todos los IDs recibidos
             if len(usuarios_encontrados) != len(ids_unicos):
-                raise ValueError("Uno o más de los Jefes de Servicio seleccionados no existen.")
+                raise ValidationError("Uno o más de los Jefes de Servicio seleccionados no existen.")
 
             for us in usuarios_encontrados:
                 #  Validar que tengan rol 'Jefe de Servicio'
                 if us.rol.nombre.strip().lower() != "jefe de servicio":
-                    raise ValueError(f"El usuario '{us.nombreCompleto}' no posee el rol de Jefe de Servicio.")
+                    raise ValidationError(f"El usuario '{us.nombreCompleto}' no posee el rol de Jefe de Servicio.")
                 #para ver si el jefe no está deshabilitado
                 if not us.habilitado:
-                    raise ValueError(f"El usuario '{us.nombreCompleto}' está deshabilitado y no puede ser asignado.")
+                    raise ValidationError(f"El usuario '{us.nombreCompleto}' está deshabilitado y no puede ser asignado.")
 
                 #  Validar que no pertenezcan ya a otro sector
                 if us.sector_id is not None:
-                    raise ValueError(f"El usuario '{us.nombreCompleto}' ya se encuentra asignado a otro sector.")
+                    raise ConflictError(f"El usuario '{us.nombreCompleto}' ya se encuentra asignado a otro sector.")
 
             usuarios_jefes = usuarios_encontrados
         #instancio
@@ -151,9 +151,10 @@ class SectorService:
         nombre = filters.get("nombre")
         if nombre:
             nombre_limpio=nombre.strip()
-            if not nombre_limpio.replace(" ", "").isalpha(): #valida formato
-                        raise ValueError("El nombre del sector solo puede contener letras y espacios.")
-            consulta = consulta.where(Sector.nombre == nombre_limpio)
+            # Permite letras (con tildes y ñ/Ñ), dígitos, espacios, puntos y paréntesis con ese patrón
+            if not re.match(r'^[a-zA-ZáéíóúÁÉÍÓÚñÑ0-9\s().]+$', nombre_limpio):
+                raise ValidationError("El nombre del sector solo puede contener letras, números, espacios, puntos y paréntesis.")
+            consulta = consulta.where(func.lower(Sector.nombre) == nombre_limpio.lower())
 
         jefe_id = filters.get("jefe_id")
         if jefe_id is not None: #valido que el id de jefe exista y que el
@@ -161,7 +162,7 @@ class SectorService:
             .where(Usuario.user_id == jefe_id,func.trim(func.lower(Rol.nombre)) == "jefe de servicio",)
             )
             if not jefe:
-                raise ValueError("El Jefe de Servicio seleccionado no existe.")
+                raise ValidationError("El Jefe de Servicio seleccionado no existe.")
             consulta = consulta.join(Sector.usuarios).where(Usuario.user_id == jefe_id)
 
         columnas_orden = {
@@ -183,10 +184,6 @@ class SectorService:
         try:
             consulta_total = select(func.count()).select_from(consulta.subquery())
             total = db.session.execute(consulta_total).scalar_one()
-        except Exception as exc:
-            raise ValueError("Error al obtener el total de sectores: "+ str(exc))
-        
-        try:
             consulta_paginada = consulta.offset((page - 1) * per_page).limit(per_page)
             sectores_db = db.session.execute(consulta_paginada).scalars().all()
         except Exception as exc:
@@ -207,6 +204,10 @@ class SectorService:
         """obtiene un sector por su id, si hay error levanta una excepcion y devuelve un dto"""
         try:
             sector=db.session.get(Sector, sector_id)
+            if not sector:
+                raise NotFoundError(f"No se encontró el sector con ID {sector_id}.")
+        except NotFoundError:
+            raise #esto para tener la excepcion si hay algun error 500, sino no ponía un try/except
         except Exception as exc:
             raise ValueError("Error al obtener el sector: "+ str(exc))
         return SectorEntregaDTO.from_entity(sector) if sector else None
@@ -217,32 +218,18 @@ class SectorService:
           luego se arma la consulta, se define la paginacion y se devuelven los datos necesarios"""
         page=max(page or 1, 1)
         per_page= min(max(per_page or 25, 1), 25)
-        #parsear_fecha, lo parsea y luego valida el formato
-        fecha_val=parsear_fecha(filters.get("fecha"), "Fecha")
-        if fecha_val> date.today():
-            raise ValueError("La fecha ingresada aún no sucedió")
         consulta=(
             select(Persona)
-            .distinct()
             .options(joinedload(Persona.tipo))
-            .join(HistorialSector, Persona.dni == HistorialSector.persona_dni)
             .where(
-                HistorialSector.sector_id==filters["sector"],
+                Persona.sector_id==filters["sector"],
                 Persona.activo == True,
-                func.date(HistorialSector.fecha_desde) <= fecha_val,
-                or_(HistorialSector.fecha_hasta.is_(None),
-                    func.date(HistorialSector.fecha_hasta) >= fecha_val
-                )
             )
+            .order_by(Persona.nombreCompleto)
         )
         try:
             consulta_total = select(func.count()).select_from(consulta.subquery()) #total para paginacion
             total = db.session.execute(consulta_total).scalar_one()
-        except Exception as exc:
-            raise ValueError("Error al obtener el total del personal del sector: "+ str(exc))
-
-        #paginacion  
-        try: 
             consulta_paginada = consulta.offset((page - 1) * per_page).limit(per_page)
             personas_db = db.session.execute(consulta_paginada).scalars().all()
         except Exception as exc:
@@ -253,7 +240,6 @@ class SectorService:
             for persona in personas_db
         ]
         total_pages = math.ceil(total / per_page) if per_page > 0 else 1
-
         return {
             "total": total,
             "pages": total_pages,
@@ -271,12 +257,13 @@ class SectorService:
             return None
         # -- Validaciones del Nombre -- 
         if not dto.nomb or not dto.nomb.strip():
-            raise ValueError("Debe ingresar un nombre de sector.")
+            raise ValidationError("Debe ingresar un nombre de sector.")
         nombre_limpio = dto.nomb.strip()
         if len(nombre_limpio) > 100:
-            raise ValueError("El nombre no puede superar los 100 caracteres.")
-        if not nombre_limpio.replace(" ", "").isalpha():
-            raise ValueError("El nombre del sector solo puede contener letras y espacios.")
+            raise ValidationError("El nombre no puede superar los 100 caracteres.")
+        # Permite letras (con tildes y ñ/Ñ), dígitos, espacios, puntos y paréntesis con ese patrón
+        if not re.match(r'^[a-zA-ZáéíóúÁÉÍÓÚñÑ0-9\s().]+$', nombre_limpio):
+            raise ValidationError("El nombre del sector solo puede contener letras, números, espacios, puntos y paréntesis.")
         # Validar unicidad excluyendo el propio sector que se está editando
         sector_existente = db.session.scalar(
             select(Sector).where(
@@ -285,11 +272,11 @@ class SectorService:
             )
         )
         if sector_existente:
-            raise ValueError(f"Ya existe otro sector con el nombre '{nombre_limpio}'.")
+            raise ConflictError(f"Ya existe otro sector con el nombre '{nombre_limpio}'.")
         #  Validaciones de Descripción
         desc_limpia = dto.desc.strip() if dto.desc else None #esto por si se envia un string vacio
         if desc_limpia and len(desc_limpia) > 255:
-            raise ValueError("La descripcion supera los caracteres maximos(255)")
+            raise ValidationError("La descripcion supera los caracteres maximos(255)")
         # Validación de los Jefes Seleccionados
         nuevos_ids = set(dto.jefes_ids)
         usuarios_nuevos: list[Usuario] = []
@@ -301,15 +288,15 @@ class SectorService:
             )
             usuarios_nuevos = list(db.session.scalars(consulta).all())
             if len(usuarios_nuevos) != len(nuevos_ids):
-                raise ValueError("Uno o más jefes seleccionados no existen.")
+                raise ValidationError("Uno o más jefes seleccionados no existen.")
             for usr in usuarios_nuevos:
-                if not usr.habilitado:
-                    raise ValueError(f"El usuario '{usr.nombreCompleto}' está deshabilitado.")
+                if not usr.habilitado: #los dos primeros los pongo como validacion porque es sobre datos del form, el otro conflicto pq tiene que ver mas con la base
+                    raise ValidationError(f"El usuario '{usr.nombreCompleto}' está deshabilitado.")
                 if usr.rol.nombre.strip().lower() != "jefe de servicio":
-                    raise ValueError(f"El usuario '{usr.nombreCompleto}' no posee el rol 'Jefe de Servicio'.")
+                    raise ValidationError(f"El usuario '{usr.nombreCompleto}' no posee el rol 'Jefe de Servicio'.")
                 # Un jefe no puede pertenecer a OTRO sector que no sea este
                 if usr.sector_id is not None and usr.sector_id != dto.sector_id:
-                    raise ValueError(f"El usuario '{usr.nombreCompleto}' ya pertenece a otro sector.")
+                    raise ConflictError(f"El usuario '{usr.nombreCompleto}' ya pertenece a otro sector.")
         # -- Verificacion para activos -- 
         if sector.activo and not dto.activo:
             validar_sin_activos_para_desactivar(dto.sector_id,usuarios_nuevos)
@@ -342,7 +329,7 @@ class SectorService:
         en caso de solo tener pedidos se desactiva, sino tiene nada asociado se elimina y si ocurre algun error se levanta excepcion"""
         sector=db.session.get(Sector, sector_id)
         if not sector:
-            return None
+            raise NotFoundError(f"No se encontró el sector con ID {sector_id}.")
         validar_sin_activos_para_desactivar(sector_id) #movi aca esto para ver personal o usuario
         #aca veo si tiene pedidos, usuarios o personas (por si están inactivas)
         hay_pedidos = select(1).where(Pedido.sector_id == sector_id).exists()
@@ -355,7 +342,7 @@ class SectorService:
         )
         if tiene_asociados:
             if not sector.activo:
-                raise ValueError("El sector ya se encuentra inactivo y no se puede eliminar definitivamente porque posee registros históricos asociados.")
+                raise ConflictError("El sector ya se encuentra inactivo y no se puede eliminar definitivamente porque posee registros históricos asociados.")
             try:
                 sector.activo = False
                 sector.ultimaModificacion = datetime.now()
@@ -371,3 +358,14 @@ class SectorService:
         except Exception:
             db.session.rollback()
             raise ValueError("Ocurrió un error al intentar eliminar el sector de la base de datos.")
+
+    @staticmethod
+    def get_jefes_de_servicio():
+        """Obtiene la lista completa de usuarios con el rol 'Jefe de Servicio' ordenados por nombre."""
+        consulta = (
+            select(Usuario)
+            .join(Usuario.rol)
+            .where(func.trim(func.lower(Rol.nombre)) == "jefe de servicio")
+            .order_by(Usuario.nombreCompleto.asc())
+        )
+        return list(db.session.scalars(consulta).all())
