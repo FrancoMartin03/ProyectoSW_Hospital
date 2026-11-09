@@ -65,7 +65,7 @@ SELECT r.rol_id, p.permiso_id
 FROM rol r, permiso p
 WHERE r.nombre = 'Jefe de Servicio' 
   AND p."nombrePermiso" IN (
-      'gestionar_personal', 'gestionar_pedidos', 'ver_reportes', 
+      'crear_personal', 'listar_personal', 'editar_personal', 'eliminar_personal', 'gestionar_pedidos', 'ver_reportes', 
       'ver_configuracion_general', 'ver_cupos', 'summary_index', 
       'summary_requests_show', 'sector_show', 'sector_personnel'
   )
@@ -77,7 +77,7 @@ SELECT r.rol_id, p.permiso_id
 FROM rol r, permiso p
 WHERE r.nombre = 'Servicio de Alimentación' 
   AND p."nombrePermiso" IN (
-      'gestionar_personal', 'gestionar_cupos', 'authorization_index', 'authorization_show',
+      'listar_personal', 'gestionar_cupos', 'authorization_index', 'authorization_show',
       'authorization_update', 'authorization_reject', 'authorization_dates_index',
       'resident_lunch_new', 'ver_reportes',
       'ver_configuracion_general', 'gestionar_entregas/pedidos', 'registrar_entregas', 

@@ -1,37 +1,88 @@
 <!-- src/modules/summaries/SummariesView.vue -->
 <template>
-  <div class="p-4 md:p-6 space-y-6 text-[#e2e8f0] animate-fadeIn">
-    <div class="space-y-6">
+  <div 
+    @mousemove="handleMouseMove"
+    class="p-4 md:p-6 space-y-6 text-hospital-text animate-fadeIn relative min-h-full overflow-hidden"
+  >
+    <!-- FONDO INTERACTIVO AVANZADO -->
+    <div class="absolute inset-0 app-grid pointer-events-none z-0"></div>
+    <div 
+      class="pointer-events-none fixed inset-0 transition-opacity duration-300 z-0"
+      :style="{
+        background: `radial-gradient(600px circle at ${mouseX}px ${mouseY}px, var(--spotlight), transparent 40%)`
+      }"
+    ></div>
+    <div class="absolute top-10 left-10 w-72 h-72 bg-hospital-accent/10 rounded-full blur-[100px] pointer-events-none animate-float-slow z-0"></div>
+    <div class="absolute bottom-10 right-10 w-96 h-96 bg-hospital-border/40 rounded-full blur-[120px] pointer-events-none animate-float-reverse z-0"></div>
+
+    <div class="relative z-10 space-y-6">
       
       <!-- ENCABEZADO Y ACCIONES -->
-      <header class="bg-[#0d3330] border border-[#164e4b] rounded-2xl shadow-xl p-5 flex flex-col sm:flex-row justify-between items-sm-center gap-4 transition-all duration-300 hover:border-[#3bf4c7]/30">
+      <header class="anim-rise bg-hospital-secondary/90 backdrop-blur-md border border-hospital-border rounded-2xl shadow-xl p-5 relative z-20 flex flex-col sm:flex-row justify-between sm:items-center gap-4 transition-all duration-300 hover:border-hospital-accent/30 hover:shadow-2xl" style="--d: 0ms">
         <div>
-          <h5 class="text-xl font-bold text-white mb-1 tracking-tight">Resúmenes y Reportes</h5>
-          <p class="text-[#cbd5e1] text-sm m-0">Métricas analíticas de solicitudes, autorizaciones y entregas de comida.</p>
+          <h5 class="text-xl font-bold text-hospital-strong mb-1 tracking-tight">Resúmenes y Reportes</h5>
+          <p class="text-hospital-subtle text-sm m-0">Métricas analíticas de solicitudes, autorizaciones y entregas de comida.</p>
         </div>
-        <div class="flex items-center gap-2">
-          <!-- Botón Exportar a CSV (Sólo visible si tiene el rol o permiso adecuado) -->
-          <button 
-            v-if="canExportCsv" 
-            type="button" 
-            class="px-4 py-2 text-xs md:text-sm font-semibold text-white bg-[#051614] border border-[#164e4b] rounded-xl hover:bg-[#164e4b]/50 hover:border-[#3bf4c7]/50 transition-all duration-200 flex items-center gap-2 cursor-pointer shadow-sm active:scale-95 disabled:opacity-40" 
-            :disabled="exportingCsv"
-            @click="handleExportCsv"
-          >
-            <i v-if="!exportingCsv" class="bi bi-file-earmark-spreadsheet-fill text-[#3bf4c7]"></i>
-            <div v-else class="w-4 h-4 border-2 border-[#3bf4c7] border-t-transparent rounded-full animate-spin"></div>
-            {{ exportingCsv ? 'Generando CSV...' : 'Exportar CSV' }}
-          </button>
+        <div class="flex items-center gap-2 w-full sm:w-auto">
+          <!-- Selector de exportación (Estructura base sin la lógica anterior) -->
+          <div ref="exportMenuRef" class="relative w-full sm:w-auto">
+            <button
+              type="button"
+              class="btn-fx w-full sm:w-auto px-4 py-2 text-xs md:text-sm font-semibold text-hospital-strong bg-hospital-primary border border-hospital-border rounded-xl hover:bg-hospital-border/50 hover:border-hospital-accent/50 transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer shadow-sm active:scale-95"
+              :class="isExportOpen ? 'border-hospital-accent/60 bg-hospital-border/40' : ''"
+              aria-haspopup="menu"
+              :aria-expanded="isExportOpen"
+              @click="isExportOpen = !isExportOpen"
+            >
+              <i class="bi bi-download text-hospital-accent"></i>
+              Exportar
+              <i class="bi bi-chevron-down text-[10px] transition-transform duration-300" :class="{ 'rotate-180': isExportOpen }"></i>
+            </button>
+
+            <Transition name="export-menu">
+              <div
+                v-if="isExportOpen"
+                role="menu"
+                class="export-menu absolute right-0 mt-2 w-full sm:w-72 z-30 bg-hospital-secondary border border-hospital-border rounded-xl overflow-hidden p-2 space-y-1"
+              >
+                <p class="px-3 pt-2 pb-1 text-[11px] font-bold uppercase tracking-wider text-hospital-muted m-0">Exportar como</p>
+                <button
+                  type="button"
+                  role="menuitem"
+                  class="w-full text-left px-3 py-2 text-sm text-hospital-strong rounded-lg hover:bg-hospital-soft/60 transition-colors flex items-center gap-2.5 cursor-pointer"
+                  @click="isExportOpen = false"
+                >
+                  <i class="bi bi-file-earmark-spreadsheet text-hospital-accent"></i> CSV
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  class="w-full text-left px-3 py-2 text-sm text-hospital-strong rounded-lg hover:bg-hospital-soft/60 transition-colors flex items-center gap-2.5 cursor-pointer"
+                  @click="isExportOpen = false"
+                >
+                  <i class="bi bi-file-earmark-excel text-hospital-accent"></i> Excel (XLSX)
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  class="w-full text-left px-3 py-2 text-sm text-hospital-strong rounded-lg hover:bg-hospital-soft/60 transition-colors flex items-center gap-2.5 cursor-pointer"
+                  @click="isExportOpen = false"
+                >
+                  <i class="bi bi-file-earmark-pdf text-hospital-accent"></i> PDF
+                </button>
+              </div>
+            </Transition>
+          </div>
         </div>
       </header>
 
       <!-- NAVEGACIÓN DE PESTAÑAS (SOLICITUDES / AUTORIZACIONES / ENTREGAS) -->
-      <div class="flex flex-wrap gap-2 border-b border-[#164e4b] pb-3">
+      <div class="anim-rise flex flex-wrap gap-2 border-b border-hospital-border pb-3" style="--d: 60ms">
         <button 
           v-if="authStore.hasPermission('summary_requests_show')"
           type="button" 
-          class="px-5 py-2.5 rounded-xl text-xs md:text-sm font-bold transition-all cursor-pointer flex items-center gap-2"
-          :class="activeTab === 'requests' ? 'bg-[#3bf4c7] text-[#051614] shadow-md shadow-[#3bf4c7]/20' : 'bg-[#0d3330] text-gray-300 border border-[#164e4b] hover:bg-[#164e4b]/40'"
+          class="btn-fx px-5 py-2.5 rounded-xl text-xs md:text-sm font-bold transition-all cursor-pointer flex items-center gap-2"
+          :class="activeTab === 'requests' ? 'bg-hospital-accent text-hospital-on-accent shadow-md shadow-hospital-accent/20' : 'bg-hospital-secondary text-hospital-subtle border border-hospital-border hover:bg-hospital-border/40 hover:text-hospital-strong'"
           @click="changeTab('requests')"
         >
           <i class="bi bi-card-checklist"></i> Solicitudes
@@ -40,8 +91,8 @@
         <button 
           v-if="authStore.hasPermission('summary_autorizations_show')"
           type="button" 
-          class="px-5 py-2.5 rounded-xl text-xs md:text-sm font-bold transition-all cursor-pointer flex items-center gap-2"
-          :class="activeTab === 'authorizations' ? 'bg-[#3bf4c7] text-[#051614] shadow-md shadow-[#3bf4c7]/20' : 'bg-[#0d3330] text-gray-300 border border-[#164e4b] hover:bg-[#164e4b]/40'"
+          class="btn-fx px-5 py-2.5 rounded-xl text-xs md:text-sm font-bold transition-all cursor-pointer flex items-center gap-2"
+          :class="activeTab === 'authorizations' ? 'bg-hospital-accent text-hospital-on-accent shadow-md shadow-hospital-accent/20' : 'bg-hospital-secondary text-hospital-subtle border border-hospital-border hover:bg-hospital-border/40 hover:text-hospital-strong'"
           @click="changeTab('authorizations')"
         >
           <i class="bi bi-check-circle"></i> Autorizaciones
@@ -50,8 +101,8 @@
         <button 
           v-if="authStore.hasPermission('summary_deliveries_show')"
           type="button" 
-          class="px-5 py-2.5 rounded-xl text-xs md:text-sm font-bold transition-all cursor-pointer flex items-center gap-2"
-          :class="activeTab === 'deliveries' ? 'bg-[#3bf4c7] text-[#051614] shadow-md shadow-[#3bf4c7]/20' : 'bg-[#0d3330] text-gray-300 border border-[#164e4b] hover:bg-[#164e4b]/40'"
+          class="btn-fx px-5 py-2.5 rounded-xl text-xs md:text-sm font-bold transition-all cursor-pointer flex items-center gap-2"
+          :class="activeTab === 'deliveries' ? 'bg-hospital-accent text-hospital-on-accent shadow-md shadow-hospital-accent/20' : 'bg-hospital-secondary text-hospital-subtle border border-hospital-border hover:bg-hospital-border/40 hover:text-hospital-strong'"
           @click="changeTab('deliveries')"
         >
           <i class="bi bi-box-seam"></i> Entregas
@@ -60,6 +111,8 @@
 
       <!-- PANEL DE FILTROS -->
       <SummaryFilters 
+        class="anim-rise"
+        style="--d: 120ms"
         v-model:filters="filters" 
         :metadata="metadata" 
         @filter="loadData" 
@@ -68,10 +121,10 @@
       />
 
       <!-- TABLA Y PAGINACIÓN -->
-      <section class="bg-[#0d3330] border border-[#164e4b] rounded-2xl shadow-xl overflow-hidden">
+      <section class="anim-rise bg-hospital-secondary/90 backdrop-blur-md border border-hospital-border rounded-2xl shadow-xl overflow-hidden" style="--d: 180ms">
         
-        <div v-if="loading" class="flex flex-col items-center justify-center py-16 gap-3 text-[#3bf4c7]">
-          <div class="w-8 h-8 border-3 border-[#3bf4c7] border-t-transparent rounded-full animate-spin"></div>
+        <div v-if="loading" class="flex flex-col items-center justify-center py-16 gap-3 text-hospital-accent">
+          <div class="w-8 h-8 border-3 border-hospital-accent border-t-transparent rounded-full animate-spin"></div>
           <span class="text-xs font-semibold">Procesando consulta y construyendo reporte...</span>
         </div>
 
@@ -82,12 +135,12 @@
         />
 
         <!-- FOOTER Y PAGINACIÓN -->
-        <footer class="bg-[#051614]/70 py-3.5 px-5 border-t border-[#164e4b] flex flex-col sm:flex-row justify-between items-center gap-3">
+        <footer class="bg-hospital-primary/70 py-3.5 px-5 border-t border-hospital-border flex flex-col sm:flex-row justify-between items-center gap-3">
           <div class="flex items-center gap-2">
-            <label for="selectPerPage" class="text-xs text-[#cbd5e1] mb-0 font-medium">Mostrar:</label>
+            <label for="selectPerPage" class="text-xs text-hospital-subtle mb-0 font-medium">Mostrar:</label>
             <select 
               id="selectPerPage" 
-              class="bg-[#051614] border border-[#164e4b] text-white text-xs rounded-xl px-3 py-1.5 focus:outline-none focus:border-[#3bf4c7] cursor-pointer" 
+              class="bg-hospital-primary border border-hospital-border text-hospital-strong text-xs rounded-xl px-3 py-1.5 focus:outline-none focus:border-hospital-accent cursor-pointer transition-all" 
               v-model="summaryStore.perPage" 
               @change="loadData"
             >
@@ -97,14 +150,14 @@
               <option value="20">20</option>
               <option value="25">25</option>
             </select>
-            <span class="text-xs text-gray-400">registros</span>
+            <span class="text-xs text-hospital-muted">registros</span>
           </div>
 
           <nav v-if="summaryStore.totalPages > 1" class="m-0">
             <ul class="flex items-center gap-1.5 m-0 list-none">
               <li>
                 <button 
-                  class="px-3 py-1.5 text-xs font-medium rounded-xl bg-[#051614] border border-[#164e4b] text-white hover:bg-[#164e4b]/60 disabled:opacity-40 cursor-pointer transition-all active:scale-95"
+                  class="page-btn px-3 py-1.5 text-xs font-medium rounded-xl bg-hospital-primary border border-hospital-border text-hospital-strong hover:bg-hospital-border/60 disabled:opacity-40 cursor-pointer transition-all active:scale-95"
                   :disabled="summaryStore.currentPage === 1"
                   @click="changePage(summaryStore.currentPage - 1)"
                 >
@@ -113,8 +166,8 @@
               </li>
               <li v-for="page_num in summaryStore.totalPages" :key="page_num">
                 <button 
-                  class="px-3 py-1.5 text-xs font-bold rounded-xl border transition-all cursor-pointer active:scale-95"
-                  :class="page_num === summaryStore.currentPage ? 'bg-[#3bf4c7] text-[#051614] border-[#3bf4c7] shadow-sm' : 'bg-[#051614] border-[#164e4b] text-white hover:bg-[#164e4b]/60'"
+                  class="page-btn px-3 py-1.5 text-xs font-bold rounded-xl border transition-all cursor-pointer active:scale-95"
+                  :class="page_num === summaryStore.currentPage ? 'page-active bg-hospital-accent text-hospital-on-accent border-hospital-accent shadow-sm' : 'bg-hospital-primary border-hospital-border text-hospital-strong hover:bg-hospital-border/60'"
                   @click="changePage(page_num)"
                 >
                   {{ page_num }}
@@ -122,7 +175,7 @@
               </li>
               <li>
                 <button 
-                  class="px-3 py-1.5 text-xs font-medium rounded-xl bg-[#051614] border border-[#164e4b] text-white hover:bg-[#164e4b]/60 disabled:opacity-40 cursor-pointer transition-all active:scale-95"
+                  class="page-btn px-3 py-1.5 text-xs font-medium rounded-xl bg-hospital-primary border border-hospital-border text-hospital-strong hover:bg-hospital-border/60 disabled:opacity-40 cursor-pointer transition-all active:scale-95"
                   :disabled="summaryStore.currentPage === summaryStore.totalPages"
                   @click="changePage(summaryStore.currentPage + 1)"
                 >
@@ -149,7 +202,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted } from 'vue';
+import { ref, reactive, onMounted, onBeforeUnmount } from 'vue';
 import { useSummaryStore } from '../../stores/summaryStore';
 import { useAuthStore } from '../../stores/authStore';
 import { summaryService } from '../../services/summaryService';
@@ -163,7 +216,8 @@ const authStore = useAuthStore();
 
 const activeTab = ref('requests'); // 'requests', 'authorizations', 'deliveries'
 const loading = ref(false);
-const exportingCsv = ref(false);
+const isExportOpen = ref(false);
+const exportMenuRef = ref(null);
 
 const filters = reactive({
   agrupamiento: '',
@@ -181,6 +235,15 @@ const metadata = reactive({
   tipos_menu: []
 });
 
+// Coordenadas del mouse para el spotlight interactivo
+const mouseX = ref(0);
+const mouseY = ref(0);
+
+const handleMouseMove = (e) => {
+  mouseX.value = e.clientX;
+  mouseY.value = e.clientY;
+};
+
 // Modal de alerta o mensaje de error
 const isConfirmationModalOpen = ref(false);
 const confirmationTitle = ref('');
@@ -194,11 +257,6 @@ const showConfirmation = (title, message, isError = false) => {
   isConfirmationModalOpen.value = true;
 };
 
-// Rol requerido según backend para la descarga CSV
-const canExportCsv = computed(() => {
-  return authStore.user?.rol?.nombre === 'Servicio de Alimentación';
-});
-
 // Cargar los metadatos para sectores y tipos de menú
 const fetchMetadata = async () => {
   try {
@@ -210,19 +268,20 @@ const fetchMetadata = async () => {
   }
 };
 
+// Arma los parámetros de consulta solo con los filtros completados
+const FILTER_KEYS = ['agrupamiento', 'fecha_desde', 'fecha_hasta', 'sector', 'tipo_comida', 'estado', 'tipo_menu', 'condicion'];
+const buildQueryParams = (extra = {}) => {
+  const params = { ...extra };
+  for (const key of FILTER_KEYS) {
+    if (filters[key]) params[key] = filters[key];
+  }
+  return params;
+};
+
 // Carga principal según la pestaña activa
 const loadData = async () => {
   loading.value = true;
-  const queryParams = {};
-
-  if (filters.agrupamiento) queryParams.agrupamiento = filters.agrupamiento;
-  if (filters.fecha_desde) queryParams.fecha_desde = filters.fecha_desde;
-  if (filters.fecha_hasta) queryParams.fecha_hasta = filters.fecha_hasta;
-  if (filters.sector) queryParams.sector = filters.sector;
-  if (filters.tipo_comida) queryParams.tipo_comida = filters.tipo_comida;
-  if (filters.estado) queryParams.estado = filters.estado;
-  if (filters.tipo_menu) queryParams.tipo_menu = filters.tipo_menu;
-  if (filters.condicion) queryParams.condicion = filters.condicion;
+  const queryParams = buildQueryParams();
 
   try {
     await summaryStore.fetchSummary(activeTab.value, queryParams);
@@ -270,33 +329,26 @@ const resetFilters = () => {
   loadData();
 };
 
-// Descarga de archivo CSV consumiendo el parámetro "formato=csv"
-const handleExportCsv = async () => {
-  exportingCsv.value = true;
-  const queryParams = { formato: 'csv' };
-
-  if (filters.agrupamiento) queryParams.agrupamiento = filters.agrupamiento;
-  if (filters.fecha_desde) queryParams.fecha_desde = filters.fecha_desde;
-  if (filters.fecha_hasta) queryParams.fecha_hasta = filters.fecha_hasta;
-  if (filters.sector) queryParams.sector = filters.sector;
-  if (filters.tipo_comida) queryParams.tipo_comida = filters.tipo_comida;
-  if (filters.estado) queryParams.estado = filters.estado;
-  if (filters.tipo_menu) queryParams.tipo_menu = filters.tipo_menu;
-  if (filters.condicion) queryParams.condicion = filters.condicion;
-
-  try {
-    await summaryService.downloadCsv(activeTab.value, queryParams);
-  } catch (error) {
-    const errorMsg = error.response?.data?.error || 'Ocurrió un problema al intentar descargar el archivo CSV.';
-    showConfirmation('Error en Exportación', errorMsg, true);
-  } finally {
-    exportingCsv.value = false;
+// Cierre del menú al hacer clic afuera o presionar Escape
+const onDocumentPointerDown = (e) => {
+  if (isExportOpen.value && exportMenuRef.value && !exportMenuRef.value.contains(e.target)) {
+    isExportOpen.value = false;
   }
+};
+const onDocumentKeydown = (e) => {
+  if (e.key === 'Escape') isExportOpen.value = false;
 };
 
 onMounted(() => {
   fetchMetadata();
   loadData();
+  document.addEventListener('pointerdown', onDocumentPointerDown);
+  document.addEventListener('keydown', onDocumentKeydown);
+});
+
+onBeforeUnmount(() => {
+  document.removeEventListener('pointerdown', onDocumentPointerDown);
+  document.removeEventListener('keydown', onDocumentKeydown);
 });
 </script>
 
@@ -309,4 +361,43 @@ onMounted(() => {
 .animate-fadeIn {
   animation: fadeIn 0.3s ease-out forwards;
 }
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(18px) scale(0.985); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.anim-rise {
+  animation: rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: var(--d, 0ms);
+}
+
+.btn-fx {
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s, background-color 0.2s, border-color 0.2s;
+}
+.btn-fx:hover { transform: translateY(-2px); }
+.btn-fx:active { transform: translateY(0) scale(0.95); }
+
+/* Menú de exportación */
+.export-menu { box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25); transform-origin: top right; }
+.export-menu-enter-active { transition: opacity 0.18s ease, transform 0.25s cubic-bezier(0.34, 1.4, 0.64, 1); }
+.export-menu-leave-active { transition: opacity 0.12s ease, transform 0.12s ease; }
+.export-menu-enter-from,
+.export-menu-leave-to { opacity: 0; transform: translateY(-8px) scale(0.96); }
+
+@media (prefers-reduced-motion: reduce) {
+  .export-menu-enter-active, .export-menu-leave-active { transition: none; }
+}
+
+/* Animaciones de fondo interactivo */
+@keyframes floatSlow {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(40px, -30px) scale(1.1); }
+}
+@keyframes floatReverse {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(-45px, 35px) scale(1.06); }
+}
+.animate-float-slow { animation: floatSlow 10s ease-in-out infinite; }
+.animate-float-reverse { animation: floatReverse 12s ease-in-out infinite; }
 </style>
