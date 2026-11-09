@@ -190,7 +190,7 @@
                 : 'w-full pl-6 pt-1 border-l border-hospital-border ml-2'"
             >
               <router-link to="/deliveries" @click="openMenus.deliveries = false" class="sub-link flex items-center text-hospital-strong text-xs md:text-sm rounded-lg transition-all hover:bg-hospital-border/30 hover:text-hospital-accent font-medium px-3 py-2.5" :class="isSidebarCollapsed ? 'md:justify-center md:p-2.5 md:w-full' : ''" active-class="sub-active text-hospital-accent font-bold bg-hospital-soft/40">
-                <i class="bi bi-box-seam text-base mr-2.5" :class="isSidebarCollapsed ? 'md:text-xl md:mr-0' : ''"></i> 
+                <i class="bi bi-boxes text-base mr-2.5" :class="isSidebarCollapsed ? 'md:text-xl md:mr-0' : ''"></i> 
                 <span :class="{ 'md:hidden': isSidebarCollapsed }">Listar Entregas</span>
               </router-link>
               <router-link to="/deliveries/register" @click="openMenus.deliveries = false" class="sub-link flex items-center text-hospital-strong text-xs md:text-sm rounded-lg transition-all hover:bg-hospital-border/30 hover:text-hospital-accent font-medium px-3 py-2.5" :class="isSidebarCollapsed ? 'md:justify-center md:p-2.5 md:w-full' : ''" active-class="sub-active text-hospital-accent font-bold bg-hospital-soft/40">
