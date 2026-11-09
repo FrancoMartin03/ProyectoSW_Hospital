@@ -131,7 +131,7 @@ def register_deliveries_page():
 
     success_payload = {"message": "Formulario de registro de entregas obtenido.", "status": 200}
     print(f"[API CONSOLE LOG] 200 OK: {success_payload}")
-    return _render_registration_form(),200
+    return _render_registration_form()
 
 
 @delivery_bp.route('/register/add', methods=['POST'])
@@ -200,7 +200,7 @@ def add_delivery_to_registration():
     form_data = request.form.copy()
     if added_person:
         form_data["nuevo_dni"] = ""
-    return _render_registration_form(people=people,form=form_data,), 200
+    return _render_registration_form(people=people,form=form_data,)
 
 
 @delivery_bp.route('/', methods=['POST'])
