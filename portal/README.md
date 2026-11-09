@@ -13,7 +13,7 @@ En cada endpoint agregar el decorador "@token_required" que asegura cada ruta co
 ----------------------------------------------------------------------------------------------
 # Para el funcionamiento del login (del lado del frontend)
  Agregar variabel de entorno en los archivos .env:
-    - GOOGLE_CLIENT_ID=aca_iria_el_client_ID_de_Google (pasado por JP al discord en canal importante.)
+    - VITE_GOOGLE_CLIENT_ID=aca_iria_el_client_ID_de_Google (pasado por JP al discord en canal importante.)
 
 - Para usar el login con su cuenta de google, se tienen que crear el usuario en la app privada (osea el admin lo tiene que hacer) con las credenciales que tienen en google. 
 
