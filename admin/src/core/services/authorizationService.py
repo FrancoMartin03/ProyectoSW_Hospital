@@ -1,3 +1,4 @@
+import logging
 from datetime import date, datetime
 
 from sqlalchemy import func, select
@@ -6,8 +7,9 @@ from sqlalchemy.orm import joinedload, selectinload
 from src.core.database import db
 from src.core.enums.pedido_enum import EstadoPedido
 from src.core.enums.tipoComida_enum import TipoComida
-from src.core.excepciones.excepciones import NotFoundError
+from src.core.excepciones.excepciones import ConflictError, NotFoundError, ValidationError
 from src.core.modelos.autorizaciones.autorizacion import Autorizacion
+from src.core.modelos.autorizaciones.historialAutorizacion import HistorialAutorizacion
 from src.core.modelos.entregas.entrega import Entrega
 from src.core.modelos.pedidos.pedido import Pedido
 from src.core.modelos.sectores.sector import Sector
@@ -16,12 +18,28 @@ from src.core.modelos.solicitudes.solicitudComida import SolicitudComida
 from src.core.modelos.solicitudes.tipoMenu import TipoMenu
 from src.core.enums.solicitud_enum import CondicionSolicitud, EstadoSolicitud
 from src.core.utils.time import now_local, today_local
-from src.core.validators.authorization_validator import MAX_POR_PAGINA
+from src.core.validators.authorization_validator import MAX_POR_PAGINA, validar_decisiones, validar_rechazo
+
+logger = logging.getLogger(__name__)
 
 # Motivos por los que un pedido queda en solo lectura (ver evaluar_editabilidad).
 MOTIVO_DIA_ANTERIOR = "dia_anterior"
 MOTIVO_RECHAZADO = "rechazado"
 MOTIVO_ENTREGAS = "entregas_registradas"
+# Solo para el rechazo: un pedido autorizado es editable, pero se corrige en lugar de rechazarse.
+MOTIVO_AUTORIZADO = "autorizado"
+
+MENSAJES_BLOQUEO = {
+    MOTIVO_DIA_ANTERIOR: "El pedido es de un día anterior y no se puede modificar.",
+    MOTIVO_RECHAZADO: "El pedido está rechazado y no se puede autorizar.",
+    MOTIVO_ENTREGAS: "El pedido tiene comidas entregadas y no se puede corregir.",
+    MOTIVO_AUTORIZADO: "El pedido ya está autorizado. Para dejarlo sin efecto, corregí la autorización marcando las solicitudes como no autorizadas.",
+}
+
+# Valores de HistorialAutorizacion.operacion.
+OPERACION_AUTORIZACION = "AUTORIZACION"
+OPERACION_CORRECCION = "CORRECCION"
+OPERACION_RECHAZO = "RECHAZO"
 
 # Una solicitud entregada también fue autorizada: las dos cuentan como autorizadas.
 ESTADOS_AUTORIZADOS = (EstadoSolicitud.AUTORIZADA, EstadoSolicitud.ENTREGADA)
@@ -406,6 +424,209 @@ class AuthorizationService:
         )
         return set(db.session.scalars(con_entrega.union(en_estado_entregada)))
 
+    @staticmethod
+    def _bloquear_pedido(pedido_id: int) -> Pedido:
+        """Trae el pedido con SELECT ... FOR UPDATE, o lanza NotFoundError.
+
+        Sin joinedload: PostgreSQL no permite FOR UPDATE sobre el lado nulo de un LEFT OUTER JOIN,
+        y la autorización del pedido puede no existir.
+        """
+        pedido = db.session.scalars(
+            select(Pedido).where(Pedido.pedido_id == pedido_id).with_for_update()
+        ).first()
+        if pedido is None:
+            raise NotFoundError("El pedido no existe.")
+        return pedido
+
+    @staticmethod
+    def _bloquear_solicitudes(pedido_id: int) -> list[SolicitudComida]:
+        """Trae las solicitudes del pedido con SELECT ... FOR UPDATE.
+
+        Va antes de calcular las entregadas: una entrega en curso termina primero y se ve,
+        y una que llega después espera a que termine esta operación.
+        """
+        return list(db.session.scalars(
+            select(SolicitudComida).where(SolicitudComida.pedido_id == pedido_id).with_for_update()
+        ).all())
+
+    @staticmethod
+    def _verificar_version(pedido: Pedido, enviada: datetime):
+        """Lanza ConflictError si el pedido cambió desde que el cliente lo leyó.
+
+        Compara datetime con zona horaria: el mismo instante en otra zona es la misma versión.
+        """
+        if enviada != pedido.ultimaModificacion:
+            raise ConflictError(
+                "El pedido fue modificado mientras lo revisabas. Recargalo y volvé a intentar.",
+                detalle={"motivo": "version_desactualizada",
+                         "ultima_modificacion_actual": _iso(pedido.ultimaModificacion)},
+            )
+
+    @staticmethod
+    def _conflicto_por_editabilidad(motivo_bloqueo: str) -> ConflictError:
+        """Arma el ConflictError que corresponde al motivo por el que no se puede operar."""
+        return ConflictError(MENSAJES_BLOQUEO[motivo_bloqueo], detalle={"motivo": motivo_bloqueo})
+
+    @staticmethod
+    def _registrar_historial(solicitud: SolicitudComida, estado_anterior: EstadoSolicitud,
+                             estado_nuevo: EstadoSolicitud, operacion: str, usuario_id: int, momento: datetime):
+        """Agrega a la sesión el cambio de estado de una solicitud, sin hacer commit."""
+        db.session.add(HistorialAutorizacion(
+            solicitud_id=solicitud.solicitud_id,
+            pedido_id=solicitud.pedido_id,
+            usuario_id=usuario_id,
+            operacion=operacion,
+            estado_anterior=estado_anterior,
+            estado_nuevo=estado_nuevo,
+            fechahora=momento,
+        ))
+
+    @staticmethod
+    def _guardar_autorizacion(pedido: Pedido, usuario_id: int, resultado: bool, momento: datetime) -> Autorizacion:
+        """Actualiza la Autorizacion del pedido o la crea si no tiene (hay una sola por pedido)."""
+        autorizacion = pedido.autorizacion
+        if autorizacion is None:
+            autorizacion = Autorizacion(pedido=pedido, usuario_id=usuario_id, resultado=resultado, fechahora=momento)
+            db.session.add(autorizacion)
+        else:
+            autorizacion.usuario_id = usuario_id
+            autorizacion.resultado = resultado
+            autorizacion.fechahora = momento
+        return autorizacion
+
+    @staticmethod
+    def _validar_contenido_decisiones(decisiones: dict[int, bool], solicitudes: list[SolicitudComida]):
+        """Exige que las decisiones sean exactamente las de las solicitudes del pedido."""
+        ids_pedido = {solicitud.solicitud_id for solicitud in solicitudes}
+        ajenas = sorted(set(decisiones) - ids_pedido)
+        if ajenas:
+            raise ValidationError("Los datos de la autorización son inválidos.",
+                                  campos={"decisiones": "Hay solicitudes que no pertenecen al pedido."},
+                                  detalle={"ajenas": ajenas})
+        faltantes = sorted(ids_pedido - set(decisiones))
+        if faltantes:
+            raise ValidationError("Los datos de la autorización son inválidos.",
+                                  campos={"decisiones": "Falta la decisión de algunas solicitudes del pedido."},
+                                  detalle={"faltantes": faltantes})
+
+    @staticmethod
+    def autorizar_pedido(pedido_id: int, usuario_id: int, payload) -> dict:
+        """Autoriza o corrige las solicitudes de un pedido y devuelve el detalle actualizado.
+
+        Orden: formato (400), existencia (404), editabilidad (409), versión (409) y contenido (400).
+        El contenido va después de la versión: si el Jefe de Servicio modificó el pedido, las
+        solicitudes cambian de id y lo correcto es avisar que hay que recargar.
+        Si no queda ninguna solicitud autorizada, el pedido se rechaza de forma definitiva.
+        """
+        datos, errores = validar_decisiones(payload)
+        if errores:
+            raise ValidationError("Los datos de la autorización son inválidos.", campos=errores)
+        decisiones = datos["decisiones"]
+
+        try:
+            pedido = AuthorizationService._bloquear_pedido(pedido_id)
+            solicitudes = AuthorizationService._bloquear_solicitudes(pedido_id)
+
+            entregadas = AuthorizationService._solicitudes_entregadas(pedido_id)
+            editabilidad = AuthorizationService.evaluar_editabilidad(pedido, hay_entregas=bool(entregadas))
+            if not editabilidad["puede_autorizar"]:
+                raise AuthorizationService._conflicto_por_editabilidad(editabilidad["motivo_bloqueo"])
+
+            AuthorizationService._verificar_version(pedido, datos["ultima_modificacion"])
+            AuthorizationService._validar_contenido_decisiones(decisiones, solicitudes)
+
+            estado_previo = pedido.estado
+            nuevos_estados = {
+                s.solicitud_id: EstadoSolicitud.AUTORIZADA if decisiones[s.solicitud_id] else EstadoSolicitud.RECHAZADA
+                for s in solicitudes
+            }
+            cambiadas = [s for s in solicitudes if s.estado != nuevos_estados[s.solicitud_id]]
+
+            # Reenviar lo mismo no escribe nada, así no se genera una versión nueva.
+            if estado_previo == EstadoPedido.AUTORIZADO and not cambiadas:
+                db.session.rollback()
+                return AuthorizationService.obtener_detalle(pedido_id)
+
+            hay_autorizadas = any(decisiones.values())
+            if not hay_autorizadas:
+                operacion = OPERACION_RECHAZO
+            elif estado_previo == EstadoPedido.CONFIRMADO:
+                operacion = OPERACION_AUTORIZACION
+            else:
+                operacion = OPERACION_CORRECCION
+
+            momento = now_local()
+            autorizacion = AuthorizationService._guardar_autorizacion(pedido, usuario_id, hay_autorizadas, momento)
+
+            for solicitud in cambiadas:
+                estado_nuevo = nuevos_estados[solicitud.solicitud_id]
+                AuthorizationService._registrar_historial(
+                    solicitud, solicitud.estado, estado_nuevo, operacion, usuario_id, momento
+                )
+                solicitud.estado = estado_nuevo
+                solicitud.autorizacion = autorizacion if estado_nuevo == EstadoSolicitud.AUTORIZADA else None
+
+            if hay_autorizadas:
+                pedido.estado = EstadoPedido.AUTORIZADO
+            else:
+                pedido.estado = EstadoPedido.RECHAZADO
+                pedido.motivo_rechazo = datos["motivo"]
+                pedido.rechazado_por_id = usuario_id
+            pedido.ultimaModificacion = momento
+
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
+            raise
+
+        logger.info("Pedido %s %s por usuario %s: %s solicitudes cambiadas",
+                    pedido_id, operacion, usuario_id, len(cambiadas))
+        return AuthorizationService.obtener_detalle(pedido_id)
+
+    @staticmethod
+    def rechazar_pedido(pedido_id: int, usuario_id: int, payload) -> dict:
+        """Rechaza un pedido confirmado con motivo obligatorio y devuelve el detalle actualizado."""
+        datos, errores = validar_rechazo(payload)
+        if errores:
+            raise ValidationError("Los datos del rechazo son inválidos.", campos=errores)
+
+        try:
+            pedido = AuthorizationService._bloquear_pedido(pedido_id)
+            solicitudes = AuthorizationService._bloquear_solicitudes(pedido_id)
+
+            entregadas = AuthorizationService._solicitudes_entregadas(pedido_id)
+            editabilidad = AuthorizationService.evaluar_editabilidad(pedido, hay_entregas=bool(entregadas))
+            if not editabilidad["puede_rechazar"]:
+                raise AuthorizationService._conflicto_por_editabilidad(
+                    editabilidad["motivo_bloqueo"] or MOTIVO_AUTORIZADO
+                )
+
+            AuthorizationService._verificar_version(pedido, datos["ultima_modificacion"])
+
+            momento = now_local()
+            cambiadas = [s for s in solicitudes if s.estado != EstadoSolicitud.RECHAZADA]
+            for solicitud in cambiadas:
+                AuthorizationService._registrar_historial(
+                    solicitud, solicitud.estado, EstadoSolicitud.RECHAZADA, OPERACION_RECHAZO, usuario_id, momento
+                )
+                solicitud.estado = EstadoSolicitud.RECHAZADA
+                solicitud.autorizacion = None
+
+            AuthorizationService._guardar_autorizacion(pedido, usuario_id, False, momento)
+            pedido.estado = EstadoPedido.RECHAZADO
+            pedido.motivo_rechazo = datos["motivo"]
+            pedido.rechazado_por_id = usuario_id
+            pedido.ultimaModificacion = momento
+
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
+            raise
+
+        logger.info("Pedido %s %s por usuario %s: %s solicitudes cambiadas",
+                    pedido_id, OPERACION_RECHAZO, usuario_id, len(cambiadas))
+        return AuthorizationService.obtener_detalle(pedido_id)
+
 
 
 
@@ -592,8 +813,8 @@ class AuthorizationService:
 def _iso(valor: datetime | None) -> str | None:
     """Serializa fecha y hora siempre con microsegundos, aunque valgan 0.
 
-    La versión del pedido (ultima_modificacion) se compara como texto con la que manda el cliente:
-    si a veces saliera con microsegundos y a veces sin, la comparación fallaría.
+    La versión del pedido (ultima_modificacion) viaja como este texto y el servidor la compara como datetime:
+    con microsegundos siempre, el cliente devuelve exactamente el mismo instante que recibió.
     """
     return valor.isoformat(timespec="microseconds") if valor else None
 

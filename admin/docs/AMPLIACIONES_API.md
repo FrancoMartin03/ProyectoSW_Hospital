@@ -32,7 +32,7 @@ Reglas generales:
 - Pedido autorizado: se puede corregir si es de hoy o de una fecha futura y no tiene comidas entregadas.
 - Pedido rechazado: no se puede autorizar.
 - Las cantidades pedidas no se modifican. Las autorizadas salen de las solicitudes autorizadas, y una entregada cuenta como autorizada **(G)**.
-- **(G)** Si se autoriza o se corrige con todo "no autorizado", el pedido queda autorizado con 0 autorizadas; no pasa a rechazado.
+- **(G)** Si se autoriza o se corrige con todo "no autorizado", el pedido queda rechazado. En ese caso el `motivo` es obligatorio y el rechazo es definitivo.
 
 **`GET /api/authorizations`**
 - **Entrada nueva:** filtros `sector_id`, `tipo_comida`, `tipo_menu` y `condicion` (`regular`, `excepcion` o `todas`).
@@ -45,9 +45,10 @@ Reglas generales:
 - **(G)** `permisos_ui`: qué acciones permite el pedido y por qué no (`dia_anterior`, `rechazado` o `entregas_registradas`). Lo calcula el servidor.
 
 **`PUT /api/authorizations/{id}`**
-- **Entrada:** `ultima_modificacion` y una decisión `{solicitud_id, autorizada}` por **cada** solicitud del pedido.
+- **Entrada:** `ultima_modificacion` y una decisión `{solicitud_id, autorizada}` por **cada** solicitud del pedido. `motivo` (opcional; obligatorio si todas las decisiones son `false`).
 - **409:** pedido de un día anterior, rechazado, con comidas entregadas, o `ultima_modificacion` distinta de la actual.
 - **(G)** El 409 de versión se valida antes que el 400 de "solicitud que no pertenece al pedido": si el Jefe de Servicio modificó el pedido, las solicitudes cambian de id.
+- **(G)** Reenviar las mismas decisiones no genera cambios ni una versión nueva.
 
 **`POST /api/authorizations/{id}/reject`**
 - **Entrada:** `motivo`, obligatorio, hasta 255 caracteres. **(G)** También `ultima_modificacion`.

@@ -5,7 +5,7 @@ Las funciones no consultan la base: reciben textos (por ejemplo, request.args) y
 es un diccionario {campo: mensaje}. Si errores está vacío, los datos son válidos.
 """
 import re
-from datetime import date
+from datetime import date, datetime
 
 from src.core.enums.pedido_enum import EstadoPedido
 from src.core.enums.solicitud_enum import CondicionSolicitud
@@ -23,6 +23,19 @@ _FORMATO_FECHA = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 _ENTERO = re.compile(r"[0-9]+")
 
 _MENSAJE_FORMATO_FECHA = "La fecha debe tener el formato AAAA-MM-DD."
+
+MAX_MOTIVO = 255
+
+_MENSAJE_CUERPO = "El cuerpo de la solicitud debe ser un objeto JSON."
+_MENSAJE_FECHA_HORA_INVALIDA = "La fecha y hora no tiene un formato válido."
+_MENSAJE_FECHA_HORA_SIN_ZONA = "La fecha y hora debe incluir la zona horaria."
+_MENSAJE_DECISIONES_VACIAS = "Debe enviar las decisiones de las solicitudes."
+_MENSAJE_DECISION_INVALIDA = "Cada decisión debe tener solicitud_id (entero) y autorizada (true o false)."
+_MENSAJE_DECISIONES_REPETIDAS = "Hay solicitudes repetidas en las decisiones."
+_MENSAJE_MOTIVO_LARGO = f"El motivo no puede superar los {MAX_MOTIVO} caracteres."
+_MENSAJE_MOTIVO_TEXTO = f"El motivo debe ser un texto de hasta {MAX_MOTIVO} caracteres."
+_MENSAJE_MOTIVO_TODO_NO = "Si no se autoriza ninguna solicitud, el pedido queda rechazado y el motivo es obligatorio."
+_MENSAJE_MOTIVO_RECHAZO = "El motivo del rechazo es obligatorio."
 
 _TIPOS_COMIDA = {miembro.value.casefold(): miembro for miembro in TipoComida}
 _TIPOS_MENU = {miembro.value.casefold(): miembro for miembro in TipoMenuEnum}
@@ -150,5 +163,100 @@ def validar_filtros_listado(args: dict) -> tuple[dict, dict]:
     _validar_entero(args, "per_page", 1, MAX_POR_PAGINA, MAX_POR_PAGINA,
                     f"La cantidad por página debe ser un número entero entre 1 y {MAX_POR_PAGINA}.",
                     datos, errores)
+
+    return datos, errores
+
+
+def validar_fecha_hora(valor) -> tuple[datetime | None, str | None]:
+    """Convierte un texto ISO 8601 con zona horaria en datetime. Devuelve (dato, error)."""
+    if not isinstance(valor, str):
+        return None, _MENSAJE_FECHA_HORA_INVALIDA
+    try:
+        fecha_hora = datetime.fromisoformat(valor)
+    except ValueError:
+        return None, _MENSAJE_FECHA_HORA_INVALIDA
+    if fecha_hora.tzinfo is None:
+        return None, _MENSAJE_FECHA_HORA_SIN_ZONA
+    return fecha_hora, None
+
+
+def _validar_motivo(valor, mensaje_obligatorio: str | None) -> tuple[str | None, str | None]:
+    """Normaliza el motivo con strip. Devuelve (motivo, error).
+
+    Con mensaje_obligatorio, un motivo en blanco o que no es texto da ese error.
+    Sin él, el motivo es opcional: en blanco se normaliza a None y si no es texto es un error.
+    """
+    texto = valor.strip() if isinstance(valor, str) else ""
+    if not texto:
+        if mensaje_obligatorio:
+            return None, mensaje_obligatorio
+        return None, None if valor is None or isinstance(valor, str) else _MENSAJE_MOTIVO_TEXTO
+    if len(texto) > MAX_MOTIVO:
+        return None, _MENSAJE_MOTIVO_LARGO
+    return texto, None
+
+
+def _validar_lista_decisiones(valor) -> tuple[dict[int, bool] | None, str | None]:
+    """Convierte la lista de decisiones en {solicitud_id: autorizada}. Devuelve (decisiones, error)."""
+    if not isinstance(valor, list) or not valor:
+        return None, _MENSAJE_DECISIONES_VACIAS
+
+    decisiones = {}
+    for item in valor:
+        # type(...) y no isinstance: bool es subclase de int, y true no es un id válido.
+        if (not isinstance(item, dict)
+                or type(item.get("solicitud_id")) is not int
+                or item["solicitud_id"] <= 0
+                or type(item.get("autorizada")) is not bool):
+            return None, _MENSAJE_DECISION_INVALIDA
+        if item["solicitud_id"] in decisiones:
+            return None, _MENSAJE_DECISIONES_REPETIDAS
+        decisiones[item["solicitud_id"]] = item["autorizada"]
+    return decisiones, None
+
+
+def validar_decisiones(payload) -> tuple[dict, dict]:
+    """Valida el cuerpo del PUT de autorización. Devuelve ({"ultima_modificacion", "decisiones", "motivo"}, errores).
+
+    decisiones se devuelve como {solicitud_id: autorizada}. Si todas son false el pedido va a
+    quedar rechazado, y por eso el motivo pasa a ser obligatorio.
+    """
+    if not isinstance(payload, dict):
+        return {}, {"cuerpo": _MENSAJE_CUERPO}
+
+    datos = {}
+    errores = {}
+
+    datos["ultima_modificacion"], error = validar_fecha_hora(payload.get("ultima_modificacion"))
+    if error:
+        errores["ultima_modificacion"] = error
+
+    datos["decisiones"], error = _validar_lista_decisiones(payload.get("decisiones"))
+    if error:
+        errores["decisiones"] = error
+
+    todas_no = datos["decisiones"] is not None and not any(datos["decisiones"].values())
+    datos["motivo"], error = _validar_motivo(payload.get("motivo"), _MENSAJE_MOTIVO_TODO_NO if todas_no else None)
+    if error:
+        errores["motivo"] = error
+
+    return datos, errores
+
+
+def validar_rechazo(payload) -> tuple[dict, dict]:
+    """Valida el cuerpo del rechazo de un pedido. Devuelve ({"motivo", "ultima_modificacion"}, errores)."""
+    if not isinstance(payload, dict):
+        return {}, {"cuerpo": _MENSAJE_CUERPO}
+
+    datos = {}
+    errores = {}
+
+    datos["motivo"], error = _validar_motivo(payload.get("motivo"), _MENSAJE_MOTIVO_RECHAZO)
+    if error:
+        errores["motivo"] = error
+
+    datos["ultima_modificacion"], error = validar_fecha_hora(payload.get("ultima_modificacion"))
+    if error:
+        errores["ultima_modificacion"] = error
 
     return datos, errores
