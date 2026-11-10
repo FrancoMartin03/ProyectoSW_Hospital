@@ -1,3 +1,5 @@
+import logging
+
 from flask import (
     Blueprint,
     flash,
@@ -14,7 +16,10 @@ from src.core.validators.authorization_validator import validar_filtros_listado
 from src.web.handlers.permisos import permission_required
 
 
-authorizations_bp = Blueprint("authorizations", __name__, url_prefix="/api/v1/authorizations")
+logger = logging.getLogger(__name__)
+
+# Fuera de /api/: ahí los errores globales (404, 500...) responden JSON y el Administrador necesita la pantalla.
+authorizations_bp = Blueprint("authorizations", __name__, url_prefix="/authorizations")
 
 
 def _flash_error(error: AppError):
@@ -86,8 +91,7 @@ def authorize_request(request_id):
     user_id = session.get("user_id")
     
     if user_id is None:
-        error_payload = {"error": "Usuario no autenticado.", "status": 401}
-        print(f"[API CONSOLE LOG] 401 Unauthorized: {error_payload}")
+        logger.info("401 al autorizar el pedido %s: usuario no autenticado", request_id)
         return redirect((url_for("auth.login_form")))
 
     # el checkbox manda solo las marcadas; el hidden "solicitudes" trae todos los ids del pedido
@@ -121,8 +125,7 @@ def reject_request(request_id):
 
     user_id = session.get("user_id")
     if user_id is None:
-        error_payload = {"error": "Debés iniciar sesión para rechazar pedidos.", "status": 401}
-        print(f"[API CONSOLE LOG] 401 Unauthorized: {error_payload}")
+        logger.info("401 al rechazar el pedido %s: usuario no autenticado", request_id)
 
         flash("Debés iniciar sesión para rechazar pedidos.", "warning")
         return redirect(url_for("auth.login_form"))
