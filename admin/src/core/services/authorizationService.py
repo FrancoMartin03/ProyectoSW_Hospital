@@ -1,7 +1,8 @@
 import logging
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import joinedload, selectinload
 
 from src.core.database import db
@@ -12,12 +13,19 @@ from src.core.modelos.autorizaciones.autorizacion import Autorizacion
 from src.core.modelos.autorizaciones.historialAutorizacion import HistorialAutorizacion
 from src.core.modelos.entregas.entrega import Entrega
 from src.core.modelos.pedidos.pedido import Pedido
+from src.core.modelos.personas.persona import Persona
+from src.core.modelos.personas.tipoPersona import TipoPersona
+from src.core.modelos.sectores.sector import Sector
 from src.core.modelos.solicitudes.menu import Menu
 from src.core.modelos.solicitudes.solicitudComida import SolicitudComida
 from src.core.modelos.solicitudes.tipoMenu import TipoMenu
 from src.core.enums.solicitud_enum import CondicionSolicitud, EstadoSolicitud
+from src.core.services.mealAssignmentService import MealAssignmentService
+from src.core.services.requestService import RequestService
 from src.core.utils.time import now_local, today_local
-from src.core.validators.authorization_validator import MAX_POR_PAGINA, validar_decisiones, validar_rechazo
+from src.core.validators.authorization_validator import (
+    MAX_POR_PAGINA, validar_decisiones, validar_generacion_residentes, validar_rechazo,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -39,6 +47,16 @@ MENSAJES_BLOQUEO = {
 OPERACION_AUTORIZACION = "AUTORIZACION"
 OPERACION_CORRECCION = "CORRECCION"
 OPERACION_RECHAZO = "RECHAZO"
+OPERACION_RESIDENTES = "RESIDENTES"
+
+# Motivos por los que no se genera el almuerzo de un residente en una fecha.
+OMISION_EXCLUIDO = "excluido"
+OMISION_YA_GENERADO = "ya_generado"
+OMISION_YA_ASIGNADO = "ya_asignado"
+OMISION_PEDIDO_RECHAZADO = "pedido_rechazado"
+
+# Valor de TipoPersona.TipoPersona de los residentes (el mismo que usa requestService).
+TIPO_RESIDENTE = "Residente"
 
 # Una solicitud entregada también fue autorizada: las dos cuentan como autorizadas.
 ESTADOS_AUTORIZADOS = (EstadoSolicitud.AUTORIZADA, EstadoSolicitud.ENTREGADA)
@@ -481,6 +499,189 @@ class AuthorizationService:
         logger.info("Pedido %s %s por usuario %s: %s solicitudes cambiadas",
                     request_id, OPERACION_RECHAZO, user_id, len(cambiadas))
         return AuthorizationService.get_request_detail(request_id)
+
+    ############################## Calendario y almuerzos de residentes ##############################
+
+    @staticmethod
+    def get_request_dates(filtros: dict) -> dict:
+        """Cantidad de pedidos por estado en cada fecha del rango, y las fechas con datos más cercanas.
+
+        Recibe los datos ya validados por validar_filtros_fechas. Tres consultas en total: las
+        cantidades agrupadas por fecha, la fecha anterior y la fecha siguiente con pedidos.
+        """
+        desde, hasta = filtros["fecha_desde"], filtros["fecha_hasta"]
+        condiciones = []
+        if filtros.get("sector_id"):
+            condiciones.append(Pedido.sector_id == filtros["sector_id"])
+        if filtros.get("estado"):
+            condiciones.append(Pedido.estado == filtros["estado"])
+
+        filas = db.session.execute(
+            select(
+                Pedido.Fecha,
+                func.count().filter(Pedido.estado == EstadoPedido.CONFIRMADO).label("pendientes"),
+                func.count().filter(Pedido.estado == EstadoPedido.AUTORIZADO).label("autorizados"),
+                func.count().filter(Pedido.estado == EstadoPedido.RECHAZADO).label("rechazados"),
+                func.count().label("total"),
+            )
+            .where(Pedido.Fecha >= desde, Pedido.Fecha <= hasta, *condiciones)
+            .group_by(Pedido.Fecha)
+            .order_by(Pedido.Fecha)
+        ).all()
+        anterior = db.session.scalar(select(func.max(Pedido.Fecha)).where(Pedido.Fecha < desde, *condiciones))
+        siguiente = db.session.scalar(select(func.min(Pedido.Fecha)).where(Pedido.Fecha > hasta, *condiciones))
+
+        return {
+            "fechas": [
+                {"fecha": fila.Fecha.isoformat(), "pendientes": fila.pendientes, "autorizados": fila.autorizados,
+                 "rechazados": fila.rechazados, "total": fila.total}
+                for fila in filas
+            ],
+            "fecha_anterior_con_datos": anterior.isoformat() if anterior else None,
+            "fecha_siguiente_con_datos": siguiente.isoformat() if siguiente else None,
+        }
+
+    @staticmethod
+    def generate_resident_lunches(usuario_id: int, payload) -> dict:
+        """Genera un almuerzo autorizado por residente activo y fecha en el pedido del sector Residentes.
+
+        Los almuerzos no tienen condición ni consumen cupo. Se omite al residente excluido, al que
+        ya tiene el almuerzo en ese pedido, al que lo tiene vigente en otro sector y a todos si el
+        pedido de esa fecha está rechazado. Las lecturas son un número fijo de consultas, sin
+        importar cuántos residentes o fechas haya. Todo se guarda en una sola transacción.
+        """
+        momento = now_local()
+        datos, errores = validar_generacion_residentes(payload)
+        if errores:
+            raise ValidationError("Los datos de la generación son inválidos.", campos=errores)
+        desde, hasta, excluir = datos["desde"], datos["hasta"], datos["excluir"]
+        fechas = [desde + timedelta(days=dias) for dias in range((hasta - desde).days + 1)]
+
+        try:
+            sector = db.session.scalar(select(Sector).where(Sector.es_residentes.is_(True)))
+            if sector is None or not sector.activo:
+                raise ValidationError("No existe el sector Residentes. Debe crearlo el Administrador.")
+
+            residentes = db.session.scalars(
+                select(Persona)
+                .join(TipoPersona, TipoPersona.tipo_persona_id == Persona.tipo_id)
+                .where(TipoPersona.TipoPersona == TIPO_RESIDENTE, Persona.activo.is_(True))
+                .order_by(Persona.nombreCompleto, Persona.dni)
+            ).all()
+
+            asignadas = MealAssignmentService.find_assigned_meals(
+                [r.dni for r in residentes if r.dni not in excluir], fechas, TipoComida.ALMUERZO,
+                excluir_sector_id=sector.sector_id,
+            )
+
+            # Bloqueo sin joinedload (ver _lock_request). selectinload es una consulta aparte y no lo afecta.
+            pedidos = {pedido.Fecha: pedido for pedido in db.session.scalars(
+                select(Pedido)
+                .options(selectinload(Pedido.autorizacion))
+                .where(Pedido.sector_id == sector.sector_id, Pedido.Fecha.in_(fechas))
+                .with_for_update()
+            ).all()}
+
+            # Cualquier almuerzo ya cargado en el pedido de Residentes cuenta, aunque esté no autorizado:
+            # esa decisión es del Servicio de Alimentación y no se pisa.
+            ya_generados = set()
+            if pedidos:
+                ya_generados = {(fila.pedido_id, fila.persona_dni) for fila in db.session.execute(
+                    select(SolicitudComida.pedido_id, SolicitudComida.persona_dni)
+                    .join(Menu, Menu.menu_id == SolicitudComida.menu_id)
+                    .where(SolicitudComida.pedido_id.in_([p.pedido_id for p in pedidos.values()]),
+                           Menu.tipoComida == TipoComida.ALMUERZO)
+                )}
+
+            omitidos = []
+            a_crear = {}  # fecha -> residentes a los que se les genera el almuerzo
+            for fecha in fechas:
+                pedido = pedidos.get(fecha)
+                for residente in residentes:
+                    if residente.dni in excluir:
+                        motivo = OMISION_EXCLUIDO
+                    elif pedido is not None and pedido.estado == EstadoPedido.RECHAZADO:
+                        motivo = OMISION_PEDIDO_RECHAZADO
+                    elif pedido is not None and (pedido.pedido_id, residente.dni) in ya_generados:
+                        motivo = OMISION_YA_GENERADO
+                    elif (residente.dni, fecha) in asignadas:
+                        motivo = OMISION_YA_ASIGNADO
+                    else:
+                        a_crear.setdefault(fecha, []).append(residente)
+                        continue
+                    omision = {"dni": residente.dni, "nombre_completo": residente.nombreCompleto,
+                               "fecha": fecha.isoformat(), "motivo": motivo}
+                    if motivo == OMISION_YA_ASIGNADO:
+                        omision["sector"] = asignadas[(residente.dni, fecha)]["sector"]
+                    omitidos.append(omision)
+
+            resumen_pedidos = []
+            nuevas = []
+            if a_crear:
+                personas = {r.dni: r for lista in a_crear.values() for r in lista}
+                # Depende de RequestService._buscar_menus (Pedidos): el Menu sale del tipo de menú
+                # de la ficha de la persona, y si no existe lo crea. Una consulta por tipo de menú.
+                menus = RequestService._buscar_menus(
+                    [{"tipoComida": TipoComida.ALMUERZO, "personas": list(personas)}], personas, usuario_id
+                )
+
+                for fecha, residentes_fecha in a_crear.items():
+                    pedido = pedidos.get(fecha)
+                    creado = pedido is None
+                    if creado:
+                        pedido = Pedido(Fecha=fecha, usuario_id=usuario_id, sector_id=sector.sector_id,
+                                        estado=EstadoPedido.AUTORIZADO, fechaCreacion=momento)
+                        db.session.add(pedido)
+                    # Un pedido confirmado no puede quedar con solicitudes autorizadas adentro.
+                    pedido.estado = EstadoPedido.AUTORIZADO
+                    pedido.ultimaModificacion = momento
+                    autorizacion = pedido.autorizacion or AuthorizationService._save_authorization(
+                        pedido, usuario_id, True, momento
+                    )
+
+                    for residente in residentes_fecha:
+                        solicitud = SolicitudComida(
+                            pedido=pedido,
+                            persona_dni=residente.dni,
+                            menu=menus[(residente.tipoMenu_id, TipoComida.ALMUERZO)],
+                            tipoMenu_id=residente.tipoMenu_id,
+                            condicion=None,
+                            estado=EstadoSolicitud.AUTORIZADA,
+                            autorizacion=autorizacion,
+                        )
+                        db.session.add(solicitud)
+                        nuevas.append(solicitud)
+                    resumen_pedidos.append((fecha, pedido, creado, len(residentes_fecha)))
+
+                db.session.flush()  # para tener los ids de las solicitudes en el historial
+                for solicitud in nuevas:
+                    AuthorizationService._record_history(
+                        solicitud, EstadoSolicitud.PENDIENTE, EstadoSolicitud.AUTORIZADA,
+                        OPERACION_RESIDENTES, usuario_id, momento,
+                    )
+
+            # Se arma antes del commit: después, leer pedido_id volvería a consultar cada pedido.
+            resultado = {
+                "generados": len(nuevas),
+                "pedidos": [
+                    {"fecha": fecha.isoformat(), "pedido_id": pedido.pedido_id, "creado": creado, "agregados": agregados}
+                    for fecha, pedido, creado, agregados in resumen_pedidos
+                ],
+                "omitidos": omitidos,
+            }
+            db.session.commit()
+        except IntegrityError:
+            # Dos generaciones a la vez crearon el mismo pedido (sector, fecha): la segunda no se guarda.
+            db.session.rollback()
+            raise ConflictError("Otra generación de almuerzos de residentes se guardó al mismo tiempo. "
+                                "Volvé a intentar.")
+        except Exception:
+            db.session.rollback()
+            raise
+
+        logger.info("Almuerzos de residentes generados por usuario %s: %s generados, %s omitidos, rango %s a %s",
+                    usuario_id, resultado["generados"], len(omitidos), desde, hasta)
+        return resultado
 
 
 ############################## Auxiliares del módulo ##############################

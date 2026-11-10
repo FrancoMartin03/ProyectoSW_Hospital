@@ -62,7 +62,7 @@ Reglas generales:
 
 **`POST /api/resident-lunches`** (nuevo)
 - **Entrada:** `fecha_desde`, `fecha_hasta` opcional, y `excluir` (lista de DNI).
-- **Salida:** cantidad de almuerzos generados y lista de omitidos con su motivo: `excluido`, `ya_generado` o `ya_asignado` (con el sector).
+- **Salida:** cantidad de almuerzos generados y lista de omitidos con su motivo: `excluido`, `ya_generado`, `ya_asignado` (con el sector) o `pedido_rechazado` (el pedido de Residentes de esa fecha está rechazado).
 - Por cada fecha y cada residente activo, crea un almuerzo ya autorizado, sin condición y sin consumir cupo, en el pedido de Residentes de esa fecha. Si ese pedido no existe, lo crea.
 - **(G)** Se omite al residente si ya tiene el almuerzo en otro sector con el pedido pendiente o autorizado. Si ese almuerzo está rechazado o no autorizado, se le genera igual.
 - **(G)** Rango de 31 días como máximo.

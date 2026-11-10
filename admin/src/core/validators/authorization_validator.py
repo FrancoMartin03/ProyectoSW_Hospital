@@ -21,6 +21,11 @@ MAX_POR_PAGINA = 25
 # Se usa [0-9] y no \d porque \d también acepta dígitos de otros alfabetos.
 _FORMATO_FECHA = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 _ENTERO = re.compile(r"[0-9]+")
+_DNI = re.compile(r"[0-9]{7,8}")
+
+# Rangos máximos, contando los dos extremos.
+MAX_DIAS_CALENDARIO = 93
+MAX_DIAS_RESIDENTES = 31
 
 _MENSAJE_FORMATO_FECHA = "La fecha debe tener el formato AAAA-MM-DD."
 
@@ -131,6 +136,14 @@ def _validar_entero(args: dict, clave: str, minimo: int, maximo: int | None, por
         datos[clave] = numero
 
 
+def _validar_sector_y_estado(args: dict, datos: dict, errores: dict):
+    """Filtros sector_id y estado, comunes al listado de autorizaciones y a las fechas con pedidos."""
+    _validar_entero(args, "sector_id", 1, None, None,
+                    "El sector debe ser un número entero positivo.", datos, errores)
+    _validar_opcion(args, "estado", _ESTADOS,
+                    "El estado debe ser Confirmado, Autorizado o Rechazado.", datos, errores)
+
+
 def validar_filtros_listado(args: dict) -> tuple[dict, dict]:
     """Valida los filtros de GET /api/authorizations y los normaliza a tipos de Python.
 
@@ -148,16 +161,13 @@ def validar_filtros_listado(args: dict) -> tuple[dict, dict]:
     datos["fecha_hasta"] = fechas["hasta"]
     errores.update(errores_fechas)
 
-    _validar_entero(args, "sector_id", 1, None, None,
-                    "El sector debe ser un número entero positivo.", datos, errores)
+    _validar_sector_y_estado(args, datos, errores)
     _validar_opcion(args, "tipo_comida", _TIPOS_COMIDA,
                     "El tipo de comida debe ser Desayuno, Almuerzo, Merienda o Cena.", datos, errores)
     _validar_opcion(args, "tipo_menu", _TIPOS_MENU,
                     "El tipo de menú debe ser General, Vegetariano o Celiaco.", datos, errores)
     _validar_opcion(args, "condicion", _CONDICIONES,
                     "La condición debe ser Regular, Excepción o Todas.", datos, errores)
-    _validar_opcion(args, "estado", _ESTADOS,
-                    "El estado debe ser Confirmado, Autorizado o Rechazado.", datos, errores)
     _validar_entero(args, "page", 1, None, 1,
                     "La página debe ser un número entero mayor o igual a 1.", datos, errores)
     _validar_entero(args, "per_page", 1, MAX_POR_PAGINA, MAX_POR_PAGINA,
@@ -165,6 +175,55 @@ def validar_filtros_listado(args: dict) -> tuple[dict, dict]:
                     datos, errores)
 
     return datos, errores
+
+
+def validar_filtros_fechas(args: dict) -> tuple[dict, dict]:
+    """Valida los filtros de GET /api/authorization-dates.
+
+    Devuelve fecha_desde y fecha_hasta (obligatorias, hasta MAX_DIAS_CALENDARIO días) y
+    sector_id y estado (None si no se filtra).
+    """
+    datos = {}
+    errores = {}
+
+    fechas, errores_fechas = validar_rango_fechas(
+        args.get("fecha_desde"), args.get("fecha_hasta"), obligatorio=True, maximo_dias=MAX_DIAS_CALENDARIO
+    )
+    datos["fecha_desde"] = fechas["desde"]
+    datos["fecha_hasta"] = fechas["hasta"]
+    errores.update(errores_fechas)
+
+    _validar_sector_y_estado(args, datos, errores)
+
+    return datos, errores
+
+
+def validar_generacion_residentes(payload) -> tuple[dict, dict]:
+    """Valida el cuerpo de POST /api/resident-lunches. Devuelve ({"desde", "hasta", "excluir"}, errores).
+
+    fecha_hasta es opcional: si no viene, el rango es solo fecha_desde. Hoy se permite; los días
+    anteriores no. excluir es una lista de DNI que se devuelve como set, sin repetidos.
+    """
+    if not isinstance(payload, dict):
+        return {}, {"cuerpo": _MENSAJE_CUERPO}
+
+    hasta = payload.get("fecha_hasta")
+    sin_hasta = not _texto(hasta)
+    fechas, errores = validar_rango_fechas(
+        payload.get("fecha_desde"), payload.get("fecha_desde") if sin_hasta else hasta,
+        obligatorio=True, maximo_dias=MAX_DIAS_RESIDENTES, permitir_pasadas=False,
+    )
+    if sin_hasta:
+        # fecha_hasta no vino: un error en ella es el mismo de fecha_desde, repetido.
+        errores.pop("fecha_hasta", None)
+
+    excluir = payload.get("excluir") or []
+    if (not isinstance(excluir, list)
+            or not all(isinstance(dni, str) and _DNI.fullmatch(dni.strip()) for dni in excluir)):
+        errores["excluir"] = "Cada DNI a excluir debe tener 7 u 8 dígitos."
+        excluir = []
+
+    return {"desde": fechas["desde"], "hasta": fechas["hasta"], "excluir": {dni.strip() for dni in excluir}}, errores
 
 
 def validar_fecha_hora(valor) -> tuple[datetime | None, str | None]:
