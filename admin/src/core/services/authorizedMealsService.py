@@ -3,17 +3,17 @@ from math import ceil
 
 from sqlalchemy import func, or_, select
 
-from core.database import db
-from core.enums.pedido_enum import EstadoPedido
-from core.enums.solicitud_enum import EstadoSolicitud
-from core.enums.tipoComida_enum import TipoComida
-from core.modelos.entregas.entrega import Entrega
-from core.modelos.pedidos.pedido import Pedido
-from core.modelos.personas.persona import Persona
-from core.modelos.sectores.sector import Sector
-from core.modelos.solicitudes.menu import Menu
-from core.modelos.solicitudes.solicitudComida import SolicitudComida
-from core.modelos.solicitudes.tipoMenu import TipoMenu
+from src.core.database import db
+from src.core.enums.pedido_enum import EstadoPedido
+from src.core.enums.solicitud_enum import EstadoSolicitud
+from src.core.enums.tipoComida_enum import TipoComida
+from src.core.modelos.entregas.entrega import Entrega
+from src.core.modelos.pedidos.pedido import Pedido
+from src.core.modelos.personas.persona import Persona
+from src.core.modelos.sectores.sector import Sector
+from src.core.modelos.solicitudes.menu import Menu
+from src.core.modelos.solicitudes.solicitudComida import SolicitudComida
+from src.core.modelos.solicitudes.tipoMenu import TipoMenu
 
 
 class MealsService:

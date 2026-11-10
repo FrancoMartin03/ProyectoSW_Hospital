@@ -2,14 +2,14 @@ from datetime import date, datetime
 from typing import TYPE_CHECKING
 from sqlalchemy import Date, DateTime, ForeignKey, String, UniqueConstraint, func, Enum
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from core.database import BaseModel
-from core.enums.pedido_enum import EstadoPedido
+from src.core.database import BaseModel
+from src.core.enums.pedido_enum import EstadoPedido
 
 if TYPE_CHECKING:
-    from core.modelos.autorizaciones.autorizacion import Autorizacion
-    from core.modelos.sectores.sector import Sector
-    from core.modelos.solicitudes.solicitudComida import SolicitudComida
-    from core.modelos.users.user import Usuario
+    from src.core.modelos.autorizaciones.autorizacion import Autorizacion
+    from src.core.modelos.sectores.sector import Sector
+    from src.core.modelos.solicitudes.solicitudComida import SolicitudComida
+    from src.core.modelos.users.user import Usuario
 
 class Pedido(BaseModel):
     __tablename__ = 'pedido'

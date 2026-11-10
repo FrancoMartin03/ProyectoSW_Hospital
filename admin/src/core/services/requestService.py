@@ -1,18 +1,18 @@
-from core.modelos.personas.tipoPersona import TipoPersona
-from core.modelos.personas.persona import Persona
-from core.database import db
-from core.modelos.pedidos.pedido import Pedido
-from core.modelos.solicitudes.solicitudComida import SolicitudComida
-from core.modelos.solicitudes.menu import Menu
-from core.modelos.solicitudes.tipoMenu import TipoMenu
-from core.DTOs.pedido_dto import PedidoDTO, PedidoDetalleDTO, PedidoListadoDTO
-from core.modelos.pedidos.pedido import EstadoPedido
-from core.exceptions import AlreadyAuthorizedError, ForbiddenSectorError, DuplicatedRequestError
-from core.enums.tipoComida_enum import TipoComida as TipoComidaEnum
-from core.enums.tipoMenu_enum import TipoMenuEnum
-from core.enums.periodicidad_enum import Periodicidad
-from core.modelos.cuotas.cuota import Cuota
-from core.enums.solicitud_enum import CondicionSolicitud
+from src.core.modelos.personas.tipoPersona import TipoPersona
+from src.core.modelos.personas.persona import Persona
+from src.core.database import db
+from src.core.modelos.pedidos.pedido import Pedido
+from src.core.modelos.solicitudes.solicitudComida import SolicitudComida
+from src.core.modelos.solicitudes.menu import Menu
+from src.core.modelos.solicitudes.tipoMenu import TipoMenu
+from src.core.DTOs.pedido_dto import PedidoDTO, PedidoDetalleDTO, PedidoListadoDTO
+from src.core.modelos.pedidos.pedido import EstadoPedido
+from src.core.exceptions import AlreadyAuthorizedError, ForbiddenSectorError, DuplicatedRequestError
+from src.core.enums.tipoComida_enum import TipoComida as TipoComidaEnum
+from src.core.enums.tipoMenu_enum import TipoMenuEnum
+from src.core.enums.periodicidad_enum import Periodicidad
+from src.core.modelos.cuotas.cuota import Cuota
+from src.core.enums.solicitud_enum import CondicionSolicitud
 
 
 

@@ -1,5 +1,5 @@
 from flask import Blueprint, jsonify, render_template, request, redirect, url_for, flash, session
-from core.services.authService import AuthService
+from src.core.services.authService import AuthService
 
 # Blueprint para autenticación 
 auth_bp = Blueprint('auth', __name__, url_prefix='/auth')

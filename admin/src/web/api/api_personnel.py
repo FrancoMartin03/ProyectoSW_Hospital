@@ -1,6 +1,6 @@
 from http import HTTPStatus
 from flask import Blueprint, jsonify, request, g
-from core.services.personnelService import PersonnelService
+from src.core.services.personnelService import PersonnelService
 from .decorators import token_required, error_response, permission_required
 
 personnel_api_bp = Blueprint("personnel_api", __name__, url_prefix="/api/personnel")

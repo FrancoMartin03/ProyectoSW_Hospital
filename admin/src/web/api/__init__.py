@@ -1,4 +1,4 @@
-from core.auth  import get_user_by_email, check_password
+from src.core.auth  import get_user_by_email, check_password
 
 def check_user_credentials(email, password):
     """Verifica las credenciales del usuario. Devuelve el usuario si son válidas, o None si no lo son."""
