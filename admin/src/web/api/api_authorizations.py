@@ -43,7 +43,13 @@ def list_authorizations():
     resultado = AuthorizationService.get_paginated_requests(
         page=datos["page"], per_page=datos["per_page"], filters=datos
     )
-    return jsonify(resultado), HTTPStatus.OK
+    # Mismo formato de paginación que la API de Personal.
+    return jsonify({
+        "total": resultado["total"],
+        "pages": resultado["total_pages"],
+        "current_page": resultado["page"],
+        "authorizations": resultado["items"],
+    }), HTTPStatus.OK
 
 
 @authorizations_api_bp.get("/authorizations/<int:request_id>")
