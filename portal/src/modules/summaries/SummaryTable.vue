@@ -303,10 +303,9 @@ const baseOptions = computed(() => {
           shortMonths: ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'],
           days: ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'],
           shortDays: ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'],
-          toolbar: { exportToSVG: 'Descargar SVG', exportToPNG: 'Descargar PNG', exportToCSV: 'Descargar CSV', menu: 'Menú' }
         }
       }],
-      toolbar: { show: true, tools: { download: true, selection: false, zoom: false, zoomin: false, zoomout: false, pan: false, reset: false } },
+      toolbar: { show: false, tools: { download: true, selection: false, zoom: false, zoomin: false, zoomout: false, pan: false, reset: false } },
       animations: { enabled: !reduceMotion && rows.value.length <= 40, speed: 500, dynamicAnimation: { speed: 350 } }
     },
     grid: { borderColor: c.border, strokeDashArray: 3 },

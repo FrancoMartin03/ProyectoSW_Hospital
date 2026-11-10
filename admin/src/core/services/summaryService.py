@@ -73,9 +73,11 @@ class SummaryService:
 
         fecha_desde = parsear_fecha(filters.get('fecha_desde'), "Fecha 'Desde'")
         fecha_hasta = parsear_fecha(filters.get('fecha_hasta'), "Fecha 'Hasta'")
-        # Regla de negocio de la consigna: Rango de fechas obligatorio para CSV
-        if formato == "csv" and (not fecha_desde or not fecha_hasta):
-            raise ValidationError("El rango de fechas (fecha_desde y fecha_hasta) es obligatorio para exportar a CSV.")
+        
+        # Obliga a proveer un rango de fechas si se solicita cualquier tipo de exportación de archivo
+        if formato in ["csv", "xlsx", "pdf"] and (not fecha_desde or not fecha_hasta):
+            raise ValidationError("El rango de fechas (fecha_desde y fecha_hasta) es obligatorio para exportar reportes.")
+            
         verificar_orden_fechas(fecha_desde, fecha_hasta)
 
         if agrupamiento and agrupamiento not in mapa_agrupamiento:
@@ -96,10 +98,11 @@ class SummaryService:
             "tipo_comida": tipo_comida,
             "columna_agrupamiento": columna_agrupamiento
         }
+    
     @staticmethod
     def ejecutar_consulta_resumen(consulta, page=1, per_page=25, formato=None, nombre_entidad="resumen"):
-        """Ejecuta la consulta enviada. Retorna lista directa si export_csv=True o dict paginado si export_csv=False."""
-        if formato == "csv":
+        """Ejecuta la consulta enviada. Retorna lista completa si se solicita un formato de archivo o dict paginado si es JSON."""
+        if formato in ["csv", "xlsx", "pdf"]:
             return db.session.execute(consulta).all()
 
         page = max(page or 1, 1)

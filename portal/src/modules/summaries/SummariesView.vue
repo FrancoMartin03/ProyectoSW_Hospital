@@ -46,27 +46,33 @@
                 class="export-menu absolute right-0 mt-2 w-full sm:w-72 z-30 bg-hospital-secondary border border-hospital-border rounded-xl overflow-hidden p-2 space-y-1"
               >
                 <p class="px-3 pt-2 pb-1 text-[11px] font-bold uppercase tracking-wider text-hospital-muted m-0">Exportar como</p>
+                        
+                <!-- Botón CSV -->
                 <button
                   type="button"
                   role="menuitem"
                   class="w-full text-left px-3 py-2 text-sm text-hospital-strong rounded-lg hover:bg-hospital-soft/60 transition-colors flex items-center gap-2.5 cursor-pointer"
-                  @click="isExportOpen = false"
+                  @click="exportReport('csv')"
                 >
                   <i class="bi bi-file-earmark-spreadsheet text-hospital-accent"></i> CSV
                 </button>
+              
+                <!-- Botón Excel (XLSX) -->
                 <button
                   type="button"
                   role="menuitem"
                   class="w-full text-left px-3 py-2 text-sm text-hospital-strong rounded-lg hover:bg-hospital-soft/60 transition-colors flex items-center gap-2.5 cursor-pointer"
-                  @click="isExportOpen = false"
+                  @click="exportReport('xlsx')"
                 >
                   <i class="bi bi-file-earmark-excel text-hospital-accent"></i> Excel (XLSX)
                 </button>
+              
+                <!-- Botón PDF -->
                 <button
                   type="button"
                   role="menuitem"
                   class="w-full text-left px-3 py-2 text-sm text-hospital-strong rounded-lg hover:bg-hospital-soft/60 transition-colors flex items-center gap-2.5 cursor-pointer"
-                  @click="isExportOpen = false"
+                  @click="exportReport('pdf')"
                 >
                   <i class="bi bi-file-earmark-pdf text-hospital-accent"></i> PDF
                 </button>
@@ -327,6 +333,16 @@ const resetFilters = () => {
   filters.condicion = '';
   summaryStore.currentPage = 1;
   loadData();
+};
+
+const exportReport = async (format) => {
+  isExportOpen.value = false;
+  try {
+    const queryParams = buildQueryParams();
+    await summaryService.downloadReport(activeTab.value, format, queryParams);
+  } catch (error) {
+    showConfirmation('Error de Exportación', error.message || 'Error al exportar el reporte.', true);
+  }
 };
 
 // Cierre del menú al hacer clic afuera o presionar Escape
