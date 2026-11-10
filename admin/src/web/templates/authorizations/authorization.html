@@ -58,16 +58,16 @@
                     </label>
 
                     <select
-                        name="sector"
+                        name="sector_id"
                         class="form-select"
                     >
                         <option value="">Todos</option>
                         {% for sector in sectores %}
                             <option
-                                value="{{ sector.nomb }}"
-                                {% if filters.sector == sector.nomb %}selected{% endif %}
+                                value="{{ sector.sector_id }}"
+                                {% if filters.sector_id == sector.sector_id|string %}selected{% endif %}
                             >
-                                {{ sector.nomb }}
+                                {{ sector.nombre }}
                             </option>
                         {% endfor %}
                     </select>
@@ -140,7 +140,7 @@
                         <tr>
 
                             <td>
-                                {{ pedido.Fecha }}
+                                {{ pedido.fecha }}
                             </td>
 
                             <td>
@@ -148,22 +148,22 @@
                             </td>
 
                             <td>
-                                {{ pedido.total_solicitudes }}
+                                {{ pedido.totales.pedidas.total }}
                             </td>
 
                             <td class="text-success">
-                                {{ pedido.total_autorizadas or 0 }}
+                                {{ pedido.totales.autorizadas.total }}
                             </td>
 
                             <td>
 
-                                {% if pedido.estado.name == "CONFIRMADO" %}
+                                {% if pedido.estado == "Confirmado" %}
 
                                     <span class="badge rounded-pill fw-normal px-3 py-1" style="color: #1fe0ae; border: 1px solid #1fe0ae; background-color: transparent;">
                                         Confirmado
                                     </span>
 
-                                {% elif pedido.estado.name == "AUTORIZADO" %}
+                                {% elif pedido.estado == "Autorizado" %}
 
                                     <span class="badge rounded-pill fw-normal px-3 py-1" style="color: #6ea8fe; border: 1px solid #6ea8fe; background-color: transparent;">
                                         Autorizado
@@ -189,7 +189,7 @@
                                     ) }}"
                                     class="btn btn-sm btn-review"
                                 >
-                                    {% if pedido.estado.name == "CONFIRMADO" %}
+                                    {% if pedido.estado == "Confirmado" %}
                                         Revisar
                                     {% else %}
                                         Ver detalle

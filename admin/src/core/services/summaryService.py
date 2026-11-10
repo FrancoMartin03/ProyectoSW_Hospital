@@ -5,6 +5,11 @@ from src.core.modelos.solicitudes.menu import Menu
 from src.core.modelos.autorizaciones.autorizacion import Autorizacion
 from src.core.modelos.entregas.entrega import Entrega
 from src.core.enums.solicitud_enum import EstadoSolicitud
+from src.core.modelos.personas.persona import Persona
+from src.core.modelos.personas.tipoPersona import TipoPersona
+from src.core.modelos.entregas.entrega import Entrega
+from src.core.enums.solicitud_enum import CondicionSolicitud, EstadoSolicitud
+from src.core.excepciones.excepciones import ValidationError
 from datetime import datetime
 from src.core.modelos.personas.persona import Persona
 from src.core.modelos.personas.tipoPersona import TipoPersona

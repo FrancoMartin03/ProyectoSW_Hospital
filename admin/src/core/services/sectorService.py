@@ -5,6 +5,7 @@ from src.core.modelos.users.user import Usuario
 from src.core.modelos.users.rol import Rol
 from src.core.modelos.pedidos.pedido import Pedido
 from src.core.modelos.historiales.historialSector import HistorialSector
+from src.core.excepciones.excepciones import ValidationError, ConflictError, NotFoundError
 from sqlalchemy.orm import joinedload
 from sqlalchemy import or_, select, func
 from datetime import date,datetime,time

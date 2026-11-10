@@ -1,16 +1,14 @@
 from src.core.services.summaryService import validar_filtro_select
-from flask import Blueprint, render_template, request, session, redirect, flash, url_for
-
-from web.handlers.permisos import permission_required, check_permission
-from web.handlers.pagination import parse_page_size
+from flask import Blueprint, render_template, request, jsonify, session, redirect, flash, url_for
+from src.web.handlers.permisos import permission_required, check_permission
+from src.web.handlers.pagination import parse_page_size
 from src.core.modelos.users.user import Usuario
 from src.core.modelos.users.rol import Rol
 from src.core.services.sectorService import SectorService
 from src.core.services.userService import UserService
 from src.core.DTOs.sector_dto import SectorCreateDTO, SectorUpdateDTO
+from src.core.excepciones.excepciones import ValidationError, ConflictError, NotFoundError
 from datetime import date
-from sqlalchemy import func, select 
-from src.core.database import db
 import re
 
 sector_bp = Blueprint('sector', __name__, url_prefix='/api/sectors')

@@ -62,6 +62,7 @@ def create_app(env_name='development'):
         from src.core.modelos.solicitudes.tipoMenu import TipoMenu
         from src.core.modelos.entregas.entrega import Entrega
         from src.core.modelos.autorizaciones.autorizacion import Autorizacion
+        from src.core.modelos.autorizaciones.historialAutorizacion import HistorialAutorizacion
         from src.core.modelos.cuotas.cuota import Cuota
         from src.core.modelos.personas.persona import Persona
         from src.core.modelos.personas.tipoPersona import TipoPersona
@@ -107,6 +108,9 @@ def create_app(env_name='development'):
     app.register_blueprint(sector_api_bp)
     from web.api.api_summary import summary_api_bp
     app.register_blueprint(summary_api_bp)
+    from src.web.api.api_authorizations import authorizations_api_bp
+    app.register_blueprint(authorizations_api_bp)
+
     # Deshabilitar almacenamiento en caché para respuestas HTML
     @app.after_request
     def no_cache_html(response):

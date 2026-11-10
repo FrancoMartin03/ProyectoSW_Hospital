@@ -65,8 +65,9 @@ SELECT r.rol_id, p.permiso_id
 FROM rol r, permiso p
 WHERE r.nombre = 'Jefe de Servicio' 
   AND p."nombrePermiso" IN (
-      'crear_personal', 'listar_personal', 'editar_personal', 'eliminar_personal', 'gestionar_pedidos', 'ver_reportes', 
-      'ver_configuracion_general', 'ver_cupos', 'summary_index', 
+      'listar_personal', 'crear_personal', 'editar_personal', 'eliminar_personal',
+      'gestionar_pedidos', 'ver_reportes', 'importar_personal',
+      'ver_configuracion_general', 'ver_cupos', 'summary_index',
       'summary_requests_show', 'sector_show', 'sector_personnel'
   )
 ON CONFLICT DO NOTHING;
@@ -77,7 +78,8 @@ SELECT r.rol_id, p.permiso_id
 FROM rol r, permiso p
 WHERE r.nombre = 'Servicio de Alimentación' 
   AND p."nombrePermiso" IN (
-      'listar_personal', 'gestionar_cupos', 'authorization_index', 'authorization_show',
+      'listar_personal', 'crear_personal', 'editar_personal', 'eliminar_personal', 'importar_personal',
+      'gestionar_cupos', 'authorization_index', 'authorization_show',
       'authorization_update', 'authorization_reject', 'authorization_dates_index',
       'resident_lunch_new', 'ver_reportes',
       'ver_configuracion_general', 'gestionar_entregas/pedidos', 'registrar_entregas', 
@@ -134,6 +136,12 @@ VALUES
     ('Quirófano', 'Sector de intervenciones quirúrgicas', TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
 ON CONFLICT (nombre) DO UPDATE
 SET activo = TRUE, "ultimaModificacion" = CURRENT_TIMESTAMP;
+
+-- Sector especial Residentes: recibe los almuerzos de residentes. Sin jefes ni cupos.
+INSERT INTO sector (nombre, descripcion, activo, es_residentes, "fechaCreacion", "ultimaModificacion")
+VALUES ('Residentes', 'Almuerzos de residentes generados por el Servicio de Alimentación',
+        TRUE, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+ON CONFLICT (nombre) DO UPDATE SET es_residentes = TRUE;
 
 -- 8. USUARIOS ASOCIADOS A SECTORES (Jefes con y sin sector, roles transversales sin sector)
 INSERT INTO usuario (
