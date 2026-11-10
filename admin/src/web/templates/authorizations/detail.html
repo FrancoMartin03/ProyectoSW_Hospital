@@ -3,6 +3,12 @@
 {% block title %}Detalle del pedido{% endblock %}
 
 {% block content %}
+{% set puede_autorizar = detalle.permisos_ui.puede_autorizar and detalle.solicitudes %}
+{% set textos_solo_lectura = {
+    "dia_anterior": "Solo lectura: día anterior. El pedido ya no se puede modificar.",
+    "rechazado": "Solo lectura: el pedido está rechazado y no se puede modificar.",
+    "entregas_registradas": "Solo lectura: el pedido tiene comidas entregadas y no se puede corregir.",
+} %}
 <div class="container-fluid px-0">
     <div class="card shadow-sm border-0 mb-4" style="background-color: #2b3035; color: #ffffff;">
         <div class="card-header border-bottom border-secondary px-3 px-md-4 py-3" style="background-color: #2b3035;">
@@ -26,7 +32,7 @@
                 <div class="col-12 col-sm-6 col-xl-3">
                     <div class="h-100 rounded p-3" style="background-color: rgba(255, 255, 255, 0.03); border: 1px solid var(--border-color);">
                         <span class="d-block text-secondary small text-uppercase fw-semibold mb-1">Sector</span>
-                        <span class="fw-semibold">{{ detalle.sector }}</span>
+                        <span class="fw-semibold">{{ detalle.sector.nombre }}</span>
                     </div>
                 </div>
                 <div class="col-12 col-sm-6 col-xl-3">
@@ -43,9 +49,15 @@
                 </div>
             </div>
 
-            {% if detalle.estado != "Confirmado" %}
+            {% if detalle.permisos_ui.solo_lectura %}
             <div class="alert alert-info mb-4" role="alert">
-                Este pedido ya fue procesado. Sus solicitudes se muestran en modo de solo lectura.
+                {{ textos_solo_lectura[detalle.permisos_ui.motivo_bloqueo] }}
+            </div>
+            {% endif %}
+
+            {% if detalle.motivo_rechazo %}
+            <div class="alert alert-danger mb-4" role="alert">
+                <strong>Motivo del rechazo:</strong> {{ detalle.motivo_rechazo }}
             </div>
             {% endif %}
 
@@ -107,11 +119,14 @@
                 </div>
             </form>
 
+            {% if puede_autorizar %}
             <form
                 id="authorize-form"
                 method="POST"
                 action="{{ url_for('authorizations.authorize_request', request_id=detalle.pedido_id) }}"
             >
+                <input type="hidden" name="ultima_modificacion" value="{{ detalle.ultima_modificacion }}">
+            {% endif %}
                 <div class="rounded overflow-hidden mb-3" style="border: 1px solid var(--border-color);">
                     <div class="table-responsive">
                         <table class="table table-hover align-middle mb-0">
@@ -127,23 +142,26 @@
 
                             <tbody>
                                 {% for solicitud in detalle.solicitudes %}
-                                <tr>
-                                    <td class="fw-semibold">{{ solicitud.persona_nombre }}</td>
-                                    <td class="text-secondary">{{ solicitud.persona_dni }}</td>
-                                    <td>{{ solicitud.menu_nombre }}</td>
+                                {# Se oculta sin sacarla del HTML: el POST necesita una decisión por cada solicitud. #}
+                                <tr {% if (filters.tipo_comida and solicitud.tipo_comida|upper != filters.tipo_comida)
+                                    or (filters.tipo_menu and solicitud.tipo_menu|upper != filters.tipo_menu) %}class="d-none"{% endif %}>
+                                    <td class="fw-semibold">{{ solicitud.persona.nombre_completo }}</td>
+                                    <td class="text-secondary">{{ solicitud.persona.dni }}</td>
+                                    <td>{{ solicitud.tipo_comida }}</td>
                                     <td>
                                         <span class="badge rounded-pill" style="background-color: rgba(59, 244, 199, 0.12); color: var(--accent-mint);">
-                                            {{ solicitud.tipo_menu_nombre }}
+                                            {{ solicitud.tipo_menu }}
                                         </span>
                                     </td>
                                     <td class="text-center">
+                                        {% if puede_autorizar %}<input type="hidden" name="solicitudes" value="{{ solicitud.solicitud_id }}">{% endif %}
                                         <input
                                             type="checkbox"
                                             class="form-check-input"
                                             name="autorizadas"
                                             value="{{ solicitud.solicitud_id }}"
                                             {% if solicitud.autorizada %}checked{% endif %}
-                                            {% if detalle.estado != "Confirmado" %}disabled{% endif %}
+                                            {% if not puede_autorizar %}disabled{% endif %}
                                         >
                                     </td>
                                 </tr>
@@ -152,24 +170,37 @@
                         </table>
                     </div>
                 </div>
+            {% if puede_autorizar %}
+                <div class="mb-3">
+                    <label for="motivo-autorizacion" class="form-label">Motivo</label>
+                    <textarea id="motivo-autorizacion" name="motivo" class="form-control" rows="2"></textarea>
+                    <div class="form-text">Obligatorio si no autorizás ninguna solicitud: el pedido quedará rechazado.</div>
+                </div>
             </form>
+            {% endif %}
 
             <div class="d-flex flex-wrap align-items-center gap-2 pt-2">
-                {% if detalle.estado == "Confirmado" %}
+                {% if puede_autorizar %}
                     <button type="submit" form="authorize-form" class="btn btn-primary">
                         Guardar decisiones
                     </button>
+                {% endif %}
+                {% if detalle.permisos_ui.puede_rechazar %}
                     <form
                         id="reject-form"
                         method="POST"
                         action="{{ url_for('authorizations.reject_request', request_id=detalle.pedido_id) }}"
-                        class="m-0"
+                        class="m-0 d-flex flex-wrap gap-2 align-items-center"
                     >
+                        <input type="hidden" name="ultima_modificacion" value="{{ detalle.ultima_modificacion }}">
+                        <textarea name="motivo" class="form-control w-auto" rows="1" placeholder="Motivo del rechazo" aria-label="Motivo del rechazo" required></textarea>
                         <button type="submit" class="btn btn-danger">
                             Rechazar todas
                         </button>
                     </form>
-                {% elif 'authorization_show' in session.get('permissions', [])
+                {% endif %}
+                {% if detalle.estado != "Confirmado"
+                    and 'authorization_show' in session.get('permissions', [])
                     and 'summary_autorizations_show' in session.get('permissions', []) %}
                     <a
                         href="{{ url_for('summary.list_authorizations') }}"
@@ -257,7 +288,7 @@
         pendingForm = null;
     }
 
-    if (authorizeForm && rejectForm) {
+    if (authorizeForm) {
         authorizeForm.addEventListener("submit", function (event) {
             event.preventDefault();
 
@@ -278,7 +309,9 @@
                 authorizeForm
             );
         });
+    }
 
+    if (rejectForm) {
         rejectForm.addEventListener("submit", function (event) {
             event.preventDefault();
 
