@@ -1,24 +1,24 @@
 <!-- src/modules/sectors/SectorModal.vue -->
 <template>
   <Teleport to="body">
-    <Transition name="modal-fade">
-      <div v-if="isOpen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md overflow-y-auto">
+    <Transition name="modal-fade" :duration="{ enter: 500, leave: 250 }">
+      <div v-if="isOpen" class="fixed inset-0 z-50 flex items-center justify-center p-4 modal-overlay backdrop-blur-md overflow-y-auto">
         
         <!-- Contenedor del Modal -->
-        <div class="bg-[#0d3330] border border-[#164e4b] rounded-3xl shadow-2xl w-full max-w-2xl overflow-hidden text-[#e2e8f0] transform transition-all my-8">
+        <div class="modal-panel bg-hospital-secondary border border-hospital-border rounded-3xl shadow-2xl w-full max-w-2xl overflow-hidden text-hospital-text transform transition-all my-8">
           
           <!-- Encabezado -->
-          <header class="py-5 px-8 border-b border-[#164e4b] flex justify-between items-center" :class="mode === 'delete' ? 'bg-[#3b0d0d]/80' : 'bg-[#071f1d]'">
+          <header class="py-5 px-8 border-b border-hospital-border flex justify-between items-center transition-colors duration-300" :class="mode === 'delete' ? 'bg-red-950/80 light:bg-red-100' : 'bg-hospital-bar'">
             <div class="flex items-center gap-3">
-              <div class="w-10 h-10 rounded-2xl flex items-center justify-center shadow-inner" :class="mode === 'delete' ? 'bg-red-900/50 text-red-400' : 'bg-[#134642] text-[#3bf4c7]'">
+              <div class="hdr-icon w-10 h-10 rounded-2xl flex items-center justify-center shadow-inner" :class="mode === 'delete' ? 'bg-red-900/50 light:bg-red-100 text-red-400 light:text-red-600' : 'bg-hospital-soft text-hospital-accent'">
                 <i :class="[headerIcon, 'text-lg']"></i>
               </div>
               <div>
-                <h3 class="text-white font-bold text-lg tracking-tight m-0">{{ modalTitle }}</h3>
-                <p class="text-xs text-gray-300 m-0">Complete la información del sector requerida en el sistema</p>
+                <h3 class="text-hospital-strong font-bold text-lg tracking-tight m-0">{{ modalTitle }}</h3>
+                <p class="text-xs text-hospital-subtle m-0">Complete la información del sector requerida en el sistema</p>
               </div>
             </div>
-            <button type="button" class="w-9 h-9 rounded-xl bg-[#051614] border border-[#164e4b] text-gray-400 hover:text-white hover:border-[#3bf4c7] transition-all flex items-center justify-center cursor-pointer" @click="close">
+            <button type="button" class="close-btn w-9 h-9 rounded-xl bg-hospital-primary border border-hospital-border text-hospital-muted hover:text-hospital-strong hover:border-hospital-accent transition-all flex items-center justify-center cursor-pointer" @click="close">
               <i class="bi bi-x-lg"></i>
             </button>
           </header>
@@ -27,21 +27,21 @@
             <div class="p-8 space-y-6 max-h-[75vh] overflow-y-auto custom-scrollbar">
               
               <!-- Mensaje para Baja / Eliminación -->
-              <div v-if="mode === 'delete'" class="bg-red-950/50 border border-red-900/60 p-5 rounded-2xl flex items-start gap-4 text-red-200 text-sm">
-                <i class="bi bi-exclamation-triangle-fill text-red-400 text-xl shrink-0 mt-0.5"></i>
+              <div v-if="mode === 'delete'" class="warn-box bg-red-950/50 light:bg-red-100 border border-red-900/60 light:border-red-300 p-5 rounded-2xl flex items-start gap-4 text-red-200 light:text-red-900 text-sm">
+                <i class="warn-icon bi bi-exclamation-triangle-fill text-red-400 light:text-red-600 text-xl shrink-0 mt-0.5"></i>
                 <div class="space-y-1">
-                  <span class="font-bold text-white block">Atención sobre la baja del sector</span>
-                  <p class="m-0 text-red-300">{{ deleteMessage }}</p>
+                  <span class="font-bold text-hospital-strong block">Atención sobre la baja del sector</span>
+                  <p class="m-0 text-red-300 light:text-red-700">{{ deleteMessage }}</p>
                 </div>
               </div>
 
               <!-- Campos del Formulario (Crear / Editar) -->
-              <div v-else class="grid grid-cols-1 gap-5">
+              <div v-else class="stagger-in grid grid-cols-1 gap-5">
                 
                 <!-- Nombre del Sector -->
-                <div class="space-y-1.5">
-                  <label for="nombre" class="block text-xs font-bold uppercase tracking-wider text-gray-300">
-                    Nombre del Sector <span class="text-[#3bf4c7]">*</span>
+                <div class="field space-y-1.5">
+                  <label for="nombre" class="block text-xs font-bold uppercase tracking-wider text-hospital-subtle">
+                    Nombre del Sector <span class="text-hospital-accent">*</span>
                   </label>
                   <input 
                     type="text" 
@@ -49,13 +49,13 @@
                     v-model="form.nombre" 
                     placeholder="Ej: Quirófano, Guardia..."
                     required
-                    class="w-full bg-[#051614] border border-[#164e4b] text-white text-sm rounded-2xl px-4 py-3 focus:outline-none focus:border-[#3bf4c7] focus:ring-2 focus:ring-[#3bf4c7]/20 transition-all placeholder:text-gray-600 shadow-inner"
+                    class="w-full bg-hospital-primary border border-hospital-border text-hospital-strong text-sm rounded-2xl px-4 py-3 focus:outline-none focus:border-hospital-accent focus:ring-2 focus:ring-hospital-accent/20 hover:border-hospital-accent/40 transition-all placeholder:text-hospital-muted/50 shadow-inner"
                   >
                 </div>
 
                 <!-- Descripción del Sector -->
-                <div class="space-y-1.5">
-                  <label for="descripcion" class="block text-xs font-bold uppercase tracking-wider text-gray-300">
+                <div class="field space-y-1.5">
+                  <label for="descripcion" class="block text-xs font-bold uppercase tracking-wider text-hospital-subtle">
                     Descripción
                   </label>
                   <textarea 
@@ -63,18 +63,18 @@
                     v-model="form.descripcion" 
                     rows="3"
                     placeholder="Ingrese una descripción detallada de la ubicación o función del sector..."
-                    class="w-full bg-[#051614] border border-[#164e4b] text-white text-sm rounded-2xl px-4 py-3 focus:outline-none focus:border-[#3bf4c7] focus:ring-2 focus:ring-[#3bf4c7]/20 transition-all placeholder:text-gray-600 shadow-inner resize-none"
+                    class="w-full bg-hospital-primary border border-hospital-border text-hospital-strong text-sm rounded-2xl px-4 py-3 focus:outline-none focus:border-hospital-accent focus:ring-2 focus:ring-hospital-accent/20 hover:border-hospital-accent/40 transition-all placeholder:text-hospital-muted/50 shadow-inner resize-none"
                   ></textarea>
                 </div>
 
                 <!-- Selección de Jefes de Servicio -->
-                <div class="space-y-1.5">
-                  <label for="jefes_ids" class="block text-xs font-bold uppercase tracking-wider text-gray-300">
+                <div class="field space-y-1.5">
+                  <label for="jefes_ids" class="block text-xs font-bold uppercase tracking-wider text-hospital-subtle">
                     Jefes de Servicio Asignados
                   </label>
                   
-                  <div v-if="loadingJefes" class="flex items-center gap-2 py-2 text-xs text-[#3bf4c7]">
-                    <div class="w-4 h-4 border-2 border-[#3bf4c7] border-t-transparent rounded-full animate-spin"></div>
+                  <div v-if="loadingJefes" class="flex items-center gap-2 py-2 text-xs text-hospital-accent">
+                    <div class="w-4 h-4 border-2 border-hospital-accent border-t-transparent rounded-full animate-spin"></div>
                     <span>Cargando usuarios disponibles...</span>
                   </div>
 
@@ -83,19 +83,19 @@
                     id="jefes_ids" 
                     v-model="form.jefes_ids" 
                     multiple
-                    class="w-full bg-[#051614] border border-[#164e4b] text-white text-sm rounded-2xl px-4 py-3 focus:outline-none focus:border-[#3bf4c7] focus:ring-2 focus:ring-[#3bf4c7]/20 transition-all cursor-pointer min-h-[110px] custom-scrollbar shadow-inner"
+                    class="w-full bg-hospital-primary border border-hospital-border text-hospital-strong text-sm rounded-2xl px-4 py-3 focus:outline-none focus:border-hospital-accent focus:ring-2 focus:ring-hospital-accent/20 hover:border-hospital-accent/40 transition-all cursor-pointer min-h-[110px] custom-scrollbar shadow-inner"
                   >
                     <option 
                       v-for="jefe in jefesDisponibles" 
                       :key="jefe.user_id" 
                       :value="jefe.user_id"
-                      class="py-1.5 px-2 rounded hover:bg-[#164e4b]"
+                      class="py-1.5 px-2 rounded bg-hospital-primary hover:bg-hospital-soft"
                     >
                       {{ jefe.nombre_completo }}
                     </option>
                   </select>
-                  <span class="text-gray-400 text-[11px] block pl-1">
-                    Mantenga presionada la tecla <kbd class="px-1.5 py-0.5 bg-[#051614] border border-[#164e4b] rounded text-gray-300 font-mono">Ctrl</kbd> (o <kbd class="px-1.5 py-0.5 bg-[#051614] border border-[#164e4b] rounded text-gray-300 font-mono">Cmd</kbd> en Mac) para seleccionar varios jefes.
+                  <span class="text-hospital-muted text-[11px] block pl-1">
+                    Mantenga presionada la tecla <kbd class="px-1.5 py-0.5 bg-hospital-primary border border-hospital-border rounded text-hospital-strong font-mono">Ctrl</kbd> (o <kbd class="px-1.5 py-0.5 bg-hospital-primary border border-hospital-border rounded text-hospital-strong font-mono">Cmd</kbd> en Mac) para seleccionar varios jefes.
                   </span>
                 </div>
 
@@ -104,14 +104,14 @@
             </div>
 
             <!-- Pie del Modal -->
-            <footer class="py-4 px-8 bg-[#071f1d] border-t border-[#164e4b] flex justify-end gap-3">
-              <button type="button" class="px-6 py-2.5 text-sm font-medium text-gray-300 bg-transparent border border-[#164e4b] rounded-xl hover:bg-[#164e4b]/40 hover:text-white transition-all cursor-pointer active:scale-95" @click="close">
+            <footer class="py-4 px-8 bg-hospital-bar border-t border-hospital-border flex justify-end gap-3">
+              <button type="button" class="btn-fx px-6 py-2.5 text-sm font-medium text-hospital-subtle bg-transparent border border-hospital-border rounded-xl hover:bg-hospital-border/40 hover:text-hospital-strong transition-all cursor-pointer active:scale-95" @click="close">
                 Cancelar
               </button>
               <button 
                 type="submit" 
-                class="px-7 py-2.5 text-sm font-bold rounded-xl transition-all cursor-pointer shadow-lg active:scale-95 flex items-center gap-2"
-                :class="mode === 'delete' ? 'bg-red-600 text-white hover:bg-red-700 shadow-red-900/30' : 'bg-[#3bf4c7] text-[#051614] hover:bg-[#22d3a7] shadow-[#3bf4c7]/20'"
+                class="btn-fx btn-submit relative overflow-hidden px-7 py-2.5 text-sm font-bold rounded-xl transition-all cursor-pointer shadow-lg active:scale-95 flex items-center gap-2"
+                :class="mode === 'delete' ? 'btn-danger bg-red-600 text-white hover:bg-red-700 shadow-red-900/30' : 'btn-shine bg-hospital-accent text-hospital-on-accent hover:bg-hospital-accent-hover shadow-hospital-accent/20 hover:shadow-hospital-accent/40'"
               >
                 <i :class="mode === 'delete' ? 'bi bi-trash-fill' : 'bi bi-check-lg'"></i>
                 {{ submitButtonText }}
@@ -126,7 +126,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, watch } from 'vue';
+import { ref, reactive, computed, watch, onMounted, onBeforeUnmount } from 'vue';
 import api from '../../services/api';
 
 const props = defineProps({
@@ -147,13 +147,11 @@ const form = reactive({
 const jefesDisponibles = ref([]);
 const loadingJefes = ref(false);
 
-// Cargar jefes candidatos al editar (usando GET /api/sectors/<id>) o usar los del filtro en crear
 const loadJefesData = async () => {
   if (props.mode === 'edit' && props.sectorData?.sector_id) {
     loadingJefes.value = true;
     try {
       const response = await api.get(`/sectors/${props.sectorData.sector_id}`);
-      //  Usa los nombres devueltos por api_sectors.py
       jefesDisponibles.value = response.data.jefes_disponibles || [];
       form.jefes_ids = response.data.selected_jefes || [];
     } catch (error) {
@@ -163,7 +161,6 @@ const loadJefesData = async () => {
       loadingJefes.value = false;
     }
   } else {
-    // Modo creación: usar los jefes recibidos en la metadata inicial
     jefesDisponibles.value = props.metadata.jefes_filtro || [];
   }
 };
@@ -191,7 +188,7 @@ const modalTitle = computed(() => {
 });
 
 const headerIcon = computed(() => {
-  if (props.mode === 'create') return 'bi bi-[#3bf4c7] bi-hospital';
+  if (props.mode === 'create') return 'bi bi-hospital-fill';
   if (props.mode === 'edit') return 'bi bi-pencil-square';
   return 'bi bi-trash-fill';
 });
@@ -220,30 +217,55 @@ const handleSubmit = () => {
     } 
   });
 };
+
+const onKeydown = (e) => {
+  if (e.key === 'Escape' && props.isOpen) close();
+};
+onMounted(() => window.addEventListener('keydown', onKeydown));
+onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
 </script>
 
 <style scoped>
-.modal-fade-enter-active,
-.modal-fade-leave-active {
-  transition: opacity 0.25s ease;
-}
-.modal-fade-enter-from,
-.modal-fade-leave-to {
-  opacity: 0;
+.modal-overlay { background: var(--overlay); }
+
+.modal-fade-enter-active, .modal-fade-leave-active { transition: opacity 0.25s ease; }
+.modal-fade-enter-from, .modal-fade-leave-to { opacity: 0; }
+.modal-fade-enter-active .modal-panel { transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.3s ease; }
+.modal-fade-leave-active .modal-panel { transition: transform 0.22s ease-in, opacity 0.2s ease; }
+.modal-fade-enter-from .modal-panel { transform: translateY(32px) scale(0.92); opacity: 0; }
+.modal-fade-leave-to .modal-panel { transform: translateY(16px) scale(0.96); opacity: 0; }
+
+.hdr-icon { animation: iconSpring 0.7s 0.15s cubic-bezier(0.34, 1.56, 0.64, 1) backwards; }
+@keyframes iconSpring {
+  0%   { transform: scale(0) rotate(-90deg); }
+  100% { transform: scale(1) rotate(0); }
 }
 
-.custom-scrollbar::-webkit-scrollbar {
-  width: 6px;
+.close-btn i { display: inline-block; transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.close-btn:hover i { transform: rotate(90deg) scale(1.1); }
+
+.stagger-in > * { animation: fieldIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.stagger-in > *:nth-child(1) { animation-delay: 0.12s; }
+.stagger-in > *:nth-child(2) { animation-delay: 0.2s; }
+.stagger-in > *:nth-child(3) { animation-delay: 0.28s; }
+@keyframes fieldIn {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
 }
-.custom-scrollbar::-webkit-scrollbar-track {
-  background: #051614;
-  border-radius: 8px;
+
+.warn-box { animation: warnIn 0.6s 0.1s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.warn-icon { animation: warnPulse 1.8s 0.7s ease-in-out infinite; }
+@keyframes warnIn { 0% { opacity: 0; transform: translateY(16px); } 100% { opacity: 1; transform: translateX(0); } }
+@keyframes warnPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18); } }
+
+.btn-fx { transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s, background-color 0.2s, border-color 0.2s; }
+.btn-fx:hover { transform: translateY(-2px); }
+.btn-fx:active { transform: translateY(0) scale(0.95); }
+
+.btn-shine::before {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(120deg, transparent 30%, rgba(255, 255, 255, 0.45) 50%, transparent 70%);
+  transform: translateX(-130%); transition: transform 0.7s ease; pointer-events: none;
 }
-.custom-scrollbar::-webkit-scrollbar-thumb {
-  background: #164e4b;
-  border-radius: 8px;
-}
-.custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: #3bf4c7;
-}
+.btn-shine:hover::before { transform: translateX(130%); }
 </style>

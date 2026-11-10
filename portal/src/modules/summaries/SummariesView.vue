@@ -117,6 +117,7 @@
 
       <!-- PANEL DE FILTROS -->
       <SummaryFilters 
+        :key="filterKey"
         class="anim-rise"
         style="--d: 120ms"
         v-model:filters="filters" 
@@ -227,6 +228,8 @@ const loading = ref(false);
 const isExportOpen = ref(false);
 const exportMenuRef = ref(null);
 
+const filterKey = ref(0);
+
 const filters = reactive({
   agrupamiento: 'sector',
   fecha_desde: '',
@@ -325,17 +328,17 @@ const changePage = (page) => {
 };
 
 const resetFilters = () => {
-  // para poner los filtros a sus valores por defecto
-  Object.assign(filters, {
-    agrupamiento: 'sector',
-    fecha_desde: '',
-    fecha_hasta: '',
-    sector: '',
-    tipo_comida: '',
-    estado: '',
-    tipo_menu: '',
-    condicion: ''
-  });
+  // 2. Limpiamos las propiedades
+  filters.agrupamiento = 'sector';
+  filters.fecha_desde = '';
+  filters.fecha_hasta = '';
+  filters.sector = '';
+  filters.tipo_comida = '';
+  filters.estado = '';
+  filters.tipo_menu = '';
+  filters.condicion = '';
+
+  filterKey.value++;
 
   summaryStore.currentPage = 1;
   loadData();

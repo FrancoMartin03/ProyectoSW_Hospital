@@ -1,20 +1,34 @@
 <!-- src/modules/sectors/SectorsView.vue -->
 <template>
-  <div class="p-4 md:p-6 space-y-6 text-[#e2e8f0] animate-fadeIn">
-    <div class="space-y-6">
+  <div 
+    @mousemove="handleMouseMove"
+    class="p-4 md:p-6 space-y-6 text-hospital-text animate-fadeIn relative min-h-full overflow-hidden"
+  >
+    <!-- FONDO INTERACTIVO AVANZADO -->
+    <div class="absolute inset-0 app-grid pointer-events-none z-0"></div>
+    <div 
+      class="pointer-events-none fixed inset-0 transition-opacity duration-300 z-0"
+      :style="{
+        background: `radial-gradient(600px circle at ${mouseX}px ${mouseY}px, var(--spotlight), transparent 40%)`
+      }"
+    ></div>
+    <div class="absolute top-10 left-10 w-72 h-72 bg-hospital-accent/10 rounded-full blur-[100px] pointer-events-none animate-float-slow z-0"></div>
+    <div class="absolute bottom-10 right-10 w-96 h-96 bg-hospital-border/40 rounded-full blur-[120px] pointer-events-none animate-float-reverse z-0"></div>
+
+    <div class="relative z-10 space-y-6">
       
       <!-- ENCABEZADO -->
-      <header class="bg-[#0d3330] border border-[#164e4b] rounded-2xl shadow-xl p-5 flex flex-col sm:flex-row justify-between items-sm-center gap-4 transition-all duration-300 hover:border-[#3bf4c7]/30">
+      <header class="anim-rise bg-hospital-secondary/90 backdrop-blur-md border border-hospital-border rounded-2xl shadow-xl p-5 flex flex-col sm:flex-row justify-between items-sm-center gap-4 transition-all duration-300 hover:border-hospital-accent/30 hover:shadow-2xl" style="--d: 0ms">
         <div>
-          <h5 class="text-xl font-bold text-white mb-1 tracking-tight">Listado de Sectores</h5>
-          <p class="text-[#cbd5e1] text-sm m-0">Administración de sectores de entrega y sus jefes asignados.</p>
+          <h5 class="text-xl font-bold text-hospital-strong mb-1 tracking-tight">Listado de Sectores</h5>
+          <p class="text-hospital-subtle text-sm m-0">Administración de sectores de entrega y sus jefes asignados.</p>
         </div>
         <div class="flex items-center gap-2">
           <!-- Botón Nuevo Sector -->
           <button 
             v-if="authStore.hasPermission('sector_new')" 
             type="button" 
-            class="px-4 py-2 text-xs md:text-sm font-semibold text-[#051614] bg-[#3bf4c7] rounded-xl hover:bg-[#22d3a7] transition-all duration-200 flex items-center gap-2 cursor-pointer shadow-md hover:shadow-[#3bf4c7]/20 active:scale-95" 
+            class="btn-fx btn-shine relative overflow-hidden px-4 py-2 text-xs md:text-sm font-semibold text-hospital-on-accent bg-hospital-accent rounded-xl hover:bg-hospital-accent-hover transition-all duration-200 flex items-center gap-2 cursor-pointer shadow-md hover:shadow-hospital-accent/30 hover:shadow-lg active:scale-95" 
             @click="openCreateModal"
           >
             <i class="bi bi-plus-lg font-bold"></i> Nuevo Sector
@@ -24,6 +38,8 @@
 
       <!-- PANEL DE FILTROS Y BÚSQUEDA -->
       <SectorFilters 
+        class="anim-rise"
+        style="--d: 90ms"
         v-model:filters="filters" 
         :metadata="metadata" 
         @filter="loadData" 
@@ -31,13 +47,13 @@
         @debounced-fetch="debouncedFetch"
       />
 
-      <section class="bg-[#0d3330] border border-[#164e4b] rounded-2xl shadow-xl overflow-hidden">
+      <section class="anim-rise bg-hospital-secondary/90 backdrop-blur-md border border-hospital-border rounded-2xl shadow-xl overflow-hidden" style="--d: 180ms">
         
         <!-- VISTA DE TABLA (escritorio) -->
         <div class="hidden md:block overflow-x-auto">
           <table class="w-full text-left border-collapse">
             <thead>
-              <tr class="bg-[#051614]/80 text-xs uppercase tracking-wider text-[#3bf4c7] border-b border-[#164e4b]">
+              <tr class="bg-hospital-primary/80 text-xs uppercase tracking-wider text-hospital-accent border-b border-hospital-border">
                 <th class="py-3.5 px-4 pl-6 font-bold">ID</th>
                 <th class="py-3.5 px-4 font-bold">Nombre del Sector</th>
                 <th class="py-3.5 px-4 font-bold">Descripción</th>
@@ -46,21 +62,21 @@
                 <th class="py-3.5 px-4 pr-6 text-right font-bold">Acciones</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-[#164e4b]/40 text-sm">
+            <tbody class="divide-y divide-hospital-border/40 text-sm">
               <template v-if="sectorStore.sectorList.length > 0">
                 <tr 
-                  v-for="sector in sectorStore.sectorList" 
+                  v-for="(sector, index) in sectorStore.sectorList" 
                   :key="sector.sector_id" 
-                  class="hover:bg-[#3bf4c7]/5 transition-all duration-150 cursor-pointer group"
-                  @click="openViewModal(sector)"
+                  :style="{ '--i': index }"
+                  class="row-fx hover:bg-hospital-accent/5 transition-all duration-150 group"
                 >
-                  <td class="py-3.5 px-4 pl-6 font-mono font-bold text-white group-hover:text-[#3bf4c7] transition-colors">
+                  <td class="py-3.5 px-4 pl-6 font-mono font-bold text-hospital-strong group-hover:text-hospital-accent transition-colors">
                     #{{ sector.sector_id }}
                   </td>
-                  <td class="py-3.5 px-4 font-semibold text-white">
+                  <td class="py-3.5 px-4 font-semibold text-hospital-strong">
                     {{ sector.nombre }}
                   </td>
-                  <td class="py-3.5 px-4 text-[#cbd5e1] font-medium max-w-xs truncate">
+                  <td class="py-3.5 px-4 text-hospital-subtle font-medium max-w-xs truncate">
                     {{ sector.descripcion || 'Sin descripción' }}
                   </td>
                   <td class="py-3.5 px-4">
@@ -68,33 +84,41 @@
                       <span 
                         v-for="jefe in sector.jefes" 
                         :key="jefe.user_id" 
-                        class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#134642] text-[#3bf4c7] border border-[#164e4b]"
+                        class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-hospital-soft text-hospital-accent border border-hospital-border"
                       >
                         {{ jefe.nombre_completo }}
                       </span>
                     </div>
-                    <span v-else class="text-xs text-gray-400 italic">Sin jefe asignado</span>
+                    <span v-else class="text-xs text-hospital-muted italic">Sin jefe asignado</span>
                   </td>
                   <td class="py-3.5 px-4">
-                    <span v-if="sector.activo" class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-950/80 text-emerald-400 border border-emerald-800 shadow-sm">Activo</span>
-                    <span v-else class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-950/80 text-red-400 border border-red-800 shadow-sm">Inactivo</span>
+                    <span v-if="sector.activo" class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-950/80 light:bg-emerald-100 text-emerald-400 light:text-emerald-700 border border-emerald-800 light:border-emerald-300 shadow-sm">Activo</span>
+                    <span v-else class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-950/80 light:bg-red-100 text-red-400 light:text-red-600 border border-red-800 light:border-red-300 shadow-sm">Inactivo</span>
                   </td>
                   <td class="py-3.5 px-4 pr-6 text-right" @click.stop>
                     <div class="inline-flex items-center gap-2">
                       <button 
+                        v-if="authStore.hasPermission('sector_show')" 
+                        type="button" 
+                        class="icon-btn p-2 text-sky-400 light:text-sky-600 bg-hospital-primary border border-sky-900/40 light:border-sky-300 hover:bg-sky-950/50 light:hover:bg-sky-50 rounded-xl transition-all shadow-sm cursor-pointer active:scale-90" 
+                        @click="openViewModal(sector)" 
+                        title="Ver Detalle"
+                      >
+                        <i class="bi bi-eye text-sm"></i>
+                      </button>
+                      <button 
                         v-if="authStore.hasPermission('sector_update')" 
                         type="button" 
-                        class="p-2 text-[#3bf4c7] bg-[#051614] border border-[#164e4b] hover:bg-[#164e4b] rounded-xl transition-all shadow-sm cursor-pointer active:scale-90" 
+                        class="icon-btn p-2 text-hospital-accent bg-hospital-primary border border-hospital-border hover:bg-hospital-border rounded-xl transition-all shadow-sm cursor-pointer active:scale-90" 
                         @click="openEditModal(sector)" 
                         title="Editar"
                       >
                         <i class="bi bi-pencil text-sm"></i>
                       </button>
-                      
                       <button 
                         v-if="authStore.hasPermission('sector_destroy')" 
                         type="button" 
-                        class="p-2 text-red-400 bg-[#051614] border border-red-900/40 hover:bg-red-950/50 rounded-xl transition-all shadow-sm cursor-pointer active:scale-90" 
+                        class="icon-btn p-2 text-red-400 light:text-red-600 bg-hospital-primary border border-red-900/40 light:border-red-300 hover:bg-red-950/50 light:hover:bg-red-50 rounded-xl transition-all shadow-sm cursor-pointer active:scale-90" 
                         @click="openDeleteModal(sector)" 
                         title="Eliminar / Dar de baja"
                       >
@@ -106,7 +130,7 @@
               </template>
               <template v-else>
                 <tr>
-                  <td colspan="6" class="text-center py-10 text-gray-400 italic">
+                  <td colspan="6" class="text-center py-10 text-hospital-muted italic">
                     No se encontraron sectores registrados con los filtros aplicados.
                   </td>
                 </tr>
@@ -121,52 +145,58 @@
             <div 
               v-for="sector in sectorStore.sectorList" 
               :key="sector.sector_id" 
-              class="bg-[#051614] border border-[#164e4b] rounded-xl p-4 shadow-md space-y-3 relative active:border-[#3bf4c7] transition-all"
-              @click="openViewModal(sector)"
+              class="bg-hospital-primary border border-hospital-border rounded-xl p-4 shadow-md space-y-3 relative active:border-hospital-accent transition-all"
             >
               <div class="flex justify-between items-start gap-2">
                 <div>
-                  <span class="text-xs font-mono text-[#3bf4c7] font-bold">ID: #{{ sector.sector_id }}</span>
-                  <h4 class="text-white font-bold text-base m-0 mt-0.5">{{ sector.nombre }}</h4>
+                  <span class="text-xs font-mono text-hospital-accent font-bold">ID: #{{ sector.sector_id }}</span>
+                  <h4 class="text-hospital-strong font-bold text-base m-0 mt-0.5">{{ sector.nombre }}</h4>
                 </div>
                 <div>
-                  <span v-if="sector.activo" class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-950 text-emerald-400 border border-emerald-800">Activo</span>
-                  <span v-else class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-red-950 text-red-400 border border-red-800">Inactivo</span>
+                  <span v-if="sector.activo" class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-950 light:bg-emerald-100 text-emerald-400 light:text-emerald-700 border border-emerald-800 light:border-emerald-300">Activo</span>
+                  <span v-else class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-red-950 light:bg-red-100 text-red-400 light:text-red-600 border border-red-800 light:border-red-300">Inactivo</span>
                 </div>
               </div>
 
-              <p class="text-xs text-gray-300 m-0 line-clamp-2">
+              <p class="text-xs text-hospital-subtle m-0 line-clamp-2">
                 {{ sector.descripcion || 'Sin descripción' }}
               </p>
 
-              <div class="pt-2 border-t border-[#164e4b]/60 text-xs">
-                <span class="text-[#94a3b8] block mb-1">Jefes de Servicio:</span>
+              <div class="pt-2 border-t border-hospital-border/60 text-xs">
+                <span class="text-hospital-muted block mb-1">Jefes de Servicio:</span>
                 <div v-if="sector.jefes && sector.jefes.length > 0" class="flex flex-wrap gap-1">
                   <span 
                     v-for="jefe in sector.jefes" 
                     :key="jefe.user_id"
-                    class="px-2 py-0.5 rounded-md bg-[#134642] text-[#3bf4c7] text-[11px]"
+                    class="px-2 py-0.5 rounded-md bg-hospital-soft text-hospital-accent text-[11px]"
                   >
                     {{ jefe.nombre_completo }}
                   </span>
                 </div>
-                <span v-else class="text-gray-400 italic">Sin jefe asignado</span>
+                <span v-else class="text-hospital-muted italic">Sin jefe asignado</span>
               </div>
 
-              <div class="flex justify-end gap-2 pt-2 border-t border-[#164e4b]/60" @click.stop>
+              <div class="flex justify-end gap-2 pt-2 border-t border-hospital-border/60" @click.stop>
+                <button 
+                  v-if="authStore.hasPermission('sector_show')" 
+                  type="button" 
+                  class="px-3 py-1 text-xs font-medium text-sky-400 light:text-sky-600 border border-sky-900/50 light:border-sky-300 rounded-lg hover:bg-sky-950/40 light:hover:bg-sky-50 cursor-pointer flex items-center gap-1" 
+                  @click="openViewModal(sector)"
+                >
+                  <i class="bi bi-eye"></i> Ver
+                </button>
                 <button 
                   v-if="authStore.hasPermission('sector_update')" 
                   type="button" 
-                  class="px-3 py-1 text-xs font-medium text-[#3bf4c7] border border-[#164e4b] rounded-lg hover:bg-[#164e4b]/40 cursor-pointer flex items-center gap-1" 
+                  class="px-3 py-1 text-xs font-medium text-hospital-accent border border-hospital-border rounded-lg hover:bg-hospital-border/40 cursor-pointer flex items-center gap-1" 
                   @click="openEditModal(sector)"
                 >
                   <i class="bi bi-pencil"></i> Editar
                 </button>
-                
                 <button 
                   v-if="authStore.hasPermission('sector_destroy')" 
                   type="button" 
-                  class="px-3 py-1 text-xs font-medium text-red-400 border border-red-900/50 rounded-lg hover:bg-red-950/40 cursor-pointer flex items-center gap-1" 
+                  class="px-3 py-1 text-xs font-medium text-red-400 light:text-red-600 border border-red-900/50 light:border-red-300 rounded-lg hover:bg-red-950/40 light:hover:bg-red-50 cursor-pointer flex items-center gap-1" 
                   @click="openDeleteModal(sector)"
                 >
                   <i class="bi bi-trash-fill"></i> Baja
@@ -175,19 +205,19 @@
             </div>
           </template>
           <template v-else>
-            <div class="text-center py-6 text-gray-400 text-sm">
+            <div class="text-center py-6 text-hospital-muted text-sm">
               No se encontraron registros de sectores.
             </div>
           </template>
         </div>
 
         <!-- PAGINACIÓN Y FOOTER -->
-        <footer class="bg-[#051614]/70 py-3.5 px-5 border-t border-[#164e4b] flex flex-col sm:flex-row justify-between items-center gap-3">
+        <footer class="bg-hospital-primary/70 py-3.5 px-5 border-t border-hospital-border flex flex-col sm:flex-row justify-between items-center gap-3">
           <div class="flex items-center gap-2">
-            <label for="selectPerPage" class="text-xs text-[#cbd5e1] mb-0 font-medium">Mostrar:</label>
+            <label for="selectPerPage" class="text-xs text-hospital-subtle mb-0 font-medium">Mostrar:</label>
             <select 
               id="selectPerPage" 
-              class="bg-[#051614] border border-[#164e4b] text-white text-xs rounded-xl px-3 py-1.5 focus:outline-none focus:border-[#3bf4c7] cursor-pointer" 
+              class="bg-hospital-primary border border-hospital-border text-hospital-strong text-xs rounded-xl px-3 py-1.5 focus:outline-none focus:border-hospital-accent cursor-pointer transition-all" 
               v-model="sectorStore.perPage" 
               @change="loadData"
             >
@@ -197,14 +227,14 @@
               <option value="20">20</option>
               <option value="25">25</option>
             </select>
-            <span class="text-xs text-gray-400">registros</span>
+            <span class="text-xs text-hospital-muted">registros</span>
           </div>
 
           <nav v-if="sectorStore.totalPages > 1" class="m-0">
             <ul class="flex items-center gap-1.5 m-0 list-none">
               <li>
                 <button 
-                  class="px-3 py-1.5 text-xs font-medium rounded-xl bg-[#051614] border border-[#164e4b] text-white hover:bg-[#164e4b]/60 disabled:opacity-40 cursor-pointer transition-all active:scale-95"
+                  class="page-btn px-3 py-1.5 text-xs font-medium rounded-xl bg-hospital-primary border border-hospital-border text-hospital-strong hover:bg-hospital-border/60 disabled:opacity-40 cursor-pointer transition-all active:scale-95"
                   :disabled="sectorStore.currentPage === 1"
                   @click="changePage(sectorStore.currentPage - 1)"
                 >
@@ -213,8 +243,8 @@
               </li>
               <li v-for="page_num in sectorStore.totalPages" :key="page_num">
                 <button 
-                  class="px-3 py-1.5 text-xs font-bold rounded-xl border transition-all cursor-pointer active:scale-95"
-                  :class="page_num === sectorStore.currentPage ? 'bg-[#3bf4c7] text-[#051614] border-[#3bf4c7] shadow-sm' : 'bg-[#051614] border-[#164e4b] text-white hover:bg-[#164e4b]/60'"
+                  class="page-btn px-3 py-1.5 text-xs font-bold rounded-xl border transition-all cursor-pointer active:scale-95"
+                  :class="page_num === sectorStore.currentPage ? 'page-active bg-hospital-accent text-hospital-on-accent border-hospital-accent shadow-sm' : 'bg-hospital-primary border-hospital-border text-hospital-strong hover:bg-hospital-border/60'"
                   @click="changePage(page_num)"
                 >
                   {{ page_num }}
@@ -222,7 +252,7 @@
               </li>
               <li>
                 <button 
-                  class="px-3 py-1.5 text-xs font-medium rounded-xl bg-[#051614] border border-[#164e4b] text-white hover:bg-[#164e4b]/60 disabled:opacity-40 cursor-pointer transition-all active:scale-95"
+                  class="page-btn px-3 py-1.5 text-xs font-medium rounded-xl bg-hospital-primary border border-hospital-border text-hospital-strong hover:bg-hospital-border/60 disabled:opacity-40 cursor-pointer transition-all active:scale-95"
                   :disabled="sectorStore.currentPage === sectorStore.totalPages"
                   @click="changePage(sectorStore.currentPage + 1)"
                 >
@@ -253,7 +283,6 @@
       @close="isDetailModalOpen = false"
     />
 
-    <!-- Modal de Mensaje de Confirmación / Alertas -->
     <ConfirmationModal 
       :is-open="isConfirmationModalOpen" 
       :title="confirmationTitle" 
@@ -268,13 +297,12 @@
 import { ref, reactive, onMounted } from 'vue';
 import { useSectorStore } from '../../stores/sectorStore';
 import { useAuthStore } from '../../stores/authStore';
-import api from '../../services/api';
 import { sectorService } from '../../services/sectorService';
 
 import SectorModal from './SectorModal.vue';
 import SectorDetailModal from './SectorDetailModal.vue';
 import SectorFilters from './SectorFilters.vue';
-import ConfirmationModal from './ConfirmationModal.vue'; // Comparte o importa tu ConfirmationModal
+import ConfirmationModal from './ConfirmationModal.vue';
 
 const sectorStore = useSectorStore();
 const authStore = useAuthStore();
@@ -289,17 +317,23 @@ const metadata = reactive({
   jefes_filtro: []
 });
 
-// Estados para los modales
 const isSectorModalOpen = ref(false);
 const isDetailModalOpen = ref(false);
-const modalMode = ref('create'); // 'create', 'edit', 'delete'
+const modalMode = ref('create');
 const selectedSector = ref(null);
 
-// Estados para el Modal de Confirmación
 const isConfirmationModalOpen = ref(false);
 const confirmationTitle = ref('');
 const confirmationMessage = ref('');
 const confirmationIsError = ref(false);
+
+const mouseX = ref(0);
+const mouseY = ref(0);
+
+const handleMouseMove = (e) => {
+  mouseX.value = e.clientX;
+  mouseY.value = e.clientY;
+};
 
 const showConfirmation = (title, message, isError = false) => {
   confirmationTitle.value = title;
@@ -308,7 +342,6 @@ const showConfirmation = (title, message, isError = false) => {
   isConfirmationModalOpen.value = true;
 };
 
-// Cargar el listado principal y obtener los jefes del filtro (provenientes de /api/sectors)
 const loadData = async () => {
   const queryParams = { estado: filters.estado };
   if (filters.nombre) queryParams.nombre = filters.nombre;
@@ -317,7 +350,6 @@ const loadData = async () => {
   try {
     const responseData = await sectorStore.fetchSectors(queryParams);
     if (responseData && responseData.jefes_filtro) {
-      //  Actualiza la reactividad para que el selector del filtro y del modal se pueblen
       metadata.jefes_filtro = responseData.jefes_filtro;
     }
   } catch (error) {
@@ -343,7 +375,6 @@ const resetFilters = () => {
   loadData();
 };
 
-// Modales
 const openCreateModal = () => {
   modalMode.value = 'create';
   selectedSector.value = null;
@@ -397,8 +428,53 @@ onMounted(() => {
   from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: translateY(0); }
 }
+.animate-fadeIn { animation: fadeIn 0.3s ease-out forwards; }
 
-.animate-fadeIn {
-  animation: fadeIn 0.3s ease-out forwards;
+@keyframes rise {
+  from { opacity: 0; transform: translateY(18px) scale(0.985); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
 }
+.anim-rise {
+  animation: rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: var(--d, 0ms);
+}
+
+.btn-fx {
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s, background-color 0.2s, border-color 0.2s;
+}
+.btn-fx:hover { transform: translateY(-2px); }
+.btn-fx:active { transform: translateY(0) scale(0.95); }
+
+.btn-shine::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(120deg, transparent 30%, rgba(255, 255, 255, 0.45) 50%, transparent 70%);
+  transform: translateX(-130%);
+  transition: transform 0.7s ease;
+  pointer-events: none;
+}
+.btn-shine:hover::before { transform: translateX(130%); }
+
+.icon-btn {
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s, border-color 0.2s, box-shadow 0.2s;
+}
+.icon-btn:hover { transform: translateY(-2px) scale(1.08); }
+.icon-btn:active { transform: scale(0.88); }
+
+.row-fx td:first-child { transition: box-shadow 0.25s ease; }
+.row-fx:hover td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+
+.page-btn:hover:not(:disabled) { transform: translateY(-2px); }
+
+@keyframes floatSlow {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(40px, -30px) scale(1.1); }
+}
+@keyframes floatReverse {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(-45px, 35px) scale(1.06); }
+}
+.animate-float-slow { animation: floatSlow 10s ease-in-out infinite; }
+.animate-float-reverse { animation: floatReverse 12s ease-in-out infinite; }
 </style>

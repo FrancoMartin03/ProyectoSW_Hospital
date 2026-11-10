@@ -2,18 +2,23 @@
 <template>
   <Teleport to="body">
     <Transition name="modal-fade">
-      <div v-if="isOpen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
-        <div class="bg-[#0d3330] border border-[#164e4b] rounded-3xl shadow-2xl w-full max-w-md overflow-hidden text-[#e2e8f0] p-6 text-center space-y-4 transform transition-all">
+      <div v-if="isOpen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-hospital-overlay backdrop-blur-md">
+        <div class="modal-container bg-hospital-secondary border border-hospital-border rounded-3xl shadow-2xl w-full max-w-md overflow-hidden text-hospital-text p-6 text-center space-y-4 transform transition-all">
           
           <!-- Icono -->
-          <div class="w-16 h-16 mx-auto rounded-2xl flex items-center justify-center shadow-inner" :class="isError ? 'bg-red-950/80 border border-red-800 text-red-400' : 'bg-[#134642] border border-[#164e4b] text-[#3bf4c7]'">
+          <div 
+            class="w-16 h-16 mx-auto rounded-2xl flex items-center justify-center shadow-inner" 
+            :class="isError 
+              ? 'bg-red-950/80 light:bg-red-100 border border-red-800 light:border-red-300 text-red-400 light:text-red-600' 
+              : 'bg-hospital-soft border border-hospital-border text-hospital-accent'"
+          >
             <i class="bi text-2xl" :class="isError ? 'bi-exclamation-triangle-fill' : 'bi-check-circle-fill'"></i>
           </div>
 
           <!-- Título y Mensaje -->
           <div class="space-y-1">
-            <h3 class="text-white font-bold text-lg tracking-tight">{{ title }}</h3>
-            <p class="text-xs text-gray-300">{{ message }}</p>
+            <h3 class="text-hospital-strong font-bold text-lg tracking-tight">{{ title }}</h3>
+            <p class="text-xs text-hospital-subtle">{{ message }}</p>
           </div>
 
           <!-- Botón de Aceptación -->
@@ -21,7 +26,9 @@
             <button 
               type="button" 
               class="w-full py-2.5 text-xs font-bold rounded-xl transition-all cursor-pointer shadow-lg active:scale-95"
-              :class="isError ? 'bg-red-600 text-white hover:bg-red-700 shadow-red-900/30' : 'bg-[#3bf4c7] text-[#051614] hover:bg-[#22d3a7] shadow-[#3bf4c7]/20'"
+              :class="isError 
+                ? 'bg-red-600 text-white hover:bg-red-700 shadow-red-900/30' 
+                : 'bg-hospital-accent text-hospital-on-accent hover:bg-hospital-accent-hover shadow-hospital-accent/20'"
               @click="$emit('close')"
             >
               Aceptar
