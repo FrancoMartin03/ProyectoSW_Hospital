@@ -138,6 +138,8 @@
           v-else
           :active-tab="activeTab" 
           :resumen-data="summaryStore.resumenList"
+          :agrupamiento="filters.agrupamiento"
+          :metadata="metadata"
         />
 
         <!-- FOOTER Y PAGINACIÓN -->
@@ -226,7 +228,7 @@ const isExportOpen = ref(false);
 const exportMenuRef = ref(null);
 
 const filters = reactive({
-  agrupamiento: '',
+  agrupamiento: 'sector',
   fecha_desde: '',
   fecha_hasta: '',
   sector: '',
@@ -323,14 +325,18 @@ const changePage = (page) => {
 };
 
 const resetFilters = () => {
-  filters.agrupamiento = '';
-  filters.fecha_desde = '';
-  filters.fecha_hasta = '';
-  filters.sector = '';
-  filters.tipo_comida = '';
-  filters.estado = '';
-  filters.tipo_menu = '';
-  filters.condicion = '';
+  // para poner los filtros a sus valores por defecto
+  Object.assign(filters, {
+    agrupamiento: 'sector',
+    fecha_desde: '',
+    fecha_hasta: '',
+    sector: '',
+    tipo_comida: '',
+    estado: '',
+    tipo_menu: '',
+    condicion: ''
+  });
+
   summaryStore.currentPage = 1;
   loadData();
 };

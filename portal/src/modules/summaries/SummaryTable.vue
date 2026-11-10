@@ -170,8 +170,49 @@ import { useTheme } from '../../composables/useTheme';
 
 const props = defineProps({
   activeTab: { type: String, required: true },
-  resumenData: { type: Array, default: () => [] }
+  resumenData: { type: Array, default: () => [] },
+  agrupamiento: { type: String, default: 'sector' },
+  metadata: { type: Object, default: () => ({ sectores: [], tipos_menu: [] }) }
 });
+
+// Función para mapear IDs a nombres o formatear fechas ISO/GMT en español
+const formatGrupoLabel = (rawGrupo, agrupamiento) => {
+  if (rawGrupo === null || rawGrupo === undefined || rawGrupo === '') {
+    return 'Sin Especificar';
+  }
+
+  // 1. Caso Sector, en vez de id, nombre del sector
+  if (agrupamiento === 'sector') {
+    const sectorEncontrado = props.metadata.sectores?.find(s => String(s.id) === String(rawGrupo));
+    return sectorEncontrado ? sectorEncontrado.nombre : `Sector #${rawGrupo}`;
+  }
+
+  // 2. Caso Tipo de Menú, en vez de id, nombre del tipo
+  if (agrupamiento === 'tipo_menu') {
+    const menuEncontrado = props.metadata.tipos_menu?.find(m => String(m.id) === String(rawGrupo));
+    return menuEncontrado ? menuEncontrado.nombre : `Menú #${rawGrupo}`;
+  }
+
+  // 3. Caso Fechas (Día, Semana, Mes) -> Formato "Mar, 10 Nov 2026"
+  if (['dia', 'semana', 'mes'].includes(agrupamiento)) {
+    const dateObj = new Date(rawGrupo);
+    if (!isNaN(dateObj.getTime())) {
+      // Formatear en español con día de la semana abreviado y fecha
+      const formatted = dateObj.toLocaleDateString('es-AR', {
+        weekday: 'short',
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        timeZone: 'UTC' // Mantiene la fecha sin desfasajes de zona horaria
+      });
+      
+      // Primera letra en mayuscula (ej. "mar, 10 nov 2026" -> "Mar, 10 Nov 2026")
+      return formatted.replace(/(^\w|\s\w)/g, m => m.toUpperCase()).replace('.', '');
+    }
+  }
+
+  return String(rawGrupo);
+};
 
 const ApexChart = defineAsyncComponent({
   loader: () => import('vue3-apexcharts'),
@@ -214,12 +255,18 @@ const pick = (item, keys) => {
   return 0;
 };
 
+// Modificación del computed 'rows' para aplicar el formateador
 const rows = computed(() => {
   const map = FIELDS[props.activeTab];
   if (!map || !Array.isArray(props.resumenData)) return [];
+  
   return props.resumenData.map((item) => {
-    const row = { grupo: item?.Grupo ?? item?.grupo ?? item?.nombre ?? item?.criterio ?? 'General' };
-    for (const [field, keys] of Object.entries(map)) row[field] = pick(item, keys);
+    const rawGrupo = item?.Grupo ?? item?.grupo ?? item?.nombre ?? item?.criterio ?? 'General';
+    const row = { grupo: formatGrupoLabel(rawGrupo, props.agrupamiento) };
+    
+    for (const [field, keys] of Object.entries(map)) {
+      row[field] = pick(item, keys);
+    }
     return row;
   });
 });

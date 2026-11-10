@@ -41,8 +41,7 @@
                 @change="$emit('update:filters', { ...filters, agrupamiento: $event.target.value }); $emit('filter')"
                 class="w-full bg-hospital-primary border border-hospital-border text-hospital-strong text-xs rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-hospital-accent focus:ring-2 focus:ring-hospital-accent/20 hover:border-hospital-accent/40 transition-all cursor-pointer shadow-inner"
               >
-                <option value="">Sin Agrupar (General)</option>
-                <option value="sector">Sector de Entrega</option>
+                <option value="sector">Sector</option>
                 <option value="tipo_comida">Tipo de Comida</option>
                 <option value="tipo_menu">Tipo de Menú</option>
                 <option value="dia">Día</option>
@@ -109,8 +108,9 @@
                 @change="$emit('update:filters', { ...filters, tipo_comida: $event.target.value }); $emit('filter')"
                 class="w-full bg-hospital-primary border border-hospital-border text-hospital-strong text-xs rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-hospital-accent focus:ring-2 focus:ring-hospital-accent/20 hover:border-hospital-accent/40 transition-all cursor-pointer shadow-inner"
               >
-                <option value="">Todos los turnos</option>
+                <option value="">Todos los tipos</option>
                 <option value="Almuerzo">Almuerzo</option>
+                <option value="Desayuno">Desayuno</option>
                 <option value="Cena">Cena</option>
               </select>
             </div>
@@ -145,10 +145,10 @@
                 class="w-full bg-hospital-primary border border-hospital-border text-hospital-strong text-xs rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-hospital-accent focus:ring-2 focus:ring-hospital-accent/20 hover:border-hospital-accent/40 transition-all cursor-pointer shadow-inner"
               >
                 <option value="">Todos los estados</option>
-                <option value="PENDIENTE">PENDIENTE</option>
-                <option value="AUTORIZADA">AUTORIZADA</option>
-                <option value="RECHAZADA">RECHAZADA</option>
-                <option value="ENTREGADA">ENTREGADA</option>
+                <option value="PENDIENTE">Pendiente</option>
+                <option value="AUTORIZADA">Autorizada</option>
+                <option value="RECHAZADA">Rechazada</option>
+                <option value="ENTREGADA">Entregada</option>
               </select>
             </div>
 
@@ -164,9 +164,8 @@
                 class="w-full bg-hospital-primary border border-hospital-border text-hospital-strong text-xs rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-hospital-accent focus:ring-2 focus:ring-hospital-accent/20 hover:border-hospital-accent/40 transition-all cursor-pointer shadow-inner"
               >
                 <option value="">Todas las condiciones</option>
-                <option value="REGULAR">Regular</option>
-                <option value="EXCEPCION">Excepción</option>
-                <option value="RESIDENTE">Residente</option>
+                <option value="Regular">Regular</option>
+                <option value="Excepción">Excepción</option>
               </select>
             </div>
 
@@ -180,13 +179,6 @@
               @click="$emit('reset')"
             >
               <i class="bi bi-x-circle text-hospital-muted"></i> Limpiar Filtros
-            </button>
-            <button 
-              type="button" 
-              class="btn-fx btn-shine btn-search relative overflow-hidden w-full sm:w-auto px-6 py-2.5 text-xs font-bold text-hospital-on-accent bg-hospital-accent rounded-xl hover:bg-hospital-accent-hover transition-all cursor-pointer flex items-center justify-center gap-2 shadow-lg shadow-hospital-accent/20 hover:shadow-hospital-accent/40 active:scale-95" 
-              @click="$emit('filter')"
-            >
-              <i class="bi bi-search"></i> Consultar Reporte
             </button>
           </div>
 
