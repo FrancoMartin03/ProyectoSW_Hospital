@@ -79,6 +79,8 @@ class ConflictError(AppError):
 
 Es compatible con lo que ya existe: `raise NotFoundError("Pedido no encontrado.")` sigue funcionando igual.
 
+**Transitorio:** `AppError` hereda de `ValueError` (no de `Exception`) para que los controladores que todavía atrapan `ValueError` sigan funcionando mientras se migran los módulos; cuando ninguno lo use, vuelve a heredar de `Exception`.
+
 ### Cuál usar
 
 | Situación | Excepción | Ejemplo |
