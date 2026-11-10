@@ -137,6 +137,12 @@ VALUES
 ON CONFLICT (nombre) DO UPDATE
 SET activo = TRUE, "ultimaModificacion" = CURRENT_TIMESTAMP;
 
+-- Sector especial Residentes: recibe los almuerzos de residentes. Sin jefes ni cupos.
+INSERT INTO sector (nombre, descripcion, activo, es_residentes, "fechaCreacion", "ultimaModificacion")
+VALUES ('Residentes', 'Almuerzos de residentes generados por el Servicio de Alimentación',
+        TRUE, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+ON CONFLICT (nombre) DO UPDATE SET es_residentes = TRUE;
+
 -- 8. USUARIOS ASOCIADOS A SECTORES (Jefes con y sin sector, roles transversales sin sector)
 INSERT INTO usuario (
     dni, "nombreUsuario", "nombreCompleto", email, contrasena, 
