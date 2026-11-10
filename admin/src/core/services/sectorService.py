@@ -1,12 +1,3 @@
-<<<<<<< HEAD
-from core.database import db
-from core.modelos.sectores.sector import Sector
-from core.modelos.personas.persona import Persona
-from core.modelos.users.user import Usuario
-from core.modelos.users.rol import Rol
-from core.modelos.pedidos.pedido import Pedido
-from core.modelos.historiales.historialSector import HistorialSector
-=======
 from src.core.database import db
 from src.core.modelos.sectores.sector import Sector
 from src.core.modelos.personas.persona import Persona
@@ -15,13 +6,12 @@ from src.core.modelos.users.rol import Rol
 from src.core.modelos.pedidos.pedido import Pedido
 from src.core.modelos.historiales.historialSector import HistorialSector
 from src.core.excepciones.excepciones import ValidationError, ConflictError, NotFoundError
->>>>>>> e1a492850812d1495f56b85c42a72d39f62bf3c4
 from sqlalchemy.orm import joinedload
 from sqlalchemy import or_, select, func
 from datetime import date,datetime,time
 import math
-from core.DTOs.sector_dto import SectorEntregaDTO, SectorCreateDTO, SectorResponseDTO, SectorUpdateDTO
-from core.DTOs.persona_dto import PersonaDTO
+from src.core.DTOs.sector_dto import SectorEntregaDTO, SectorCreateDTO, SectorResponseDTO, SectorUpdateDTO
+from src.core.DTOs.persona_dto import PersonaDTO
 import re
 
 def parsear_fecha(valor, nombrecampo): #despues poner en otro archivo e importar

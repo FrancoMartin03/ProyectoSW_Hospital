@@ -1,15 +1,15 @@
 from flask import Blueprint, request, jsonify, session, render_template, redirect, url_for, flash
-from core.exceptions import ForbiddenSectorError
-from core.services.requestService import RequestService
-from core.exceptions import AlreadyAuthorizedError, DuplicatedRequestError
-from core.enums.tipoComida_enum import TipoComida
-from core.enums.tipoMenu_enum import TipoMenuEnum
-from core.enums.pedido_enum import EstadoPedido
-from core.enums.periodicidad_enum import Periodicidad
+from src.core.exceptions import ForbiddenSectorError
+from src.core.services.requestService import RequestService
+from src.core.exceptions import AlreadyAuthorizedError, DuplicatedRequestError
+from src.core.enums.tipoComida_enum import TipoComida
+from src.core.enums.tipoMenu_enum import TipoMenuEnum
+from src.core.enums.pedido_enum import EstadoPedido
+from src.core.enums.periodicidad_enum import Periodicidad
 from web.handlers.sesion import sector_del_usuario
 from web.handlers.permisos import permission_required
 from web.handlers.pagination import parse_page_size
-from core.services.sectorService import SectorService
+from src.core.services.sectorService import SectorService
 
 requests_bp = Blueprint('requests', __name__, url_prefix='/api/requests')
 requests_view_bp = Blueprint('requests_view', __name__, url_prefix='/pedidos')

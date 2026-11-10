@@ -65,16 +65,10 @@ SELECT r.rol_id, p.permiso_id
 FROM rol r, permiso p
 WHERE r.nombre = 'Jefe de Servicio' 
   AND p."nombrePermiso" IN (
-<<<<<<< HEAD
       'listar_personal', 'crear_personal', 'editar_personal', 'eliminar_personal',
       'gestionar_pedidos', 'ver_reportes', 'importar_personal',
-      'ver_configuracion_general', 'ver_cupos', 'ver_resumenes', 
-      'ver_resumen_pedidos', 'listar_sector_especifico', 'ver_personal_sector'
-=======
-      'gestionar_personal', 'gestionar_pedidos', 'ver_reportes', 
-      'ver_configuracion_general', 'ver_cupos', 'summary_index', 
+      'ver_configuracion_general', 'ver_cupos', 'summary_index',
       'summary_requests_show', 'sector_show', 'sector_personnel'
->>>>>>> e1a492850812d1495f56b85c42a72d39f62bf3c4
   )
 ON CONFLICT DO NOTHING;
 
@@ -84,14 +78,10 @@ SELECT r.rol_id, p.permiso_id
 FROM rol r, permiso p
 WHERE r.nombre = 'Servicio de Alimentación' 
   AND p."nombrePermiso" IN (
-<<<<<<< HEAD
       'listar_personal', 'crear_personal', 'editar_personal', 'eliminar_personal', 'importar_personal',
-      'gestionar_cupos', 'autorizar_pedidos', 'ver_reportes', 
-=======
-      'gestionar_personal', 'gestionar_cupos', 'authorization_index', 'authorization_show',
+      'gestionar_cupos', 'authorization_index', 'authorization_show',
       'authorization_update', 'authorization_reject', 'authorization_dates_index',
       'resident_lunch_new', 'ver_reportes',
->>>>>>> e1a492850812d1495f56b85c42a72d39f62bf3c4
       'ver_configuracion_general', 'gestionar_entregas/pedidos', 'registrar_entregas', 
       'listar_entregas', 'summary_deliveries_show', 'ver_comidas_autorizadas', 'ver_cupos', 
       'summary_index', 'summary_autorizations_show', 'summary_requests_show', 

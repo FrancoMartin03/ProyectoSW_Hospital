@@ -1,6 +1,6 @@
 from dataclasses import dataclass
-from core.enums.pedido_enum import EstadoPedido
-from core.modelos.cuotas.cuota import Cuota
+from src.core.enums.pedido_enum import EstadoPedido
+from src.core.modelos.cuotas.cuota import Cuota
 
 @dataclass
 class QuotaDTO:

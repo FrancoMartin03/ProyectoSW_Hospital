@@ -1,15 +1,15 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash, session, jsonify
 from dataclasses import asdict
 from datetime import date
-from core.services.deliveryService import (
+from src.core.services.deliveryService import (
     DeliveryService,
     InvalidMealTypeError,
     InvalidResponsibleDNIError,
     MealAlreadyDeliveredError,
     MealNotAuthorizedError,
 )
-from core.DTOs.delivery_dto import RegistrarEntregasDTO, PersonaEntregaDTO
-from core.enums.tipoComida_enum import TipoComida
+from src.core.DTOs.delivery_dto import RegistrarEntregasDTO, PersonaEntregaDTO
+from src.core.enums.tipoComida_enum import TipoComida
 from web.handlers.permisos import permission_required
 from web.handlers.pagination import parse_page_size
 
