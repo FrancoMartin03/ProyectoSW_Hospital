@@ -7,6 +7,9 @@ import PersonnelView from '../modules/personnel/PersonnelView.vue';
 import MaintenanceView from '../modules/system/MaintenanceView.vue';
 import SectorsView from '../modules/sectores/SectorsView.vue';
 import SummariesView from '../modules/summaries/SummariesView.vue';
+import AuthorizationsView from '../modules/authorizations/AuthorizationsView.vue';
+import AuthorizationDetailView from '../modules/authorizations/AuthorizationDetailView.vue';
+import ResidentLunchesView from '../modules/authorizations/ResidentLunchesView.vue';
 
 const routes = [
   {
@@ -49,6 +52,38 @@ const routes = [
         name: 'summaries',
         component: SummariesView,
         meta: { title: 'Resúmenes y Métricas' }
+      },
+      // Módulo de Autorizaciones
+      {
+        path: 'authorizations',
+        name: 'authorizations',
+        component: AuthorizationsView,
+        meta: {
+          requiresAuth: true,
+          title: 'Autorización de Pedidos',
+          roles: ['Servicio de Alimentación'] //!IMPORTANTE. Chequear que roles hay que agregar para este modulo.
+        }
+      },
+      {
+        path: 'authorizations/:id',
+        name: 'authorization-detail',
+        component: AuthorizationDetailView,
+        props: (route) => ({ id: Number(route.params.id) }),
+        meta: { 
+          requiresAuth: true,
+          title: 'Detalle de Autorización',
+          roles: ['Servicio de Alimentación'] }, 
+      },
+      // Almuerzos de Residentes
+      {
+        path: 'resident-lunches',
+        name: 'resident-lunches',
+        component: ResidentLunchesView,
+        meta: {
+          requiresAuth: true,
+          title: 'Almuerzos de Residentes',
+          roles: ['Servicio de Alimentación'] //!IMPORTANTE. Chequear que roles hay que agregar para este modulo.
+        }
       }
     ]
   },
