@@ -96,7 +96,7 @@ frontend almacene la sesion y muestre el incio de la web
 - Se agrego la posibilidad de exportar los resumenes a dichos formatos de archivos, implementando cada tipo en /web/handlers/csv.py, /web/handlers/excel.py y /web/handlers/pdf.py
 
 ## CSV
-- Con `formato=csv` en `GET /api/authorized-meals` y `GET /api/summaries/authorizations`.
+- Con `formato=csv` en `GET /api/authorized-meals` y `GET /api/summaries/authorization`.
 - El rango de fechas es obligatorio; `authorized-meals` pasa de una fecha a un rango.
 - Mismos filtros que el JSON y mismos valores que la pantalla. UTF-8 con BOM.
 
