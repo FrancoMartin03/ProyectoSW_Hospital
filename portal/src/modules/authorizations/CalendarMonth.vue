@@ -26,7 +26,7 @@
           conDatos[dia] ? 'font-bold text-hospital-strong bg-hospital-soft border border-hospital-border hover:border-hospital-accent cursor-pointer' : 'text-hospital-muted cursor-default',
           dia === fecha ? 'ring-2 ring-hospital-accent' : ''
         ]"
-        :title="conDatos[dia] ? `Pendientes ${conDatos[dia].pendientes} · Autorizados ${conDatos[dia].autorizados} · Rechazados ${conDatos[dia].rechazados}` : 'Sin pedidos'"
+        :title="conDatos[dia] ? `Confirmados ${conDatos[dia].pendientes} · Autorizados ${conDatos[dia].autorizados} · Rechazados ${conDatos[dia].rechazados}` : 'Sin pedidos'"
         @click="fecha = dia"
       >
         {{ Number(dia.slice(8)) }}
@@ -35,7 +35,7 @@
     </div>
 
     <p class="mt-3 text-[11px] text-hospital-muted flex items-center gap-1.5">
-      <span class="w-1.5 h-1.5 rounded-full bg-amber-400 inline-block"></span> Día con pedidos pendientes
+      <span class="w-1.5 h-1.5 rounded-full bg-amber-400 inline-block"></span> Día con pedidos confirmados
     </p>
     <p v-if="error" class="mt-2 text-xs text-red-400 light:text-red-600">{{ error }}</p>
   </div>
@@ -56,7 +56,7 @@ const fecha = defineModel({ type: String, required: true });
 const DIAS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
 
 const mes = ref(fecha.value.slice(0, 7)); // 'AAAA-MM'
-const conDatos = ref({});                 // { 'AAAA-MM-DD': { pendientes, autorizados, rechazados, total } }
+const conDatos = ref({});                 // { 'AAAA-MM-DD': { pendientes, autorizados, rechazados, total } } (pendientes = pedidos Confirmados, clave de la API)
 const error = ref('');
 
 const primero = computed(() => `${mes.value}-01`);

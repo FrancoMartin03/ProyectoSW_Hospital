@@ -130,7 +130,7 @@
               <span class="block text-[11px] font-bold uppercase tracking-wider text-hospital-subtle"><i class="bi bi-flag text-hospital-accent"></i> Estado</span>
               <select v-model="filtros.estado" :class="INPUT">
                 <option value="">Todos los estados</option>
-                <option value="Confirmado">Pendiente (confirmado)</option>
+                <option value="Confirmado">Confirmado</option>
                 <option value="Autorizado">Autorizado</option>
                 <option value="Rechazado">Rechazado</option>
               </select>
@@ -169,7 +169,7 @@
                     v-for="p in pedidos"
                     :key="p.pedido_id"
                     class="row-fx hover:bg-hospital-accent/5 transition-all duration-150 cursor-pointer group"
-                    :class="{ 'pendiente': p.estado === 'Confirmado' }"
+                    :class="{ 'confirmado': p.estado === 'Confirmado' }"
                     @click="abrir(p)"
                   >
                     <td class="py-3.5 px-4 pl-6 font-mono font-bold text-hospital-strong">{{ formatoCorto(p.fecha) }}</td>
@@ -428,10 +428,10 @@ async function exportarTotales() {
 .btn-fx { transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s, border-color 0.2s; }
 .btn-fx:hover:not(:disabled) { transform: translateY(-2px); }
 
-/* Pedidos pendientes (confirmados) destacados */
-.row-fx.pendiente td:first-child { box-shadow: inset 3px 0 0 #f59e0b; }
-.row-fx.pendiente { background-color: color-mix(in srgb, #f59e0b 6%, transparent); }
-.row-fx:not(.pendiente):hover td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+/* Pedidos confirmados (falta autorizarlos) destacados */
+.row-fx.confirmado td:first-child { box-shadow: inset 3px 0 0 #f59e0b; }
+.row-fx.confirmado { background-color: color-mix(in srgb, #f59e0b 6%, transparent); }
+.row-fx:not(.confirmado):hover td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
 
 .card-fx { transition: transform 0.2s ease, border-color 0.2s ease; }
 .card-fx:active { transform: scale(0.98); }

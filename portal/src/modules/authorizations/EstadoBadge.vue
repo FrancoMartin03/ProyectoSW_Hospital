@@ -22,9 +22,9 @@ const VERDE = 'bg-emerald-950/80 light:bg-emerald-100 text-emerald-400 light:tex
 const ROJO = 'bg-red-950/80 light:bg-red-100 text-red-400 light:text-red-600 border-red-800 light:border-red-300';
 const NEUTRO = 'bg-hospital-soft text-hospital-accent border-hospital-border';
 
-// "Confirmado" es el pedido que espera revisión: se muestra como Pendiente y resaltado
+// "Confirmado" es el pedido que espera revisión: se muestra en ámbar para que se note que falta autorizarlo
 const ESTILOS = {
-  Confirmado: { texto: 'Pendiente', clases: AMARILLO, icono: 'bi-hourglass-split' },
+  Confirmado: { texto: 'Confirmado', clases: AMARILLO, icono: 'bi-hourglass-split' },
   Autorizado: { texto: 'Autorizado', clases: VERDE },
   Rechazado: { texto: 'Rechazado', clases: ROJO },
   Pendiente: { texto: 'Pendiente', clases: AMARILLO },
