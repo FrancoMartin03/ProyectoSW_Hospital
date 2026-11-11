@@ -5,10 +5,13 @@ from flask import Blueprint, jsonify, g, request, current_app
 from google.oauth2 import id_token
 from google.auth.transport import requests as google_requests
 
-from .decorators import token_required, error_response
+from .decorators import token_required
 from .tokens import create_access_token
+from src.core.excepciones.excepciones import ValidationError, UnauthorizedError
+from src.web.handlers.api_errors import registrar_errores_api
 
 auth_api_bp = Blueprint("auth_api", __name__, url_prefix="/api/auth")
+registrar_errores_api(auth_api_bp)
 
 def user_to_dict(user):
     """Convierte un objeto de usuario en un diccionario para la respuesta JSON."""
@@ -29,19 +32,17 @@ def login():
 
     if not isinstance(email, str) or not isinstance(password, str) \
             or not email.strip() or not password:
-        return error_response("Email y contraseña son requeridos.", HTTPStatus.BAD_REQUEST)
+        raise ValidationError("Email y contraseña son requeridos.")
 
-    try: 
-        user = AuthService.authenticate(email.strip(), password)
-        token, expires_at = create_access_token(user)
-        return jsonify(
-                access_token=token,
-                token_type="Bearer",
-                expires_at=expires_at.isoformat(),
-                user=user_to_dict(user)
-            )
-    except ValueError as e:
-        return error_response(str(e), HTTPStatus.UNAUTHORIZED)
+    # el manejador global intercepta las excepciones de dominio automáticamente
+    user = AuthService.authenticate(email.strip(), password)
+    token, expires_at = create_access_token(user)
+    return jsonify(
+        access_token=token,
+        token_type="Bearer",
+        expires_at=expires_at.isoformat(),
+        user=user_to_dict(user)
+    ), HTTPStatus.OK
 
 
 @auth_api_bp.post("/google")
@@ -51,33 +52,27 @@ def google_login():
     token_id = data.get("token") or data.get("credential")
 
     if not token_id:
-        return error_response("El token de Google es requerido.", HTTPStatus.BAD_REQUEST)
+        raise ValidationError("El token de Google es requerido.")
 
-    try:
-        # Validación del ID Token de Google (firma, emisor, expiración y audiencia)
-        client_id = current_app.config.get("GOOGLE_CLIENT_ID")
-        idinfo = id_token.verify_oauth2_token(token_id, google_requests.Request(), client_id)
+    # Validación del ID Token de Google (firma, emisor, expiración y audiencia)
+    client_id = current_app.config.get("GOOGLE_CLIENT_ID")
+    idinfo = id_token.verify_oauth2_token(token_id, google_requests.Request(), client_id)
 
-        email = idinfo.get("email")
-        if not email:
-            return error_response("No se pudo obtener el correo electrónico de Google.", HTTPStatus.UNAUTHORIZED)
+    email = idinfo.get("email")
+    if not email:
+        raise UnauthorizedError("No se pudo obtener el correo electrónico de Google.")
 
-        # Se delega al servico de autenticación la verificación del usuario en la base de datos
-        user = AuthService.authenticate_with_google(email)
-        
-        # GSe genera el token de acceso JWT para el usuario autenticado
-        token, expires_at = create_access_token(user)
-        return jsonify(
-            access_token=token,
-            token_type="Bearer",
-            expires_at=expires_at.isoformat(),
-            user=user_to_dict(user)
-        )
-    except ValueError as e:
-        # se capta el error que puede devolver el servicio por alguna validacion
-        return error_response(str(e), HTTPStatus.UNAUTHORIZED)
-    except Exception as e:
-        return error_response(f"Error al procesar la autenticación con Google: {str(e)}, HTTPStatus.BAD_REQUEST")
+    # Se delega al servicio de autenticación la verificación del usuario en la base de datos
+    user = AuthService.authenticate_with_google(email)
+    
+    # Se genera el token de acceso JWT para el usuario autenticado
+    token, expires_at = create_access_token(user)
+    return jsonify(
+        access_token=token,
+        token_type="Bearer",
+        expires_at=expires_at.isoformat(),
+        user=user_to_dict(user)
+    ), HTTPStatus.OK
 
 
 @auth_api_bp.post("/logout")
@@ -90,4 +85,4 @@ def logout():
 @auth_api_bp.get("/me")
 @token_required
 def me():
-    return jsonify(user=user_to_dict(g.user))
+    return jsonify(user=user_to_dict(g.user)), HTTPStatus.OK

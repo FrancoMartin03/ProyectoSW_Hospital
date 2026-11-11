@@ -1,16 +1,10 @@
-import base64
 import bcrypt
-import hashlib
-import hmac
-import json
-import math
-import re
-import time
 from flask import current_app
 from src.core.database import db
 from src.core.modelos.users.user import Usuario
 from src.core.modelos.users.rol import Rol, rol_permiso
 from src.core.modelos.users.permiso import Permiso
+from src.core.excepciones.excepciones import UnauthorizedError, NotFoundError
 from sqlalchemy import select
 
 class AuthService:
@@ -23,15 +17,15 @@ class AuthService:
 
         # Verifica si el usuario existe
         if not user:
-            raise ValueError("Credenciales inválidas.")                     
+            raise UnauthorizedError("Credenciales inválidas.")                     
 
         # Verifica el estado del usuario
         if not user.habilitado:
-            raise ValueError("La cuenta se encuentra deshabilitada.")
+            raise UnauthorizedError("La cuenta se encuentra deshabilitada.")
 
         # Verificacion de la contraseña
         if not password or not bcrypt.checkpw(password.encode('utf-8'), user.contrasena.encode('utf-8')):
-            raise ValueError("Credenciales inválidas.")
+            raise UnauthorizedError("Credenciales inválidas.")
 
         return user
 
@@ -62,9 +56,9 @@ class AuthService:
         user = db.session.scalar(select(Usuario).filter_by(email=email))
 
         if not user:
-            raise ValueError("El correo electrónico no se encuentra registrado en el sistema.")
+            raise NotFoundError("El correo electrónico no se encuentra registrado en el sistema.")
 
         if not user.habilitado:
-            raise ValueError("La cuenta se encuentra deshabilitada.")
+            raise UnauthorizedError("La cuenta se encuentra deshabilitada.")
 
         return user

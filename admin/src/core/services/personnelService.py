@@ -4,8 +4,10 @@ from src.core.modelos.personas.tipoPersona import TipoPersona
 from src.core.modelos.sectores.sector import Sector
 from src.core.modelos.solicitudes.tipoMenu import TipoMenu
 from src.core.modelos.historiales.historialSector import HistorialSector
+from src.core.excepciones.excepciones import ValidationError, NotFoundError, ConflictError
 from datetime import datetime
 from sqlalchemy import select, func, or_
+from sqlalchemy.exc import IntegrityError
 import math
 import re
 import csv
@@ -15,13 +17,12 @@ class PersonnelService:
 
     @staticmethod
     def get_paginated_personnel(page=1, per_page=25, filters=None, user_role=None, user_sector_id=None):
-        """Lista el personal aplicando paginación, filtros y reglas de rol (Jefe de Servicio / Alimentación / Comedor)."""
+        """Lista el personal aplicando paginación, filtros y reglas de rol."""
         query = select(Persona)
 
         if filters is None:
             filters = {}
 
-        # Filtro de estado por defecto (activos)
         if 'activo' not in filters or filters['activo'] is None:
             filters['activo'] = True
 
@@ -33,11 +34,7 @@ class PersonnelService:
 
         if filters.get('nombre'):
             term = f"%{filters['nombre']}%"
-            query = query.where(
-                or_(
-                    Persona.nombreCompleto.ilike(term)
-                )
-            )
+            query = query.where(or_(Persona.nombreCompleto.ilike(term)))
 
         if filters.get('tipo_id'):
             query = query.where(Persona.tipo_id == filters['tipo_id'])
@@ -45,9 +42,7 @@ class PersonnelService:
         if filters.get('tipo_menu_id'):
             query = query.where(Persona.tipoMenu_id == filters['tipo_menu_id'])
 
-        # Reglas de negocio segun el rol del usuario 
         if user_role == 'Jefe de Servicio':
-            # El Jefe de Servicio ve el personal de su propio sector y los Residentes de cualquier sector
             tipo_residente = db.session.scalar(select(TipoPersona).filter(TipoPersona.TipoPersona.ilike('%Residente%')))
             residente_id = tipo_residente.tipo_persona_id if tipo_residente else None
 
@@ -61,18 +56,15 @@ class PersonnelService:
             else:
                 query = query.where(Persona.sector_id == user_sector_id)
             
-            # Si el Jefe de Servicio filtra por un sector específico, respetamos su sector asignado o filtramos si coincide
             if filters.get('sector_id'):
                 if int(filters['sector_id']) == int(user_sector_id):
                     query = query.where(Persona.sector_id == user_sector_id)
                 else:
                     query = query.where(Persona.sector_id == -1) 
         else:
-            # Administrador / Servicio de Alimentación / Comedor pueden filtrar por cualquier sector libremente
             if filters.get('sector_id'):
                 query = query.where(Persona.sector_id == filters['sector_id'])
 
-        # Ordenamiento
         sort_by = filters.get('sort_by', 'nombreCompleto')
         direction = filters.get('direction', 'asc')
 
@@ -112,49 +104,47 @@ class PersonnelService:
 
         dni_str = str(dni).strip()
         if not dni_str.isdigit():
-            raise ValueError("El DNI ingresado debe contener únicamente números.")
+            raise ValidationError("El DNI ingresado debe contener únicamente números.")
 
         if not dni or not nombre_completo:
-            raise ValueError("El DNI y el nombre completo son obligatorios.")
+            raise ValidationError("El DNI y el nombre completo son obligatorios.")
         
         dni_limpio = re.sub(r'\D', '', dni)
         if not (7 <= len(dni_limpio) <= 8):
-            raise ValueError("El DNI debe contener entre 7 y 8 dígitos.")
+            raise ValidationError("El DNI debe contener entre 7 y 8 dígitos.")
 
-        # Verifica que el DNI sea unico
         if db.session.get(Persona, dni_limpio):
-            raise ValueError("Ya existe una persona registrada con el DNI ingresado.")
+            raise ConflictError("Ya existe una persona registrada con el DNI ingresado.")
 
         if not tipo_id:
-            raise ValueError("El tipo de personal es obligatorio.")
+            raise ValidationError("El tipo de personal es obligatorio.")
         
         tipo_persona_obj = db.session.get(TipoPersona, tipo_id)
         if not tipo_persona_obj:
-            raise ValueError("El tipo de personal especificado no existe.")
+            raise NotFoundError("El tipo de personal especificado no existe.")
 
         if not tipo_menu_id:
-            raise ValueError("El tipo de menú predeterminado es obligatorio.")
+            raise ValidationError("El tipo de menú predeterminado es obligatorio.")
         
         if not db.session.get(TipoMenu, tipo_menu_id):
-            raise ValueError("El tipo de menú seleccionado no existe.")
+            raise NotFoundError("El tipo de menú seleccionado no existe.")
 
         is_residente = "residente" in tipo_persona_obj.TipoPersona.lower()
 
-        # Reglas por Rol
         if user_role == 'Jefe de Servicio':
             if is_residente:
-                raise ValueError("Los Jefes de Servicio no pueden registrar personal de tipo Residente.")
+                raise ValidationError("Los Jefes de Servicio no pueden registrar personal de tipo Residente.")
             sector_id = user_sector_id
             if not sector_id:
-                raise ValueError("El usuario no tiene un sector asignado para registrar personal.")
+                raise ValidationError("El usuario no tiene un sector asignado para registrar personal.")
         else:
             if is_residente:
                 sector_id = None  
             else:
                 if not sector_id:
-                    raise ValueError("El personal fijo requiere un sector asignado.")
+                    raise ValidationError("El personal fijo requiere un sector asignado.")
                 if not db.session.get(Sector, sector_id):
-                    raise ValueError("El sector seleccionado no existe.")
+                    raise NotFoundError("El sector seleccionado no existe.")
         nuevo_sector_id = int(sector_id) if sector_id else None
 
         new_person = Persona(
@@ -166,16 +156,21 @@ class PersonnelService:
             activo=True
         )
 
-        db.session.add(new_person)
-        if nuevo_sector_id is not None:
-            new_person.historial_sectores.append(
-                HistorialSector(
-                    sector_id=nuevo_sector_id,
-                    fecha_desde=datetime.now(),
-                    fecha_hasta=None
+        try:
+            db.session.add(new_person)
+            if nuevo_sector_id is not None:
+                new_person.historial_sectores.append(
+                    HistorialSector(
+                        sector_id=nuevo_sector_id,
+                        fecha_desde=datetime.now(),
+                        fecha_hasta=None
+                    )
                 )
-            )
-        db.session.commit()
+            db.session.commit()
+        except IntegrityError:
+            db.session.rollback()
+            raise ConflictError("Error de integridad al registrar el personal.")
+
         return new_person
 
     @staticmethod
@@ -183,16 +178,15 @@ class PersonnelService:
         """Actualiza los datos de una persona aplicando validaciones de rol y sector."""
         person = db.session.get(Persona, dni)
         if not person:
-            raise ValueError("La persona que intenta modificar no existe.")
-        sector_anterior = person.sector_id # esto lo guardo para comparar al momento de actualizar el historial
+            raise NotFoundError("La persona que intenta modificar no existe.")
+        sector_anterior = person.sector_id 
 
-        # Validar permisos si es Jefe de Servicio
         if user_role == 'Jefe de Servicio':
             tipo_obj = db.session.get(TipoPersona, person.tipo_id)
             if tipo_obj and "residente" in tipo_obj.TipoPersona.lower():
-                raise ValueError("No cuenta con permisos para modificar personal de tipo Residente.")
+                raise ValidationError("No cuenta con permisos para modificar personal de tipo Residente.")
             if person.sector_id != user_sector_id:
-                raise ValueError("No puede modificar personal perteneciente a otro sector.")
+                raise ValidationError("No puede modificar personal perteneciente a otro sector.")
 
         nuevo_nombre = data.get('nombreCompleto')
         if nuevo_nombre:
@@ -202,7 +196,7 @@ class PersonnelService:
         if nuevo_tipo_id:
             tipo_obj = db.session.get(TipoPersona, nuevo_tipo_id)
             if not tipo_obj:
-                raise ValueError("El tipo de personal especificado no existe.")
+                raise NotFoundError("El tipo de personal especificado no existe.")
             
             is_residente = "residente" in tipo_obj.TipoPersona.lower()
             person.tipo_id = int(nuevo_tipo_id)
@@ -215,23 +209,20 @@ class PersonnelService:
                     person.sector_id = user_sector_id
                 elif nuevo_sector:
                     if not db.session.get(Sector, nuevo_sector):
-                        raise ValueError("El sector indicado no existe.")
+                        raise NotFoundError("El sector indicado no existe.")
                     person.sector_id = int(nuevo_sector)
 
         nuevo_menu_id = data.get('tipoMenu_id') or data.get('tipo_menu_id')
         if nuevo_menu_id:
             if not db.session.get(TipoMenu, nuevo_menu_id):
-                raise ValueError("El tipo de menú especificado no existe.")
+                raise NotFoundError("El tipo de menú especificado no existe.")
             person.tipoMenu_id = int(nuevo_menu_id) 
 
         if data.get('activo') is not None:
             person.activo = bool(data.get('activo'))
 
-        # Actualizar historial de sectores si hubo un cambio
         if person.sector_id != sector_anterior:
             ahora = datetime.now()
-            
-            # Buscamos el historial activo actual para cerrarlo
             historial_activo = db.session.execute(
                 select(HistorialSector).where(
                     HistorialSector.persona_dni == person.dni,
@@ -242,7 +233,6 @@ class PersonnelService:
             if historial_activo:
                 historial_activo.fecha_hasta = ahora
                 
-            # Si se le asigna un nuevo sector, creamos el registro en el historial
             if person.sector_id is not None:
                 db.session.add(
                     HistorialSector(
@@ -273,17 +263,17 @@ class PersonnelService:
     
     @staticmethod
     def delete_or_deactivate_person(dni: str, user_role=None, user_sector_id=None):
-        """Elimina físicamente si no tiene registros históricos, o realiza baja lógica (activo = False) en caso contrario."""
+        """Elimina físicamente si no tiene registros históricos, o realiza baja lógica."""
         person = db.session.get(Persona, dni)
         if not person:
-            raise ValueError("La persona no existe.")
+            raise NotFoundError("La persona no existe.")
 
         if user_role == 'Jefe de Servicio':
             if person.sector_id != user_sector_id:
-                raise ValueError("No puede operar sobre personal de otro sector.")
+                raise ValidationError("No puede operar sobre personal de otro sector.")
             tipo_obj = db.session.get(TipoPersona, person.tipo_id)
             if tipo_obj and "residente" in tipo_obj.TipoPersona.lower():
-                raise ValueError("No puede modificar ni eliminar personal residente.")
+                raise ValidationError("No puede modificar ni eliminar personal residente.")
 
         try:
             has_relations = len(person.solicitudes) > 0 or len(person.entregas) > 0
@@ -301,7 +291,6 @@ class PersonnelService:
             person.activo = False
             db.session.commit()
             return {"status": "deactivated", "message": "Se produjo un error al verificar dependencias; se ha desactivado lógicamente."}
-
 
     @staticmethod
     def preview_csv_import(file_storage):
