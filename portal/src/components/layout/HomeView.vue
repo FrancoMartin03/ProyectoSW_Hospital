@@ -32,7 +32,7 @@
           </h1>
 
           <p class="max-w-[620px] m-0 text-hospital-subtle text-sm sm:text-base leading-relaxed">
-            Este es tu espacio de trabajo. Desde aca podés acceder a las herramientas de gestión del Servicio de Alimentación.
+            Este es tu espacio de trabajo. Desde acá podés acceder a las herramientas de gestión del Servicio de Alimentación habilitadas para tu rol.
           </p>
 
           <div class="flex flex-wrap items-center gap-3.5 mt-6 text-hospital-muted text-xs font-semibold">
@@ -67,7 +67,8 @@
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-5">
-          <!-- Autorizaciones -->
+          
+          <!-- 1. Autorizaciones (Solo Servicio de Alimentación)-->
           <router-link v-if="['Servicio de Alimentación'].includes(userRole)" to="/authorizations" class="module-card group">
             <div class="card-glow"></div>
             <div class="flex items-center justify-between mb-4">
@@ -81,21 +82,21 @@
             <div class="module-action"><span>Revisar solicitudes</span><i class="bi bi-arrow-right"></i></div>
           </router-link>
 
-          <!-- Solicitudes -->
-          <router-link v-if="['Servicio de Alimentación', 'Sector Comedor'].includes(userRole)" to="/meals" class="module-card group">
+          <!-- 2. Almuerzos de Residentes (Solo Servicio de Alimentación) -->
+          <router-link v-if="['Servicio de Alimentación'].includes(userRole)" to="/resident-lunches" class="module-card group">
             <div class="card-glow"></div>
             <div class="flex items-center justify-between mb-4">
-              <span class="module-symbol"><i class="bi bi-bag-check"></i></span>
+              <span class="module-symbol"><i class="bi bi-calendar-plus"></i></span>
               <span class="text-hospital-muted font-mono text-xs font-bold opacity-60">02</span>
             </div>
             <div class="grid gap-1.5 mb-5">
-              <strong class="text-hospital-strong text-base font-extrabold">Solicitudes</strong>
-              <small class="text-hospital-muted text-xs leading-relaxed">Control y seguimiento de solicitudes autorizadas en el sistema.</small>
+              <strong class="text-hospital-strong text-base font-extrabold">Residentes</strong>
+              <small class="text-hospital-muted text-xs leading-relaxed">Generación de almuerzos autorizados para residentes activos.</small>
             </div>
-            <div class="module-action"><span>Ver solicitudes</span><i class="bi bi-arrow-right"></i></div>
+            <div class="module-action"><span>Gestionar residentes</span><i class="bi bi-arrow-right"></i></div>
           </router-link>
 
-          <!-- Sectores -->
+          <!-- 3. Sectores (Servicio de Alimentación y Sector Comedor)-->
           <router-link v-if="['Servicio de Alimentación', 'Sector Comedor'].includes(userRole)" to="/sectors" class="module-card group">
             <div class="card-glow"></div>
             <div class="flex items-center justify-between mb-4">
@@ -109,8 +110,8 @@
             <div class="module-action"><span>Ver sectores</span><i class="bi bi-arrow-right"></i></div>
           </router-link>
 
-          <!-- Cupos -->
-          <router-link v-if="['Servicio de Alimentación', 'Jefe de Servicio'].includes(userRole)" to="/quotas" class="module-card group">
+          <!-- 4. Cupos (Servicio de Alimentación, Jefe de Servicio y Sector Comedor) -->
+          <router-link v-if="['Servicio de Alimentación', 'Jefe de Servicio', 'Sector Comedor'].includes(userRole)" to="/quotas" class="module-card group">
             <div class="card-glow"></div>
             <div class="flex items-center justify-between mb-4">
               <span class="module-symbol"><i class="bi bi-speedometer2"></i></span>
@@ -123,7 +124,7 @@
             <div class="module-action"><span>Gestionar cupos</span><i class="bi bi-arrow-right"></i></div>
           </router-link>
 
-          <!-- Personal -->
+          <!-- 5. Personal (Servicio de Alimentación y Jefe de Servicio) -->
           <router-link v-if="['Servicio de Alimentación', 'Jefe de Servicio'].includes(userRole)" to="/personnel" class="module-card group">
             <div class="card-glow"></div>
             <div class="flex items-center justify-between mb-4">
@@ -137,7 +138,7 @@
             <div class="module-action"><span>Ver personal</span><i class="bi bi-arrow-right"></i></div>
           </router-link>
 
-          <!-- Nuevo pedido -->
+          <!-- 6. Nuevo pedido (Solo Jefe de Servicio) -->
           <router-link v-if="['Jefe de Servicio'].includes(userRole)" to="/requests/new" class="module-card module-card--featured group">
             <div class="card-glow"></div>
             <div class="flex items-center justify-between mb-4">
@@ -151,7 +152,7 @@
             <div class="module-action"><span>Crear pedido</span><i class="bi bi-arrow-right"></i></div>
           </router-link>
 
-          <!-- Mis pedidos -->
+          <!-- 7. Mis pedidos (Solo Jefe de Servicio) -->
           <router-link v-if="['Jefe de Servicio'].includes(userRole)" to="/requests" class="module-card group">
             <div class="card-glow"></div>
             <div class="flex items-center justify-between mb-4">
@@ -165,7 +166,7 @@
             <div class="module-action"><span>Ver pedidos</span><i class="bi bi-arrow-right"></i></div>
           </router-link>
 
-          <!-- Entregas -->
+          <!-- 8. Entregas (Servicio de Alimentación y Sector Comedor) -->
           <router-link v-if="['Servicio de Alimentación', 'Sector Comedor'].includes(userRole)" to="/deliveries" class="module-card group">
             <div class="card-glow"></div>
             <div class="flex items-center justify-between mb-4">
@@ -179,7 +180,7 @@
             <div class="module-action"><span>Gestionar entregas</span><i class="bi bi-arrow-right"></i></div>
           </router-link>
 
-          <!-- Menús -->
+          <!-- 9. Menús (Servicio de Alimentación y Jefe de Servicio) -->
           <router-link v-if="['Servicio de Alimentación', 'Jefe de Servicio'].includes(userRole)" to="/menus" class="module-card group">
             <div class="card-glow"></div>
             <div class="flex items-center justify-between mb-4">
@@ -193,8 +194,8 @@
             <div class="module-action"><span>Ver menús</span><i class="bi bi-arrow-right"></i></div>
           </router-link>
 
-          <!-- Resúmenes -->
-          <router-link to="/summaries" class="module-card group">
+          <!-- 10. Resúmenes (Servicio de Alimentación y Jefe de Servicio)[cite: 54, 71] -->
+          <router-link v-if="['Servicio de Alimentación', 'Jefe de Servicio'].includes(userRole)" to="/summaries" class="module-card group">
             <div class="card-glow"></div>
             <div class="flex items-center justify-between mb-4">
               <span class="module-symbol !bg-hospital-accent !text-hospital-on-accent"><i class="bi bi-bar-chart-line"></i></span>
@@ -206,6 +207,7 @@
             </div>
             <div class="module-action"><span>Ver resúmenes</span><i class="bi bi-arrow-right"></i></div>
           </router-link>
+
         </div>
       </section>
     </div>

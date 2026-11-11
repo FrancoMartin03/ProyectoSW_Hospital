@@ -110,6 +110,8 @@ def create_app(env_name='development'):
     app.register_blueprint(summary_api_bp)
     from src.web.api.api_authorizations import authorizations_api_bp
     app.register_blueprint(authorizations_api_bp)
+    from src.web.api.api_health_routes import health_bp
+    app.register_blueprint(health_bp)
 
     # Deshabilitar almacenamiento en caché para respuestas HTML
     @app.after_request

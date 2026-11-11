@@ -41,7 +41,7 @@
         <!-- ENLACES DE NAVEGACIÓN -->
         <nav class="flex flex-row md:flex-col w-full items-center md:items-stretch gap-1.5 md:space-y-1 md:overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] md:pr-1">
           
-          <!-- Inicio -->
+          <!-- Inicio (Todos los roles ) -->
           <router-link 
             :to="{ name: 'home' }" 
             class="nav-link relative flex flex-col md:flex-row items-center justify-center md:px-3 py-2 md:py-3 text-hospital-subtle text-xs md:text-sm rounded-xl no-underline transition-all hover:bg-hospital-border/40 hover:text-hospital-strong shrink-0 min-w-[70px] md:min-w-0"
@@ -53,7 +53,7 @@
             <span class="text-[10px] md:text-sm md:font-medium mt-1 md:mt-0" :class="{ 'md:hidden': isSidebarCollapsed }">Inicio</span>
           </router-link>
 
-          <!-- Autorizaciones -->
+          <!-- Autorizaciones (Solo Servicio de Alimentación) -->
           <router-link 
             v-if="['Servicio de Alimentación'].includes(userRole)" 
             to="/authorizations" 
@@ -66,7 +66,7 @@
             <span class="text-[10px] md:text-sm md:font-medium mt-1 md:mt-0" :class="{ 'md:hidden': isSidebarCollapsed }">Autorizaciones</span>
           </router-link>
 
-          <!-- Almuerzos de residentes -->
+          <!-- Almuerzos de residentes (Solo Servicio de Alimentación)-->
           <router-link
             v-if="['Servicio de Alimentación'].includes(userRole)"
             to="/resident-lunches"
@@ -79,20 +79,7 @@
             <span class="text-[10px] md:text-sm md:font-medium mt-1 md:mt-0" :class="{ 'md:hidden': isSidebarCollapsed }">Residentes</span>
           </router-link>
 
-          <!-- Solicitudes -->
-          <router-link 
-            v-if="['Servicio de Alimentación', 'Sector Comedor'].includes(userRole)" 
-            to="/meals" 
-            class="nav-link relative flex flex-col md:flex-row items-center justify-center md:px-3 py-2 md:py-3 text-hospital-subtle text-xs md:text-sm rounded-xl no-underline transition-all hover:bg-hospital-border/40 hover:text-hospital-strong shrink-0 min-w-[70px] md:min-w-0"
-            :class="isSidebarCollapsed ? 'md:justify-center md:px-2' : 'md:justify-start md:px-4'"
-            active-class="nav-active bg-transparent md:bg-hospital-soft text-hospital-accent font-semibold shadow-none md:shadow-sm"
-            :title="isSidebarCollapsed ? 'Solicitudes' : ''"
-          >
-            <i class="bi bi-bag-check text-xl transition-all duration-300" :class="isSidebarCollapsed ? 'md:text-2xl' : 'md:text-xl md:mr-3.5'"></i> 
-            <span class="text-[10px] md:text-sm md:font-medium mt-1 md:mt-0" :class="{ 'md:hidden': isSidebarCollapsed }">Solicitudes</span>
-          </router-link>
-
-          <!-- Sectores -->
+          <!-- Sectores (Servicio de Alimentación y Sector Comedor) -->
           <router-link 
             v-if="['Servicio de Alimentación', 'Sector Comedor'].includes(userRole)" 
             to="/sectors" 
@@ -105,9 +92,9 @@
             <span class="text-[10px] md:text-sm md:font-medium mt-1 md:mt-0" :class="{ 'md:hidden': isSidebarCollapsed }">Sectores</span>
           </router-link>
 
-          <!-- Cupos -->
+          <!-- Cupos (Servicio de Alimentación, Jefe de Servicio [solo lectura] y Sector Comedor) -->
           <router-link 
-            v-if="['Servicio de Alimentación', 'Jefe de Servicio'].includes(userRole)" 
+            v-if="['Servicio de Alimentación', 'Jefe de Servicio', 'Sector Comedor'].includes(userRole)" 
             to="/quotas" 
             class="nav-link relative flex flex-col md:flex-row items-center justify-center md:px-3 py-2 md:py-3 text-hospital-subtle text-xs md:text-sm rounded-xl no-underline transition-all hover:bg-hospital-border/40 hover:text-hospital-strong shrink-0 min-w-[70px] md:min-w-0"
             :class="isSidebarCollapsed ? 'md:justify-center md:px-2' : 'md:justify-start md:px-4'"
@@ -118,7 +105,7 @@
             <span class="text-[10px] md:text-sm md:font-medium mt-1 md:mt-0" :class="{ 'md:hidden': isSidebarCollapsed }">Cupos</span>
           </router-link>
 
-          <!-- Personal -->
+          <!-- Personal (Servicio de Alimentación y Jefe de Servicio)-->
           <router-link 
             v-if="['Servicio de Alimentación', 'Jefe de Servicio'].includes(userRole)" 
             to="/personnel" 
@@ -131,7 +118,7 @@
             <span class="text-[10px] md:text-sm md:font-medium mt-1 md:mt-0" :class="{ 'md:hidden': isSidebarCollapsed }">Personal</span>
           </router-link>
 
-          <!-- Pedidos (Desplegable) -->
+          <!-- Pedidos (Desplegable exclusivo para Jefe de Servicio) -->
           <div v-if="['Jefe de Servicio'].includes(userRole)" class="relative group/menu shrink-0 md:w-full" ref="requestsMenuRef">
             <button 
               @click.stop="toggleMenu('requests')" 
@@ -146,7 +133,7 @@
               <i class="bi bi-chevron-down text-xs hidden md:inline transition-transform duration-200" :class="[openMenus.requests ? 'rotate-180' : '', { 'md:hidden': isSidebarCollapsed }]"></i>
             </button>
           
-            <!-- Submenú exclusivo para ESCRITORIO -->
+            <!-- Submenú de Escritorio -->
             <Transition name="submenu">
               <div 
                 v-show="openMenus.requests" 
@@ -180,7 +167,7 @@
             </Transition>
           </div>
 
-          <!-- Entregas (Desplegable) -->
+          <!-- Entregas (Desplegable para Sector Comedor y Servicio de Alimentación) -->
           <div v-if="['Servicio de Alimentación', 'Sector Comedor'].includes(userRole)" class="relative group/menu shrink-0 md:w-full" ref="deliveriesMenuRef">
             <button 
               @click.stop="toggleMenu('deliveries')" 
@@ -218,7 +205,7 @@
             </Transition>
           </div>
 
-          <!-- Menús -->
+          <!-- Menús (Servicio de Alimentación y Jefe de Servicio) -->
           <router-link 
             v-if="['Servicio de Alimentación', 'Jefe de Servicio'].includes(userRole)" 
             to="/menus" 
@@ -231,8 +218,8 @@
             <span class="text-[10px] md:text-sm md:font-medium mt-1 md:mt-0" :class="{ 'md:hidden': isSidebarCollapsed }">Menús</span>
           </router-link>
 
-          <!-- Resúmenes (Enlace directo) -->
-          <div class="relative shrink-0 md:w-full">
+          <!-- Resúmenes / Reportes (Servicio de Alimentación y Jefe de Servicio)-->
+          <div v-if="['Servicio de Alimentación', 'Jefe de Servicio'].includes(userRole)" class="relative shrink-0 md:w-full">
             <router-link 
               to="/summaries"
               class="nav-link relative flex flex-col md:flex-row items-center justify-center md:px-3 py-2 md:py-3 text-hospital-subtle text-xs md:text-sm rounded-xl transition-all hover:bg-hospital-border/40 hover:text-hospital-strong w-full cursor-pointer min-w-[70px] md:min-w-0"
@@ -265,7 +252,7 @@
     <!-- SUBMENÚ FLOTANTE PARA CELULAR -->
     <Transition name="submenu">
       <div 
-        v-if="openMenus.requests" 
+        v-if="openMenus.requests && userRole === 'Jefe de Servicio'" 
         class="md:hidden fixed bottom-24 left-1/2 -translate-x-1/2 w-60 bg-hospital-secondary border border-hospital-border rounded-2xl shadow-2xl p-2.5 z-[999] space-y-1.5"
         ref="requestsMobileRef"
       >
@@ -290,7 +277,7 @@
 
     <Transition name="submenu">
       <div 
-        v-if="openMenus.deliveries" 
+        v-if="openMenus.deliveries && ['Servicio de Alimentación', 'Sector Comedor'].includes(userRole)" 
         class="md:hidden fixed bottom-24 left-1/2 -translate-x-1/2 w-60 bg-hospital-secondary border border-hospital-border rounded-2xl shadow-2xl p-2.5 z-[999] space-y-1.5"
         ref="deliveriesMobileRef"
       >
@@ -526,7 +513,7 @@ const handleMouseMove = (e) => {
 </script>
 
 <style scoped>
-/* Animaciones */
+/* Animaciones y estilos idénticos al original */
 .app-aside { animation: asideIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 .topbar    { animation: topbarIn 0.5s 0.1s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 
@@ -548,7 +535,6 @@ const handleMouseMove = (e) => {
 
 .dropdown-enter-active .dd-item:nth-of-type(3) { animation-delay: 0.15s; }
 
-/* Logo */
 .logo-box { transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease; animation: logoPop 0.7s 0.2s cubic-bezier(0.34, 1.56, 0.64, 1) backwards; }
 .group:hover .logo-box { transform: scale(1.06); box-shadow: 0 8px 24px color-mix(in srgb, var(--accent) 18%, transparent); }
 .group:active .logo-box { transform: scale(0.97); }
@@ -563,7 +549,6 @@ const handleMouseMove = (e) => {
   to   { opacity: 1; transform: translateY(0); }
 }
 
-/* Enlaces del menú */
 .nav-link { transition: transform 0.2s ease, background-color 0.2s ease, color 0.2s ease; }
 .nav-link:active { transform: scale(0.96); }
 .nav-link .bi:not(.bi-chevron-down) { transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
@@ -606,7 +591,6 @@ const handleMouseMove = (e) => {
   to   { transform: scaleY(1); }
 }
 
-/* Submenús */
 .submenu-enter-active { transition: opacity 0.22s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1); }
 .submenu-leave-active { transition: opacity 0.15s ease, transform 0.15s ease; }
 .submenu-enter-from,
@@ -620,19 +604,16 @@ const handleMouseMove = (e) => {
 .sub-link .bi { display: inline-block; transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
 .sub-link:hover .bi { transform: translateX(2px) scale(1.2); }
 
-/* Logo swap */
 .logo-swap-enter-active { transition: opacity 0.25s ease, transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
 .logo-swap-leave-active { transition: opacity 0.12s ease, transform 0.12s ease; }
 .logo-swap-enter-from { opacity: 0; transform: scale(0.8) rotate(-6deg); }
 .logo-swap-leave-to   { opacity: 0; transform: scale(0.9); }
 
-/* Título */
 .title-enter-active { transition: opacity 0.25s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
 .title-leave-active { transition: opacity 0.12s ease, transform 0.12s ease; }
 .title-enter-from { opacity: 0; transform: translateY(8px); }
 .title-leave-to   { opacity: 0; transform: translateY(-8px); }
 
-/* Usuario */
 .user-avatar { transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease; }
 .group:hover .user-avatar { transform: scale(1.08); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
 .group:active .user-avatar { transform: scale(0.95); }
@@ -645,7 +626,6 @@ const handleMouseMove = (e) => {
 .dd-icon { display: inline-block; transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
 .dd-item:hover .dd-icon { transform: scale(1.2) translateX(2px); }
 
-/* Páginas */
 .page-enter-active { transition: opacity 0.25s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
 .page-leave-active { transition: opacity 0.12s ease; }
 .page-enter-from { opacity: 0; transform: translateY(10px); }

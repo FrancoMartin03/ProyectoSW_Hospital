@@ -71,6 +71,30 @@ Lo que cambia respecto de la Etapa 1. Aclaramos qué decidimos nosotros.
 - Cupo repetido para el mismo sector y comida: 409.
 - Decidimos no permitir cupos para el sector Residentes (400).
 
+##  Login (/api/auth) (nuevo)
+- Implementamos login/logout con JWT (usando /web/api/tokens) el cual se almacena en el localStorage (ya que si el navegador se cierra, el servidor se baja, en comparacion a almacenarlo en sessionStorage o la cookie, este sigue siendo valido) con una duracion de 12 horas (720 minutos).
+- Tambien implementamos el login con OAuth ( POST /api/auth/google ) con el siguiente funcionamiento:
+   - El usuario selecciona el "Login con Google", y selecciona su cuenta.
+   - Seguido de eso, Google emite un ticket (JWT firmado) y lo devuelve al cliente en el navegador.
+   - El frontend toma ese token y hace la peticion al endpoint /api/auth/google mandando la credencial.
+   - El backend recibe el token y usa las librerias de google para verificar que es autentico, osea la firma y fecha de expiracion
+le corresponde al cliente configurado en GOOGLE_CLIENT_ID (en el archivo .env)
+   - Cuando se verifica el correo extraido del token, el sitema hace validaciones a la BD, como por ejemplo: que el usuario este 
+registrado, y/o este habilitado.
+   - Por ultimo, si todo esta OK, el backend genera el JWT de la sesion y lo devuelve junto con los datos del usuario para que el 
+frontend almacene la sesion y muestre el incio de la web
+- Dichas credenciales de las variables de entorno como GOOGLE_CLIENT_ID y GOOGLE_CLIENT_SECRET se obtuvieron desde Google Console, registrando una aplicacion web y configurando las rutas para conectarse con google (en este caso desde el front: localHost:5173 y desde la url del frontend en el servidor).
+
+##  Configuracion de CORS en config.py (nuevo)
+- Se agrego la configuracion de CORS, que basicamente configura desde qué dominios el portal Vue puede llamar a la API.
+
+## /web/api/decorator.py 
+- Se implemento decorador para validar la sesion, es decir se valida que el token sea correcto para acceder a cierto modulo. Asi solo alcanza con escribir debajo de cada endpoint de la api: "@token_required"
+- Ademas se implemento el mismo decorador que en la app privada, pero en este caso no se valida con flask-session sino que valida que el usuario logueado (almacenado sus datos en localStorage) tenga el permiso necesario para realizar cierta accion. Funcionando simplemente con: "@permission_required("permiso_de_ejemplo)".
+
+## Exportacion a PDF, CSV y EXCEL
+- Se agrego la posibilidad de exportar los resumenes a dichos formatos de archivos, implementando cada tipo en /web/handlers/csv.py, /web/handlers/excel.py y /web/handlers/pdf.py
+
 ## CSV
 - Con `formato=csv` en `GET /api/authorized-meals` y `GET /api/summaries/authorizations`.
 - El rango de fechas es obligatorio; `authorized-meals` pasa de una fecha a un rango.
@@ -82,8 +106,7 @@ Lo que cambia respecto de la Etapa 1. Aclaramos qué decidimos nosotros.
 - `GET /api/health`: sin token, para que el modo kiosco detecte si se cortó la conexión.
 
 ## Cambios en otros módulos
-- Autenticación: login, logout y `me` funcionan con token. El login con Google devuelve el mismo token que el login normal. El token vence a las 12 horas (se configura con `ACCESS_TOKEN_EXPIRES_MINUTES`) y el logout lo revoca.
 - Personal: cada persona tiene su sector actual (`sector_id`) en vez de una asignación vigente, y el listado no usa el parámetro `fecha`.
 - Pedidos: si el sector ya tiene un pedido en alguna de las fechas, da 409. Las primeras personas de cada comida, hasta llenar el cupo, quedan como Regular y el resto como Excepción.
 - Entregas: se puede indicar un responsable del retiro (`responsable_dni`); si ese DNI no existe, da 400.
-- Resúmenes: la condición se usa como filtro y como agrupamiento, y los totales separan regulares, excepciones y residentes. El resumen se exporta a CSV.
+- Resúmenes: la condición se usa como filtro y como agrupamiento, y los totales separan regulares, excepciones y residentes.

@@ -19,7 +19,7 @@
 
     <div class="grid gap-6 lg:grid-cols-2">
       <!-- FECHAS -->
-      <section class="anim-rise bg-hospital-secondary/90 backdrop-blur-md border border-hospital-border rounded-2xl shadow-xl p-5 space-y-4 min-w-0" style="--d: 60ms">
+      <section class="anim-rise bg-hospital-secondary/90 backdrop-blur-md border border-hospital-border rounded-2xl shadow-xl p-5 min-w-0" style="--d: 60ms">
         <div class="grid gap-3 sm:grid-cols-2">
           <label class="block space-y-1.5">
             <span class="block text-[11px] font-bold uppercase tracking-wider text-hospital-subtle"><i class="bi bi-calendar-event text-hospital-accent"></i> Desde</span>
@@ -32,10 +32,12 @@
             <span v-if="errores.fecha_hasta" class="block text-xs text-red-400 light:text-red-600">{{ errores.fecha_hasta }}</span>
           </label>
         </div>
-        <p class="text-xs text-hospital-muted m-0">
+
+        <p class="text-xs text-hospital-muted m-0 mt-4 mb-4">
           {{ dias }} día(s) · {{ residentes.length - excluir.length }} de {{ residentes.length }} residente(s) activos · máximo 31 días.
         </p>
-
+      
+        <!-- Botón -->
         <button
           type="button"
           class="btn-shine relative overflow-hidden w-full sm:w-auto px-5 py-2.5 text-sm font-semibold text-hospital-on-accent bg-hospital-accent rounded-xl hover:bg-hospital-accent-hover transition-all cursor-pointer shadow-md flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
