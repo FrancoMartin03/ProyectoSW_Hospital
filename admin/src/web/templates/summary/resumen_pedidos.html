@@ -41,7 +41,6 @@
            class="btn btn-sm {% if agrupamiento == 'tipo_menu' %}btn-primary{% else %}btn-outline-secondary{% endif %}">
            <i class="bi bi-card-checklist me-1"></i> Por tipo de menú
         </a>
-        <!-- NUEVO BOTÓN DE AGRUPAMIENTO POR CONDICIÓN -->
         <a href="{{ url_for('summary.list_requests', agrupamiento='condicion') }}" 
            class="btn btn-sm {% if agrupamiento == 'condicion' %}btn-primary{% else %}btn-outline-secondary{% endif %}">
            <i class="bi bi-funnel me-1"></i> Por condición
@@ -52,7 +51,6 @@
     <div class="card shadow-sm mb-4">
         <div class="card-body">
             <form method="GET" action="{{ url_for('summary.list_requests') }}" class="row g-3 align-items-end">
-                {# Mantiene el agrupamiento seleccionado al filtrar #}
                 <input type="hidden" name="per_page" value="{{ per_page }}">
                 {% if agrupamiento %}
                     <input type="hidden" name="agrupamiento" value="{{ agrupamiento }}">
@@ -131,7 +129,7 @@
                     </select>
                 </div>
 
-                <!-- NUEVO SELECT DE CONDICIÓN -->
+                <!-- SELECT DE CONDICIÓN -->
                 <div class="col-12 col-sm-6 col-md-4 col-lg-2">
                     <label for="condicion" class="form-label small">Condición</label>
                     <select id="condicion" name="condicion" class="form-select form-select-sm">
@@ -157,15 +155,22 @@
     <div class="card shadow-sm">
         <div class="card-header border-0 pb-0 d-flex justify-content-between align-items-center">
             <h5 class="fw-semibold text-white m-0">Consolidado de Pedidos</h5>
-            {% if pagination and pagination.total is defined %}
-                <span class="badge" style="background-color: rgba(59, 244, 199, 0.15); color: var(--accent-mint);">
-                    {{ pagination.total }} registros totales
-                </span>
-            {% elif result %}
-                <span class="badge" style="background-color: rgba(59, 244, 199, 0.15); color: var(--accent-mint);">
-                    {{ result|length }} registros
-                </span>
-            {% endif %}
+            <div class="d-flex align-items-center gap-2">
+                <!-- BOTÓN EXPORTAR CSV -->
+                <a href="{{ url_for('summary.list_requests', formato='csv', **query_args) }}" class="btn btn-sm btn-outline-success">
+                    <i class="bi bi-file-earmark-spreadsheet me-1"></i> Exportar CSV
+                </a>
+
+                {% if pagination and pagination.total is defined %}
+                    <span class="badge" style="background-color: rgba(59, 244, 199, 0.15); color: var(--accent-mint);">
+                        {{ pagination.total }} registros totales
+                    </span>
+                {% elif result %}
+                    <span class="badge" style="background-color: rgba(59, 244, 199, 0.15); color: var(--accent-mint);">
+                        {{ result|length }} registros
+                    </span>
+                {% endif %}
+            </div>
         </div>
         <div class="card-body">
             <div class="table-responsive">

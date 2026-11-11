@@ -1,17 +1,17 @@
-from core.database import db
-from core.modelos.sectores.sector import Sector
-from core.modelos.personas.persona import Persona
-from core.modelos.users.user import Usuario
-from core.modelos.users.rol import Rol
-from core.modelos.pedidos.pedido import Pedido
-from core.modelos.historiales.historialSector import HistorialSector
-from core.excepciones.excepciones import ValidationError, ConflictError, NotFoundError
+from src.core.database import db
+from src.core.modelos.sectores.sector import Sector
+from src.core.modelos.personas.persona import Persona
+from src.core.modelos.users.user import Usuario
+from src.core.modelos.users.rol import Rol
+from src.core.modelos.pedidos.pedido import Pedido
+from src.core.modelos.historiales.historialSector import HistorialSector
+from src.core.excepciones.excepciones import ValidationError, ConflictError, NotFoundError
 from sqlalchemy.orm import joinedload
 from sqlalchemy import or_, select, func
 from datetime import date,datetime,time
 import math
-from core.DTOs.sector_dto import SectorEntregaDTO, SectorCreateDTO, SectorResponseDTO, SectorUpdateDTO
-from core.DTOs.persona_dto import PersonaDTO
+from src.core.DTOs.sector_dto import SectorEntregaDTO, SectorCreateDTO, SectorResponseDTO, SectorUpdateDTO
+from src.core.DTOs.persona_dto import PersonaDTO
 import re
 
 def parsear_fecha(valor, nombrecampo): #despues poner en otro archivo e importar
@@ -73,13 +73,28 @@ class SectorService:
         """funcion para crear un sector, primero se validan todos los datos que se pasaron en el formulario
         una vez validados se instancia un sector (hay datos que el modelo los asigna automaticamente: activo=true y las fechas en el momento en que se envia)
         luego se envia la consulta a la base de datos y se hace commit, en caso de error se hace rollback"""
-        control = db.session.scalar(select(Sector).where(func.lower(Sector.nombre) == dto.nomb.lower()))
+        # --Validacion sobre nombre --#
+        if not dto.nomb:
+            raise ValidationError("Debe ingresar un nombre de sector")
+        nombre_limpio=dto.nomb.strip()
+        if len(nombre_limpio) > 100:
+            raise ValidationError("El nombre ingresado supera los caracateres maximos(100)")
+        # Permite letras (con tildes y ñ/Ñ), dígitos, espacios, puntos y paréntesis con ese patrón
+        if not re.match(r'^[a-zA-ZáéíóúÁÉÍÓÚñÑ0-9\s().]+$', nombre_limpio):
+            raise ValidationError("El nombre del sector solo puede contener letras, números, espacios, puntos y paréntesis.")
+        
+        control = db.session.scalar(select(Sector).where(func.lower(Sector.nombre) == nombre_limpio.lower()))
         if control is not None:
-            raise ValueError("Este nombre de sector ya está siendo utilizado")
+            raise ConflictError("Este nombre de sector ya está siendo utilizado")
+        # --Validacion descripcion --#
+        desc_limpia = dto.desc.strip() if dto.desc else None
+        if desc_limpia and len(desc_limpia) > 255:
+            raise ValidationError("La descripcion supera los caracteres maximos(255)")
         # -- Validacion jefes de servicio --#
         usuarios_jefes: list[Usuario] = []
         if dto.jefes_ids:
-            ids_unicos = dto.jefes_ids
+            # por las dudas veo que no haya repetidos
+            ids_unicos = list(set(dto.jefes_ids))
 
             consulta = (
                 select(Usuario)
@@ -90,25 +105,33 @@ class SectorService:
 
             # Validar que existan todos los IDs recibidos
             if len(usuarios_encontrados) != len(ids_unicos):
-                raise ValueError("Uno o más de los Jefes de Servicio seleccionados no existen.")
+                raise ValidationError("Uno o más de los Jefes de Servicio seleccionados no existen.")
 
             for us in usuarios_encontrados:
                 #  Validar que tengan rol 'Jefe de Servicio'
                 if us.rol.nombre.strip().lower() != "jefe de servicio":
-                    raise ValueError(f"El usuario '{us.nombreCompleto}' no posee el rol de Jefe de Servicio.")
+                    raise ValidationError(f"El usuario '{us.nombreCompleto}' no posee el rol de Jefe de Servicio.")
                 #para ver si el jefe no está deshabilitado
                 if not us.habilitado:
-                    raise ValueError(f"El usuario '{us.nombreCompleto}' está deshabilitado y no puede ser asignado.")
+                    raise ValidationError(f"El usuario '{us.nombreCompleto}' está deshabilitado y no puede ser asignado.")
 
                 #  Validar que no pertenezcan ya a otro sector
                 if us.sector_id is not None:
-                    raise ValueError(f"El usuario '{us.nombreCompleto}' ya se encuentra asignado a otro sector.")
-                #si cambian el modelo cambiar como se forma el mensaje
+                    raise ConflictError(f"El usuario '{us.nombreCompleto}' ya se encuentra asignado a otro sector.")
+
             usuarios_jefes = usuarios_encontrados
+        #verifico que no exista otro sector de residentes si se quiere crear uno nuevo
+        if getattr(dto, 'es_residentes', False):
+            existe_residentes = db.session.scalar(
+                select(Sector).where(Sector.es_residentes.is_(True))
+            )
+            if existe_residentes:
+                raise ConflictError("Ya existe un sector asignado para Residentes.")
         #instancio
         new_sector= Sector(
-            nombre=dto.nomb,
+            nombre=nombre_limpio,
             descripcion=dto.desc,
+            es_residentes=getattr(dto, 'es_residentes', False),
             usuarios=usuarios_jefes
         )
         try:
@@ -263,6 +286,9 @@ class SectorService:
         desc_limpia = dto.desc.strip() if dto.desc else None #esto por si se envia un string vacio
         if desc_limpia and len(desc_limpia) > 255:
             raise ValidationError("La descripcion supera los caracteres maximos(255)")
+        # evitar desactivar el sector de Residentes
+        if sector.es_residentes and not dto.activo:
+            raise ConflictError("El sector de Residentes es del sistema y no se puede desactivar.")
         # Validación de los Jefes Seleccionados
         nuevos_ids = set(dto.jefes_ids)
         usuarios_nuevos: list[Usuario] = []
@@ -300,6 +326,18 @@ class SectorService:
         # A los marcados que no pertenecían, les asignamos este sector
         for jefe in usuarios_nuevos:
             jefe.sector_id = dto.sector_id
+        if getattr(dto, 'es_residentes', False):
+            existe_residentes = db.session.scalar(
+                select(Sector).where(
+                    Sector.es_residentes.is_(True),
+                    Sector.sector_id != dto.sector_id
+                )
+            )
+            if existe_residentes:
+                raise ConflictError("Ya existe otro sector asignado para Residentes.")
+
+        # Actualización del atributo
+        sector.es_residentes = getattr(dto, 'es_residentes', False)
         sector.ultimaModificacion = datetime.now()
         try:
             db.session.commit()
@@ -316,6 +354,9 @@ class SectorService:
         sector=db.session.get(Sector, sector_id)
         if not sector:
             raise NotFoundError(f"No se encontró el sector con ID {sector_id}.")
+        if sector.es_residentes:
+            raise ConflictError("El sector de Residentes es del sistema y no se puede desactivar ni eliminar.")
+
         validar_sin_activos_para_desactivar(sector_id) #movi aca esto para ver personal o usuario
         #aca veo si tiene pedidos, usuarios o personas (por si están inactivas)
         hay_pedidos = select(1).where(Pedido.sector_id == sector_id).exists()
@@ -344,3 +385,14 @@ class SectorService:
         except Exception:
             db.session.rollback()
             raise ValueError("Ocurrió un error al intentar eliminar el sector de la base de datos.")
+
+    @staticmethod
+    def get_jefes_de_servicio():
+        """Obtiene la lista completa de usuarios con el rol 'Jefe de Servicio' ordenados por nombre."""
+        consulta = (
+            select(Usuario)
+            .join(Usuario.rol)
+            .where(func.trim(func.lower(Rol.nombre)) == "jefe de servicio")
+            .order_by(Usuario.nombreCompleto.asc())
+        )
+        return list(db.session.scalars(consulta).all())

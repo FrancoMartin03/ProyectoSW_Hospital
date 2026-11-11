@@ -5,6 +5,8 @@ import HomeView from '../components/layout/HomeView.vue';
 import LoginView from '../modules/auth/LoginView.vue';
 import PersonnelView from '../modules/personnel/PersonnelView.vue';
 import MaintenanceView from '../modules/system/MaintenanceView.vue';
+import SectorsView from '../modules/sectores/SectorsView.vue';
+import SummariesView from '../modules/summaries/SummariesView.vue';
 
 const routes = [
   {
@@ -34,6 +36,20 @@ const routes = [
         }
       },
       // Resto de rutas
+      // Módulo de Sectores
+      {
+        path: 'sectors',
+        name: 'sectors',
+        component: SectorsView,
+        meta: { title: 'Gestión de Sectores' }
+      },
+      // Módulo de Resúmenes y Reportes
+      {
+        path: 'summaries',
+        name: 'summaries',
+        component: SummariesView,
+        meta: { title: 'Resúmenes y Métricas' }
+      }
     ]
   },
   { //para el mantenimiento del frontend

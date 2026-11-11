@@ -1,5 +1,6 @@
 from flask import Blueprint, jsonify, render_template, request, redirect, url_for, flash, session
-from core.services.authService import AuthService
+from src.core.services.authService import AuthService
+from src.core.excepciones.excepciones import AppError
 
 # Blueprint para autenticación 
 auth_bp = Blueprint('auth', __name__, url_prefix='/auth')
@@ -83,11 +84,11 @@ def login():
 
         return redirect(url_for('home')) 
 
-    except ValueError as e:                                 # si da error de credenciales/validación se informa
-        error_payload = {"error": str(e), "status": 401}
-        print(f"[API CONSOLE LOG] 401 Unauthorized: {error_payload}")
+    except AppError as e:                                 # Atrapa AppError y muestra el flash en la app privada 
+        error_payload = {"error": e.mensaje, "status": e.status_code}
+        print(f"[API CONSOLE LOG] {e.status_code} Error: {error_payload}")
 
-        flash(str(e), "danger")
+        flash(e.mensaje, "danger")
         return redirect(url_for('auth.login_form'))
 
 @auth_bp.route('/logout', methods=['GET', 'POST'])

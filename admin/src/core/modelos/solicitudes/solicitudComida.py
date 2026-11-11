@@ -1,15 +1,15 @@
 from sqlalchemy import Boolean, String, Table, Column, ForeignKey, Enum, UniqueConstraint
 from typing import TYPE_CHECKING
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from core.database import BaseModel
-from core.enums.solicitud_enum import CondicionSolicitud, EstadoSolicitud
+from src.core.database import BaseModel
+from src.core.enums.solicitud_enum import CondicionSolicitud, EstadoSolicitud
 
 if TYPE_CHECKING:
-    from core.modelos.autorizaciones.autorizacion import Autorizacion
-    from core.modelos.pedidos.pedido import Pedido
-    from core.modelos.personas.persona import Persona
-    from core.modelos.solicitudes.menu import Menu
-    from core.modelos.solicitudes.tipoMenu import TipoMenu
+    from src.core.modelos.autorizaciones.autorizacion import Autorizacion
+    from src.core.modelos.pedidos.pedido import Pedido
+    from src.core.modelos.personas.persona import Persona
+    from src.core.modelos.solicitudes.menu import Menu
+    from src.core.modelos.solicitudes.tipoMenu import TipoMenu
 
 class SolicitudComida(BaseModel):
     __tablename__ = 'solicitud_comida'
@@ -22,7 +22,9 @@ class SolicitudComida(BaseModel):
     autorizacion_id: Mapped[int] = mapped_column(ForeignKey('autorizacion.autorizacion_id'), nullable=True) # Puede ser nullable porque puede estar pendiente de autorización, pero si se autoriza, debe tener un valor.
     
     #atributos propios
-    condicion: Mapped[CondicionSolicitud] = mapped_column(Enum(CondicionSolicitud), nullable=False,default=CondicionSolicitud.REGULAR)
+    # Sin default: con un default, el ORM reemplaza condicion=None por REGULAR al insertar.
+    # None es válido (almuerzos de residentes); los pedidos comunes siempre la pasan explícita.
+    condicion: Mapped[CondicionSolicitud | None] = mapped_column(Enum(CondicionSolicitud), nullable=True)
     estado: Mapped[EstadoSolicitud] = mapped_column(Enum(EstadoSolicitud), nullable=False, default=EstadoSolicitud.PENDIENTE)  # agrego el enum para que se pueda filtrar en resumenes
     
 
