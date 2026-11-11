@@ -60,8 +60,9 @@
                 type="date" 
                 id="fecha_desde" 
                 :value="filters.fecha_desde" 
-                @input="$emit('update:filters', { ...filters, fecha_desde: $event.target.value }); debouncedFetch()" 
-                class="w-full bg-hospital-primary border border-hospital-border text-hospital-strong text-xs rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-hospital-accent focus:ring-2 focus:ring-hospital-accent/20 hover:border-hospital-accent/40 transition-all shadow-inner [color-scheme:dark]"
+                @change="onDateChange('fecha_desde', $event.target.value)" 
+                @click="$event.target.showPicker()"
+                class="w-full bg-hospital-primary border border-hospital-border text-hospital-strong text-xs rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-hospital-accent focus:ring-2 focus:ring-hospital-accent/20 hover:border-hospital-accent/40 transition-all shadow-inner cursor-pointer [color-scheme:dark]"
               >
             </div>
 
@@ -74,8 +75,9 @@
                 type="date" 
                 id="fecha_hasta" 
                 :value="filters.fecha_hasta" 
-                @input="$emit('update:filters', { ...filters, fecha_hasta: $event.target.value }); debouncedFetch()" 
-                class="w-full bg-hospital-primary border border-hospital-border text-hospital-strong text-xs rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-hospital-accent focus:ring-2 focus:ring-hospital-accent/20 hover:border-hospital-accent/40 transition-all shadow-inner [color-scheme:dark]"
+                @change="onDateChange('fecha_hasta', $event.target.value)" 
+                @click="$event.target.showPicker()"
+                class="w-full bg-hospital-primary border border-hospital-border text-hospital-strong text-xs rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-hospital-accent focus:ring-2 focus:ring-hospital-accent/20 hover:border-hospital-accent/40 transition-all shadow-inner cursor-pointer [color-scheme:dark]"
               >
             </div>
 
@@ -109,8 +111,8 @@
                 class="w-full bg-hospital-primary border border-hospital-border text-hospital-strong text-xs rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-hospital-accent focus:ring-2 focus:ring-hospital-accent/20 hover:border-hospital-accent/40 transition-all cursor-pointer shadow-inner"
               >
                 <option value="">Todos los tipos</option>
-                <option value="Almuerzo">Almuerzo</option>
                 <option value="Desayuno">Desayuno</option>
+                <option value="Almuerzo">Almuerzo</option>
                 <option value="Cena">Cena</option>
               </select>
             </div>
@@ -191,21 +193,29 @@
 <script setup>
 import { ref } from 'vue';
 
-defineProps({
+const props = defineProps({
   filters: { type: Object, required: true },
   metadata: { type: Object, required: true }
 });
 
-const emit = defineEmits(['update:filters', 'filter', 'reset', 'debounced-fetch']);
+const emit = defineEmits(['update:filters', 'filter', 'reset']);
 
 const isOpen = ref(true);
 
-let timeoutId = null;
-const debouncedFetch = () => {
-  clearTimeout(timeoutId);
-  timeoutId = setTimeout(() => {
-    emit('debounced-fetch');
-  }, 300);
+const onDateChange = (key, val) => {
+  const updatedFilters = { ...props.filters, [key]: val };
+  emit('update:filters', updatedFilters);
+
+  const d1 = updatedFilters.fecha_desde;
+  const d2 = updatedFilters.fecha_hasta;
+
+  if (!d1 && !d2) {
+    emit('filter');
+  } else if (d1 && d2 && d1 <= d2) {
+    emit('filter');
+  } else if ((d1 && !d2) || (!d1 && d2)) {
+    emit('filter');
+  }
 };
 </script>
 
@@ -270,23 +280,6 @@ const debouncedFetch = () => {
 .btn-fx:active { transform: translateY(0) scale(0.95); }
 .btn-fx i { display: inline-block; }
 .btn-reset:hover i { animation: spinOnce 0.5s ease; }
-.btn-search:hover i { animation: searchSwing 0.6s ease; }
-
-.btn-shine::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(120deg, transparent 30%, rgba(255, 255, 255, 0.45) 50%, transparent 70%);
-  transform: translateX(-130%);
-  transition: transform 0.7s ease;
-  pointer-events: none;
-}
-.btn-shine:hover::before { transform: translateX(130%); }
 
 @keyframes spinOnce { to { transform: rotate(180deg) scale(1.1); } }
-@keyframes searchSwing {
-  0%, 100% { transform: rotate(0) scale(1); }
-  30% { transform: rotate(-18deg) scale(1.2); }
-  60% { transform: rotate(10deg) scale(1.15); }
-}
 </style>

@@ -14,6 +14,20 @@ from .decorators import token_required, error_response, permission_required
 
 summary_api_bp = Blueprint("summary_api", __name__, url_prefix="/api/summaries")
 
+def obtener_nombre_columna_grupo(agrupamiento):
+    """Devuelve el nombre dinámico para la primera columna según el criterio de agrupamiento."""
+    nombres = {
+        "sector": "Sector",
+        "dia": "Día",
+        "semana": "Semana de inicio",
+        "mes": "Mes",
+        "tipo_comida": "Tipo de comida",
+        "tipo_menu": "Tipo de menú",
+        "condicion": "Condición"
+    }
+    criterio = str(agrupamiento).strip().lower() if agrupamiento else "sector"
+    return nombres.get(criterio, "Sector")
+
 def convertir_entero(clave):
     """Convierte un parámetro de consulta a entero mayor a cero si está presente."""
     valor = request.args.get(clave, "").strip()
@@ -124,7 +138,8 @@ def list_requests():
             agrupamiento=agrupamiento, filters=filters, page=page, per_page=per_page, formato=formato
         )
 
-        encabezados = ["Grupo", "Totales Regulares", "Totales Excepciones", "Totales Residentes", "Total Solicitudes"]
+        columna_grupo = obtener_nombre_columna_grupo(agrupamiento)
+        encabezados = [columna_grupo, "Totales Regulares", "Totales Excepciones", "Totales Residentes", "Total Solicitudes"]
 
         if formato == "csv":
             return responder_csv(result, encabezados, "resumen_solicitudes.csv")
@@ -160,7 +175,8 @@ def list_authorizations():
             agrupamiento=agrupamiento, filters=filters, page=page, per_page=per_page, formato=formato
         )
 
-        encabezados = ["Grupo", "Total Pedidos", "Total Autorizados", "Diferencia", "Autorizados Regulares", "Autorizados Excepciones", "Autorizados Residentes"]
+        columna_grupo = obtener_nombre_columna_grupo(agrupamiento)
+        encabezados = [columna_grupo, "Total Pedidos", "Total Autorizados", "Diferencia", "Autorizados Regulares", "Autorizados Excepciones", "Autorizados Residentes"]
 
         if formato == "csv":
             return responder_csv(result, encabezados, "resumen_autorizaciones.csv")
@@ -196,7 +212,8 @@ def list_deliveries():
             agrupamiento=agrupamiento, filters=filters, page=page, per_page=per_page, formato=formato
         )
 
-        encabezados = ["Grupo", "Total Autorizados", "Total Entregas", "Diferencia", "Entregas Regulares", "Entregas Excepciones", "Entregas Residentes"]
+        columna_grupo = obtener_nombre_columna_grupo(agrupamiento)
+        encabezados = [columna_grupo, "Total Autorizados", "Total Entregas", "Diferencia", "Entregas Regulares", "Entregas Excepciones", "Entregas Residentes"]
 
         if formato == "csv":
             return responder_csv(result, encabezados, "resumen_entregas.csv")

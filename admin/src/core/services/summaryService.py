@@ -15,6 +15,8 @@ from src.core.modelos.personas.persona import Persona
 from src.core.modelos.personas.tipoPersona import TipoPersona
 from src.core.enums.solicitud_enum import CondicionSolicitud
 from src.core.excepciones.excepciones import ValidationError
+from src.core.services.sectorService import SectorService
+from src.core.services.generalSettingsService import generalSettingsService
 from sqlalchemy import or_, select, func, case, distinct
 
 def parsear_fecha(valor, nombrecampo):
@@ -71,6 +73,79 @@ def aplicar_filtro_condicion(consulta, condicion, es_residente):
 
 class SummaryService:
     @staticmethod
+    def _mapear_nombre_grupo(filas, agrupamiento):
+        """
+        Convierte los IDs numéricos de la columna 'grupo' a sus nombres legibles
+        (Sectores, Tipos de Menú, Enums y Fechas) para las exportaciones.
+        """
+        criterio = str(agrupamiento).strip().lower() if agrupamiento else "sector"
+
+        sectores_map = {}
+        menus_map = {}
+
+        if criterio == "tipo_menu":
+            try:
+                tipos_menu = generalSettingsService.get_paginated_menu_types()
+                # Compatibilidad si get_paginated_menu_types devuelve dict, objeto con atributos o lista
+                if isinstance(tipos_menu, dict) and "tipos_menu" in tipos_menu:
+                    lista_m = tipos_menu["tipos_menu"]
+                elif isinstance(tipos_menu, dict) and "menu_types" in tipos_menu:
+                    lista_m = tipos_menu["menu_types"]
+                elif hasattr(tipos_menu, "menu_types"):
+                    lista_m = tipos_menu.menu_types
+                elif isinstance(tipos_menu, list):
+                    lista_m = tipos_menu
+                else:
+                    lista_m = []
+
+                for tm in lista_m:
+                    tm_id = getattr(tm, "tipo_menu_id", getattr(tm, "id", None)) or (tm.get("id") if isinstance(tm, dict) else None)
+                    
+                    # Intenta obtener el nombre legible (nombre / tipo.value / tipo)
+                    tm_nomb = getattr(tm, "nombre", None) or (tm.get("nombre") if isinstance(tm, dict) else None)
+                    if not tm_nomb and hasattr(tm, "tipo"):
+                        tipo_val = getattr(tm, "tipo")
+                        tm_nomb = getattr(tipo_val, "value", str(tipo_val))
+
+                    if tm_id is not None and tm_nomb:
+                        menus_map[str(tm_id)] = str(tm_nomb)
+            except Exception as e:
+                pass
+
+        elif criterio == "sector":
+            try:
+                sectores = SectorService.get_sectors()
+                lista_s = sectores.get("sectores", []) if isinstance(sectores, dict) else (sectores or [])
+                for s in lista_s:
+                    s_id = getattr(s, "sector_id", None) or (s.get("sector_id") if isinstance(s, dict) else None)
+                    s_nomb = getattr(s, "nomb", getattr(s, "nombre", None)) or (s.get("nombre") if isinstance(s, dict) else None)
+                    if s_id is not None and s_nomb:
+                        sectores_map[str(s_id)] = str(s_nomb)
+            except Exception:
+                pass
+
+        filas_procesadas = []
+        for fila in filas:
+            fila_lista = list(fila)
+            grupo_val = fila_lista[0]
+
+            if grupo_val is None:
+                fila_lista[0] = "Sin especificar"
+            elif criterio == "tipo_menu":
+                fila_lista[0] = menus_map.get(str(grupo_val), str(grupo_val))
+            elif criterio == "sector":
+                fila_lista[0] = sectores_map.get(str(grupo_val), str(grupo_val))
+            elif hasattr(grupo_val, "value"):  # Enums (ej: Condición, TipoComida)
+                fila_lista[0] = grupo_val.value
+            elif hasattr(grupo_val, "strftime"):  # Fechas
+                fila_lista[0] = grupo_val.strftime('%d/%m/%Y')
+            else:
+                fila_lista[0] = str(grupo_val).capitalize()
+
+            filas_procesadas.append(fila_lista)
+
+        return filas_procesadas
+    @staticmethod
     def procesar_filtros_comunes(agrupamiento, filters, mapa_agrupamiento, formato=None):
         """Valida y parsea las fechas, tipos de comida, condición y agrupamiento compartidos."""
         if filters is None:
@@ -105,10 +180,11 @@ class SummaryService:
         }
     
     @staticmethod
-    def ejecutar_consulta_resumen(consulta, page=1, per_page=25, formato=None, nombre_entidad="resumen"):
-        """Ejecuta la consulta enviada. Retorna lista completa si se solicita un formato de archivo o dict paginado si es JSON."""
+    def ejecutar_consulta_resumen(consulta, page=1, per_page=25, formato=None, nombre_entidad="resumen", agrupamiento=None):
+        """Ejecuta la consulta. Devuelve lista procesada con nombres en lugar de IDs si es CSV o dict paginado."""
         if formato in ["csv", "xlsx", "pdf"]:
-            return db.session.execute(consulta).all()
+            filas_crudas = db.session.execute(consulta).all()
+            return SummaryService._mapear_nombre_grupo(filas_crudas, agrupamiento)
 
         page = max(page or 1, 1)
         per_page = min(max(per_page or 25, 1), 25)
@@ -128,6 +204,7 @@ class SummaryService:
             "current_page": page,
             "resumen": filas,
         }
+    
     
     @staticmethod
     def get_requests_summary(agrupamiento=None, filters=None, page=1, per_page=25, formato=None):
@@ -196,7 +273,7 @@ class SummaryService:
         consulta = aplicar_filtro_condicion(consulta, parsed["condicion"], es_residente)
         consulta = consulta.group_by(parsed["columna_agrupamiento"])
 
-        return SummaryService.ejecutar_consulta_resumen(consulta, page=page, per_page=per_page, formato=formato, nombre_entidad="resumen de solicitudes")
+        return SummaryService.ejecutar_consulta_resumen(consulta, page=page, per_page=per_page, formato=formato, nombre_entidad="resumen de solicitudes", agrupamiento=agrupamiento)
         
     @staticmethod
     def get_authorizations_summary(agrupamiento=None, filters=None, page=1, per_page=25, formato=None):
@@ -268,7 +345,7 @@ class SummaryService:
         if parsed["condicion"] and parsed["condicion"].upper() != "TODAS":
             consulta = consulta.having(func.count(distinct(SolicitudComida.solicitud_id)) > 0)
 
-        return SummaryService.ejecutar_consulta_resumen(consulta, page=page, per_page=per_page, formato=formato, nombre_entidad="resumen de autorizaciones")
+        return SummaryService.ejecutar_consulta_resumen(consulta, page=page, per_page=per_page, formato=formato, nombre_entidad="resumen de autorizaciones", agrupamiento=agrupamiento)
     @staticmethod
     def get_deliveries_summary(agrupamiento=None, filters=None, page=1, per_page=25, formato=None):
         """Obtiene el resumen de entregas (paginado en JSON o completo para CSV)."""
@@ -360,4 +437,4 @@ class SummaryService:
         if parsed["condicion"] and parsed["condicion"].upper() != "TODAS":
             consulta = consulta.having(func.count(distinct(SolicitudComida.solicitud_id)) > 0)
 
-        return SummaryService.ejecutar_consulta_resumen(consulta, page=page, per_page=per_page, formato=formato, nombre_entidad="resumen de entregas")
+        return SummaryService.ejecutar_consulta_resumen(consulta, page=page, per_page=per_page, formato=formato, nombre_entidad="resumen de entregas", agrupamiento=agrupamiento)

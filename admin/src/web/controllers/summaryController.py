@@ -8,6 +8,20 @@ from web.handlers.permisos import permission_required
 from src.core.services.generalSettingsService import generalSettingsService
 from web.handlers.pagination import parse_page_size
 
+def obtener_nombre_columna_grupo(agrupamiento):
+    """Devuelve la etiqueta legible para la primera columna según el agrupamiento seleccionado."""
+    nombres = {
+        "sector": "Sector",
+        "dia": "Día",
+        "semana": "Semana de inicio",
+        "mes": "Mes",
+        "tipo_comida": "Tipo de comida",
+        "tipo_menu": "Tipo de menú",
+        "condicion": "Condición"
+    }
+    criterio = str(agrupamiento).strip().lower() if agrupamiento else "sector"
+    return nombres.get(criterio, "Sector")
+
 def convertir_entero(clave):
     """Funcion que usamos en controladores para convertir un string a entero
     si es vacio devuelve None, sino verifica que sea un numero mayor a 0, en caso de error levanta ValueError"""
@@ -84,7 +98,8 @@ def list_requests():
 
         # Si se pidió exportación a CSV
         if formato == 'csv':
-            encabezados = ["Grupo", "Totales Regulares", "Totales Excepciones", "Totales Residentes", "Total Solicitudes"]
+            columna_grupo = obtener_nombre_columna_grupo(agrupamiento)
+            encabezados = [columna_grupo, "Totales Regulares", "Totales Excepciones", "Totales Residentes", "Total Solicitudes"]
             return responder_csv(result, encabezados, "resumen_solicitudes.csv")
 
     except ValidationError as err:
@@ -129,7 +144,8 @@ def list_authorizations():
         )
 
         if formato == 'csv':
-            encabezados = ["Grupo", "Total Pedidos", "Total Autorizados", "Diferencia", "Autorizados Regulares", "Autorizados Excepciones", "Autorizados Residentes"]
+            columna_grupo = obtener_nombre_columna_grupo(agrupamiento)
+            encabezados = [columna_grupo, "Total Pedidos", "Total Autorizados", "Diferencia", "Autorizados Regulares", "Autorizados Excepciones", "Autorizados Residentes"]
             return responder_csv(result, encabezados, "resumen_autorizaciones.csv")
 
     except ValidationError as err:
@@ -174,7 +190,8 @@ def list_deliveries():
         )
 
         if formato == 'csv':
-            encabezados = ["Grupo", "Total Autorizados", "Total Entregas", "Diferencia", "Entregas Regulares", "Entregas Excepciones", "Entregas Residentes"]
+            columna_grupo = obtener_nombre_columna_grupo(agrupamiento)
+            encabezados = [columna_grupo, "Total Autorizados", "Total Entregas", "Diferencia", "Entregas Regulares", "Entregas Excepciones", "Entregas Residentes"]
             return responder_csv(result, encabezados, "resumen_entregas.csv")
 
     except ValidationError as err:
