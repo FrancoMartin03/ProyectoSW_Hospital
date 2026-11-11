@@ -25,6 +25,7 @@ export const sectorService = {
     const payload = {
       nombre: data.nombre,
       descripcion: data.descripcion || '',
+      es_residentes: Boolean(data.es_residentes), // ✅ AGREGADO AQUÍ
       jefes_ids: Array.isArray(data.jefes_ids) ? data.jefes_ids.map(Number) : []
     };
     const response = await api.post('/sectors', payload);
@@ -36,6 +37,7 @@ export const sectorService = {
     const payload = {
       nombre: data.nombre,
       descripcion: data.descripcion || '',
+      es_residentes: Boolean(data.es_residentes), // ✅ AGREGADO AQUÍ
       jefes_ids: Array.isArray(data.jefes_ids) ? data.jefes_ids.map(Number) : []
     };
     const response = await api.put(`/sectors/${id}`, payload);

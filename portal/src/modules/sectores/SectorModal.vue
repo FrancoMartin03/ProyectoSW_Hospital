@@ -31,7 +31,10 @@
                 <i class="warn-icon bi bi-exclamation-triangle-fill text-red-400 light:text-red-600 text-xl shrink-0 mt-0.5"></i>
                 <div class="space-y-1">
                   <span class="font-bold text-hospital-strong block">Atención sobre la baja del sector</span>
-                  <p class="m-0 text-red-300 light:text-red-700">{{ deleteMessage }}</p>
+                  <p v-if="sectorData?.es_residentes" class="m-0 text-red-300 font-bold">
+                    El sector de Residentes es un sector del sistema y no se puede desactivar ni eliminar.
+                  </p>
+                  <p v-else class="m-0 text-red-300 light:text-red-700">{{ deleteMessage }}</p>
                 </div>
               </div>
 
@@ -65,6 +68,23 @@
                     placeholder="Ingrese una descripción detallada de la ubicación o función del sector..."
                     class="w-full bg-hospital-primary border border-hospital-border text-hospital-strong text-sm rounded-2xl px-4 py-3 focus:outline-none focus:border-hospital-accent focus:ring-2 focus:ring-hospital-accent/20 hover:border-hospital-accent/40 transition-all placeholder:text-hospital-muted/50 shadow-inner resize-none"
                   ></textarea>
+                </div>
+
+                <!-- Switch Sector de Residentes -->
+                <div class="field space-y-1.5 bg-hospital-primary/50 border border-hospital-border/60 p-4 rounded-2xl">
+                  <label class="flex items-center justify-between cursor-pointer select-none">
+                    <span class="text-xs font-bold uppercase tracking-wider text-hospital-subtle flex items-center gap-2">
+                      <i class="bi bi-mortarboard text-hospital-accent"></i> ¿Es Sector de Residentes?
+                    </span>
+                    <input 
+                      type="checkbox" 
+                      v-model="form.es_residentes" 
+                      class="w-4 h-4 rounded border-hospital-border text-hospital-accent focus:ring-hospital-accent bg-hospital-primary cursor-pointer"
+                    >
+                  </label>
+                  <p class="text-[11px] text-hospital-muted m-0 pt-1">
+                    Marque esta casilla únicamente si corresponde al sector de Residentes. Recuerde que solo puede existir un único sector de residentes en el sistema.
+                  </p>
                 </div>
 
                 <!-- Selección de Jefes de Servicio -->
@@ -112,6 +132,7 @@
                 type="submit" 
                 class="btn-fx btn-submit relative overflow-hidden px-7 py-2.5 text-sm font-bold rounded-xl transition-all cursor-pointer shadow-lg active:scale-95 flex items-center gap-2"
                 :class="mode === 'delete' ? 'btn-danger bg-red-600 text-white hover:bg-red-700 shadow-red-900/30' : 'btn-shine bg-hospital-accent text-hospital-on-accent hover:bg-hospital-accent-hover shadow-hospital-accent/20 hover:shadow-hospital-accent/40'"
+                :disabled="mode === 'delete' && sectorData?.es_residentes"
               >
                 <i :class="mode === 'delete' ? 'bi bi-trash-fill' : 'bi bi-check-lg'"></i>
                 {{ submitButtonText }}
@@ -141,6 +162,7 @@ const emit = defineEmits(['close', 'save']);
 const form = reactive({
   nombre: '',
   descripcion: '',
+  es_residentes: false,
   jefes_ids: []
 });
 
@@ -170,11 +192,13 @@ watch(() => props.isOpen, (val) => {
     if (props.sectorData && (props.mode === 'edit' || props.mode === 'delete')) {
       form.nombre = props.sectorData.nombre || '';
       form.descripcion = props.sectorData.descripcion || '';
+      form.es_residentes = !!props.sectorData.es_residentes;
       form.jefes_ids = props.sectorData.jefes ? props.sectorData.jefes.map(j => j.user_id) : [];
       loadJefesData();
     } else if (props.mode === 'create') {
       form.nombre = '';
       form.descripcion = '';
+      form.es_residentes = false;
       form.jefes_ids = [];
       loadJefesData();
     }
@@ -213,6 +237,7 @@ const handleSubmit = () => {
     data: { 
       nombre: form.nombre,
       descripcion: form.descripcion,
+      es_residentes: form.es_residentes,
       jefes_ids: form.jefes_ids
     } 
   });
@@ -247,7 +272,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
 .stagger-in > * { animation: fieldIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 .stagger-in > *:nth-child(1) { animation-delay: 0.12s; }
 .stagger-in > *:nth-child(2) { animation-delay: 0.2s; }
-.stagger-in > *:nth-child(3) { animation-delay: 0.28s; }
+.stagger-in > *:nth-child(3) { animation-delay: 0.25s; }
+.stagger-in > *:nth-child(4) { animation-delay: 0.32s; }
 @keyframes fieldIn {
   from { opacity: 0; transform: translateY(16px); }
   to   { opacity: 1; transform: translateY(0); }

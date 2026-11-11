@@ -61,7 +61,15 @@
                 </div>
                 
                 <div class="name-block space-y-1">
-                  <h4 class="text-hospital-strong font-bold text-xl tracking-tight m-0">{{ sector?.nombre }}</h4>
+                  <h4 class="text-hospital-strong font-bold text-xl tracking-tight m-0 flex items-center justify-center gap-2">
+                    {{ sector?.nombre }}
+                    <span 
+                      v-if="sector?.es_residentes" 
+                      class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-sky-950/80 text-sky-400 border border-sky-800"
+                    >
+                      <i class="bi bi-mortarboard"></i> Residentes
+                    </span>
+                  </h4>
                   <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold shadow-sm" :class="sector?.activo ? 'bg-emerald-950/80 light:bg-emerald-100 text-emerald-400 light:text-emerald-700 border border-emerald-800 light:border-emerald-300' : 'bg-red-950/80 light:bg-red-100 text-red-400 light:text-red-600 border border-red-800 light:border-red-300'">
                     <span class="w-1.5 h-1.5 rounded-full" :class="sector?.activo ? 'bg-emerald-400 light:bg-emerald-500 animate-pulse' : 'bg-red-400 light:bg-red-500'"></span>
                     {{ sector?.activo ? 'Activo' : 'Inactivo' }}

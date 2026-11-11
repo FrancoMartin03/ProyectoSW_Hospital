@@ -74,7 +74,16 @@
                     #{{ sector.sector_id }}
                   </td>
                   <td class="py-3.5 px-4 font-semibold text-hospital-strong">
-                    {{ sector.nombre }}
+                    <div class="flex items-center gap-2">
+                      <span>{{ sector.nombre }}</span>
+                      <span 
+                        v-if="sector.es_residentes" 
+                        class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-950/80 text-sky-400 border border-sky-800"
+                        title="Sector del sistema para Residentes"
+                      >
+                        <i class="bi bi-mortarboard"></i> Residentes
+                      </span>
+                    </div>
                   </td>
                   <td class="py-3.5 px-4 text-hospital-subtle font-medium max-w-xs truncate">
                     {{ sector.descripcion || 'Sin descripción' }}
@@ -118,9 +127,13 @@
                       <button 
                         v-if="authStore.hasPermission('sector_destroy')" 
                         type="button" 
-                        class="icon-btn p-2 text-red-400 light:text-red-600 bg-hospital-primary border border-red-900/40 light:border-red-300 hover:bg-red-950/50 light:hover:bg-red-50 rounded-xl transition-all shadow-sm cursor-pointer active:scale-90" 
-                        @click="openDeleteModal(sector)" 
-                        title="Eliminar / Dar de baja"
+                        class="icon-btn p-2 rounded-xl transition-all shadow-sm"
+                        :class="sector.es_residentes 
+                          ? 'text-hospital-muted bg-hospital-primary/50 border border-hospital-border cursor-not-allowed opacity-50' 
+                          : 'text-red-400 light:text-red-600 bg-hospital-primary border border-red-900/40 light:border-red-300 hover:bg-red-950/50 light:hover:bg-red-50 cursor-pointer active:scale-90'"
+                        :disabled="sector.es_residentes"
+                        @click="!sector.es_residentes && openDeleteModal(sector)" 
+                        :title="sector.es_residentes ? 'El sector de residentes no se puede eliminar' : 'Eliminar / Dar de baja'"
                       >
                         <i class="bi bi-trash-fill text-sm"></i>
                       </button>
@@ -150,7 +163,12 @@
               <div class="flex justify-between items-start gap-2">
                 <div>
                   <span class="text-xs font-mono text-hospital-accent font-bold">ID: #{{ sector.sector_id }}</span>
-                  <h4 class="text-hospital-strong font-bold text-base m-0 mt-0.5">{{ sector.nombre }}</h4>
+                  <h4 class="text-hospital-strong font-bold text-base m-0 mt-0.5 flex items-center gap-1.5">
+                    {{ sector.nombre }}
+                    <span v-if="sector.es_residentes" class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-sky-950 text-sky-400 border border-sky-800">
+                      Residentes
+                    </span>
+                  </h4>
                 </div>
                 <div>
                   <span v-if="sector.activo" class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-950 light:bg-emerald-100 text-emerald-400 light:text-emerald-700 border border-emerald-800 light:border-emerald-300">Activo</span>
@@ -196,8 +214,12 @@
                 <button 
                   v-if="authStore.hasPermission('sector_destroy')" 
                   type="button" 
-                  class="px-3 py-1 text-xs font-medium text-red-400 light:text-red-600 border border-red-900/50 light:border-red-300 rounded-lg hover:bg-red-950/40 light:hover:bg-red-50 cursor-pointer flex items-center gap-1" 
-                  @click="openDeleteModal(sector)"
+                  class="px-3 py-1 text-xs font-medium rounded-lg flex items-center gap-1 transition-all"
+                  :class="sector.es_residentes 
+                    ? 'text-hospital-muted border border-hospital-border/50 cursor-not-allowed opacity-50' 
+                    : 'text-red-400 light:text-red-600 border border-red-900/50 light:border-red-300 hover:bg-red-950/40 light:hover:bg-red-50 cursor-pointer'"
+                  :disabled="sector.es_residentes"
+                  @click="!sector.es_residentes && openDeleteModal(sector)"
                 >
                   <i class="bi bi-trash-fill"></i> Baja
                 </button>
@@ -388,6 +410,7 @@ const openEditModal = (sector) => {
 };
 
 const openDeleteModal = (sector) => {
+  if (sector?.es_residentes) return;
   modalMode.value = 'delete';
   selectedSector.value = sector;
   isSectorModalOpen.value = true;
@@ -459,8 +482,8 @@ onMounted(() => {
 .icon-btn {
   transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s, border-color 0.2s, box-shadow 0.2s;
 }
-.icon-btn:hover { transform: translateY(-2px) scale(1.08); }
-.icon-btn:active { transform: scale(0.88); }
+.icon-btn:hover:not(:disabled) { transform: translateY(-2px) scale(1.08); }
+.icon-btn:active:not(:disabled) { transform: scale(0.88); }
 
 .row-fx td:first-child { transition: box-shadow 0.25s ease; }
 .row-fx:hover td:first-child { box-shadow: inset 3px 0 0 var(--accent); }

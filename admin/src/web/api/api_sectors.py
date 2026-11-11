@@ -36,6 +36,7 @@ def sector_dto_to_dict(dto):
         "nombre": dto.nomb,
         "descripcion": dto.desc,
         "activo": dto.activo,
+        "es_residentes": getattr(dto, "es_residentes", False),  # ✅ AGREGADO AQUI
         "fechaCreacion": fecha_str,
         "jefes": [
             {
@@ -110,6 +111,8 @@ def update(sector_id):
         return error_response(str(e), HTTPStatus.BAD_REQUEST)
     except ConflictError as e:
         return error_response(str(e), HTTPStatus.CONFLICT)
+    except ValueError as e: 
+        return error_response(str(e), HTTPStatus.BAD_REQUEST)
     except Exception as e:
         return error_response(str(e), HTTPStatus.INTERNAL_SERVER_ERROR)
 
