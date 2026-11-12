@@ -166,7 +166,7 @@
 
 <script setup>
 import { computed, defineAsyncComponent, h } from 'vue';
-import { useTheme } from '../../composables/useTheme';  // Importa el composable useTheme para acceder al tema actual 
+import { useTheme } from '@/composables/useTheme';  // Importa el composable useTheme para acceder al tema actual 
 
 const props = defineProps({
   activeTab: { type: String, required: true },
