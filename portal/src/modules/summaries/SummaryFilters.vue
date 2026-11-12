@@ -86,14 +86,27 @@
               <label for="sector" class="block text-[11px] font-bold uppercase tracking-wider text-hospital-subtle flex items-center gap-1.5">
                 <i class="bi bi-hospital text-hospital-accent"></i> Sector
               </label>
+
+              <!-- Si el sector está bloqueado (Jefe de Servicio), muestra directamente el nombre del sector -->
+              <input
+                v-if="lockSector"
+                id="sector"
+                type="text"
+                disabled
+                :value="lockedSectorName || metadata.sectores.find(s => String(s.id) === String(filters.sector))?.nombre || 'Sector asignado'"
+                class="w-full bg-hospital-primary border border-hospital-border text-hospital-strong text-xs rounded-xl px-3.5 py-2.5 opacity-75 cursor-not-allowed shadow-inner"
+              />
+
+              <!-- Selector normal para roles con acceso a todos los sectores -->
               <select 
+                v-else
                 id="sector" 
-                :value="filters.sector" 
+                :value="String(filters.sector || '')" 
                 @change="$emit('update:filters', { ...filters, sector: $event.target.value }); $emit('filter')"
                 class="w-full bg-hospital-primary border border-hospital-border text-hospital-strong text-xs rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-hospital-accent focus:ring-2 focus:ring-hospital-accent/20 hover:border-hospital-accent/40 transition-all cursor-pointer shadow-inner"
               >
                 <option value="">Todos los sectores</option>
-                <option v-for="sec in metadata.sectores" :key="sec.id" :value="sec.id">
+                <option v-for="sec in metadata.sectores" :key="sec.id" :value="String(sec.id)">
                   {{ sec.nombre }}
                 </option>
               </select>
@@ -195,7 +208,9 @@ import { ref } from 'vue';
 
 const props = defineProps({
   filters: { type: Object, required: true },
-  metadata: { type: Object, required: true }
+  metadata: { type: Object, required: true },
+  lockSector: { type: Boolean, default: false },
+  lockedSectorName: { type: String, default: '' }
 });
 
 const emit = defineEmits(['update:filters', 'filter', 'reset']);
