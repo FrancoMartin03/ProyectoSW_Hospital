@@ -125,6 +125,7 @@
 import { ref, computed, onMounted } from 'vue';
 import { authorizationService } from '../../services/authorizationService';
 import { personnelService } from '../../services/personnelService';
+import { generalSettingsService } from '../../services/generalSettingsService';
 import { hoyIso, aDate, formatoCorto } from '../../utils/fechas';
 import { leerError } from '../../utils/apiError';
 import ConfirmDialog from './ConfirmDialog.vue';
@@ -163,14 +164,14 @@ const residentesFiltrados = computed(() => {
   return residentes.value.filter((r) => r.nombreCompleto.toLowerCase().includes(q) || r.dni.includes(q));
 });
 
-// Residentes activos: el id del tipo "Residente" sale de la metadata de Personal,
+// Residentes activos: el id del tipo "Residente" sale de /personnel-types,
 // y la lista, del listado de Personal filtrado por ese tipo (todas las páginas).
 async function cargarResidentes() {
   cargandoResidentes.value = true;
   errorResidentes.value = '';
   try {
-    const meta = await authorizationService.getPersonnelMetadata();
-    const tipo = (meta.tipos_personal ?? []).find((t) => t.nombre === 'Residente');
+    const tipos = await generalSettingsService.getPersonnelTypes();
+    const tipo = (tipos ?? []).find((t) => t.nombre === 'Residente');
     if (!tipo) {
       errorResidentes.value = 'No existe el tipo de personal "Residente".';
       return;

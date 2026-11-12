@@ -47,16 +47,9 @@ export const authorizationService = {
         return data;
     },
 
-    // Tipos de menú y de personal para los filtros: { tipos_personal, tipos_menu, sectores },
-    // cada uno [{ id, nombre }]. Es el endpoint de Personal; personnelService no lo expone.
-    async getPersonnelMetadata() {
-        const { data } = await api.get('/personnel/metadata');
-        return data;
-    },
-
     // CSV "Totales por sector": usa el resumen de Cristian, que llama distinto a dos filtros:
     // "sector" en vez de sector_id, y tipo_menu por id (mi filtro guarda el nombre).
-    // tiposMenu: [{ id, nombre }] de /personnel/metadata; si no está cargada, tipo_menu no se manda.
+    // tiposMenu: [{ id, nombre }] de /menu-types; si no está cargada, tipo_menu no se manda.
     // "estado" no se manda: el resumen filtra por estado de SOLICITUD (Pendiente, Autorizada...)
     // y el mío es de PEDIDO (Confirmado, Autorizado...); mandarlo daría 400.
     async downloadTotalesCsv(filtros, tiposMenu, nombreArchivo) {

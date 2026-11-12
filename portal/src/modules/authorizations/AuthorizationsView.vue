@@ -274,6 +274,7 @@ import { storeToRefs } from 'pinia';
 import { useRouter } from 'vue-router';
 import { authorizationService } from '../../services/authorizationService';
 import { sectorService } from '../../services/sectorService';
+import { generalSettingsService } from '../../services/generalSettingsService';
 import { useAuthorizationStore } from '../../stores/authorizationStore';
 import { lunesDe, sumarDias, formatoCorto, hoyIso } from '../../utils/fechas';
 import { leerError } from '../../utils/apiError';
@@ -359,12 +360,12 @@ async function cargar() {
 
 async function cargarCatalogos() {
   // Si alguno falla, el filtro queda solo con "Todos"; no bloquea el listado
-  const [sec, meta] = await Promise.allSettled([
+  const [sec, menus] = await Promise.allSettled([
     sectorService.getSectors({ estado: 'todos' }),
-    authorizationService.getPersonnelMetadata()
+    generalSettingsService.getMenuTypes()
   ]);
   if (sec.status === 'fulfilled') sectores.value = sec.value.sectores ?? [];
-  if (meta.status === 'fulfilled') tiposMenu.value = meta.value.tipos_menu ?? [];
+  if (menus.status === 'fulfilled') tiposMenu.value = menus.value ?? [];
 }
 
 // Si cambia el período o un filtro, vuelvo a la página 1 (y eso recarga);
