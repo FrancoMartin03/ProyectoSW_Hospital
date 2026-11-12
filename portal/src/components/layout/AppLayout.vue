@@ -218,18 +218,18 @@
             <span class="text-[10px] md:text-sm md:font-medium mt-1 md:mt-0" :class="{ 'md:hidden': isSidebarCollapsed }">Menús</span>
           </router-link>
 
-          <!-- Resúmenes / Reportes (Servicio de Alimentación y Jefe de Servicio)-->
-          <div v-if="['Servicio de Alimentación', 'Jefe de Servicio'].includes(userRole)" class="relative shrink-0 md:w-full">
+          <!-- Resúmenes / Reportes (Enlace directo dinámico según permisos) -->
+          <div v-if="canViewSummariesMenu" class="relative shrink-0 md:w-full">
             <router-link 
               to="/summaries"
               class="nav-link relative flex flex-col md:flex-row items-center justify-center md:px-3 py-2 md:py-3 text-hospital-subtle text-xs md:text-sm rounded-xl transition-all hover:bg-hospital-border/40 hover:text-hospital-strong w-full cursor-pointer min-w-[70px] md:min-w-0"
               :class="isSidebarCollapsed ? 'md:justify-center md:px-2' : 'md:justify-start md:px-4'"
-              :title="isSidebarCollapsed ? 'Resúmenes' : ''"
+              :title="isSidebarCollapsed ? summariesMenuTitle : ''"
               active-class="sub-active text-hospital-accent font-bold bg-hospital-soft/40"
             >
               <span class="flex flex-col md:flex-row items-center w-full">
                 <i class="bi bi-bar-chart-line text-xl transition-all duration-300" :class="[isSidebarCollapsed ? 'md:text-2xl md:mr-0' : 'md:text-xl md:mr-3.5']"></i> 
-                <span class="text-[10px] md:text-sm md:font-medium mt-1 md:mt-0" :class="{ 'md:hidden': isSidebarCollapsed }">Resúmenes</span>
+                <span class="text-[10px] md:text-sm md:font-medium mt-1 md:mt-0" :class="{ 'md:hidden': isSidebarCollapsed }">{{ summariesMenuTitle }}</span>
               </span>
             </router-link>
           </div>
@@ -443,6 +443,24 @@ const {
   authStore
 } = useUserMenu();
 
+// Visibilidad y título dinámico del enlace de Resúmenes / Reportes según permisos
+const canViewSummariesMenu = computed(() =>
+  authStore.hasPermission('summary_requests_show') ||
+  authStore.hasPermission('summary_autorizations_show') ||
+  authStore.hasPermission('summary_deliveries_show')
+);
+
+const summariesMenuTitle = computed(() => {
+  const req = authStore.hasPermission('summary_requests_show');
+  const auth = authStore.hasPermission('summary_autorizations_show');
+  const del = authStore.hasPermission('summary_deliveries_show');
+
+  if ((req && del) || auth) return 'Reportes y Estadísticas';
+  if (req) return 'Resumen pedidos';
+  if (del) return 'Resumen de entregas';
+  return 'Resúmenes';
+});
+
 const openMenus = ref({
   requests: false,
   deliveries: false,
@@ -501,7 +519,9 @@ const toggleMenu = (menu) => {
   openMenus.value[menu] = !currentState;
 };
 
-const pageTitle = computed(() => route.meta.title || 'Panel Principal');
+const pageTitle = computed(() =>
+  route.name === 'summaries' ? summariesMenuTitle.value : (route.meta.title || 'Panel Principal')
+);
 
 const mouseX = ref(0);
 const mouseY = ref(0);

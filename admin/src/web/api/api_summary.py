@@ -90,12 +90,16 @@ def validar_formato_exportacion():
 def extraer_parametros_comunes():
     """Extrae y valida los query params comunes de paginación y filtros para los resúmenes."""
     formato = validar_formato_exportacion()
+    
+    user_role = getattr(g.user, "rol", None)
+    nombre_rol = getattr(user_role, "nombre", None) if user_role else None
+
+    if formato and nombre_rol != "Servicio de Alimentación":
+        raise PermissionError("Solo los usuarios con rol Servicio de Alimentación pueden exportar reportes.")
+
     agrupamiento = request.args.get("agrupamiento")
     page = max(request.args.get("page", 1, type=int), 1)
     per_page = parse_page_size(request.args.get("per_page", 25))
-
-    user_role = getattr(g.user, "rol", None)
-    nombre_rol = getattr(user_role, "nombre", None) if user_role else None
     
     sector = getattr(g.user, "sector_id", None) if nombre_rol == "Jefe de Servicio" else convertir_entero("sector")
 
@@ -157,7 +161,8 @@ def list_requests():
             "per_page": per_page,
             "filters": filters
         }), HTTPStatus.OK
-
+    except PermissionError as e:
+        return error_response(str(e), HTTPStatus.FORBIDDEN)
     except ValidationError as e:
         return error_response(str(e), HTTPStatus.BAD_REQUEST)
     except Exception as e:
@@ -194,7 +199,8 @@ def list_authorizations():
             "per_page": per_page,
             "filters": filters
         }), HTTPStatus.OK
-
+    except PermissionError as e:
+        return error_response(str(e), HTTPStatus.FORBIDDEN)
     except ValidationError as e:
         return error_response(str(e), HTTPStatus.BAD_REQUEST)
     except Exception as e:
@@ -231,7 +237,8 @@ def list_deliveries():
             "per_page": per_page,
             "filters": filters
         }), HTTPStatus.OK
-
+    except PermissionError as e:
+        return error_response(str(e), HTTPStatus.FORBIDDEN)
     except ValidationError as e:
         return error_response(str(e), HTTPStatus.BAD_REQUEST)
     except Exception as e:

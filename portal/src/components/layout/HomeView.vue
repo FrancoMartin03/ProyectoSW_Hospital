@@ -194,18 +194,18 @@
             <div class="module-action"><span>Ver menús</span><i class="bi bi-arrow-right"></i></div>
           </router-link>
 
-          <!-- 10. Resúmenes (Servicio de Alimentación y Jefe de Servicio)[cite: 54, 71] -->
-          <router-link v-if="['Servicio de Alimentación', 'Jefe de Servicio'].includes(userRole)" to="/summaries" class="module-card group">
+          <!-- Resúmenes / Reportes (Dinámico según permisos) -->
+          <router-link v-if="summaryCard.visible" to="/summaries" class="module-card group">
             <div class="card-glow"></div>
             <div class="flex items-center justify-between mb-4">
               <span class="module-symbol !bg-hospital-accent !text-hospital-on-accent"><i class="bi bi-bar-chart-line"></i></span>
               <span class="text-hospital-muted font-mono text-xs font-bold opacity-60">10</span>
             </div>
             <div class="grid gap-1.5 mb-5">
-              <strong class="text-hospital-strong text-base font-extrabold">Resúmenes</strong>
-              <small class="text-hospital-muted text-xs leading-relaxed">Reportes estadísticos y resúmenes generales de operaciones.</small>
+              <strong class="text-hospital-strong text-base font-extrabold">{{ summaryCard.title }}</strong>
+              <small class="text-hospital-muted text-xs leading-relaxed">{{ summaryCard.description }}</small>
             </div>
-            <div class="module-action"><span>Ver resúmenes</span><i class="bi bi-arrow-right"></i></div>
+            <div class="module-action"><span>{{ summaryCard.action }}</span><i class="bi bi-arrow-right"></i></div>
           </router-link>
 
         </div>
@@ -223,6 +223,38 @@ const userName = computed(() => authStore.user?.nombreCompleto || 'Usuario');
 const firstName = computed(() => userName.value.trim().split(/\s+/)[0] || 'Usuario');
 const userRole = computed(() => authStore.userRole || 'Personal Hospitalario');
 const userEmail = computed(() => authStore.user?.email || '');
+
+const summaryCard = computed(() => {
+  const req = authStore.hasPermission('summary_requests_show');
+  const auth = authStore.hasPermission('summary_autorizations_show');
+  const del = authStore.hasPermission('summary_deliveries_show');
+
+  if ((req && del) || auth) {
+    return {
+      visible: true,
+      title: 'Reportes y Estadísticas',
+      description: 'Reportes estadísticos y métricas analíticas globales de operaciones.',
+      action: 'Ver reportes'
+    };
+  }
+  if (req) {
+    return {
+      visible: true,
+      title: 'Resumen pedidos',
+      description: 'Métricas y resumen de solicitudes de raciones de su sector.',
+      action: 'Ver resumen'
+    };
+  }
+  if (del) {
+    return {
+      visible: true,
+      title: 'Resumen de entregas',
+      description: 'Control estadístico y resumen de entregas realizadas.',
+      action: 'Ver resumen'
+    };
+  }
+  return { visible: false };
+});
 
 const mouseX = ref(0);
 const mouseY = ref(0);
