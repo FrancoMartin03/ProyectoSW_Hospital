@@ -6,7 +6,6 @@ main.py carga el archivo .env antes de importar la app para que estén disponibl
 from datetime import timedelta
 import os
 
-
 #conversion xq las variables de entorno siempre son strings, y algunas config necesitan int o list
 def _env_int(nombre: str, por_defecto: int) -> int:
     """Devuelve una variable de entorno como entero, o el valor por defecto si no está definida."""

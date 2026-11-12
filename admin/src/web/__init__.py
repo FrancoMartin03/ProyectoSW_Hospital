@@ -21,6 +21,7 @@ def _verificar_variables_requeridas(app):
             + ". Completalas en admin/.env (ver admin/.env.example)."
         )
 
+# esta función crea la app de Flask, carga la configuración según el entorno y registra los blueprints
 def create_app(env_name='production', env=None, **kwargs):
     if env is not None:
         env_name = env
