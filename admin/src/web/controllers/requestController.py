@@ -6,9 +6,9 @@ from src.core.enums.tipoComida_enum import TipoComida
 from src.core.enums.tipoMenu_enum import TipoMenuEnum
 from src.core.enums.pedido_enum import EstadoPedido
 from src.core.enums.periodicidad_enum import Periodicidad
-from src.web.handlers.sesion import sector_del_usuario
-from src.web.handlers.permisos import permission_required
-from src.web.handlers.pagination import parse_page_size
+from web.handlers.sesion import sector_del_usuario
+from web.handlers.permisos import permission_required
+from web.handlers.pagination import parse_page_size
 from src.core.services.sectorService import SectorService
 
 requests_bp = Blueprint('requests', __name__, url_prefix='/api/requests')

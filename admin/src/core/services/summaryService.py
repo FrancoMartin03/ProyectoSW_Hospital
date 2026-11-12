@@ -5,7 +5,18 @@ from src.core.modelos.solicitudes.menu import Menu
 from src.core.modelos.autorizaciones.autorizacion import Autorizacion
 from src.core.modelos.entregas.entrega import Entrega
 from src.core.enums.solicitud_enum import EstadoSolicitud
+from src.core.modelos.personas.persona import Persona
+from src.core.modelos.personas.tipoPersona import TipoPersona
+from src.core.modelos.entregas.entrega import Entrega
+from src.core.enums.solicitud_enum import CondicionSolicitud, EstadoSolicitud
+from src.core.excepciones.excepciones import ValidationError
 from datetime import datetime
+from src.core.modelos.personas.persona import Persona
+from src.core.modelos.personas.tipoPersona import TipoPersona
+from src.core.enums.solicitud_enum import CondicionSolicitud
+from src.core.excepciones.excepciones import ValidationError
+from src.core.services.sectorService import SectorService
+from src.core.services.generalSettingsService import generalSettingsService
 from sqlalchemy import or_, select, func, case, distinct
 
 def parsear_fecha(valor, nombrecampo):
@@ -15,12 +26,12 @@ def parsear_fecha(valor, nombrecampo):
     try:
         return datetime.strptime( str(valor).strip(), "%Y-%m-%d").date()
     except ValueError:
-        raise ValueError( f"La '{nombrecampo}' tiene un formato inválido (formato valido: AAAA-MM-DD).")
+        raise ValidationError( f"La '{nombrecampo}' tiene un formato inválido (formato valido: AAAA-MM-DD).")
 
 def verificar_orden_fechas(fecha_desde, fecha_hasta):
     """Verifica que la decha desde no sea posterior a la fecha hasta"""
     if fecha_hasta and fecha_desde and fecha_desde > fecha_hasta:
-         raise ValueError( "La fecha 'Desde' no puede ser posterior a la fecha 'Hasta'.")
+         raise ValidationError( "La fecha 'Desde' no puede ser posterior a la fecha 'Hasta'.")
 
 def parsear_estado_solicitud(valor, opciones: list, nombre_campo: str="estado"):
     """Valida que valor pertenezca a un conjunto de opciones permitidas"""
@@ -31,7 +42,7 @@ def parsear_estado_solicitud(valor, opciones: list, nombre_campo: str="estado"):
     opciones_normalizadas = [str(op).strip().upper() for op in opciones]
     if valor_str.upper() not in opciones_normalizadas:
         opciones_visibles = ", ".join(str(op) for op in opciones)
-        raise ValueError(f"El {nombre_campo} '{valor_str}' no es válido. Opciones permitidas: {opciones_visibles}.")
+        raise ValidationError(f"El {nombre_campo} '{valor_str}' no es válido. Opciones permitidas: {opciones_visibles}.")
     try:
         return EstadoSolicitud[valor_str.upper()]
     except KeyError:
@@ -47,74 +58,145 @@ def validar_filtro_select(valor:str | None,opciones: list[str], nombre_campo: st
         mapa_opciones = {str(op).strip().upper(): op for op in opciones}
         if valor_limpio not in mapa_opciones:
             opciones_str = ", ".join(str(op) for op in opciones)
-            raise ValueError(f"El {nombre_campo} '{valor}' no es válido. Opciones permitidas: {opciones_str}.")
+            raise ValidationError(f"El {nombre_campo} '{valor}' no es válido. Opciones permitidas: {opciones_str}.")
         return mapa_opciones[valor_limpio]
     return default
+def aplicar_filtro_condicion(consulta, condicion, es_residente):
+    """Aplica el filtro opcional de condición a la consulta de SQLAlchemy excluyendo a los residentes."""
+    if condicion and str(condicion).strip().upper() != "TODAS":
+        cond_str = str(condicion).strip()
+        if cond_str == "Regular":
+            consulta = consulta.where(~es_residente & (SolicitudComida.condicion == CondicionSolicitud.REGULAR))
+        elif cond_str in ["Excepción", "Excepcion"]:
+            consulta = consulta.where(~es_residente & (SolicitudComida.condicion == CondicionSolicitud.EXCEPCION))
+    return consulta
 
 class SummaryService:
     @staticmethod
-    def get_requests_summary(agrupamiento=None, filters=None, page=1, per_page=25):
-        """Obtiene un resumen de los pedidos realizados con los filtros, dentro realiza paginacion, se validan los datos pasados en los filtros
-         luego se realiza una consilta base y se va armando en base a los filtros que se pasaron.
-          Una vez que se finaliza de armar la consulta se la hace a la base de datos y se devuelven los datos obtenidos y de paginacion  """
+    def _mapear_nombre_grupo(filas, agrupamiento):
+        """
+        Convierte los IDs numéricos de la columna 'grupo' a sus nombres legibles
+        (Sectores, Tipos de Menú, Enums y Fechas) para las exportaciones.
+        """
+        criterio = str(agrupamiento).strip().lower() if agrupamiento else "sector"
+
+        sectores_map = {}
+        menus_map = {}
+
+        if criterio == "tipo_menu":
+            try:
+                tipos_menu = generalSettingsService.get_paginated_menu_types()
+                # Compatibilidad si get_paginated_menu_types devuelve dict, objeto con atributos o lista
+                if isinstance(tipos_menu, dict) and "tipos_menu" in tipos_menu:
+                    lista_m = tipos_menu["tipos_menu"]
+                elif isinstance(tipos_menu, dict) and "menu_types" in tipos_menu:
+                    lista_m = tipos_menu["menu_types"]
+                elif hasattr(tipos_menu, "menu_types"):
+                    lista_m = tipos_menu.menu_types
+                elif isinstance(tipos_menu, list):
+                    lista_m = tipos_menu
+                else:
+                    lista_m = []
+
+                for tm in lista_m:
+                    tm_id = getattr(tm, "tipo_menu_id", getattr(tm, "id", None)) or (tm.get("id") if isinstance(tm, dict) else None)
+                    
+                    # Intenta obtener el nombre legible (nombre / tipo.value / tipo)
+                    tm_nomb = getattr(tm, "nombre", None) or (tm.get("nombre") if isinstance(tm, dict) else None)
+                    if not tm_nomb and hasattr(tm, "tipo"):
+                        tipo_val = getattr(tm, "tipo")
+                        tm_nomb = getattr(tipo_val, "value", str(tipo_val))
+
+                    if tm_id is not None and tm_nomb:
+                        menus_map[str(tm_id)] = str(tm_nomb)
+            except Exception as e:
+                pass
+
+        elif criterio == "sector":
+            try:
+                sectores = SectorService.get_sectors()
+                lista_s = sectores.get("sectores", []) if isinstance(sectores, dict) else (sectores or [])
+                for s in lista_s:
+                    s_id = getattr(s, "sector_id", None) or (s.get("sector_id") if isinstance(s, dict) else None)
+                    s_nomb = getattr(s, "nomb", getattr(s, "nombre", None)) or (s.get("nombre") if isinstance(s, dict) else None)
+                    if s_id is not None and s_nomb:
+                        sectores_map[str(s_id)] = str(s_nomb)
+            except Exception:
+                pass
+
+        filas_procesadas = []
+        for fila in filas:
+            fila_lista = list(fila)
+            grupo_val = fila_lista[0]
+
+            if grupo_val is None:
+                fila_lista[0] = "Sin especificar"
+            elif criterio == "tipo_menu":
+                fila_lista[0] = menus_map.get(str(grupo_val), str(grupo_val))
+            elif criterio == "sector":
+                fila_lista[0] = sectores_map.get(str(grupo_val), str(grupo_val))
+            elif hasattr(grupo_val, "value"):  # Enums (ej: Condición, TipoComida)
+                fila_lista[0] = grupo_val.value
+            elif hasattr(grupo_val, "strftime"):  # Fechas
+                fila_lista[0] = grupo_val.strftime('%d/%m/%Y')
+            else:
+                fila_lista[0] = str(grupo_val).capitalize()
+
+            filas_procesadas.append(fila_lista)
+
+        return filas_procesadas
+    @staticmethod
+    def procesar_filtros_comunes(agrupamiento, filters, mapa_agrupamiento, formato=None):
+        """Valida y parsea las fechas, tipos de comida, condición y agrupamiento compartidos."""
         if filters is None:
             filters = {}
 
-        page= max(page or 1, 1)
-        per_page= min(max(per_page or 25, 1), 25)
-
         fecha_desde = parsear_fecha(filters.get('fecha_desde'), "Fecha 'Desde'")
         fecha_hasta = parsear_fecha(filters.get('fecha_hasta'), "Fecha 'Hasta'")
+        
+        # Obliga a proveer un rango de fechas si se solicita cualquier tipo de exportación de archivo
+        if formato in ["csv", "xlsx", "pdf"] and (not fecha_desde or not fecha_hasta):
+            raise ValidationError("El rango de fechas (fecha_desde y fecha_hasta) es obligatorio para exportar reportes.")
+            
+        verificar_orden_fechas(fecha_desde, fecha_hasta)
 
-        verificar_orden_fechas(fecha_desde,fecha_hasta)
-        estados_posibles= ['Pendiente', 'Autorizada', 'Rechazada', 'Entregada']
-        estado_filtro=parsear_estado_solicitud(filters.get("estado"),opciones=estados_posibles,nombre_campo="estado de solicitud")
-
-        #mapeo los posibles agrupamientos a las columnas que le corresponden
-        mapa_agrupamiento = {
-            "sector": Pedido.sector_id,
-            "tipo_comida": Menu.tipoComida,
-            "tipo_menu": SolicitudComida.tipoMenu_id,
-            "dia": func.date_trunc('day',Pedido.Fecha),
-            "mes": func.date_trunc('month',Pedido.Fecha),
-            "semana": func.date_trunc('week',Pedido.Fecha),
-        }
         if agrupamiento and agrupamiento not in mapa_agrupamiento:
-            raise ValueError(f"El criterio de agrupamiento '{agrupamiento}' no es válido.")
+            raise ValidationError(f"El criterio de agrupamiento '{agrupamiento}' no es válido.")
+
+        opciones_cond = ["Regular", "Excepción", "Todas"]
+        condicion = validar_filtro_select(valor=filters.get("condicion"), opciones=opciones_cond, nombre_campo="condición de solicitud", default=None)
 
         opciones_comida = ["Desayuno", "Almuerzo", "Merienda", "Cena"]
-        tipo_comida = validar_filtro_select(valor=filters.get("tipo_comida"),opciones=opciones_comida,nombre_campo="tipo de comida",default=None,)
-        #si no se agrupo por nada, pongo que se agrupe por sector por defecto
-        columna_agrupamiento = mapa_agrupamiento.get(agrupamiento,Pedido.sector_id)
-        consulta = (
-            select(columna_agrupamiento.label('grupo'), func.count(SolicitudComida.solicitud_id).label('total_solicitudes')) 
-            .select_from(Pedido)
-            .join(SolicitudComida, Pedido.pedido_id == SolicitudComida.pedido_id)
-            .join(Menu, SolicitudComida.menu_id == Menu.menu_id)
-        )
+        tipo_comida = validar_filtro_select(valor=filters.get("tipo_comida"), opciones=opciones_comida, nombre_campo="tipo de comida", default=None)
 
-        #aplica los filtros que se pasan, si existe se une a la consulta como and
-        if fecha_desde:
-            consulta = consulta.where(Pedido.Fecha >= fecha_desde)
-        if fecha_hasta:
-            consulta = consulta.where(Pedido.Fecha <= fecha_hasta)
-        if filters.get("sector"):
-            consulta = consulta.where(Pedido.sector_id== filters["sector"])
-        if filters.get("tipo_comida"):
-            consulta = consulta.where(Menu.tipoComida== tipo_comida)
-        if estado_filtro:
-            consulta = consulta.where(SolicitudComida.estado==estado_filtro)
-        if filters.get("tipo_menu"):
-            consulta = consulta.where(SolicitudComida.tipoMenu_id== filters["tipo_menu"])
-        consulta= consulta.group_by(columna_agrupamiento)
-        
+        columna_agrupamiento = mapa_agrupamiento.get(agrupamiento, Pedido.sector_id)
+
+        return {
+            "fecha_desde": fecha_desde,
+            "fecha_hasta": fecha_hasta,
+            "condicion": condicion,
+            "tipo_comida": tipo_comida,
+            "columna_agrupamiento": columna_agrupamiento
+        }
+    
+    @staticmethod
+    def ejecutar_consulta_resumen(consulta, page=1, per_page=25, formato=None, nombre_entidad="resumen", agrupamiento=None):
+        """Ejecuta la consulta. Devuelve lista procesada con nombres en lugar de IDs si es CSV o dict paginado."""
+        if formato in ["csv", "xlsx", "pdf"]:
+            filas_crudas = db.session.execute(consulta).all()
+            return SummaryService._mapear_nombre_grupo(filas_crudas, agrupamiento)
+
+        page = max(page or 1, 1)
+        per_page = min(max(per_page or 25, 1), 25)
+
         try:
             consulta_total = select(func.count()).select_from(consulta.subquery())
             total = db.session.execute(consulta_total).scalar_one()
             consulta_paginada = consulta.offset((page - 1) * per_page).limit(per_page)
             filas = db.session.execute(consulta_paginada).all()
         except Exception as exc:
-            raise ValueError("Error al generar el resumen de solicitudes: " + str(exc))
+            raise ValueError(f"Error al obtener el {nombre_entidad}: {str(exc)}")
+
         total_paginas = ((total + per_page - 1) // per_page if total > 0 else 1)
         return {
             "total": total,
@@ -122,28 +204,14 @@ class SummaryService:
             "current_page": page,
             "resumen": filas,
         }
-        
+    
+    
     @staticmethod
-    def get_authorizations_summary(agrupamiento=None, filters=None, page=1, per_page=25):
-        """Obtiene un resumen de las autorizaciones realizadas, con filtros pasados, para estos se realiza una validacion antes de realizar la consulta
-        tambien se calcula la paginacion, se calcula la diferencia entre pedidos y autorizados, y se va armando la consulta en base a los filtros pasados, luego se realiza la consulta a la base de datos
-        y se devuelven los datos obtenidos"""
+    def get_requests_summary(agrupamiento=None, filters=None, page=1, per_page=25, formato=None):
+        """Obtiene el resumen de solicitudes (paginado en JSON o completo para CSV)."""
         if filters is None:
             filters = {}
 
-        page= max(page or 1, 1)
-        per_page= min(max(per_page or 25, 1), 25)
-
-        fecha_desde = parsear_fecha(filters.get('fecha_desde'), "Fecha 'Desde'")
-        fecha_hasta = parsear_fecha(filters.get('fecha_hasta'), "Fecha 'Hasta'")
-        
-        verificar_orden_fechas(fecha_desde,fecha_hasta)
-        #aca verifico que el filtro de estado este correcto
-        estados_posibles = ["Pendiente", "Autorizada", "Rechazada", "Entregada"]
-        estado_filtro = parsear_estado_solicitud(filters.get("estado"),opciones=estados_posibles,nombre_campo="estado de solicitud")
-
-        opciones_comida = ["Desayuno", "Almuerzo", "Merienda", "Cena"]
-        tipo_comida = validar_filtro_select(valor=filters.get("tipo_comida"),opciones=opciones_comida,nombre_campo="tipo de comida",default=None)
         mapa_agrupamiento = {
             "sector": Pedido.sector_id,
             "tipo_comida": Menu.tipoComida,
@@ -151,71 +219,139 @@ class SummaryService:
             "dia": func.date_trunc('day', Pedido.Fecha),
             "mes": func.date_trunc('month', Pedido.Fecha),
             "semana": func.date_trunc('week', Pedido.Fecha),
+            "condicion": SolicitudComida.condicion
         }
-        if agrupamiento and agrupamiento not in mapa_agrupamiento:
-            raise ValueError(f"El criterio de agrupamiento '{agrupamiento}' no es válido.")
-        columna_agrupamiento = mapa_agrupamiento.get(agrupamiento, Pedido.sector_id)
 
-        total_pedidos=func.count(distinct(SolicitudComida.solicitud_id)).label('total_pedidos')
-        condicion_autorizada = case(
-            (SolicitudComida.estado == EstadoSolicitud.AUTORIZADA, SolicitudComida.solicitud_id),
+        parsed = SummaryService.procesar_filtros_comunes(agrupamiento, filters, mapa_agrupamiento, formato=formato)
+
+        estados_posibles = ['Pendiente', 'Autorizada', 'Rechazada', 'Entregada']
+        estado_filtro = parsear_estado_solicitud(filters.get("estado"), opciones=estados_posibles, nombre_campo="estado de solicitud")
+
+        es_residente = (TipoPersona.TipoPersona == "Residente")
+
+        solicitud_regular = case(
+            (~es_residente & (SolicitudComida.condicion == CondicionSolicitud.REGULAR), SolicitudComida.solicitud_id),
             else_=None
         )
-        total_autorizados=func.count(distinct(condicion_autorizada)).label('total_autorizados')
-        diferencia=(total_pedidos-total_autorizados).label('diferencia')
-        consulta = (
-            select(columna_agrupamiento.label('grupo'), total_pedidos, total_autorizados, diferencia)
-            .select_from(SolicitudComida)
-            .outerjoin(Autorizacion, SolicitudComida.autorizacion_id == Autorizacion.autorizacion_id) #outerjoin para no ignorar los pedidos sin autorizacion
-            .join(Pedido, SolicitudComida.pedido_id == Pedido.pedido_id)
-            .join(Menu, SolicitudComida.menu_id == Menu.menu_id)
+        solicitud_excepcion = case(
+            (~es_residente & (SolicitudComida.condicion == CondicionSolicitud.EXCEPCION), SolicitudComida.solicitud_id),
+            else_=None
         )
- 
-        if fecha_desde:
-            consulta = consulta.where(Pedido.Fecha >= fecha_desde)
-        if fecha_hasta:
-            consulta = consulta.where(Pedido.Fecha <= fecha_hasta)
-        if filters.get("sector"):
-            consulta = consulta.where(Pedido.sector_id== filters["sector"])
-        if filters.get("tipo_comida"):
-            consulta = consulta.where(Menu.tipoComida== tipo_comida)
-        if estado_filtro:
-            consulta = consulta.where(SolicitudComida.estado== estado_filtro)
-        if filters.get("tipo_menu"):
-            consulta = consulta.where(SolicitudComida.tipoMenu_id== filters["tipo_menu"])
-        consulta= consulta.group_by(columna_agrupamiento)
-        try:
-            consulta_total = select(func.count()).select_from(consulta.subquery())
-            total = db.session.execute(consulta_total).scalar_one()
-            consulta_paginada = consulta.offset((page - 1) * per_page).limit(per_page)
-            filas = db.session.execute(consulta_paginada).all()
-        except Exception as exc:
-            raise ValueError("Error al obtener el resumen de autorizaciones: "+ str(exc))
-        total_paginas = ((total + per_page - 1) // per_page if total > 0 else 1)
+        solicitud_residente = case(
+            (es_residente, SolicitudComida.solicitud_id),
+            else_=None
+        )
 
-        return {
-            "total": total,
-            "pages": total_paginas,
-            "current_page": page,
-            "resumen": filas,
-        }
+        consulta = (
+            select(
+                parsed["columna_agrupamiento"].label('grupo'), 
+                func.count(solicitud_regular).label('total_regulares'),
+                func.count(solicitud_excepcion).label('total_excepciones'),
+                func.count(solicitud_residente).label('total_residentes'),
+                func.count(SolicitudComida.solicitud_id).label('total_solicitudes')
+            ) 
+            .select_from(Pedido)
+            .join(SolicitudComida, Pedido.pedido_id == SolicitudComida.pedido_id)
+            .join(Menu, SolicitudComida.menu_id == Menu.menu_id)
+            .join(Persona, SolicitudComida.persona_dni == Persona.dni)
+            .join(TipoPersona, Persona.tipo_id == TipoPersona.tipo_persona_id)
+        )
+
+        if parsed["fecha_desde"]:
+            consulta = consulta.where(Pedido.Fecha >= parsed["fecha_desde"])
+        if parsed["fecha_hasta"]:
+            consulta = consulta.where(Pedido.Fecha <= parsed["fecha_hasta"])
+        if filters.get("sector"):
+            consulta = consulta.where(Pedido.sector_id == filters["sector"])
+        if parsed["tipo_comida"]:
+            consulta = consulta.where(Menu.tipoComida == parsed["tipo_comida"])
+        if estado_filtro:
+            consulta = consulta.where(SolicitudComida.estado == estado_filtro)
+        if filters.get("tipo_menu"):
+            consulta = consulta.where(SolicitudComida.tipoMenu_id == filters["tipo_menu"])
+
+        consulta = aplicar_filtro_condicion(consulta, parsed["condicion"], es_residente)
+        consulta = consulta.group_by(parsed["columna_agrupamiento"])
+
+        return SummaryService.ejecutar_consulta_resumen(consulta, page=page, per_page=per_page, formato=formato, nombre_entidad="resumen de solicitudes", agrupamiento=agrupamiento)
+        
     @staticmethod
-    def get_deliveries_summary(agrupamiento=None, filters=None, page=1, per_page=25):
-        """Obtiene un resumen de las entregas realizadas, con filtros, estos se validan antes de realizar la consulta
-         se realiza la paginacion y se va armando la consulta, donde se calcula la diferencia entre autorizados y entregados
-         luego se realiza la consulta y se devuelven los datos solicitados """
+    def get_authorizations_summary(agrupamiento=None, filters=None, page=1, per_page=25, formato=None):
+        """Obtiene el resumen de autorizaciones (paginado en JSON o completo para CSV)."""
         if filters is None:
             filters = {}
-        page= max(page or 1, 1)
-        per_page= min(max(per_page or 25, 1), 25)
-        fecha_desde = parsear_fecha(filters.get('fecha_desde'), "Fecha 'Desde'")
-        fecha_hasta = parsear_fecha(filters.get('fecha_hasta'), "Fecha 'Hasta'")         
-        verificar_orden_fechas(fecha_desde,fecha_hasta)
-        opciones_comida = ["Desayuno", "Almuerzo", "Merienda", "Cena"]
-        tipo_comida = validar_filtro_select(valor=filters.get("tipo_comida"),opciones=opciones_comida,nombre_campo="tipo de comida",default=None)
-        #  Validación de estado
-        estados_entregas = ["Autorizada", "Entregada"]
-        estado_filtro = validar_filtro_select(valor=filters.get("estado"),opciones=estados_entregas,nombre_campo="estado de entrega",default=None)
+
+        mapa_agrupamiento = {
+            "sector": Pedido.sector_id,
+            "tipo_comida": Menu.tipoComida,
+            "tipo_menu": SolicitudComida.tipoMenu_id,
+            "dia": func.date_trunc('day', Pedido.Fecha),
+            "mes": func.date_trunc('month', Pedido.Fecha),
+            "semana": func.date_trunc('week', Pedido.Fecha),
+            "condicion": SolicitudComida.condicion
+        }
+
+        parsed = SummaryService.procesar_filtros_comunes(agrupamiento, filters, mapa_agrupamiento, formato=formato)
+
+        estados_posibles = ["Pendiente", "Autorizada", "Rechazada", "Entregada"]
+        estado_filtro = parsear_estado_solicitud(filters.get("estado"), opciones=estados_posibles, nombre_campo="estado de solicitud")
+
+        es_residente = (TipoPersona.TipoPersona == "Residente")
+        es_autorizada = SolicitudComida.estado.in_([EstadoSolicitud.AUTORIZADA, EstadoSolicitud.ENTREGADA])
+
+        total_pedidos = func.count(distinct(SolicitudComida.solicitud_id)).label('total_pedidos')
+        condicion_autorizada = case((es_autorizada, SolicitudComida.solicitud_id), else_=None)
+        total_autorizados = func.count(distinct(condicion_autorizada)).label('total_autorizados')
+        diferencia = (total_pedidos - total_autorizados).label('diferencia')
+
+        aut_regular = case((~es_residente & (SolicitudComida.condicion == CondicionSolicitud.REGULAR) & es_autorizada, SolicitudComida.solicitud_id), else_=None)
+        aut_excepcion = case((~es_residente & (SolicitudComida.condicion == CondicionSolicitud.EXCEPCION) & es_autorizada, SolicitudComida.solicitud_id), else_=None)
+        aut_residente = case((es_residente & es_autorizada, SolicitudComida.solicitud_id), else_=None)
+
+        consulta = (
+            select(
+                parsed["columna_agrupamiento"].label('grupo'), 
+                total_pedidos, 
+                total_autorizados, 
+                diferencia,
+                func.count(distinct(aut_regular)).label('autorizados_regulares'),
+                func.count(distinct(aut_excepcion)).label('autorizados_excepciones'),
+                func.count(distinct(aut_residente)).label('autorizados_residentes')
+            )
+            .select_from(SolicitudComida)
+            .outerjoin(Autorizacion, SolicitudComida.autorizacion_id == Autorizacion.autorizacion_id)
+            .join(Pedido, SolicitudComida.pedido_id == Pedido.pedido_id)
+            .join(Menu, SolicitudComida.menu_id == Menu.menu_id)
+            .join(Persona, SolicitudComida.persona_dni == Persona.dni)
+            .join(TipoPersona, Persona.tipo_id == TipoPersona.tipo_persona_id)
+        )
+
+        if parsed["fecha_desde"]:
+            consulta = consulta.where(Pedido.Fecha >= parsed["fecha_desde"])
+        if parsed["fecha_hasta"]:
+            consulta = consulta.where(Pedido.Fecha <= parsed["fecha_hasta"])
+        if filters.get("sector"):
+            consulta = consulta.where(Pedido.sector_id == filters["sector"])
+        if parsed["tipo_comida"]:
+            consulta = consulta.where(Menu.tipoComida == parsed["tipo_comida"])
+        if estado_filtro:
+            consulta = consulta.where(SolicitudComida.estado == estado_filtro)
+        if filters.get("tipo_menu"):
+            consulta = consulta.where(SolicitudComida.tipoMenu_id == filters["tipo_menu"])
+
+        consulta = aplicar_filtro_condicion(consulta, parsed["condicion"], es_residente)
+        consulta = consulta.group_by(parsed["columna_agrupamiento"])
+
+        if parsed["condicion"] and parsed["condicion"].upper() != "TODAS":
+            consulta = consulta.having(func.count(distinct(SolicitudComida.solicitud_id)) > 0)
+
+        return SummaryService.ejecutar_consulta_resumen(consulta, page=page, per_page=per_page, formato=formato, nombre_entidad="resumen de autorizaciones", agrupamiento=agrupamiento)
+    @staticmethod
+    def get_deliveries_summary(agrupamiento=None, filters=None, page=1, per_page=25, formato=None):
+        """Obtiene el resumen de entregas (paginado en JSON o completo para CSV)."""
+        if filters is None:
+            filters = {}
+
         mapa_agrupamiento = {
             "sector": Pedido.sector_id,
             "tipo_comida": Menu.tipoComida,
@@ -223,82 +359,82 @@ class SummaryService:
             "dia": func.date_trunc('day', Autorizacion.fechahora),
             "mes": func.date_trunc('month', Autorizacion.fechahora),
             "semana": func.date_trunc('week', Autorizacion.fechahora),
+            "condicion": SolicitudComida.condicion
         }
-        if agrupamiento and agrupamiento not in mapa_agrupamiento:
-            raise ValueError(f"El criterio de agrupamiento '{agrupamiento}' no es válido.")
-        columna_agrupamiento = mapa_agrupamiento.get(agrupamiento, Pedido.sector_id)
 
-        condicion_entregada = case(
-            ((SolicitudComida.estado == EstadoSolicitud.ENTREGADA)
-            |((SolicitudComida.estado == EstadoSolicitud.AUTORIZADA) & (Entrega.entrega_id.isnot(None))),
-            SolicitudComida.solicitud_id
-            ),
-            else_=None
+        parsed = SummaryService.procesar_filtros_comunes(agrupamiento, filters, mapa_agrupamiento, formato=formato)
+
+        estados_entregas = ["Autorizada", "Entregada"]
+        estado_filtro = validar_filtro_select(valor=filters.get("estado"), opciones=estados_entregas, nombre_campo="estado de entrega", default=None)
+
+        es_residente = (TipoPersona.TipoPersona == "Residente")
+
+        es_entregada = (
+            (SolicitudComida.estado == EstadoSolicitud.ENTREGADA) |
+            ((SolicitudComida.estado == EstadoSolicitud.AUTORIZADA) & (Entrega.entrega_id.isnot(None)))
         )
-        total_entregas=func.count(func.distinct(condicion_entregada)).label('total_entregas')
 
-        condicion_autorizada = case((SolicitudComida.estado.in_([EstadoSolicitud.AUTORIZADA, getattr(EstadoSolicitud, 'ENTREGADA', EstadoSolicitud.AUTORIZADA)]),
-                                    SolicitudComida.solicitud_id
-                                    ),
-                                    else_=None
-                                    )
-        total_autorizados=func.count(func.distinct(condicion_autorizada)).label('total_autorizados')
-        diferencia=(total_autorizados - total_entregas).label('diferencia')
+        condicion_entregada = case((es_entregada, SolicitudComida.solicitud_id), else_=None)
+        total_entregas = func.count(func.distinct(condicion_entregada)).label('total_entregas')
 
+        es_autorizada = SolicitudComida.estado.in_([EstadoSolicitud.AUTORIZADA, EstadoSolicitud.ENTREGADA])
+        condicion_autorizada = case((es_autorizada, SolicitudComida.solicitud_id), else_=None)
+        total_autorizados = func.count(func.distinct(condicion_autorizada)).label('total_autorizados')
+        diferencia = (total_autorizados - total_entregas).label('diferencia')
+
+        ent_regular = case((~es_residente & (SolicitudComida.condicion == CondicionSolicitud.REGULAR) & es_entregada, SolicitudComida.solicitud_id), else_=None)
+        ent_excepcion = case((~es_residente & (SolicitudComida.condicion == CondicionSolicitud.EXCEPCION) & es_entregada, SolicitudComida.solicitud_id), else_=None)
+        ent_residente = case((es_residente & es_entregada, SolicitudComida.solicitud_id), else_=None)
 
         consulta = (
-            select(columna_agrupamiento.label('grupo'),total_autorizados,total_entregas,diferencia)
+            select(
+                parsed["columna_agrupamiento"].label('grupo'),
+                total_autorizados,
+                total_entregas,
+                diferencia,
+                func.count(func.distinct(ent_regular)).label('entregas_regulares'),
+                func.count(func.distinct(ent_excepcion)).label('entregas_excepciones'),
+                func.count(func.distinct(ent_residente)).label('entregas_residentes')
+            )
             .select_from(SolicitudComida)
             .join(Pedido, SolicitudComida.pedido_id == Pedido.pedido_id)
             .join(Menu, SolicitudComida.menu_id == Menu.menu_id)
             .join(Autorizacion, Pedido.pedido_id == Autorizacion.pedido_id)
             .outerjoin(Entrega, Autorizacion.autorizacion_id == Entrega.autorizacion_id) 
+            .join(Persona, SolicitudComida.persona_dni == Persona.dni)
+            .join(TipoPersona, Persona.tipo_id == TipoPersona.tipo_persona_id)
         ) 
 
-        if fecha_desde:
-            consulta = consulta.where(Autorizacion.fechahora >= fecha_desde)
-        if fecha_hasta:
-            consulta = consulta.where(Autorizacion.fechahora <= fecha_hasta)
+        if parsed["fecha_desde"]:
+            consulta = consulta.where(Autorizacion.fechahora >= parsed["fecha_desde"])
+        if parsed["fecha_hasta"]:
+            consulta = consulta.where(Autorizacion.fechahora <= parsed["fecha_hasta"])
         if filters.get("sector"):
-            consulta = consulta.where(Pedido.sector_id== filters["sector"])
-        if filters.get("tipo_comida"):
-            consulta = consulta.where(Menu.tipoComida== tipo_comida)
+            consulta = consulta.where(Pedido.sector_id == filters["sector"])
+        if parsed["tipo_comida"]:
+            consulta = consulta.where(Menu.tipoComida == parsed["tipo_comida"])
         
-        estado_filtro = filters.get("estado")
         if estado_filtro:
             estado_str = str(estado_filtro).strip().lower()
-
             if estado_str == "entregada":
-                # Solo las que efectivamente se entregaron
                 consulta = consulta.where(
                     (SolicitudComida.estado == EstadoSolicitud.ENTREGADA) |
                     ((SolicitudComida.estado == EstadoSolicitud.AUTORIZADA) & (Entrega.entrega_id.isnot(None)))
                 )
-
             elif estado_str == "autorizada":
-                # Todas las aprobadas (incluye las entregadas o por retirar)
                 consulta = consulta.where(
-                    SolicitudComida.estado.in_([EstadoSolicitud.AUTORIZADA,EstadoSolicitud.ENTREGADA])
+                    SolicitudComida.estado.in_([EstadoSolicitud.AUTORIZADA, EstadoSolicitud.ENTREGADA])
                 )
-        else:# Por defecto (Todos)
+        else:
             consulta = consulta.where(SolicitudComida.estado != EstadoSolicitud.PENDIENTE)
+
         if filters.get("tipo_menu"):
-            consulta = consulta.where(SolicitudComida.tipoMenu_id== filters["tipo_menu"])
+            consulta = consulta.where(SolicitudComida.tipoMenu_id == filters["tipo_menu"])
 
-        consulta= consulta.group_by(columna_agrupamiento)
+        consulta = aplicar_filtro_condicion(consulta, parsed["condicion"], es_residente)
+        consulta = consulta.group_by(parsed["columna_agrupamiento"])
 
-        try:
-            consulta_total = select(func.count()).select_from(consulta.subquery())
-            total = db.session.execute(consulta_total).scalar_one()
-            consulta_paginada = consulta.offset((page - 1) * per_page).limit(per_page)
-            filas = db.session.execute(consulta_paginada).all()
-        except Exception as exc:
-            raise ValueError("Error al obtener el resumen de entregas: "+str(exc))
-        total_paginas = ((total + per_page - 1) // per_page if total > 0 else 1)
+        if parsed["condicion"] and parsed["condicion"].upper() != "TODAS":
+            consulta = consulta.having(func.count(distinct(SolicitudComida.solicitud_id)) > 0)
 
-        return {
-            "total": total,
-            "pages": total_paginas,
-            "current_page": page,
-            "resumen": filas,
-        }
+        return SummaryService.ejecutar_consulta_resumen(consulta, page=page, per_page=per_page, formato=formato, nombre_entidad="resumen de entregas", agrupamiento=agrupamiento)

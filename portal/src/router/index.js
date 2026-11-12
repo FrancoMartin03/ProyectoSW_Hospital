@@ -1,0 +1,132 @@
+import { createRouter, createWebHistory } from 'vue-router';
+import { useAuthStore } from '../stores/authStore';
+import AppLayout from '../components/layout/AppLayout.vue';
+import HomeView from '../components/layout/HomeView.vue';
+import LoginView from '../modules/auth/LoginView.vue';
+import PersonnelView from '../modules/personnel/PersonnelView.vue';
+import MaintenanceView from '../modules/system/MaintenanceView.vue';
+import SectorsView from '../modules/sectores/SectorsView.vue';
+import SummariesView from '../modules/summaries/SummariesView.vue';
+import AuthorizationsView from '../modules/authorizations/AuthorizationsView.vue';
+import AuthorizationDetailView from '../modules/authorizations/AuthorizationDetailView.vue';
+import ResidentLunchesView from '../modules/authorizations/ResidentLunchesView.vue';
+
+const routes = [
+  {
+    path: '/login',
+    name: 'login',
+    component: LoginView,
+    meta: { title: 'Iniciar Sesión' }
+  },
+  {
+    path: '/',
+    component: AppLayout,
+    meta: { requiresAuth: true },
+    children: [
+      {
+        path: '',
+        name: 'home',
+        component: HomeView, 
+        meta: { title: 'Tablero General' }
+      },
+      {
+        path: 'personnel',
+        name: 'personnel',
+        component: PersonnelView,
+        meta: { 
+          title: 'Gestión de Personal',
+          roles: ['Servicio de Alimentación', 'Jefe de Servicio'] 
+        }
+      },
+      // Resto de rutas
+      // Módulo de Sectores
+      {
+        path: 'sectors',
+        name: 'sectors',
+        component: SectorsView,
+        meta: { title: 'Gestión de Sectores' }
+      },
+      // Módulo de Resúmenes y Reportes
+      {
+        path: 'summaries',
+        name: 'summaries',
+        component: SummariesView,
+        meta: { title: 'Resúmenes y Métricas' }
+      },
+      // Módulo de Autorizaciones
+      {
+        path: 'authorizations',
+        name: 'authorizations',
+        component: AuthorizationsView,
+        meta: {
+          requiresAuth: true,
+          title: 'Autorización de Pedidos',
+          roles: ['Servicio de Alimentación'] //!IMPORTANTE. Chequear que roles hay que agregar para este modulo.
+        }
+      },
+      {
+        path: 'authorizations/:id',
+        name: 'authorization-detail',
+        component: AuthorizationDetailView,
+        props: (route) => ({ id: Number(route.params.id) }),
+        meta: { 
+          requiresAuth: true,
+          title: 'Detalle de Autorización',
+          roles: ['Servicio de Alimentación'] }, 
+      },
+      // Almuerzos de Residentes
+      {
+        path: 'resident-lunches',
+        name: 'resident-lunches',
+        component: ResidentLunchesView,
+        meta: {
+          requiresAuth: true,
+          title: 'Almuerzos de Residentes',
+          roles: ['Servicio de Alimentación'] //!IMPORTANTE. Chequear que roles hay que agregar para este modulo.
+        }
+      }
+    ]
+  },
+  { //para el mantenimiento del frontend
+    path: '/maintenance',
+    name: 'maintenance',
+    component: MaintenanceView,
+    meta: { title: 'Sistema en Mantenimiento' }
+  },
+  // Redirección por defecto para rutas no encontradas (404)
+  {
+    path: '/:pathMatch(.*)*',
+    redirect: '/'
+  }
+];
+
+const router = createRouter({
+  history: createWebHistory(),
+  routes
+});
+
+router.beforeEach((to, from, next) => {
+  const authStore = useAuthStore();
+  
+  // Cambiar el título de la pestaña del navegador dinámicamente
+  document.title = `${to.meta.title || 'Gestión Hospital'} - Hospital`;
+
+  // 1. Si la ruta requiere autenticación y el usuario NO está logueado
+  if (to.meta.requiresAuth && !authStore.isAuthenticated) {
+    return next({ name: 'login', query: { redirect: to.fullPath } });
+  }
+
+  // 2. Si el usuario ya está logueado e intenta ir al login, lo mandamos al inicio
+  if (to.name === 'login' && authStore.isAuthenticated) {
+    return next({ name: 'home' });
+  }
+
+  // 3. Si requiere un rol específico y el usuario no lo posee
+  if (to.meta.roles && !to.meta.roles.includes(authStore.userRole)) {
+    return next({ name: 'home' });
+  }
+
+  next();
+});
+
+export default router;

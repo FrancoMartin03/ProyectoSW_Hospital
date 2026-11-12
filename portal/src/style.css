@@ -1,0 +1,136 @@
+@import "tailwindcss";
+
+@custom-variant light (&:where([data-theme="light"], [data-theme="light"] *));
+
+/* ==========================================
+   SISTEMA DE TEMAS (DESIGN TOKENS)
+   ========================================== */
+:root, [data-theme="dark"] {
+  color-scheme: dark;
+  --bg-primary: #051614;
+  --bg-secondary: #0d3330;
+  --bg-card: rgba(13, 51, 48, 0.9);
+  --border-color: #164e4b;
+  --text-main: #e2e8f0;
+  --text-muted: #62666b;
+  --accent: #3bf4c7;
+  --accent-hover: #22d3a7;
+
+  --bg-bar: #092320;
+  --text-strong: #ffffff;
+  --text-secondary: #cbd5e1;
+  --accent-soft: #134642;
+  --accent-contrast: #051614;
+  --overlay: rgba(0, 0, 0, 0.8);
+  --shadow-strong: 0 25px 60px rgba(0, 0, 0, 0.8);
+  --shadow-card-hover: 0 14px 30px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(59, 244, 199, 0.15);
+  --grid-line: #164e4b22;
+  --spotlight: rgba(59, 244, 199, 0.07);
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --bg-primary: #dbe3e7;
+  --bg-secondary: rgb(197, 224, 224);
+  --bg-card: rgba(231, 237, 240, 0.92);
+  --border-color: #b4c3ca;
+  --text-main: #14262c;
+  --text-secondary: #31494f;
+  --text-muted: #4a5458;
+  --accent: #126981;
+  --accent-hover: #155e75;
+  --accent-soft: #cbe6ec;
+
+  /* Tokens agregados */
+  --bg-bar: rgb(197, 224, 224);
+  --text-strong: #14262c;
+  --accent-contrast: #ffffff;
+  --overlay: rgba(20, 38, 44, 0.45);
+  --shadow-strong: 0 25px 60px rgba(20, 38, 44, 0.25);
+  --shadow-card-hover: 0 14px 30px rgba(20, 38, 44, 0.12), 0 0 0 1px rgba(14, 116, 144, 0.25);
+  --grid-line: #b4c3caaa;
+  --spotlight: rgba(14, 116, 144, 0.08);
+}
+
+/* Mapeo para Tailwind  */
+@theme {
+  --color-hospital-primary: var(--bg-primary);
+  --color-hospital-secondary: var(--bg-secondary);
+  --color-hospital-card: var(--bg-card);
+  --color-hospital-border: var(--border-color);
+  --color-hospital-text: var(--text-main);
+  --color-hospital-muted: var(--text-muted);
+  --color-hospital-accent: var(--accent);
+  --color-hospital-accent-hover: var(--accent-hover);
+
+  /* Agregados */
+  --color-hospital-bar: var(--bg-bar);
+  --color-hospital-strong: var(--text-strong);
+  --color-hospital-subtle: var(--text-secondary);
+  --color-hospital-soft: var(--accent-soft);
+  --color-hospital-on-accent: var(--accent-contrast);
+}
+
+/* ==========================================
+   ESTILOS BASE Y TRANSICIONES GLOBALES
+   ========================================== */
+html, body, #app {
+  margin: 0;           
+  padding: 0;          
+  width: 100%;           
+  min-height: 100vh;           
+  background-color: var(--bg-primary);           
+  color: var(--text-main);          
+  font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+  box-sizing: border-box;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+#app {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Cuadrícula de fondo (se adapta al tema) */
+.app-grid {
+  background-image:
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+  background-size: 40px 40px;
+  mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, #000 60%, transparent 100%);
+}
+
+/* Fundido suave al cambiar de tema  */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.35s;
+}
+
+/* ==========================================
+   ANIMACIONES GLOBALES (Fondo interactivo)
+   ========================================== */
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(40px, -30px) scale(1.1);
+  }
+}
+
+@keyframes floatReverse {
+  0%, 100% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(-45px, 35px) scale(1.06);
+  }
+}
+
+.animate-float-slow {
+  animation: floatSlow 10s ease-in-out infinite;
+}
+
+.animate-float-reverse {
+  animation: floatReverse 12s ease-in-out infinite;
+}

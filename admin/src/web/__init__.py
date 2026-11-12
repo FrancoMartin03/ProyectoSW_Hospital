@@ -1,12 +1,25 @@
-from flask import Flask, redirect, url_for, session, render_template, request, jsonify  
+from flask import Flask, redirect, url_for, session, render_template, request, jsonify
+from flask_cors import  CORS
 from flask_session import Session
 from src.core.database import db, init_app as init_db
-from src.web.config import config  
+from web.config import config  
 import os
 import shutil
 
 # Inicializar la extensión de FlaskSession
 server_session = Session()
+
+def _verificar_variables_requeridas(app):
+    """Detiene el arranque si falta alguna variable de entorno obligatoria del entorno elegido."""
+    faltantes = [
+        nombre for nombre in app.config.get("REQUIRED_ENV", ())
+        if not os.environ.get(nombre, "").strip()
+    ]
+    if faltantes:
+        raise RuntimeError(
+            "Faltan variables de entorno obligatorias: " + ", ".join(faltantes)
+            + ". Completalas en admin/.env (ver admin/.env.example)."
+        )
 
 def create_app(env_name='production', env=None, **kwargs):
     if env is not None:
@@ -17,7 +30,14 @@ def create_app(env_name='production', env=None, **kwargs):
     ),)
     
     # Cargar la configuración según el entorno
+    if env_name not in config: #Ahora importa más que antes porque main.py pasa a leer el entorno desde APP_ENV, es decir, desde texto escrito a mano en un .env o en el servidor, donde un error de tipeo es fácil.
+        raise ValueError(
+            f"Entorno '{env_name}' inválido. Opciones: {', '.join(config)}."
+        )
     app.config.from_object(config[env_name])
+    _verificar_variables_requeridas(app)
+
+    CORS(app, resources={r"/api/.*": {"origins": app.config.get("CORS_ORIGINS", "*")}}, supports_credentials=True)
 
     # Limpiar los archivos de sesión al arrancar sin romper el enlace simbólico de Capistrano
     SESSION_DIR = os.path.join(os.getcwd(), 'flask_session')
@@ -39,7 +59,7 @@ def create_app(env_name='production', env=None, **kwargs):
     server_session.init_app(app)
     init_db(app)
 
-    from src.web.handlers.error import error_401, error_403, error_404, error_500
+    from web.handlers.error import error_401, error_403, error_404, error_500
     app.register_error_handler(401, error_401)
     app.register_error_handler(403, error_403)
     app.register_error_handler(404, error_404)
@@ -61,6 +81,7 @@ def create_app(env_name='production', env=None, **kwargs):
         from src.core.modelos.solicitudes.tipoMenu import TipoMenu
         from src.core.modelos.entregas.entrega import Entrega
         from src.core.modelos.autorizaciones.autorizacion import Autorizacion
+        from src.core.modelos.autorizaciones.historialAutorizacion import HistorialAutorizacion
         from src.core.modelos.cuotas.cuota import Cuota
         from src.core.modelos.personas.persona import Persona
         from src.core.modelos.personas.tipoPersona import TipoPersona
@@ -101,7 +122,23 @@ def create_app(env_name='production', env=None, **kwargs):
     from src.web.controllers.generalSettingsController import generalSettings_bp
     app.register_blueprint(generalSettings_bp)
 
-    # Deshabilitar almacenamiento en caché para respuestas HTML dinámicas
+    # Blueprints de la API
+    from src.web.api.auth import auth_api_bp
+    app.register_blueprint(auth_api_bp)
+    from src.web.api.api_personnel import personnel_api_bp
+    app.register_blueprint(personnel_api_bp)
+    from web.api.api_sectors import sector_api_bp
+    app.register_blueprint(sector_api_bp)
+    from web.api.api_summary import summary_api_bp
+    app.register_blueprint(summary_api_bp)
+    from src.web.api.api_authorizations import authorizations_api_bp
+    app.register_blueprint(authorizations_api_bp)
+    from src.web.api.api_general_settings import general_settings_api_bp
+    app.register_blueprint(general_settings_api_bp)
+    from src.web.api.api_health_routes import health_bp
+    app.register_blueprint(health_bp)
+
+    # Deshabilitar almacenamiento en caché para respuestas HTML
     @app.after_request
     def no_cache_html(response):
         if "text/html" in response.headers.get("Content-Type", ""):
@@ -119,17 +156,16 @@ def create_app(env_name='production', env=None, **kwargs):
             return
 
         if app.config.get("MAINTENANCE_MODE", False):
-            # Permitir que los administradores sigan ingresando para operar o desactivar el mantenimiento
+            # Permitir que los administradores sigan ingresando
             if session.get('role') == 'Administrador':
                 return
 
             mensaje = app.config.get("MAINTENANCE_MESSAGE", "Sitio en mantenimiento.")
             
-            # Devuelve json en la consola
-            if request.is_json or request.headers.get('Accept') == 'application/json':
-                print(f"[API CONSOLE LOG] 503 Service Unavailable: {{'error': '{mensaje}', 'status': 503}}")
+            if request.path.startswith('/api/'):
                 return jsonify({"error": mensaje, "status": 503}), 503
             
+            # Para la app privada de plantillas Jinja
             return render_template('mantenimiento.html', mensaje=mensaje), 503
 
     return app
