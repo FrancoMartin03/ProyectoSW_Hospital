@@ -424,7 +424,7 @@ import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { useRoute } from 'vue-router';
 import { useUserMenu } from '../../composables/useUserMenu';
 import UserProfileModal from '../common/UserProfileModal.vue';
-import { useTheme } from '@/composables/useTheme';
+import { useTheme } from '@/composables/UseTheme';
 import logoOscuro from '../../assets/hospital-icon-animado-oscuro.svg';
 import logoClaro from '../../assets/hospital-icon-animado-claro.svg';
 
