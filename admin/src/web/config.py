@@ -73,7 +73,7 @@ class TestingConfig(Config):
     TESTING = True
     REQUIRED_ENV = ()
 
-
+# Diccionario que mapea el nombre del entorno a la clase de configuración correspondiente.
 config = {
     "development": DevelopmentConfig,
     "production": ProductionConfig,
