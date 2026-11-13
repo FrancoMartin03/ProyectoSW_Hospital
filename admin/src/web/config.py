@@ -42,7 +42,7 @@ class Config:
     ACCESS_TOKEN_EXPIRES_MINUTES = _env_int("ACCESS_TOKEN_EXPIRES_MINUTES", 720)
     GOOGLE_CLIENT_ID = _env("GOOGLE_CLIENT_ID", "GOOGLE_GOOGLE_CLIENT_ID")
     GOOGLE_CLIENT_SECRET = _env("GOOGLE_CLIENT_SECRET", "GOOGLE_GOOGLE_CLIENT_SECRET")
-    CORS_ORIGINS = _env_list("CORS_ORIGINS", "APP_CORS_ORIGINS") #Desde qué dominios el portal Vue puede llamar a la API
+    CORS_ORIGINS = _env_list("CORS_ORIGINS", "APP_CORS_ORIGINS", "AUTH_CORS_ORIGINS") #Desde qué dominios el portal Vue puede llamar a la API
     APP_TIMEZONE = os.environ.get("APP_TIMEZONE", "America/Argentina/Buenos_Aires")
 
     # Modo mantenimiento (se mudará a la base de datos en una tarea posterior)
