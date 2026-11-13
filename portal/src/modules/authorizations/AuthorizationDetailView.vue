@@ -15,6 +15,7 @@
       <div>
         <p class="m-0 font-semibold">{{ aviso.texto }}</p>
         <p v-for="(msg, campo) in camposSinMotivo" :key="campo" class="m-0 text-xs">{{ msg }}</p>
+        <button v-if="reintentable" type="button" :class="[BTN, 'mt-2']" :disabled="cargando" @click="aviso.texto = ''; cargar()"><i class="bi bi-arrow-clockwise"></i> Reintentar</button>
       </div>
     </div>
 
@@ -242,7 +243,7 @@
 <script setup>
 import { ref, reactive, computed, onMounted } from 'vue';
 import { authorizationService } from '../../services/authorizationService';
-import { leerError } from '../../utils/apiError';
+import { leerError, esReintentable } from '../../utils/apiError';
 import { formatoCorto } from '../../utils/fechas';
 import EstadoBadge from './EstadoBadge.vue';
 import RejectModal from './RejectModal.vue';
@@ -270,6 +271,7 @@ const cargando = ref(false);
 const enviando = ref(false);
 const aviso = ref({ tipo: '', texto: '' });
 const erroresCampos = ref({});
+const reintentable = ref(false);
 const confirmacionAbierta = ref(false);
 const rechazoAbierto = ref(false);
 const exito = reactive({ abierto: false, titulo: '', mensaje: '' });
@@ -285,7 +287,7 @@ const camposSinMotivo = computed(() => {
 });
 
 function fechaHora(iso) {
-  return new Date(iso).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' });
+  return new Date(iso).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).replace(',', '');
 }
 
 // Arma la selección inicial con lo que la API dice que ya está autorizado
@@ -297,10 +299,12 @@ function aplicarDetalle(detalle) {
 
 async function cargar() {
   cargando.value = true;
+  reintentable.value = false;
   try {
     aplicarDetalle(await authorizationService.getAuthorizationDetail(props.id));
   } catch (err) {
     aviso.value = { tipo: 'error', texto: leerError(err).mensaje };
+    reintentable.value = esReintentable(err);
   } finally {
     cargando.value = false;
   }

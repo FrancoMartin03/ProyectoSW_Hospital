@@ -56,12 +56,15 @@
           <span class="text-[11px] font-bold uppercase tracking-wider text-hospital-subtle"><i class="bi bi-person-dash text-hospital-accent"></i> Excluir residentes</span>
           <span class="text-xs text-hospital-muted">{{ excluir.length }} excluido(s)</span>
         </div>
-        <input v-model="busqueda" type="search" placeholder="Buscar por nombre o DNI" :class="[INPUT, 'border-hospital-border']" />
+        <input v-model="busqueda" type="search" placeholder="Buscar por nombre o DNI" aria-label="Buscar residente por nombre o DNI" :class="[INPUT, 'border-hospital-border']" />
 
         <div v-if="cargandoResidentes" class="flex justify-center py-6">
           <div class="w-6 h-6 border-2 border-hospital-accent border-t-transparent rounded-full animate-spin"></div>
         </div>
-        <p v-else-if="errorResidentes" class="text-xs text-red-400 light:text-red-600 m-0">{{ errorResidentes }}</p>
+        <div v-else-if="errorResidentes" class="space-y-2">
+          <p class="text-xs text-red-400 light:text-red-600 m-0">{{ errorResidentes }}</p>
+          <button v-if="reintentable" type="button" class="px-3 py-1.5 text-xs font-medium rounded-xl bg-hospital-primary border border-hospital-border text-hospital-strong hover:bg-hospital-border/60 cursor-pointer flex items-center gap-1.5" @click="cargarResidentes"><i class="bi bi-arrow-clockwise"></i> Reintentar</button>
+        </div>
         <div v-else class="max-h-72 overflow-y-auto space-y-1 pr-1">
           <label
             v-for="r in residentesFiltrados"
@@ -127,7 +130,7 @@ import { authorizationService } from '../../services/authorizationService';
 import { personnelService } from '../../services/personnelService';
 import { generalSettingsService } from '../../services/generalSettingsService';
 import { hoyIso, aDate, formatoCorto } from '../../utils/fechas';
-import { leerError } from '../../utils/apiError';
+import { leerError, esReintentable } from '../../utils/apiError';
 import ConfirmDialog from './ConfirmDialog.vue';
 
 const INPUT = 'w-full bg-hospital-primary border text-hospital-strong text-xs rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-hospital-accent focus:ring-2 focus:ring-hospital-accent/20 hover:border-hospital-accent/40 transition-all shadow-inner disabled:opacity-60';
@@ -146,6 +149,7 @@ const excluir = ref([]);      // DNIs marcados
 const busqueda = ref('');
 const cargandoResidentes = ref(false);
 const errorResidentes = ref('');
+const reintentable = ref(false);
 const resultado = ref(null);
 const errores = ref({});
 const aviso = ref('');
@@ -188,6 +192,7 @@ async function cargarResidentes() {
     residentes.value = lista;
   } catch (err) {
     errorResidentes.value = `No se pudo cargar la lista de residentes: ${leerError(err).mensaje} Podés generar igual, sin exclusiones.`;
+    reintentable.value = esReintentable(err);
   } finally {
     cargandoResidentes.value = false;
   }

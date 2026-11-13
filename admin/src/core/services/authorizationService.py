@@ -1,3 +1,4 @@
+"""Lógica del Módulo de Autorización: listado, detalle, autorización, rechazo y almuerzos de residentes."""
 import logging
 from datetime import date, datetime, timedelta
 

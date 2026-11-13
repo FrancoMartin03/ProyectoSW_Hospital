@@ -3,7 +3,6 @@
 Los valores se leen de os.environ en el momento en que se importa este módulo.
 main.py carga el archivo .env antes de importar la app para que estén disponibles.
 """
-from datetime import timedelta
 import os
 
 # En el servidor de la cátedra, Vault convierte cada secreto en variables <SECRETO>_<CLAVE>:

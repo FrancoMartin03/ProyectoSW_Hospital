@@ -17,3 +17,4 @@ export function leerError(err) {
     campos: data?.campos || {},
   }
 }
+export const esReintentable = (err) => { const { status } = leerError(err); return status === 0 || (status >= 500 && status !== 503); };
