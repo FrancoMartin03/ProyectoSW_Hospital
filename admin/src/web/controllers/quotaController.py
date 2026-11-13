@@ -2,10 +2,10 @@ from flask import Blueprint, jsonify, request, render_template, redirect, url_fo
 from core.services.quotaService import QuotaService
 from core.services.sectorService import SectorService
 from core.enums.tipoComida_enum import TipoComida
-from core.exceptions import ForbiddenSectorError, DuplicatedQuotaError
+from core.excepciones.excepciones import ForbiddenError
+from web.handlers.api_errors import registrar_errores_api
 
 from web.handlers.pagination import parse_page_size
-from core.validators.quotaValidator import validar_crear_cupo
 from web.api.decorators import (
     token_required,
     permission_required,
@@ -14,6 +14,8 @@ from web.api.decorators import (
 quotas_bp = Blueprint('quotas', __name__, url_prefix='/api/quotas')
 quotas_view_bp = Blueprint('quotas_view', __name__, url_prefix='/cupos')
 
+registrar_errores_api(quotas_bp)
+
 
 def _sector_para_cupos():
     """Restringe al jefe a su sector; los demás usuarios autorizados consultan sin ese filtro."""
@@ -21,7 +23,7 @@ def _sector_para_cupos():
 
     if usuario.rol.nombre == 'Jefe de Servicio':
         if usuario.sector_id is None:
-            raise ForbiddenSectorError(
+            raise ForbiddenError(
                 "El usuario no tiene un sector asignado."
             )
 
@@ -66,90 +68,40 @@ def index():
 
 @quotas_bp.route('/<int:quota_id>', methods=['GET'])
 @token_required
-@permission_required('ver_cupos')
+@permission_required('quota_show')
 def get_quota(quota_id):
-    "Devuelve un cupo por su id."
-
-    try:
-        sector_usuario = _sector_para_cupos()
-        cuota = QuotaService.get_quota_by_id(quota_id, sector_usuario=sector_usuario)
-    except ForbiddenSectorError:
-        error_payload = {'error': 'No tiene permiso para acceder a este cupo.', 'status': 403}
-        print(f"[API CONSOLE LOG] 403 Forbidden: {error_payload}")
-        return jsonify({'error': 'No tiene permiso para acceder a este cupo.'}), 403
-
-    if cuota is None:
-        error_payload = {'error': 'Cupo no encontrado', 'status': 404}
-        print(f"[API CONSOLE LOG] 404 Not Found: {error_payload}")
-        return jsonify({'error': 'Cupo no encontrado'}), 404
-
+    """Devuelve un cupo respetando el sector del usuario autenticado."""
+    sector_usuario = _sector_para_cupos()
+    cuota = QuotaService.get_quota_by_id(quota_id, sector_usuario=sector_usuario)
     success_payload = {'message': 'Cupo obtenido exitosamente.', 'status': 200, 'quota': cuota}
     print(f"[API CONSOLE LOG] 200 OK: {success_payload}")
-
     return jsonify(cuota), 200
 
 
 @quotas_bp.route('/', methods=['POST'])
 @token_required
-@permission_required('gestionar_cupos')
+@permission_required('quota_new')
 def create_quota():
-    "Crea un nuevo cupo."
-    data, errores = validar_crear_cupo(request.get_json(silent=True))
-
-    if errores:
-        error_payload = {'error': 'Datos inválidos.', 'status': 400, 'campos': errores}
-        print(f"[API CONSOLE LOG] 400 Bad Request: {error_payload}")
-        return jsonify(error_payload), 400
-    try: 
-        cuota = QuotaService.create_quota(data)
-        success_payload = {'message': 'Cupo creado exitosamente.', 'status': 201, 'quota': cuota}
-        print(f"[API CONSOLE LOG] 201 Created: {success_payload}")
-        return jsonify(cuota), 201
-    except ValueError as e:
-        error_payload = {'error': str(e), 'status': 400}
-        print(f"[API CONSOLE LOG] 400 Bad Request: {error_payload}")
-        return jsonify({'error': str(e)}), 400
-    except DuplicatedQuotaError as e:
-        error_payload = {'error': str(e), 'status': 409}
-        print(f"[API CONSOLE LOG] 409 Conflict: {error_payload}")
-        return jsonify({'error': str(e)}), 409
+    """Crea un nuevo cupo; los errores se resuelven con el manejador de la API."""
+    cuota = QuotaService.create_quota(request.get_json(silent=True))
+    success_payload = {'message': 'Cupo creado exitosamente.', 'status': 201, 'quota': cuota}
+    print(f"[API CONSOLE LOG] 201 Created: {success_payload}")
+    return jsonify(cuota), 201
 
 @quotas_bp.route('/<int:quota_id>', methods=['PUT'])
 @token_required
-@permission_required('gestionar_cupos')
+@permission_required('quota_update')
 def update_quota(quota_id):
-    "Modifica un cupo existente."
-    cuota = QuotaService.get_quota_by_id(quota_id)
-    if cuota is None:
-        error_payload = {'error': 'Cupo no encontrado', 'status': 404}
-        print(f"[API CONSOLE LOG] 404 Not Found: {error_payload}")
-        return jsonify({'error': 'Cupo no encontrado'}), 404
-
-    data, errores = validar_crear_cupo(request.get_json(silent=True))
-    
-    if errores:
-        error_payload = {'error': 'Datos inválidos.', 'status': 400, 'campos': errores}
-        print(f"[API CONSOLE LOG] 400 Bad Request: {error_payload}")
-        return jsonify(error_payload), 400
-
-    try: 
-        cuota_actualizada = QuotaService.update_quota(quota_id, data)
-        success_payload = {'message': 'Cupo actualizado exitosamente.', 'status': 200, 'quota': cuota_actualizada}
-        print(f"[API CONSOLE LOG] 200 OK: {success_payload}")
-        return jsonify(cuota_actualizada), 200
-    except ValueError as e:
-        error_payload = {'error': str(e), 'status': 400}
-        print(f"[API CONSOLE LOG] 400 Bad Request: {error_payload}")
-        return jsonify({'error': str(e)}), 400
-    except DuplicatedQuotaError as e:
-        error_payload = {'error': str(e), 'status': 409}
-        print(f"[API CONSOLE LOG] 409 Conflict: {error_payload}")
-        return jsonify({'error': str(e)}), 409
+    """Modifica un cupo; los errores se resuelven con el manejador de la API."""
+    cuota_actualizada = QuotaService.update_quota(quota_id, request.get_json(silent=True))
+    success_payload = {'message': 'Cupo actualizado exitosamente.', 'status': 200, 'quota': cuota_actualizada}
+    print(f"[API CONSOLE LOG] 200 OK: {success_payload}")
+    return jsonify(cuota_actualizada), 200
 
 
 @quotas_bp.route('/', methods=['GET'])
 @token_required
-@permission_required('ver_cupos')
+@permission_required('quota_index')
 def list_quotas():
     "Devuelve una lista de cupos con paginación y filtros opcionales."
 
@@ -165,33 +117,22 @@ def list_quotas():
     sort = request.args.get('sort', 'asc')
     
     # Llama al servicio para obtener los cupos y el total.
-    try:
-        sector_usuario = _sector_para_cupos()
-        cuotas, total = QuotaService.get_paginated_quotas(
-            page=page,
-            per_page=per_page,
-            filters=filters,
-            sector_usuario=sector_usuario,
-            sort=sort,
-        )
-
-        success_payload = {
-            'message': 'Listado de cupos obtenido exitosamente.',
-            'status': 200,
-            'total': total,
-            'page': page,
-            'per_page': per_page
-        }
-        print(f"[API CONSOLE LOG] 200 OK: {success_payload}")
-
-    except ValueError as e:
-        error_payload = {'error': str(e), 'status': 400}
-        print(f"[API CONSOLE LOG] 400 Bad Request: {error_payload}")
-        return jsonify({'error': str(e)}), 400
-    except ForbiddenSectorError:
-        error_payload = {'error': 'No tiene permiso para acceder a este cupo.', 'status': 403}
-        print(f"[API CONSOLE LOG] 403 Forbidden: {error_payload}")
-        return jsonify({'error': 'No tiene permiso para acceder a este cupo.'}), 403
+    sector_usuario = _sector_para_cupos()
+    cuotas, total = QuotaService.get_paginated_quotas(
+        page=page,
+        per_page=per_page,
+        filters=filters,
+        sector_usuario=sector_usuario,
+        sort=sort,
+    )
+    success_payload = {
+        'message': 'Listado de cupos obtenido exitosamente.',
+        'status': 200,
+        'total': total,
+        'page': page,
+        'per_page': per_page
+    }
+    print(f"[API CONSOLE LOG] 200 OK: {success_payload}")
 
     # Arma la respuesta
     return jsonify({
@@ -204,13 +145,9 @@ def list_quotas():
 
 @quotas_bp.route('/<int:quota_id>', methods=['DELETE'])
 @token_required
-@permission_required('gestionar_cupos')
+@permission_required('quota_destroy')
 def delete_quota(quota_id):
-    "Elimina un cupo existente."
-    if not QuotaService.delete_quota(quota_id):
-        error_payload = {'error': 'Cupo no encontrado.', 'status': 404}
-        print(f"[API CONSOLE LOG] 404 Not Found: {error_payload}")
-        return jsonify({'error': 'Cupo no encontrado.'}), 404
-
+    """Elimina un cupo existente; el manejador común procesa los errores."""
+    QuotaService.delete_quota(quota_id)
     print("[API CONSOLE LOG] 204 No Content: {'message': 'Cupo eliminado exitosamente.', 'status': 204}")
     return '', 204

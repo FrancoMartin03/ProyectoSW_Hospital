@@ -22,8 +22,16 @@ INSERT INTO permiso ("nombrePermiso") VALUES
     ('editar_personal'),
     ('eliminar_personal'),
     ('importar_personal'),
-    ('gestionar_cupos'),
-    ('gestionar_pedidos'),
+    ('quota_index'),
+    ('quota_show'),
+    ('quota_new'),
+    ('quota_update'),
+    ('quota_destroy'),
+    ('request_index'),
+    ('request_show'),
+    ('request_new'),
+    ('request_update'),
+    ('request_destroy'),
     ('gestionar_entregas/pedidos'),
     ('authorization_index'),
     ('authorization_show'),
@@ -40,7 +48,6 @@ INSERT INTO permiso ("nombrePermiso") VALUES
     ('summary_requests_show'),
     ('summary_autorizations_show'),
     ('ver_comidas_autorizadas'),
-    ('ver_cupos'),
     ('sector_index'),
     ('sector_show'),
     ('sector_new'),
@@ -67,8 +74,8 @@ WHERE r.nombre = 'Jefe de Servicio'
   AND p."nombrePermiso" IN (
       'listar_personal', 'crear_personal', 'editar_personal',
       'eliminar_personal', 'importar_personal',
-      'gestionar_pedidos', 'ver_reportes',
-      'ver_configuracion_general', 'ver_cupos',
+      'request_index', 'request_show', 'request_new', 'request_update', 'request_destroy', 'ver_reportes',
+      'ver_configuracion_general', 'quota_index', 'quota_show',
       'summary_index', 'summary_requests_show',
       'sector_show', 'sector_personnel'
   )
@@ -82,11 +89,11 @@ WHERE r.nombre = 'Servicio de Alimentación'
   AND p."nombrePermiso" IN (
       'listar_personal', 'crear_personal', 'editar_personal',
       'eliminar_personal', 'importar_personal',
-      'gestionar_cupos','authorization_index', 'authorization_show',
+      'quota_new', 'quota_update', 'quota_destroy','authorization_index', 'authorization_show',
       'authorization_update', 'authorization_reject',
       'authorization_dates_index', 'resident_lunch_new',
       'ver_reportes','ver_configuracion_general', 'gestionar_entregas/pedidos', 'registrar_entregas', 
-      'listar_entregas', 'summary_deliveries_show', 'ver_comidas_autorizadas', 'ver_cupos', 
+      'listar_entregas', 'summary_deliveries_show', 'ver_comidas_autorizadas', 'quota_index', 'quota_show', 
       'summary_index', 'summary_autorizations_show', 'summary_requests_show', 
       'sector_index', 'sector_show', 'sector_personnel', 'ver_entregas'
   )
@@ -100,7 +107,7 @@ WHERE r.nombre = 'Sector Comedor'
   AND p."nombrePermiso" IN (
       'registrar_entregas', 'ver_reportes', 'ver_configuracion_general', 
       'gestionar_entregas/pedidos', 'listar_entregas', 'summary_deliveries_show', 'summary_index', 
-      'ver_comidas_autorizadas', 'ver_cupos', 'sector_index', 
+      'ver_comidas_autorizadas', 'quota_index', 'quota_show', 'sector_index', 
       'sector_show', 'sector_personnel', 'ver_entregas', 
       'registrar_entrega'
   )

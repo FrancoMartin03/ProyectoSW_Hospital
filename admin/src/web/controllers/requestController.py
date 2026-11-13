@@ -1,7 +1,6 @@
 from flask import Blueprint, request, jsonify, session, render_template, redirect, url_for, flash, g
-from core.exceptions import ForbiddenSectorError
+from core.excepciones.excepciones import ForbiddenError, ValidationError
 from core.services.requestService import RequestService
-from core.exceptions import AlreadyAuthorizedError, DuplicatedRequestError
 from core.enums.tipoComida_enum import TipoComida
 from core.enums.tipoMenu_enum import TipoMenuEnum
 from core.enums.pedido_enum import EstadoPedido
@@ -9,10 +8,13 @@ from core.enums.periodicidad_enum import Periodicidad
 from web.handlers.pagination import parse_page_size
 from core.services.sectorService import SectorService
 from web.api.decorators import token_required, permission_required
+from web.handlers.api_errors import registrar_errores_api
 
 
 requests_bp = Blueprint('requests', __name__, url_prefix='/api/requests')
 requests_view_bp = Blueprint('requests_view', __name__, url_prefix='/pedidos')
+
+registrar_errores_api(requests_bp)
 
 
 def _es_admin():
@@ -99,198 +101,83 @@ def edit(request_id):
     )
 
 
+def _sector_para_pedidos():
+    """Obtiene el alcance desde el token; el acceso administrativo previo se conserva."""
+    if g.user.rol.nombre == 'Administrador':
+        return None
+    if g.user.sector_id is None:
+        raise ForbiddenError("El usuario no tiene un sector asignado.")
+    return g.user.sector_id
+
+
+def _sector_para_creacion(data):
+    """El jefe usa su sector; el administrador valida el sector elegido."""
+    sector_id = _sector_para_pedidos()
+    if g.user.rol.nombre != 'Administrador':
+        return sector_id
+    if not isinstance(data, dict) or type(data.get('sector_id')) is not int or data['sector_id'] <= 0:
+        raise ValidationError("Elegí un sector válido.", campos={'sector_id': 'Debe ser un entero positivo.'})
+    sector = SectorService.get_sector_by_id(data['sector_id'])
+    if sector.estado != 'Activo':
+        raise ValidationError("El sector está inactivo.", campos={'sector_id': 'El sector debe estar activo.'})
+    return data['sector_id']
+
+
 @requests_bp.route('/', methods=['POST'])
 @token_required
-@permission_required('gestionar_pedidos')
+@permission_required('request_new')
 def create_request():
-    "Crea un nuevo pedido."
-    data = request.get_json()
-    if not data:
-        error_payload = {'error': 'Faltan datos del pedido.', 'status': 400}
-        print(f"[API CONSOLE LOG] 400 Bad Request: {error_payload}")
-        return jsonify({'error': 'Faltan datos del pedido.'}), 400
+    """Crea pedidos usando la identidad del token y el manejo común de errores."""
+    data = request.get_json(silent=True)
+    sector = _sector_para_creacion(data)
+    pedido = RequestService.create_request(data, sector, g.user.user_id)
+    print(f"[API CONSOLE LOG] 201 Created: {{'message': 'Pedido creado con éxito.', 'status': 201}}")
+    return jsonify(pedido), 201
 
-    usuario_id = g.user.user_id
-    if g.user.rol.nombre == 'Administrador':
-        sector_usuario = data.get('sector_id')
-        sector = SectorService.get_sector_by_id(sector_usuario) if isinstance(sector_usuario, int) else None
-        if sector is None or sector.estado != 'Activo':
-            error_payload = {'error': 'Elegí un sector válido.', 'status': 400}
-            print(f"[API CONSOLE LOG] 400 Bad Request: {error_payload}")
-            return jsonify({'error': 'Elegí un sector válido.'}), 400
-    else:
-        sector_usuario = g.user.sector_id
-        if sector_usuario is None:
-            error_payload = {'error': 'El usuario no tiene un sector asignado.', 'status': 403}
-            print(f"[API CONSOLE LOG] 403 Forbidden: {error_payload}")
-            return jsonify({'error': 'El usuario no tiene un sector asignado.'}), 403
-
-    try:
-        pedido = RequestService.create_request(data, sector_usuario, usuario_id)
-        success_payload = {'message': 'Pedido creado con éxito.', 'status': 201, 'pedido': pedido}
-        print(f"[API CONSOLE LOG] 201 Created: {success_payload}")
-        return jsonify(pedido), 201
-    except ValueError as e:
-        error_payload = {'error': str(e), 'status': 400}
-        print(f"[API CONSOLE LOG] 400 Bad Request: {error_payload}")
-        return jsonify({'error': str(e)}), 400
-    except DuplicatedRequestError as e:
-        error_payload = {'error': str(e), 'status': 409}
-        print(f"[API CONSOLE LOG] 409 Conflict: {error_payload}")
-        return jsonify({'error': str(e)}), 409
 
 @requests_bp.route('/<int:request_id>', methods=['GET'])
 @token_required
-@permission_required('gestionar_pedidos')
+@permission_required('request_show')
 def get_request(request_id):
-    "Devuelve un pedido por su id."
-    es_admin = g.user.rol.nombre == 'Administrador'
-    sector_usuario = None if es_admin else g.user.sector_id
-    if sector_usuario is None and not es_admin:
-        error_payload = {'error': 'El usuario no tiene un sector asignado.', 'status': 403}
-        print(f"[API CONSOLE LOG] 403 Forbidden: {error_payload}")
-        return jsonify({'error': 'El usuario no tiene un sector asignado.'}), 403
-    try:
-        pedido = RequestService.get_request_by_id(request_id, sector_usuario)
-    except ForbiddenSectorError as e:
-        error_payload = {'error': str(e), 'status': 403}
-        print(f"[API CONSOLE LOG] 403 Forbidden: {error_payload}")
-        return jsonify({'error': str(e)}), 403
-    
-    if pedido is None:
-        error_payload = {'error': 'Pedido no encontrado', 'status': 404}
-        print(f"[API CONSOLE LOG] 404 Not Found: {error_payload}")
-        return jsonify({'error': 'Pedido no encontrado'}), 404
-
-    success_payload = {'message': 'Pedido obtenido con éxito.', 'status': 200, 'pedido': pedido}
-    print(f"[API CONSOLE LOG] 200 OK: {success_payload}")
-
+    """Devuelve un pedido dentro del sector autorizado."""
+    pedido = RequestService.get_request_by_id(request_id, _sector_para_pedidos())
+    print(f"[API CONSOLE LOG] 200 OK: {{'message': 'Pedido obtenido con éxito.', 'status': 200}}")
     return jsonify(pedido), 200
+
 
 @requests_bp.route('/<int:request_id>', methods=['PUT'])
 @token_required
-@permission_required('gestionar_pedidos')
+@permission_required('request_update')
 def update_request(request_id):
-    "Modifica un pedido existente."
-    es_admin = g.user.rol.nombre == 'Administrador'
-    sector_usuario = None if es_admin else g.user.sector_id
-    if sector_usuario is None and not es_admin:
-        error_payload = {'error': 'El usuario no tiene un sector asignado.', 'status': 403}
-        print(f"[API CONSOLE LOG] 403 Forbidden: {error_payload}")
-        return jsonify({'error': 'El usuario no tiene un sector asignado.'}), 403
-
-    data = request.get_json()
-    if not data:
-        error_payload = {'error': 'Faltan datos del pedido.', 'status': 400}
-        print(f"[API CONSOLE LOG] 400 Bad Request: {error_payload}")
-        return jsonify({'error': 'Faltan datos del pedido.'}), 400
-
-    try:
-        pedido = RequestService.update_request(request_id, data, sector_usuario)
-    except ForbiddenSectorError as e:
-        error_payload = {'error': str(e), 'status': 403}
-        print(f"[API CONSOLE LOG] 403 Forbidden: {error_payload}")
-        return jsonify({'error': str(e)}), 403
-    except AlreadyAuthorizedError as e:
-        error_payload = {'error': str(e), 'status': 409}
-        print(f"[API CONSOLE LOG] 409 Conflict: {error_payload}")
-        return jsonify({'error': str(e)}), 409
-    except ValueError as e:
-        error_payload = {'error': str(e), 'status': 400}
-        print(f"[API CONSOLE LOG] 400 Bad Request: {error_payload}")
-        return jsonify({'error': str(e)}), 400
-
-    if pedido is None:
-        error_payload = {'error': 'Pedido no encontrado', 'status': 404}
-        print(f"[API CONSOLE LOG] 404 Not Found: {error_payload}")
-        return jsonify({'error': 'Pedido no encontrado'}), 404
-
-    success_payload = {'message': 'Pedido actualizado con éxito.', 'status': 200, 'pedido': pedido}
-    print(f"[API CONSOLE LOG] 200 OK: {success_payload}")
-
+    """Modifica el detalle de un pedido; los errores se delegan al manejador."""
+    sector = _sector_para_pedidos()
+    pedido = RequestService.update_request(request_id, request.get_json(silent=True), sector)
+    print(f"[API CONSOLE LOG] 200 OK: {{'message': 'Pedido actualizado con éxito.', 'status': 200}}")
     return jsonify(pedido), 200
 
 
 @requests_bp.route('/', methods=['GET'])
 @token_required
-@permission_required('gestionar_pedidos')
+@permission_required('request_index')
 def list_requests():
-    "Devuelve una lista de pedidos con paginación y filtros opcionales."
-    # 1. Lee los filtros de la url.
-    page = request.args.get('page', default=1, type=int)
-    if page < 1:
-        page = 1
+    """Lista pedidos con filtros y alcance determinado por el token."""
+    sector = _sector_para_pedidos()
+    page = max(1, request.args.get('page', default=1, type=int))
     per_page = parse_page_size(request.args.get('per_page', 25))
-    filters = {
-        'fechainicio': request.args.get('fechainicio', type=str),
-        'fechafin': request.args.get('fechafin', type=str),
-        'tipo_comida': request.args.get('tipo_comida', type=str),
-        'tipo_menu': request.args.get('tipo_menu', type=str),
-        'estado': request.args.get('estado', type=str),
-    }
-    es_admin = g.user.rol.nombre == 'Administrador'
-    sector_usuario = None if es_admin else g.user.sector_id
-    if sector_usuario is None and not es_admin:
-        error_payload = {'error': 'El usuario no tiene un sector asignado.', 'status': 403}
-        print(f"[API CONSOLE LOG] 403 Forbidden: {error_payload}")
-        return jsonify({'error': 'El usuario no tiene un sector asignado.'}), 403
-
-    # 2. Llama al servicio para obtener los pedidos.
-    try:
-        pedidos, total = RequestService.get_paginated_requests(sector_usuario, page=page, per_page=per_page, filters=filters)
-        
-        success_payload = {
-            'message': 'Listado de pedidos obtenido con éxito.',
-            'status': 200,
-            'total': total,
-            'page': page,
-            'per_page': per_page
-        }
-        print(f"[API CONSOLE LOG] 200 OK: {success_payload}")
-
-    except ValueError as e:
-        error_payload = {'error': str(e), 'status': 400}
-        print(f"[API CONSOLE LOG] 400 Bad Request: {error_payload}")
-        return jsonify({'error': str(e)}), 400
-
-    # 3. Arma la respuesta.
-    return jsonify({
-        'items': pedidos,
-        'total': total,
-        'page': page,
-        'per_page': per_page,
-    }), 200
+    filters = {campo: request.args.get(campo) for campo in
+               ('fechainicio', 'fechafin', 'tipo_comida', 'tipo_menu', 'estado')}
+    pedidos, total = RequestService.get_paginated_requests(
+        sector, page=page, per_page=per_page, filters=filters
+    )
+    print(f"[API CONSOLE LOG] 200 OK: {{'message': 'Listado de pedidos obtenido con éxito.', 'status': 200}}")
+    return jsonify({'items': pedidos, 'total': total, 'page': page, 'per_page': per_page}), 200
 
 
 @requests_bp.route('/<int:request_id>', methods=['DELETE'])
 @token_required
-@permission_required('gestionar_pedidos')
+@permission_required('request_destroy')
 def delete_request(request_id):
-    "Elimina un pedido existente."
-    es_admin = g.user.rol.nombre == 'Administrador'
-    sector_usuario = None if es_admin else g.user.sector_id
-    if sector_usuario is None and not es_admin:
-        error_payload = {'error': 'El usuario no tiene un sector asignado.', 'status': 403}
-        print(f"[API CONSOLE LOG] 403 Forbidden: {error_payload}")
-        return jsonify({'error': 'El usuario no tiene un sector asignado.'}), 403
-
-    try:
-        pedido = RequestService.delete_request(request_id, sector_usuario)
-    except ForbiddenSectorError as e:
-        error_payload = {'error': str(e), 'status': 403}
-        print(f"[API CONSOLE LOG] 403 Forbidden: {error_payload}")
-        return jsonify({'error': str(e)}), 403
-    except AlreadyAuthorizedError as e:
-        error_payload = {'error': str(e), 'status': 409}
-        print(f"[API CONSOLE LOG] 409 Conflict: {error_payload}")
-        return jsonify({'error': str(e)}), 409
-
-    if pedido is None:
-        error_payload = {'error': 'Pedido no encontrado', 'status': 404}
-        print(f"[API CONSOLE LOG] 404 Not Found: {error_payload}")
-        return jsonify({'error': 'Pedido no encontrado'}), 404
-
-    success_payload = {'message': 'Pedido eliminado con éxito.', 'status': 204, 'request_id': request_id}
-    print(f"[API CONSOLE LOG] 204 No Content: {success_payload}")
-
+    """Elimina un pedido; el servicio valida recurso, sector y estado."""
+    RequestService.delete_request(request_id, _sector_para_pedidos())
+    print(f"[API CONSOLE LOG] 204 No Content: {{'message': 'Pedido eliminado con éxito.', 'status': 204}}")
     return '', 204

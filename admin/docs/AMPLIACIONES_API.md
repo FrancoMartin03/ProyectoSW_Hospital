@@ -67,10 +67,81 @@ Reglas generales:
 - **(G)** Rango de 31 días como máximo.
 - **Errores:** 400 si incluye fechas pasadas o si no existe el sector Residentes.
 
-**Cupos (`/api/quotas`)**
-- Se elimina el 400 por cantidad menor a lo autorizado.
-- Duplicado sector + comida: 409.
-- **(G)** No se pueden crear cupos para el sector Residentes (400).
+## Pedidos (`/api/requests`)
+
+Cambios comunes implementados:
+
+- **Autenticación nueva:** JWT enviado en `Authorization: Bearer <token>`; identidad y sector obtenidos del usuario autenticado.
+- **(G)** Permisos por acción en lugar de `gestionar_pedidos`. El Jefe de Servicio conserva las cinco acciones sobre su sector; el Administrador conserva el acceso administrativo previo.
+- **Salida de errores:** validaciones y errores de negocio usan el formato común. Los errores de formato devuelven 400 con `campos`; los recursos inexistentes, 404.
+- Migración para bases existentes: `sql/migracion_permisos_pedidos.sql` (idempotente). Conserva el permiso anterior por compatibilidad, pero la API nueva exige los granulares.
+
+**`GET /api/requests/`**
+- **(G)** **Permiso nuevo:** `request_index`.
+- **Salida nueva:** errores 400 con `campos` para fechas que no respetan `AAAA-MM-DD`, rangos invertidos u opciones de filtro inválidas.
+
+**`GET /api/requests/{id}`**
+- **(G)** **Permiso nuevo:** `request_show`.
+- **Salida nueva:** `motivo_rechazo` en el nivel principal del detalle; puede ser `null`. La `condicion` de cada solicitud también puede ser `null` para los almuerzos especiales de residentes.
+
+**`POST /api/requests/`**
+- **(G)** **Permiso nuevo:** `request_new`.
+- **Entrada nueva:** `excluir_fechas`, lista opcional de fechas `AAAA-MM-DD` dentro de `desde` y `hasta`. Si se omite, no se excluye ningún día. No admite repetidos ni excluir todo el período.
+- **Cambio:** las cargas diarias, semanales y mensuales generan un pedido por cada día del rango seleccionado, menos las exclusiones. Semanal ya no avanza cada siete días ni mensual repite un día por mes. Sin `hasta`, el rango es de un solo día.
+- **409:** si alguna fecha seleccionada ya tiene pedido para el sector, no se registra ningún día de la carga. `detalle.fechas` incluye `{fecha, request_id}` por cada conflicto. Las fechas excluidas no se consultan ni se crean.
+- **400:** exclusiones inválidas (con `campos`) o selección que incluye fechas pasadas. La fecha actual se calcula en la zona horaria de la aplicación; solo se comprueban los días seleccionados.
+- **Salida nueva:** errores 400 con `campos` para cuerpos JSON malformados, fechas inválidas o detalle con comidas/DNIs repetidos o de formato inválido.
+- **Errores:** la selección administrativa de un sector inexistente devuelve 404, en lugar de terminar como un error inesperado.
+
+Ejemplo del detalle de un conflicto para actualizar el calendario y abrir el pedido existente:
+
+```json
+{
+  "status": 409,
+  "error": "Ya existe un pedido para el sector en alguna fecha seleccionada.",
+  "detalle": {
+    "fechas": [{"fecha": "2026-12-03", "request_id": 42}]
+  }
+}
+```
+
+**`PUT /api/requests/{id}`**
+- **(G)** **Permiso nuevo:** `request_update`.
+- **Salida nueva:** errores 400 con `campos` para un detalle inválido, como en la creación.
+
+**`DELETE /api/requests/{id}`**
+- **(G)** **Permiso nuevo:** `request_destroy`.
+
+## Cupos (`/api/quotas`)
+
+Cambios comunes:
+
+- **Autenticación nueva:** JWT enviado en `Authorization: Bearer <token>`, en lugar de la sesión.
+- **(G)** Permisos por acción en lugar de `ver_cupos` y `gestionar_cupos`.
+- **Salida de errores:** se unifica el formato JSON de los errores de validación y negocio: `status`, `error` y `campos` cuando corresponde.
+
+
+**`GET /api/quotas/`**
+- **(G)** **Permiso nuevo:** `quota_index`.
+
+**`GET /api/quotas/{id}`**
+- **(G)** **Permiso nuevo:** `quota_show`.
+
+**`POST /api/quotas/`**
+- **(G)** **Permiso nuevo:** `quota_new`.
+- **Salida nueva:** los errores 400 de validación de campos incluyen `campos`, con los mensajes asociados a cada campo inválido.
+- **409:** duplicado sector + comida, incluida la violación de la restricción única al guardar (antes 400).
+- **(G)** **Errores:** 400 si el sector está marcado como Residentes.
+
+**`PUT /api/quotas/{id}`**
+- **(G)** **Permiso nuevo:** `quota_update`.
+- **Salida nueva:** los errores 400 de validación de campos incluyen `campos`, como en la creación.
+- Se elimina el 400 por cantidad menor a lo autorizado. Cambiar el cupo no recalcula las solicitudes existentes.
+- **409:** duplicado sector + comida, incluida la violación de la restricción única al guardar (antes 400).
+- **(G)** **Errores:** 400 si el sector está marcado como Residentes.
+
+**`DELETE /api/quotas/{id}`**
+- **(G)** **Permiso nuevo:** `quota_destroy`.
 
 **CSV** (`formato=csv` en `GET /api/authorized-meals` y `GET /api/summaries/authorizations`)
 - Rango de fechas obligatorio. `authorized-meals` pasa de una sola fecha a rango.

@@ -4,8 +4,9 @@ from core.modelos.cuotas.cuota import Cuota
 from core.modelos.sectores.sector import Sector
 from core.enums.tipoComida_enum import TipoComida
 from core.DTOs.quota_dto import QuotaDTO
-from core.exceptions import ForbiddenSectorError, DuplicatedQuotaError
+from core.excepciones.excepciones import ForbiddenError, ConflictError, ValidationError, NotFoundError
 from sqlalchemy.exc import IntegrityError
+from core.validators.quotaValidator import validar_crear_cupo
 
 class QuotaService:
 
@@ -24,7 +25,7 @@ class QuotaService:
         #1.1 Si es jefe, solo ve su sector.
         if sector_usuario is not None:
             if sector and sector_usuario != sector:
-                raise ForbiddenSectorError(sector)
+                raise ForbiddenError("No tiene permiso para acceder a los cupos de otro sector.")
             sector = sector_usuario
         
         #2. Filtra por sector si es que hay filtro.   
@@ -35,12 +36,12 @@ class QuotaService:
         tipo_comida = filters.get('tipo_comida')
         if tipo_comida:
             if tipo_comida not in [t.value for t in TipoComida]:
-                raise ValueError("Tipo de comida no válido")
+                raise ValidationError("Tipo de comida no válido")
             consulta = consulta.where(Cuota.tipoComida == tipo_comida)
 
         #4. Ordena por nombre de sector.
         if sort not in ('asc', 'desc'):
-            raise ValueError("Ordenamiento no válido")
+            raise ValidationError("Ordenamiento no válido")
         orden = Sector.nombre.desc() if sort == 'desc' else Sector.nombre.asc()
         consulta = consulta.order_by(orden)
 
@@ -59,21 +60,25 @@ class QuotaService:
 
     @staticmethod
     def get_quota_by_id(quota_id, sector_usuario=None):
-        """Devuelve un cupo por su id, None si no existe, ForbiddenSectorError si el cupo es de otro sector."""
+        """Devuelve el cupo o lanza NotFoundError/ForbiddenError según el recurso y sector."""
         cuota = db.session.get(Cuota, quota_id)
        
         if cuota is None:
-            return None
+            raise NotFoundError("Cupo no encontrado")
         
         if sector_usuario is not None and cuota.sector_id != sector_usuario:
-            raise ForbiddenSectorError(cuota.sector_id)
+            raise ForbiddenError("No tiene permiso para acceder a los cupos de otro sector.")
         
         return QuotaDTO.from_entity(cuota)
 
     @staticmethod
     def create_quota(data):
         """Crea un cupo validando sector activo, tipo de comida, cantidad y que no se repita."""
-        # 1. saca los datos del JSON que mandó el cliente
+        data, errores = validar_crear_cupo(data)
+        if errores:
+            raise ValidationError("Datos inválidos.", campos=errores)
+
+        # 1. saca los datos validados del cliente
         sector_id = data.get('sector_id')
         tipo_comida = data.get('tipo_comida')
         cantidad = data.get('cantidad')
@@ -81,7 +86,10 @@ class QuotaService:
         # 4. valida que el sector exista y esté activo
         sector = db.session.get(Sector, sector_id)
         if sector is None or not sector.activo:
-            raise ValueError("El sector no existe o está inactivo")
+            raise ValidationError("El sector no existe o está inactivo")
+
+        if sector.es_residentes:
+            raise ValidationError("No se pueden gestionar cupos para el sector de residentes")
 
         # 5. valida que no haya otro cupo con el mismo sector y tipo de comida
         existente = db.session.scalar(
@@ -91,7 +99,7 @@ class QuotaService:
             )
         )
         if existente is not None:
-            raise DuplicatedQuotaError("Ya existe un cupo para este sector y tipo de comida")
+            raise ConflictError("Ya existe un cupo para este sector y tipo de comida")
 
         # 6. crea el cupo y lo guarda en la base
         try:
@@ -106,7 +114,7 @@ class QuotaService:
             None,
         )
             if restriccion == "uq_sector_tipo_comida":
-                raise DuplicatedQuotaError("Ya existe un cupo para este sector y tipo de comida"
+                raise ConflictError("Ya existe un cupo para este sector y tipo de comida"
                 ) from e
             raise
             
@@ -119,20 +127,26 @@ class QuotaService:
     @staticmethod
     def update_quota(quota_id, data):
         """Modifica un cupo"""
-        # 1. saca los datos del JSON que mandó el cliente
+        # Primero se comprueba existencia, conservando la prioridad del 404.
         cuota = db.session.get(Cuota, quota_id)
+        if cuota is None:
+            raise NotFoundError("Cupo no encontrado")
+
+        data, errores = validar_crear_cupo(data)
+        if errores:
+            raise ValidationError("Datos inválidos.", campos=errores)
+
         sector_id = data.get('sector_id')
         tipo_comida = data.get('tipo_comida')
         cantidad = data.get('cantidad')
-        
-        # 2. valida que el cupo exista
-        if cuota is None:
-            raise ValueError("El cupo no existe")
 
         # 5. valida que el sector exista y esté activo
         sector = db.session.get(Sector, sector_id)
         if sector is None or not sector.activo:
-            raise ValueError("El sector no existe o está inactivo")
+            raise ValidationError("El sector no existe o está inactivo")
+
+        if sector.es_residentes:
+            raise ValidationError("No se pueden gestionar cupos para el sector de residentes")
         
         # 6. valida que no haya otro cupo con el mismo sector y tipo de comida
         existente = db.session.scalar(
@@ -144,7 +158,7 @@ class QuotaService:
         )
 
         if existente is not None:
-            raise DuplicatedQuotaError("Ya existe un cupo para este sector y tipo de comida") 
+            raise ConflictError("Ya existe un cupo para este sector y tipo de comida") 
     
 
         try:
@@ -162,7 +176,7 @@ class QuotaService:
             None,
         )
             if restriccion == "uq_sector_tipo_comida":
-                raise DuplicatedQuotaError("Ya existe un cupo para este sector y tipo de comida"
+                raise ConflictError("Ya existe un cupo para este sector y tipo de comida"
                 ) from e
             raise
         except Exception:
@@ -178,7 +192,7 @@ class QuotaService:
         """Elimina un cupo existente."""
         cuota = db.session.get(Cuota, quota_id)
         if cuota is None:
-            return False
+            raise NotFoundError("Cupo no encontrado")
         try:
             db.session.delete(cuota)
             db.session.commit()

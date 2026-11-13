@@ -37,6 +37,7 @@ class PedidoDetalleDTO:
     pedido: PedidoDTO
     solicitudes: list[SolicitudDTO]
     totales: dict
+    motivo_rechazo: str | None
 
     @staticmethod
     def from_entity(pedido: Pedido) -> 'PedidoDetalleDTO':
@@ -45,7 +46,8 @@ class PedidoDetalleDTO:
         return PedidoDetalleDTO(
             pedido = PedidoDTO.from_entity(pedido),
             solicitudes = solicitudes,     
-            totales = totales
+            totales = totales,
+            motivo_rechazo = pedido.motivo_rechazo
         )
 
 @dataclass
