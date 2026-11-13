@@ -24,7 +24,7 @@ def _verificar_variables_requeridas(app):
     if faltantes:
         raise RuntimeError(
             "Faltan variables de entorno obligatorias: " + ", ".join(faltantes)
-            + ". Completalas en admin/.env (ver admin/.env.example)."
+            + ". Completalas en admin/.env (local) o en Vault (producción) (ver admin/.env.example)."
         )
 
 # esta función crea la app de Flask, carga la configuración según el entorno y registra los blueprints

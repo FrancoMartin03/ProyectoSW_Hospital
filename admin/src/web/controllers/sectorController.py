@@ -72,13 +72,8 @@ def update(sector_id):
             flash("Sector no encontrado.", "warning")
             return redirect(url_for('sector.index'))
             #return jsonify({"error": " sector no encontrado"})
-<<<<<<< HEAD
-        success_payload = {"message": f"Sector '{update_sector_dto.nomb}' creado exitosamente.", "status": 200, "sector_id": getattr(update_sector_dto, 'sector_id', None)}
-        print(f"[API CONSOLE LOG] 200 ok: {success_payload}")
-=======
-        success_payload = {"message": f"Sector '{update_sector_dto.nomb}' editado exitosamente.", "status": 201, "sector_id": getattr(update_sector_dto, 'sector_id', None)}
+        success_payload = {"message": f"Sector '{update_sector_dto.nomb}' editado exitosamente.", "status": 200, "sector_id": getattr(update_sector_dto, 'sector_id', None)}
         print(f"[API CONSOLE LOG] 200 OK: {success_payload}")
->>>>>>> f0bb4867cfa60c9504e6e5cc1c0cdb78ac3b6712
         flash("Sector modificado correctamente", "success")
         return redirect(url_for('sector.get_sector', sector_id=sector_id))
         #return jsonify({"success": "sector creado correctamente"}), 200
