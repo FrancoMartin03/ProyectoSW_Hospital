@@ -5,6 +5,7 @@ from flask import Blueprint, jsonify, g, request, current_app
 from google.oauth2 import id_token
 from google.auth.transport import requests as google_requests
 
+from src.core.auth import revoke_token
 from .decorators import token_required
 from .tokens import create_access_token
 from src.core.excepciones.excepciones import ValidationError, UnauthorizedError
@@ -79,7 +80,7 @@ def google_login():
 @token_required
 def logout():
     expires_at = datetime.fromtimestamp(g.token["exp"], timezone.utc)
-    AuthService.revoke_token(g.token['jti'], expires_at)
+    revoke_token(g.token['jti'], expires_at)
     return '', HTTPStatus.NO_CONTENT 
 
 @auth_api_bp.get("/me")
