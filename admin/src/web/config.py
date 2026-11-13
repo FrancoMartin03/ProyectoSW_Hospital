@@ -6,7 +6,6 @@ main.py carga el archivo .env antes de importar la app para que estén disponibl
 from datetime import timedelta
 import os
 
-
 # En el servidor de la cátedra, Vault convierte cada secreto en variables <SECRETO>_<CLAVE>:
 # el secreto "auth" con la clave SECRET_KEY llega como AUTH_SECRET_KEY (y "database"/URL como
 # DATABASE_URL). Se prueba primero el nombre normal, el del .env local, y después el de Vault.
@@ -38,14 +37,14 @@ class Config:
     SESSION_TYPE = "filesystem"
     SESSION_PERMANENT = False  # cada vez que se baje la app, se cierra la sesión
     SESSION_FILE_DIR = os.path.join(os.getcwd(), "flask_session")
-
+    
     # Token de acceso para el portal (Etapa 2)
     ACCESS_TOKEN_SECRET = _env("ACCESS_TOKEN_SECRET", "AUTH_ACCESS_TOKEN_SECRET")
     ACCESS_TOKEN_EXPIRES_MINUTES = _env_int("ACCESS_TOKEN_EXPIRES_MINUTES", 30)
     REFRESH_TOKEN_EXPIRES_MINUTES = _env_int("REFRESH_TOKEN_EXPIRES_MINUTES", 720)
     GOOGLE_CLIENT_ID = _env("GOOGLE_CLIENT_ID", "GOOGLE_GOOGLE_CLIENT_ID")
     GOOGLE_CLIENT_SECRET = _env("GOOGLE_CLIENT_SECRET", "GOOGLE_GOOGLE_CLIENT_SECRET")
-    CORS_ORIGINS = _env_list("CORS_ORIGINS", "APP_CORS_ORIGINS") #Desde qué dominios el portal Vue puede llamar a la API
+    CORS_ORIGINS = _env_list("CORS_ORIGINS", "APP_CORS_ORIGINS", "AUTH_CORS_ORIGINS") #Desde qué dominios el portal Vue puede llamar a la API
     APP_TIMEZONE = os.environ.get("APP_TIMEZONE", "America/Argentina/Buenos_Aires")
 
     # Modo mantenimiento (se mudará a la base de datos en una tarea posterior)
@@ -88,7 +87,7 @@ class TestingConfig(Config):
     TESTING = True
     REQUIRED_ENV = ()
 
-
+# Diccionario que mapea el nombre del entorno a la clase de configuración correspondiente.
 config = {
     "development": DevelopmentConfig,
     "production": ProductionConfig,
