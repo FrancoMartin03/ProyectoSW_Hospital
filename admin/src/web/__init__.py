@@ -10,10 +10,16 @@ import shutil
 server_session = Session()
 
 def _verificar_variables_requeridas(app):
-    """Detiene el arranque si falta alguna variable de entorno obligatoria del entorno elegido."""
+    """Detiene el arranque si falta alguna variable de entorno obligatoria del entorno elegido.
+
+    Mira el valor final de la configuración, que puede venir con el prefijo de Vault
+    (AUTH_SECRET_KEY); si el nombre no es una clave de la config (DATABASE_URL), mira os.environ.
+    """
+    vault = app.config.get("REQUIRED_ENV_VAULT", {})
     faltantes = [
-        nombre for nombre in app.config.get("REQUIRED_ENV", ())
-        if not os.environ.get(nombre, "").strip()
+        f"{nombre} (o {vault[nombre]})" if nombre in vault else nombre
+        for nombre in app.config.get("REQUIRED_ENV", ())
+        if not str((app.config[nombre] if nombre in app.config else os.environ.get(nombre)) or "").strip()
     ]
     if faltantes:
         raise RuntimeError(
