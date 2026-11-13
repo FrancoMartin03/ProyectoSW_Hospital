@@ -91,6 +91,18 @@ html, body, #app {
   flex-direction: column;
 }
 
+/* Inputs de fecha: evita que desborden su contenedor en iOS Safari */
+input[type="date"] {
+  -webkit-appearance: none;
+  appearance: none;
+  min-width: 0;
+  max-width: 100%;
+}
+
+input[type="date"]::-webkit-date-and-time-value {
+  text-align: left;
+}
+
 /* Cuadrícula de fondo (se adapta al tema) */
 .app-grid {
   background-image:
