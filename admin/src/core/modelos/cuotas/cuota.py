@@ -1,8 +1,8 @@
 from datetime import datetime
 from sqlalchemy import DateTime, String, func, ForeignKey, UniqueConstraint, CheckConstraint, Enum
 from sqlalchemy.orm import Mapped, mapped_column, relationship, validates
-from core.database import BaseModel
-from core.enums.tipoComida_enum import TipoComida
+from src.core.database import BaseModel
+from src.core.enums.tipoComida_enum import TipoComida
 
 
 class Cuota(BaseModel):

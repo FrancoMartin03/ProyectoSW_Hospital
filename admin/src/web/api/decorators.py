@@ -5,7 +5,7 @@ from http import HTTPStatus
 import jwt
 from flask import jsonify, g, request
 
-from core.auth import get_user_by_id, has_permission, is_token_revoked
+from src.core.auth import get_user_by_id, has_permission, is_token_revoked
 from .tokens import decode_access_token
 
 
@@ -59,7 +59,7 @@ def permission_required(permission_name):
             if not getattr(g, 'user', None):
                 return error_response("No autorizado.", HTTPStatus.UNAUTHORIZED)
             
-            if not has_permission(g.user, permission_name):
+            if not has_permission(g.user, permission_name):         #se llama a un metodo en /core/auth/__init__.py que verifica si el usuario tiene el permiso requerido
                 return error_response(
                     "No cuenta con los permisos necesarios para realizar esta acción.", 
                     HTTPStatus.FORBIDDEN

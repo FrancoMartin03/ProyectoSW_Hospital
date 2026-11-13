@@ -5,13 +5,13 @@ import re
 from datetime import date
 
 # Importa las opciones válidas de periodicidad.
-from core.enums.periodicidad_enum import Periodicidad
+from src.core.enums.periodicidad_enum import Periodicidad
 # Importa los estados válidos de un pedido.
-from core.enums.pedido_enum import EstadoPedido
+from src.core.enums.pedido_enum import EstadoPedido
 # Importa los tipos de comida permitidos.
-from core.enums.tipoComida_enum import TipoComida
+from src.core.enums.tipoComida_enum import TipoComida
 # Importa los tipos de menú permitidos.
-from core.enums.tipoMenu_enum import TipoMenuEnum
+from src.core.enums.tipoMenu_enum import TipoMenuEnum
 
 # Exige el formato AAAA-MM-DD; después se comprueba que la fecha exista.
 _FECHA = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")

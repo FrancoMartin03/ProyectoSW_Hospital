@@ -4,7 +4,7 @@ import logging
 from flask import jsonify
 from werkzeug.exceptions import HTTPException
 
-from core.excepciones.excepciones import AppError
+from src.core.excepciones.excepciones import AppError
 
 logger = logging.getLogger(__name__)
 

@@ -1,14 +1,14 @@
 from flask import Blueprint, request, jsonify, session, render_template, redirect, url_for, flash, g
-from core.excepciones.excepciones import ForbiddenError, ValidationError
-from core.services.requestService import RequestService
-from core.enums.tipoComida_enum import TipoComida
-from core.enums.tipoMenu_enum import TipoMenuEnum
-from core.enums.pedido_enum import EstadoPedido
-from core.enums.periodicidad_enum import Periodicidad
-from web.handlers.pagination import parse_page_size
-from core.services.sectorService import SectorService
-from web.api.decorators import token_required, permission_required
-from web.handlers.api_errors import registrar_errores_api
+from src.core.excepciones.excepciones import ForbiddenError, ValidationError
+from src.core.services.requestService import RequestService
+from src.core.enums.tipoComida_enum import TipoComida
+from src.core.enums.tipoMenu_enum import TipoMenuEnum
+from src.core.enums.pedido_enum import EstadoPedido
+from src.core.enums.periodicidad_enum import Periodicidad
+from src.web.handlers.pagination import parse_page_size
+from src.core.services.sectorService import SectorService
+from src.web.api.decorators import token_required, permission_required
+from src.web.handlers.api_errors import registrar_errores_api
 
 
 requests_bp = Blueprint('requests', __name__, url_prefix='/api/requests')

@@ -2,8 +2,13 @@
 from http import HTTPStatus
 
 
-class AppError(Exception):
-    """Base de todas las excepciones de la aplicación."""
+class AppError(ValueError):
+    """Base de todas las excepciones de la aplicación.
+
+    Hereda de ValueError de forma transitoria, para que los controladores que todavía atrapan
+    ValueError sigan funcionando mientras se migran los módulos. Cuando ninguno lo use, vuelve a
+    heredar de Exception.
+    """
 
     status_code = HTTPStatus.INTERNAL_SERVER_ERROR
 

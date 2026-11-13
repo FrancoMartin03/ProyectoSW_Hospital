@@ -1,6 +1,6 @@
 from sqlalchemy import String, Table, Column, ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from core.database import BaseModel
+from src.core.database import BaseModel
 
 class TipoPersona(BaseModel):
     __tablename__ = 'tipo_persona'

@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from core.modelos.solicitudes.solicitudComida import SolicitudComida
+from src.core.modelos.solicitudes.solicitudComida import SolicitudComida
 @dataclass
 class SolicitudDTO:
     dni: str

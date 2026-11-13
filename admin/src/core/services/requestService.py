@@ -1,19 +1,19 @@
-from core.modelos.personas.tipoPersona import TipoPersona
-from core.modelos.personas.persona import Persona
-from core.database import db
-from core.modelos.pedidos.pedido import Pedido
-from core.modelos.solicitudes.solicitudComida import SolicitudComida
-from core.modelos.solicitudes.menu import Menu
-from core.modelos.solicitudes.tipoMenu import TipoMenu
-from core.DTOs.pedido_dto import PedidoDTO, PedidoDetalleDTO, PedidoListadoDTO
-from core.modelos.pedidos.pedido import EstadoPedido
-from core.excepciones.excepciones import ForbiddenError, ConflictError, ValidationError, NotFoundError
-from core.validators.requestValidator import (
+from src.core.modelos.personas.tipoPersona import TipoPersona
+from src.core.modelos.personas.persona import Persona
+from src.core.database import db
+from src.core.modelos.pedidos.pedido import Pedido
+from src.core.modelos.solicitudes.solicitudComida import SolicitudComida
+from src.core.modelos.solicitudes.menu import Menu
+from src.core.modelos.solicitudes.tipoMenu import TipoMenu
+from src.core.DTOs.pedido_dto import PedidoDTO, PedidoDetalleDTO, PedidoListadoDTO
+from src.core.modelos.pedidos.pedido import EstadoPedido
+from src.core.excepciones.excepciones import ForbiddenError, ConflictError, ValidationError, NotFoundError
+from src.core.validators.requestValidator import (
     validar_crear_pedido, validar_actualizar_pedido, validar_filtros_pedidos,
 )
-from core.enums.periodicidad_enum import Periodicidad
-from core.modelos.cuotas.cuota import Cuota
-from core.enums.solicitud_enum import CondicionSolicitud
+from src.core.enums.periodicidad_enum import Periodicidad
+from src.core.modelos.cuotas.cuota import Cuota
+from src.core.enums.solicitud_enum import CondicionSolicitud
 
 
 
@@ -23,7 +23,7 @@ from datetime import date, timedelta
 from sqlalchemy import select
 from sqlalchemy.sql import func
 from sqlalchemy.exc import IntegrityError
-from core.utils.time import today_local
+from src.core.utils.time import today_local
 
 class RequestService:
 

@@ -14,21 +14,21 @@ class BaseModel(DeclarativeBase):
 
 def load_models():
     """Import all mapped models so SQLAlchemy can resolve string relationships."""
-    from core.modelos.users.user import Usuario 
-    from core.modelos.users.rol import Rol
-    from core.modelos.users.permiso import Permiso
-    from core.modelos.sectores.sector import Sector
-    from core.modelos.pedidos.pedido import Pedido
-    from core.modelos.cuotas.cuota import Cuota
-    from core.modelos.autorizaciones.autorizacion import Autorizacion
-    from core.modelos.entregas.entrega import Entrega
-    from core.modelos.personas.persona import Persona
-    from core.modelos.personas.tipoPersona import TipoPersona
-    from core.modelos.solicitudes.solicitudComida import SolicitudComida
-    from core.modelos.solicitudes.menu import Menu
-    from core.modelos.solicitudes.tipoMenu import TipoMenu
-    from core.modelos.autorizaciones.historialAutorizacion import HistorialAutorizacion
-    from core.auth.revoked_token import RevokedToken
+    from src.core.modelos.users.user import Usuario 
+    from src.core.modelos.users.rol import Rol
+    from src.core.modelos.users.permiso import Permiso
+    from src.core.modelos.sectores.sector import Sector
+    from src.core.modelos.pedidos.pedido import Pedido
+    from src.core.modelos.cuotas.cuota import Cuota
+    from src.core.modelos.autorizaciones.autorizacion import Autorizacion
+    from src.core.modelos.entregas.entrega import Entrega
+    from src.core.modelos.personas.persona import Persona
+    from src.core.modelos.personas.tipoPersona import TipoPersona
+    from src.core.modelos.solicitudes.solicitudComida import SolicitudComida
+    from src.core.modelos.solicitudes.menu import Menu
+    from src.core.modelos.solicitudes.tipoMenu import TipoMenu
+    from src.core.modelos.autorizaciones.historialAutorizacion import HistorialAutorizacion
+    from src.core.auth.revoked_token import RevokedToken
 
 def reset_db():
     """Drop and recreate every application table."""

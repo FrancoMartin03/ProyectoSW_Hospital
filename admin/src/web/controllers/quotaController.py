@@ -1,12 +1,12 @@
 from flask import Blueprint, jsonify, request, render_template, redirect, url_for, session, flash, g
-from core.services.quotaService import QuotaService
-from core.services.sectorService import SectorService
-from core.enums.tipoComida_enum import TipoComida
-from core.excepciones.excepciones import ForbiddenError
-from web.handlers.api_errors import registrar_errores_api
+from src.core.services.quotaService import QuotaService
+from src.core.services.sectorService import SectorService
+from src.core.enums.tipoComida_enum import TipoComida
+from src.core.excepciones.excepciones import ForbiddenError
+from src.web.handlers.api_errors import registrar_errores_api
 
-from web.handlers.pagination import parse_page_size
-from web.api.decorators import (
+from src.web.handlers.pagination import parse_page_size
+from src.web.api.decorators import (
     token_required,
     permission_required,
 )

@@ -1,7 +1,7 @@
 from datetime import datetime
 from sqlalchemy import DateTime, Index, String, func, Boolean, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from core.database import BaseModel
+from src.core.database import BaseModel
 
 class Sector(BaseModel):
     __tablename__ = 'sector'

@@ -5,13 +5,13 @@ from typing import TYPE_CHECKING
 from sqlalchemy import DateTime, Enum, ForeignKey, String, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from core.database import BaseModel
-from core.enums.solicitud_enum import EstadoSolicitud
+from src.core.database import BaseModel
+from src.core.enums.solicitud_enum import EstadoSolicitud
 
 if TYPE_CHECKING:
-    from core.modelos.pedidos.pedido import Pedido
-    from core.modelos.solicitudes.solicitudComida import SolicitudComida
-    from core.modelos.users.user import Usuario
+    from src.core.modelos.pedidos.pedido import Pedido
+    from src.core.modelos.solicitudes.solicitudComida import SolicitudComida
+    from src.core.modelos.users.user import Usuario
 
 
 class HistorialAutorizacion(BaseModel):

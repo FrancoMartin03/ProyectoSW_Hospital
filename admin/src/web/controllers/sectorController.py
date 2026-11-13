@@ -1,17 +1,14 @@
-from core.services.summaryService import validar_filtro_select
+from src.core.services.summaryService import validar_filtro_select
 from flask import Blueprint, render_template, request, jsonify, session, redirect, flash, url_for
-from web.handlers.permisos import permission_required, check_permission
-from web.handlers.pagination import parse_page_size
-from core.modelos.users.user import Usuario
-from core.modelos.users.rol import Rol
-from core.services.sectorService import SectorService
-from core.services.userService import UserService
-from core.DTOs.sector_dto import SectorCreateDTO, SectorUpdateDTO
-from core.excepciones.excepciones import ValidationError, ConflictError, NotFoundError
-from core.validators.sectorValidator import validar_crear_sector
+from src.web.handlers.permisos import permission_required, check_permission
+from src.web.handlers.pagination import parse_page_size
+from src.core.modelos.users.user import Usuario
+from src.core.modelos.users.rol import Rol
+from src.core.services.sectorService import SectorService
+from src.core.services.userService import UserService
+from src.core.DTOs.sector_dto import SectorCreateDTO, SectorUpdateDTO
+from src.core.excepciones.excepciones import ValidationError, ConflictError, NotFoundError
 from datetime import date
-from sqlalchemy import func, select 
-from core.database import db
 import re
 
 sector_bp = Blueprint('sector', __name__, url_prefix='/api/sectors')
@@ -27,21 +24,11 @@ def create():
     jefes_disponibles = SectorService.get_jefes_disponibles()
     
     if request.method == 'POST':
-        datos_form = {
-            "nomb": request.form.get("nomb") or request.form.get("nombre"),
-            "desc": request.form.get("desc") or request.form.get("descripcion"),
-            # obtengo la lista de jefes de la seleccion multiple
-            "jefes_ids": request.form.getlist('jefes_ids')
-        }
-        #valida datos
-        datos_normalizados, errores = validar_crear_sector(datos_form)
-
-        if errores:
-            mensaje_unificado = " ".join(errores.values()) #todos los errores juntos
-            flash(mensaje_unificado, 'danger')
-            return redirect(url_for('sector.create'))
+        info_sector = request.form
+        # obtengo la lista de jefes de la seleccion multiple
+        jefes_ids = request.form.getlist('jefes_ids')
         try:
-            create_dto = SectorCreateDTO.from_dict(datos_normalizados, jefes_ids=datos_normalizados["jefes_ids"])
+            create_dto = SectorCreateDTO.from_dict(info_sector, jefes_ids=jefes_ids)
             new_sector_dto = SectorService.create_sector(create_dto)
             
             success_payload = {"message": f"Sector '{new_sector_dto.nomb}' creado exitosamente.", "status": 201, "sector_id": getattr(new_sector_dto, 'sector_id', None)}
@@ -51,12 +38,18 @@ def create():
             flash(f"Sector '{new_sector_dto.nomb}' creado exitosamente.", "success")
             return redirect(url_for('sector.index'))
             #return jsonify({"success":"sector creado correctamente"}), 200
+        except ValidationError as err:
+            print(f"[API CONSOLE LOG] 400 Bad Request: {err}")
+            flash(str(err), "danger")
+            return redirect(url_for('sector.create'))
+        except ConflictError as err:
+            print(f"[API CONSOLE LOG] 409 Conflict: {err}")
+            flash(str(err), "warning")
+            return redirect(url_for('sector.create'))
         except ValueError as err:
-            error_payload = {"error": str(err), "status": 400}
-            print(f"[API CONSOLE LOG] 400 Bad Request: {error_payload}")
-
-            flash(str(err), 'danger')
-            return redirect(url_for('sector.create')) 
+            print(f"[API CONSOLE LOG] 500 Internal Server Error: {err}")
+            flash(str(err), "danger")
+            return redirect(url_for('sector.create'))
             #return jsonofy({"error": error al crear el sector}). 400
     return render_template('sectors/crear_sector.html', form_data={}, jefes_disponibles=jefes_disponibles,jef_seleccionado=[])
 
@@ -79,8 +72,8 @@ def update(sector_id):
             flash("Sector no encontrado.", "warning")
             return redirect(url_for('sector.index'))
             #return jsonify({"error": " sector no encontrado"})
-        success_payload = {"message": f"Sector '{update_sector_dto.nomb}' creado exitosamente.", "status": 201, "sector_id": getattr(update_sector_dto, 'sector_id', None)}
-        print(f"[API CONSOLE LOG] 201 Created: {success_payload}")
+        success_payload = {"message": f"Sector '{update_sector_dto.nomb}' editado exitosamente.", "status": 201, "sector_id": getattr(update_sector_dto, 'sector_id', None)}
+        print(f"[API CONSOLE LOG] 200 OK: {success_payload}")
         flash("Sector modificado correctamente", "success")
         return redirect(url_for('sector.get_sector', sector_id=sector_id))
         #return jsonify({"success": "sector creado correctamente"}), 200
@@ -145,13 +138,7 @@ def index():
         query_args["jefe_id"] = jefe_id
     try:
         result = SectorService.get_sectors(page=page, per_page=per_page, filters=filters, order_by=order_by, order_dir=order_dir)
-        consulta_jefes = (
-                select(Usuario)
-                .join(Usuario.rol)
-                .where(func.trim(func.lower(Rol.nombre)) == 'jefe de servicio')
-                .order_by(Usuario.nombreCompleto.asc())
-            )
-        todos_los_jefes = db.session.scalars(consulta_jefes).all()
+        todos_los_jefes = SectorService.get_jefes_de_servicio()
         success_payload = {"message": "Listado de sectores obtenido con éxito.", "status": 200, "total": len(result.get("sectores", []))}
         print(f"[API CONSOLE LOG] 200 OK: {success_payload}")
     except ValidationError as err:
@@ -162,7 +149,7 @@ def index():
     except Exception as err: 
         print(f"[API CONSOLE LOG] 500 Internal Error: {err}")
         flash(str(err), 'danger')
-        return redirect(url_for('sector.index'))
+        return redirect(url_for('home'))
     
     return render_template('sectors/index.html',sectores=result["sectores"],pagination=result,estado_actual=estado, has_permission=check_permission, 
                            nombre_actual=nombre,jefe_actual=jefe_id,jefes_filtro=todos_los_jefes,order_by=order_by, order_dir=order_dir,
@@ -268,4 +255,4 @@ def delete(sector_id):
     except ValueError as err:
         print(f"[API CONSOLE LOG] 500 Internal Server Error: {err}")
         flash(str(err), "danger")
-        return redirect(url_for("sector.get_sector_personnel", sector_id=sector_id))
+        return redirect(url_for("sector.get_sector", sector_id=sector_id))
