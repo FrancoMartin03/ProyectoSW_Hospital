@@ -20,7 +20,7 @@ from src.web.handlers.pagination import parse_page_size
 from .decorators import permission_required, token_required
 
 
-delivery_api_bp = Blueprint("deliveries_api", __name__, url_prefix="/api/deliveries")
+delivery_api_bp = Blueprint("deliveries_api", __name__, url_prefix="/api/delivery")
 
 
 @delivery_api_bp.route("/list", methods=["GET"], strict_slashes=False)

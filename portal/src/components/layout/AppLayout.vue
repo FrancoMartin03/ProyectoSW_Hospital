@@ -15,7 +15,8 @@
     <div class="absolute bottom-10 right-10 w-96 h-96 bg-hospital-border/40 rounded-full blur-[120px] pointer-events-none animate-float-reverse z-0"></div>
 
     <!-- BARRA DE NAVEGACIÓN -->
-    <aside 
+    <aside
+      v-if="!deliveryKioskMode"
       class="app-aside fixed z-50 bg-hospital-secondary/95 backdrop-blur-md shadow-2xl transition-all duration-300 bottom-0 left-0 right-0 border-t border-hospital-border flex flex-row items-center justify-between px-2 py-2 overflow-x-auto md:inset-y-0 md:border-t-0 md:border-r md:flex-col md:justify-between md:py-5 md:overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]"
       :class="isSidebarCollapsed ? 'md:w-28 md:px-3' : 'md:w-68 md:px-5'"
       aria-label="Menú de Navegación"
@@ -311,7 +312,7 @@
     >
       
       <!-- BARRA SUPERIOR (TOPBAR) -->
-      <header class="topbar bg-hospital-bar/90 backdrop-blur-md border-b border-hospital-border px-4 md:px-6 py-3 flex justify-between items-center z-30 shrink-0 shadow-sm">
+      <header v-if="!deliveryKioskMode" class="topbar bg-hospital-bar/90 backdrop-blur-md border-b border-hospital-border px-4 md:px-6 py-3 flex justify-between items-center z-30 shrink-0 shadow-sm">
         
         <!-- LOGO ANIMADO MÓVIL -->
         <div class="flex items-center gap-3.5">
@@ -425,6 +426,12 @@ import logoOscuro from '../../assets/hospital-icon-animado-oscuro.svg';
 import logoClaro from '../../assets/hospital-icon-animado-claro.svg';
 
 const route = useRoute();
+const deliveryKioskMode = ref(false);
+const handleDeliveryKioskModeChange = (event) => {
+  deliveryKioskMode.value = Boolean(event.detail?.enabled);
+};
+
+window.addEventListener('delivery-kiosk-mode-change', handleDeliveryKioskModeChange);
 
 const {
   isUserDropdownOpen,
@@ -473,6 +480,7 @@ onMounted(() => {
 
 onUnmounted(() => {
   document.removeEventListener('click', handleClickOutside);
+  window.removeEventListener('delivery-kiosk-mode-change', handleDeliveryKioskModeChange);
 });
 
 const isSidebarCollapsed = ref(false);
