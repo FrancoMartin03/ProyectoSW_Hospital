@@ -3,11 +3,10 @@ from http import HTTPStatus
 from src.core.enums.tipoComida_enum import TipoComida
 from src.core.services.authorizedMealsService import MealsService
 from src.web.handlers.pagination import parse_page_size
-from src.web.handlers.permisos import permission_required
-from .decorators import token_required
+from .decorators import token_required, permission_required
 
 
-meals_api_bp = Blueprint("meals_api", __name__, url_prefix="/api/authorized-meals")
+meals_api_bp = Blueprint("meals_api", __name__, url_prefix="/api/auth-meals")
 
 
 @meals_api_bp.route("/", methods=["GET"], strict_slashes=False)
