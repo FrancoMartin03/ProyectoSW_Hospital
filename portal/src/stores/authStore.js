@@ -94,13 +94,24 @@ export const useAuthStore = defineStore('auth', {
       }
     },
 
-    // Cerrar sesión
-    logout() {
+    // Borra la sesión local (estado y localStorage) sin navegar
+    clearSession() {
       this.token = null;
       this.user = null;
       localStorage.removeItem('token');
       localStorage.removeItem('user');
-      window.location.href = '/login';
+    },
+
+    // Cerrar sesión: revoca el token en el backend y borra la sesión aunque la llamada falle
+    async logout() {
+      try {
+        if (this.token) await authService.logout();
+      } catch (err) {
+        // Si falla (token vencido, sin red), igual se cierra la sesión local
+      } finally {
+        this.clearSession();
+        window.location.href = '/login';
+      }
     }
   }
 });
