@@ -6,7 +6,7 @@ Lo que cambia respecto de la Etapa 1. Aclaramos qué decidimos nosotros.
 - Fechas `AAAA-MM-DD`. Fechas con hora en ISO 8601, con microsegundos y zona horaria.
 - "Hoy" lo calcula el servidor con la hora de Argentina.
 - Paginación con `page` y `per_page` (máximo 25).
-- Todo pide `Authorization: Bearer` salvo login, Google, `/api/configuration` y `/api/health`. El 401 va primero.
+- Todo pide `Authorization: Bearer` salvo login, Google, refresh, `/api/configuration` y `/api/health`. El 401 va primero.
 - Decidimos usar un solo formato de error:
   ```json
   {"status": 409, "error": "mensaje", "campos": {"campo": "mensaje"}, "detalle": {}}
@@ -72,7 +72,7 @@ Lo que cambia respecto de la Etapa 1. Aclaramos qué decidimos nosotros.
 - Decidimos no permitir cupos para el sector Residentes (400).
 
 ##  Login (/api/auth) (nuevo)
-- Implementamos login/logout con JWT (usando /web/api/tokens) el cual se almacena en el localStorage (ya que si el navegador se cierra, el servidor se baja, en comparacion a almacenarlo en sessionStorage o la cookie, este sigue siendo valido) con una duracion de 12 horas (720 minutos).
+- Implementamos login/logout con JWT (usando /web/api/tokens) el cual se almacena en el localStorage (ya que si el navegador se cierra, el servidor se baja, en comparacion a almacenarlo en sessionStorage o la cookie, este sigue siendo valido) con una duracion de 30 minutos (`ACCESS_TOKEN_EXPIRES_MINUTES`), renovable con un refresh token de 12 horas (`REFRESH_TOKEN_EXPIRES_MINUTES`, ver `POST /api/auth/refresh`).
 - Tambien implementamos el login con OAuth ( POST /api/auth/google ) con el siguiente funcionamiento:
    - El usuario selecciona el "Login con Google", y selecciona su cuenta.
    - Seguido de eso, Google emite un ticket (JWT firmado) y lo devuelve al cliente en el navegador.
@@ -84,6 +84,28 @@ registrado, y/o este habilitado.
    - Por ultimo, si todo esta OK, el backend genera el JWT de la sesion y lo devuelve junto con los datos del usuario para que el 
 frontend almacene la sesion y muestre el incio de la web
 - Dichas credenciales de las variables de entorno como GOOGLE_CLIENT_ID y GOOGLE_CLIENT_SECRET se obtuvieron desde Google Console, registrando una aplicacion web y configurando las rutas para conectarse con google (en este caso desde el front: localHost:5173 y desde la url del frontend en el servidor).
+- Login y Google ahora también devuelven `refresh_token`; el resto de la respuesta no cambia.
+
+## POST /api/auth/refresh (nuevo)
+- **Rol(es):** cualquier usuario con sesión iniciada en el portal. No pide `Authorization: Bearer`.
+- **Entrada:** `{"refresh_token": "<jwt>"}`.
+- **Salida (200):** lo mismo que el login: `access_token`, `refresh_token`, `token_type`, `expires_at` y `user`.
+- **Reglas:**
+  - Los tokens llevan el claim `type` (`access` o `refresh`). Un token sin `type` se toma como `access`, para no invalidar los emitidos antes del cambio.
+  - Rotación: el refresh token usado se revoca y se entrega uno nuevo. Cada refresh token sirve una sola vez.
+  - Un refresh token no sirve como token de acceso (`token_required` responde 401 "Token de acceso inválido.") ni un token de acceso sirve para refrescar.
+  - Se aplica el mismo chequeo de cuenta que en el login (usuario habilitado).
+- **Errores:**
+  - 400 si falta `refresh_token`.
+  - 401 si es inválido, expiró, ya fue revocado o no es de tipo `refresh`.
+  - 403 si el usuario ya no está habilitado.
+
+## POST /api/auth/logout (cambio)
+- **Rol(es):** usuario autenticado (`Authorization: Bearer`).
+- **Entrada:** opcional `{"refresh_token": "<jwt>"}`. Sin body funciona como antes.
+- **Salida (204):** sin contenido.
+- **Reglas:** revoca el token de acceso. Si viene `refresh_token`, es válido y es del mismo usuario, también lo revoca. Si es inválido o de otro usuario, se ignora y el logout sigue.
+- **Errores:** 401 si el token de acceso falta, es inválido, expiró o está revocado.
 
 ##  Configuracion de CORS en config.py (nuevo)
 - Se agrego la configuracion de CORS, que basicamente configura desde qué dominios el portal Vue puede llamar a la API.

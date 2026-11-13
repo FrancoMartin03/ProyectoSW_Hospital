@@ -5,6 +5,7 @@ export const useAuthStore = defineStore('auth', {
   state: () => ({
     // Recupera del localStorage 
     token: localStorage.getItem('token') || null,
+    refreshToken: localStorage.getItem('refresh_token') || null,
     user: JSON.parse(localStorage.getItem('user') || 'null'),
     loading: false,
     error: null,
@@ -35,18 +36,7 @@ export const useAuthStore = defineStore('auth', {
       this.error = null;
       try {
         const data = await authService.login(credentials);
-        
-        // El backend devuelve 'access_token' y 'user'
-        const token = data.access_token;
-        const user = data.user;
-        
-        if (token) {
-          this.token = token;
-          this.user = user;
-          
-          localStorage.setItem('token', token);
-          localStorage.setItem('user', JSON.stringify(user));
-        }
+        this.setSession(data);
         return true;
       } catch (err) {
         this.error = err.response?.data?.error || err.response?.data?.message || 'Error al iniciar sesión';
@@ -63,17 +53,7 @@ export const useAuthStore = defineStore('auth', {
       try {
         // Llama al servicio que se comunica con el endpoint /api/auth/google del backend
         const data = await authService.loginWithGoogle({ credential });
-        
-        const token = data.access_token;
-        const user = data.user;
-        
-        if (token) {
-          this.token = token;
-          this.user = user;
-          
-          localStorage.setItem('token', token);
-          localStorage.setItem('user', JSON.stringify(user));
-        }
+        this.setSession(data);
         return true;
       } catch (err) {
         this.error = err.response?.data?.error || err.response?.data?.message || 'Error al autenticar con la cuenta de Google';
@@ -94,18 +74,39 @@ export const useAuthStore = defineStore('auth', {
       }
     },
 
+    // Guarda la respuesta de login/Google/refresh: { access_token, refresh_token, user }
+    setSession(data) {
+      if (!data?.access_token) return;
+      this.token = data.access_token;
+      this.refreshToken = data.refresh_token || null;
+      this.user = data.user;
+      localStorage.setItem('token', this.token);
+      if (this.refreshToken) localStorage.setItem('refresh_token', this.refreshToken);
+      else localStorage.removeItem('refresh_token');
+      localStorage.setItem('user', JSON.stringify(this.user));
+    },
+
+    // Canjea el refresh token por un par nuevo y devuelve el token de acceso nuevo
+    async refresh() {
+      const data = await authService.refresh(this.refreshToken);
+      this.setSession(data);
+      return this.token;
+    },
+
     // Borra la sesión local (estado y localStorage) sin navegar
     clearSession() {
       this.token = null;
+      this.refreshToken = null;
       this.user = null;
       localStorage.removeItem('token');
+      localStorage.removeItem('refresh_token');
       localStorage.removeItem('user');
     },
 
-    // Cerrar sesión: revoca el token en el backend y borra la sesión aunque la llamada falle
+    // Cerrar sesión: revoca los tokens en el backend y borra la sesión aunque la llamada falle
     async logout() {
       try {
-        if (this.token) await authService.logout();
+        if (this.token) await authService.logout(this.refreshToken);
       } catch (err) {
         // Si falla (token vencido, sin red), igual se cierra la sesión local
       } finally {

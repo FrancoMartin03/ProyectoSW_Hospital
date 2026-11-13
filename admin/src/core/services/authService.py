@@ -20,8 +20,7 @@ class AuthService:
             raise UnauthorizedError("Credenciales inválidas.")                     
 
         # Verifica el estado del usuario
-        if not user.habilitado:
-            raise UnauthorizedError("La cuenta se encuentra deshabilitada.")
+        AuthService.check_can_login(user)
 
         # Verificacion de la contraseña
         if not password or not bcrypt.checkpw(password.encode('utf-8'), user.contrasena.encode('utf-8')):
@@ -58,7 +57,12 @@ class AuthService:
         if not user:
             raise NotFoundError("El correo electrónico no se encuentra registrado en el sistema.")
 
-        if not user.habilitado:
-            raise UnauthorizedError("La cuenta se encuentra deshabilitada.")
+        AuthService.check_can_login(user)
 
         return user
+
+    @staticmethod
+    def check_can_login(user: Usuario):
+        """Chequeo de acceso compartido por login, Google y refresh: la cuenta debe estar habilitada."""
+        if not user.habilitado:
+            raise UnauthorizedError("La cuenta se encuentra deshabilitada.")
