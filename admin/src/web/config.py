@@ -6,7 +6,6 @@ main.py carga el archivo .env antes de importar la app para que estén disponibl
 from datetime import timedelta
 import os
 
-#conversion xq las variables de entorno siempre son strings, y algunas config necesitan int o list
 def _env_int(nombre: str, por_defecto: int) -> int:
     """Devuelve una variable de entorno como entero, o el valor por defecto si no está definida."""
     valor = os.environ.get(nombre, "").strip()
@@ -26,7 +25,7 @@ class Config:
     SESSION_TYPE = "filesystem"
     SESSION_PERMANENT = False  # cada vez que se baje la app, se cierra la sesión
     SESSION_FILE_DIR = os.path.join(os.getcwd(), "flask_session")
-
+    
     # Token de acceso para el portal (Etapa 2)
     ACCESS_TOKEN_SECRET = os.environ.get("ACCESS_TOKEN_SECRET")
     ACCESS_TOKEN_EXPIRES_MINUTES = _env_int("ACCESS_TOKEN_EXPIRES_MINUTES", 720)
