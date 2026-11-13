@@ -36,6 +36,8 @@ class Config:
     SESSION_TYPE = "filesystem"
     SESSION_PERMANENT = False  # cada vez que se baje la app, se cierra la sesión
     SESSION_FILE_DIR = os.path.join(os.getcwd(), "flask_session")
+    SESSION_COOKIE_SAMESITE = "Lax"
+    SESSION_COOKIE_HTTPONLY = True
     
     # Token de acceso para el portal (Etapa 2)
     ACCESS_TOKEN_SECRET = _env("ACCESS_TOKEN_SECRET", "AUTH_ACCESS_TOKEN_SECRET")

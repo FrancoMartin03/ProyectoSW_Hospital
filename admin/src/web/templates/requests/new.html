@@ -421,7 +421,7 @@
         try {
             respuesta = await fetch(url, {
                 method: metodo,
-                headers: { 'Content-Type': 'application/json' },
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token() }}' },
                 body: JSON.stringify(datos),
             });
             resultado = await leerRespuesta(respuesta);

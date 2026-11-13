@@ -2,6 +2,7 @@
     <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content border-0 shadow-lg" style="background-color: var(--bg-card); color: var(--text-light);">
             <form id="formModalUsuario" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 
                 <!-- Encabezado  -->
                 <header class="modal-header border-bottom border-secondary opacity-75" id="modalHeaderBg">

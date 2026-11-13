@@ -25,6 +25,7 @@
 
         <div class="card-body p-4">
             <form id="sector-form" method="POST" action="{{ url_for('sector.create') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
                 <!-- CAMPO NOMBRE -->
                 <div class="mb-3">

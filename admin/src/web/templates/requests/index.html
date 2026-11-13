@@ -339,7 +339,7 @@
     async function eliminarPedido(pedido) {
         if (!confirm(`¿Eliminar el pedido del ${formatearFecha(pedido.fecha)}?`)) return;
 
-        const respuesta = await fetch(`${API_PEDIDOS}${pedido.pedido_id}`, { method: 'DELETE' });
+        const respuesta = await fetch(`${API_PEDIDOS}${pedido.pedido_id}`, { method: 'DELETE', headers: { 'X-CSRFToken': '{{ csrf_token() }}' } });
         const resultado = await leerRespuesta(respuesta);
         if (!respuesta.ok) {
             mostrarAlertaGlobal(resultado.error || 'No se pudo eliminar el pedido.', 'danger');

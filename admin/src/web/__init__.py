@@ -71,6 +71,9 @@ def create_app(env_name='production', env=None, **kwargs):
     app.register_error_handler(403, error_403)
     app.register_error_handler(404, error_404)
     app.register_error_handler(500, error_500)
+
+    from web.handlers.csrf import init_csrf
+    init_csrf(app)
     
     # Cargar modelos y crear las tablas automáticamente si no existen
     with app.app_context():
