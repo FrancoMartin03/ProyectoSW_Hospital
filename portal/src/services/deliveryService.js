@@ -8,7 +8,7 @@ export const deliveryService = {
     },
 
     //Agregar solicitud autorizada al listado para entregar
-    async addDelivery(data){
+    async addDeliveryToRegistration(data){
         const response = await api.post('/deliveries/registration/add', data);
         return response.data;
     },
