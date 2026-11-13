@@ -1,4 +1,9 @@
 import axios from 'axios';
+import router from '../router';
+import { useAuthStore } from '../stores/authStore';
+
+// En estos endpoints un 401 son credenciales incorrectas: lo muestra el formulario
+const AUTH_LOGIN_URLS = ['/auth/login', '/auth/google'];
 
 // Creamos la instancia de Axios con la URL base desde las variables de entorno de Vite
 const api = axios.create({
@@ -31,12 +36,12 @@ api.interceptors.response.use(
   (error) => {
     const status = error.response ? error.response.status : null;
 
-    if (status === 401) {
-      // Limpiar sesión local y redirigir al login
-      localStorage.removeItem('token');                                     // aca igual, habria que cambiar donde se almacena el token
-      localStorage.removeItem('user');
-      if (window.location.pathname !== '/login') {
-        window.location.href = '/login';
+    if (status === 401 && !AUTH_LOGIN_URLS.includes(error.config?.url)) {
+      // Limpiar sesión local y redirigir al login conservando la ruta actual
+      useAuthStore().clearSession();
+      const current = router.currentRoute.value;
+      if (current.name !== 'login') {
+        router.push({ name: 'login', query: { redirect: current.fullPath } });
       }
     } else if (status === 403) {
       console.error('Acceso denegado: No cuentas con los permisos necesarios.');

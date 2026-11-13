@@ -14,7 +14,7 @@ def create_access_token(user):
         # exp es el "expiration": momento en que expira el token. Se calcula sumando los minutos de expiración a la fecha actual.
         "exp": expires_at,
         "iat": now,  # issued at: momento en que se emitió el token
-        "jti": str(uuid.uuid4())  # Identificador único del token
+        "jti": uuid.uuid4().hex  # Identificador único del token
     }
     token = jwt.encode(payload, current_app.config["ACCESS_TOKEN_SECRET"], algorithm="HS256")
     return token, expires_at
