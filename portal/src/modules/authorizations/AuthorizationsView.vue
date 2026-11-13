@@ -37,6 +37,7 @@
       <div>
         <p class="m-0 font-semibold">{{ aviso }}</p>
         <p v-for="(msg, campo) in erroresCampos" :key="campo" class="m-0 text-xs">{{ msg }}</p>
+        <button v-if="reintentable" type="button" class="mt-2 px-3 py-1.5 text-xs font-medium rounded-xl bg-hospital-primary border border-hospital-border text-hospital-strong hover:bg-hospital-border/60 cursor-pointer flex items-center gap-1.5 disabled:opacity-50" :disabled="cargando" @click="cargar"><i class="bi bi-arrow-clockwise"></i> Reintentar</button>
       </div>
     </div>
 
@@ -172,7 +173,9 @@
                     :class="{ 'confirmado': p.estado === 'Confirmado' }"
                     @click="abrir(p)"
                   >
-                    <td class="py-3.5 px-4 pl-6 font-mono font-bold text-hospital-strong">{{ formatoCorto(p.fecha) }}</td>
+                    <td class="py-3.5 px-4 pl-6 font-mono font-bold text-hospital-strong">
+                      <router-link :to="{ name: 'authorization-detail', params: { id: p.pedido_id } }" class="text-inherit no-underline hover:underline" @click.stop>{{ formatoCorto(p.fecha) }}</router-link>
+                    </td>
                     <td class="py-3.5 px-4 font-semibold text-hospital-strong">{{ p.sector.nombre }}</td>
                     <td class="py-3.5 px-4"><EstadoBadge :estado="p.estado" /></td>
                     <td class="py-3.5 px-4 text-right">
@@ -205,7 +208,7 @@
               >
                 <div class="flex justify-between items-start gap-2">
                   <div class="min-w-0">
-                    <span class="text-xs font-mono text-hospital-accent font-bold">{{ formatoCorto(p.fecha) }}</span>
+                    <router-link :to="{ name: 'authorization-detail', params: { id: p.pedido_id } }" class="text-xs font-mono text-hospital-accent font-bold no-underline" @click.stop>{{ formatoCorto(p.fecha) }}</router-link>
                     <h4 class="text-hospital-strong font-bold text-base m-0 mt-0.5 truncate">{{ p.sector.nombre }}</h4>
                   </div>
                   <EstadoBadge :estado="p.estado" />
@@ -277,7 +280,7 @@ import { sectorService } from '../../services/sectorService';
 import { generalSettingsService } from '../../services/generalSettingsService';
 import { useAuthorizationStore } from '../../stores/authorizationStore';
 import { lunesDe, sumarDias, formatoCorto, hoyIso } from '../../utils/fechas';
-import { leerError } from '../../utils/apiError';
+import { leerError, esReintentable } from '../../utils/apiError';
 import CalendarMonth from './CalendarMonth.vue';
 import EstadoBadge from './EstadoBadge.vue';
 import ConfirmationModal from '../summaries/ConfirmationModal.vue';
@@ -300,6 +303,7 @@ const cargando = ref(false);
 const exportando = ref(false);
 const aviso = ref('');
 const erroresCampos = ref({});
+const reintentable = ref(false);
 const modal = reactive({ abierto: false, titulo: '', mensaje: '' });
 
 // Rango que se le pide a la API según el modo
@@ -352,6 +356,7 @@ async function cargar() {
     const e = leerError(err);
     aviso.value = e.mensaje;
     erroresCampos.value = e.campos;
+    reintentable.value = esReintentable(err);
     pedidos.value = [];
   } finally {
     cargando.value = false;

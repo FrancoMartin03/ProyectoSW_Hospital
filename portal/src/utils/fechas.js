@@ -20,6 +20,6 @@ export function lunesDe(iso) {         // semana de lunes a domingo
 export function hoyIso() {
   return aIso(new Date())
 }
-export function formatoCorto(iso) {    // '2026-11-11' → 'mié 11/11'
-  return aDate(iso).toLocaleDateString('es-AR', { weekday: 'short', day: '2-digit', month: '2-digit' })
+export function formatoCorto(iso) {    // '2026-11-11' → 'mié 11/11/2026'
+  return aDate(iso).toLocaleDateString('es-AR', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' }).replace(',', '')
 }

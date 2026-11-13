@@ -255,7 +255,7 @@
             return;
         }
 
-        const respuesta = await fetch(`${API_CUPOS}${cupo.id}`, { method: 'DELETE' });
+        const respuesta = await fetch(`${API_CUPOS}${cupo.id}`, { method: 'DELETE', headers: { 'X-CSRFToken': '{{ csrf_token() }}' } });
         if (!respuesta.ok) {
             let mensaje = 'No se pudo eliminar el cupo.';
             try {
@@ -294,7 +294,7 @@
         try {
             respuesta = await fetch(id ? `${API_CUPOS}${id}` : API_CUPOS, {
                 method: id ? 'PUT' : 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token() }}' },
                 body: JSON.stringify(datos),
             });
             resultado = await respuesta.json();

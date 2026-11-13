@@ -27,7 +27,11 @@ def _verificar_variables_requeridas(app):
             + ". Completalas en admin/.env (local) o en Vault (producción) (ver admin/.env.example)."
         )
 
-def create_app(env_name='development'):
+# esta función crea la app de Flask, carga la configuración según el entorno y registra los blueprints
+def create_app(env_name='production', env=None, **kwargs):
+    if env is not None:
+        env_name = env
+
     app = Flask(__name__, static_folder=os.path.abspath(
         os.path.join(os.path.dirname(__file__), "..", "..", "static")
     ),)
@@ -42,12 +46,23 @@ def create_app(env_name='development'):
 
     CORS(app, resources={r"/api/.*": {"origins": app.config.get("CORS_ORIGINS", "*")}}, supports_credentials=True)
 
-    #asi cada vez que se levante o baje el sistema, se cierre la sesion
+    # Limpiar los archivos de sesión al arrancar sin romper el enlace simbólico de Capistrano
     SESSION_DIR = os.path.join(os.getcwd(), 'flask_session')
-    if os.path.exists(SESSION_DIR):
+    if os.path.exists(SESSION_DIR) and not os.path.islink(SESSION_DIR):
         shutil.rmtree(SESSION_DIR)
+    elif os.path.exists(SESSION_DIR) and os.path.islink(SESSION_DIR):
+        # Si es un symlink, borramos el contenido interno pero mantenemos el enlace
+        for file in os.listdir(SESSION_DIR):
+            file_path = os.path.join(SESSION_DIR, file)
+            try:
+                if os.path.isfile(file_path) or os.path.islink(file_path):
+                    os.unlink(file_path)
+                elif os.path.isdir(file_path):
+                    shutil.rmtree(file_path)
+            except Exception as e:
+                print(f"No se pudo limpiar el archivo de sesión {file_path}: {e}")
     
-    # Inicializar FlaskSession y la base de datos
+    # Inicializar FlaskSession y la base de datos (Única vez)
     server_session.init_app(app)
     init_db(app)
 
@@ -56,8 +71,16 @@ def create_app(env_name='development'):
     app.register_error_handler(403, error_403)
     app.register_error_handler(404, error_404)
     app.register_error_handler(500, error_500)
+
+    from web.handlers.csrf import init_csrf
+    init_csrf(app)
     
+    # Cargar modelos y crear las tablas automáticamente si no existen
     with app.app_context():
+        from src.core.database import load_models, BaseModel
+        load_models()
+        
+        # Importación explícita de modelos por seguridad dentro del contexto
         from src.core.modelos.users.user import Usuario
         from src.core.modelos.users.rol import Rol
         from src.core.modelos.users.permiso import Permiso
@@ -72,10 +95,14 @@ def create_app(env_name='development'):
         from src.core.modelos.cuotas.cuota import Cuota
         from src.core.modelos.personas.persona import Persona
         from src.core.modelos.personas.tipoPersona import TipoPersona
+        from src.core.modelos.historiales.historialSector import HistorialSector
+        
+        engine = db.engines["default"]
+        BaseModel.metadata.create_all(engine)
         
     @app.route('/')
     def home():
-        if 'user_id' not in session:                            #si no esta logueado, redirige al formulario de login
+        if 'user_id' not in session:                            # si no esta logueado, redirige al formulario de login
             return redirect(url_for('auth.login_form'))
         return render_template('home.html')
 
