@@ -17,6 +17,7 @@ export function useUserMenu() {
   const userRole = computed(() => authStore.userRole || 'Usuario');
 
   const userSector = computed(() => authStore.userSector || 'Sector desconocido');
+  const userSectorId = computed(() => authStore.userSectorId ?? null);
 
   const openProfileModal = () => {
     isProfileModalOpen.value = true;
@@ -51,6 +52,7 @@ export function useUserMenu() {
     userInitial,
     userRole,
     userSector,
+    userSectorId,
     openProfileModal,
     handleLogout,
     authStore

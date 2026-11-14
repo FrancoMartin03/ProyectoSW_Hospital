@@ -44,6 +44,8 @@ class AuthService:
             "nombre_completo": user.nombreCompleto,
             "role": role_name,
             "permissions": permisos_lista,
+            "sector": user.sector.nombre if user.sector else None,
+            "sector_id": user.sector_id,
             
             #como no hay columna 'system_admin' en la bd, se evalua segun el rol que tenga el usuario
             "system_admin": True if user.rol and user.rol.nombre == "Administrador" else False      

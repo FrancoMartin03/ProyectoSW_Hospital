@@ -22,6 +22,7 @@ export const useAuthStore = defineStore('auth', {
       return roleData || null;
     },
     userSector: (state) => state.user?.sector || null,
+    userSectorId: (state) => state.user?.sector_id ?? null,
     
     hasPermission: (state) => (permissionName) => {
       if (!state.user || !state.user.permisos) return false;

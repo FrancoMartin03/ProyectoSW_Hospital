@@ -229,7 +229,7 @@
             >
               <span class="flex flex-col md:flex-row items-center w-full">
                 <i class="bi bi-bar-chart-line text-xl transition-all duration-300" :class="[isSidebarCollapsed ? 'md:text-2xl md:mr-0' : 'md:text-xl md:mr-3.5']"></i> 
-                <span class="text-[10px] md:text-sm md:font-medium mt-1 md:mt-0" :class="{ 'md:hidden': isSidebarCollapsed }">{{ summariesMenuTitle }}</span>
+                <span class="text-[10px] md:text-sm md:font-medium mt-1 md:mt-0 whitespace-pre-line leading-tight" :class="{ 'md:hidden': isSidebarCollapsed }">{{ summariesMenuTitle }}</span>
               </span>
             </router-link>
           </div>
@@ -326,7 +326,7 @@
           </router-link>
 
           <Transition name="title" mode="out-in">
-            <h4 :key="pageTitle" class="text-hospital-strong font-semibold text-base md:text-xl m-0 tracking-tight">{{ pageTitle }}</h4>
+            <h4 :key="pageTitle" class="text-hospital-strong font-semibold text-base md:text-xl m-0 tracking-tight whitespace-pre-line">{{ pageTitle }}</h4>
           </Transition>
         </div>
         
@@ -413,6 +413,7 @@
       :user-email="authStore.user?.email"
       :user-role="userRole"
       :user-sector="userSector"
+      :user-sector-id="userSectorId"
       @close="isProfileModalOpen = false"
     />
 
@@ -438,6 +439,7 @@ const {
   userInitial,
   userRole,
   userSector,
+  userSectorId,
   openProfileModal,
   handleLogout,
   authStore
@@ -455,7 +457,7 @@ const summariesMenuTitle = computed(() => {
   const auth = authStore.hasPermission('summary_autorizations_show');
   const del = authStore.hasPermission('summary_deliveries_show');
 
-  if ((req && del) || auth) return 'Reportes y Estadísticas';
+  if ((req && del) || auth) return 'Reportes y\nEstadísticas';
   if (req) return 'Resumen pedidos';
   if (del) return 'Resumen de entregas';
   return 'Resúmenes';

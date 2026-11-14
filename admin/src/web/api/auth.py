@@ -24,6 +24,7 @@ def user_to_dict(user):
         "role": user.rol.nombre if user.rol else "Sin Rol",
         "email": user.email,
         "sector": user.sector.nombre if user.sector else "Sin asignar",
+        "sector_id": user.sector_id,
         "permisos": [p.nombrePermiso for p in user.rol.permisos] if user.rol and user.rol.permisos else []
     }
 

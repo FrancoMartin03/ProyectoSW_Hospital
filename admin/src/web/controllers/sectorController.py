@@ -11,7 +11,7 @@ from src.core.excepciones.excepciones import ValidationError, ConflictError, Not
 from datetime import date
 import re
 
-sector_bp = Blueprint('sector', __name__, url_prefix='/api/sectors')
+sector_bp = Blueprint('sector', __name__, url_prefix='/sectors') #para que no hay problemas con api
 
 @sector_bp.route('/create', methods=['GET','POST'])
 @permission_required('sector_new') 
