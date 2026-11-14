@@ -1,12 +1,12 @@
-from web.handlers.csv import responder_csv
-from core.excepciones.excepciones import ValidationError
+from src.web.handlers.csv import responder_csv
+from src.core.excepciones.excepciones import ValidationError
 from flask import Blueprint, render_template, request, jsonify, session, flash, redirect, url_for
 from src.core.services.userService import UserService
 from src.core.services.summaryService import SummaryService
 from src.core.services.sectorService import SectorService
-from web.handlers.permisos import permission_required
+from src.web.handlers.permisos import permission_required
 from src.core.services.generalSettingsService import generalSettingsService
-from web.handlers.pagination import parse_page_size
+from src.web.handlers.pagination import parse_page_size
 
 def obtener_nombre_columna_grupo(agrupamiento):
     """Devuelve la etiqueta legible para la primera columna según el agrupamiento seleccionado."""

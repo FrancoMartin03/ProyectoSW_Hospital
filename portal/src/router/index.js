@@ -10,6 +10,7 @@ import SummariesView from '../modules/summaries/SummariesView.vue';
 import AuthorizationsView from '../modules/authorizations/AuthorizationsView.vue';
 import AuthorizationDetailView from '../modules/authorizations/AuthorizationDetailView.vue';
 import ResidentLunchesView from '../modules/authorizations/ResidentLunchesView.vue';
+import QuotasView from '../modules/quotas/QuotasView.vue';
 
 const routes = [
   {
@@ -45,6 +46,16 @@ const routes = [
         name: 'sectors',
         component: SectorsView,
         meta: { title: 'Gestión de Sectores' }
+      },
+      // Módulo de Cupos: la vista y la API comprueban los permisos por acción.
+      {
+        path: 'quotas',
+        name: 'quotas',
+        component: QuotasView,
+        meta: {
+          title: 'Cupos por Sector',
+          roles: ['Servicio de Alimentación', 'Jefe de Servicio', 'Sector Comedor']
+        }
       },
       // Módulo de Resúmenes y Reportes
       {

@@ -1,7 +1,7 @@
 from src.core.services.generalSettingsService import generalSettingsService
-from web.handlers.permisos import permission_required
+from src.web.handlers.permisos import permission_required
 from flask import Blueprint, jsonify, render_template, request, session, flash, redirect, url_for
-from web.handlers.pagination import parse_page_size
+from src.web.handlers.pagination import parse_page_size
 
 # en el doc de la consigna en realidad los endpoints son:
 # GET /api/sectors ; GET /api/sectors/{sector_id} ; GET /api/menu-types y GET /api/personnel-types

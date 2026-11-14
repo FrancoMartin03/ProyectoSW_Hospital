@@ -1,4 +1,4 @@
-from core.services.summaryService import validar_filtro_select
+from src.core.services.summaryService import validar_filtro_select
 from flask import Blueprint, render_template, request, jsonify, session, redirect, flash, url_for
 from src.web.handlers.permisos import permission_required, check_permission
 from src.web.handlers.pagination import parse_page_size

@@ -2,7 +2,7 @@ from flask import Flask, redirect, url_for, session, render_template, request, j
 from flask_cors import  CORS
 from flask_session import Session
 from src.core.database import db, init_app as init_db
-from web.config import config  
+from src.web.config import config  
 import os
 import shutil
 
@@ -66,7 +66,7 @@ def create_app(env_name='production', env=None, **kwargs):
     server_session.init_app(app)
     init_db(app)
 
-    from web.handlers.error import error_401, error_403, error_404, error_500
+    from src.web.handlers.error import error_401, error_403, error_404, error_500
     app.register_error_handler(401, error_401)
     app.register_error_handler(403, error_403)
     app.register_error_handler(404, error_404)
@@ -119,11 +119,9 @@ def create_app(env_name='production', env=None, **kwargs):
     app.register_blueprint(delivery_bp)
     from src.web.controllers.authorizedMealsController import meals_bp
     app.register_blueprint(meals_bp)
-    from src.web.controllers.requestController import requests_bp, requests_view_bp
-    app.register_blueprint(requests_bp)
+    from src.web.controllers.requestController import requests_view_bp
     app.register_blueprint(requests_view_bp)
-    from src.web.controllers.quotaController import quotas_bp, quotas_view_bp
-    app.register_blueprint(quotas_bp)
+    from src.web.controllers.quotaController import quotas_view_bp
     app.register_blueprint(quotas_view_bp)
     from src.web.controllers.summaryController import summary_bp         
     app.register_blueprint(summary_bp)
@@ -133,13 +131,17 @@ def create_app(env_name='production', env=None, **kwargs):
     app.register_blueprint(generalSettings_bp)
 
     # Blueprints de la API
+    from src.web.api.api_quotas import quotas_api_bp
+    app.register_blueprint(quotas_api_bp)
+    from src.web.api.api_requests import requests_api_bp
+    app.register_blueprint(requests_api_bp)
     from src.web.api.auth import auth_api_bp
     app.register_blueprint(auth_api_bp)
     from src.web.api.api_personnel import personnel_api_bp
     app.register_blueprint(personnel_api_bp)
-    from web.api.api_sectors import sector_api_bp
+    from src.web.api.api_sectors import sector_api_bp
     app.register_blueprint(sector_api_bp)
-    from web.api.api_summary import summary_api_bp
+    from src.web.api.api_summary import summary_api_bp
     app.register_blueprint(summary_api_bp)
     from src.web.api.api_authorizations import authorizations_api_bp
     app.register_blueprint(authorizations_api_bp)
