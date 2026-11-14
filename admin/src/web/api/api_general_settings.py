@@ -20,6 +20,7 @@ registrar_errores_api(general_settings_api_bp)
 @token_required
 @permission_required("ver_configuracion_general")
 def get_menu_types():
+    """Devuelve los tipos de menú para los filtros del portal."""
     resultado = generalSettingsService.get_paginated_menu_types(page=1, per_page=25)
     return jsonify({
         "menu_types": [{"id": m.tipo_menu_id, "nombre": m.nombre} for m in resultado["menu_types"]]
@@ -30,6 +31,7 @@ def get_menu_types():
 @token_required
 @permission_required("ver_configuracion_general")
 def get_personnel_types():
+    """Devuelve los tipos de personal (el portal busca el de Residente)."""
     resultado = generalSettingsService.get_paginated_personnel_types(page=1, per_page=25)
     return jsonify({
         "personnel_types": [{"id": t.tipo_persona_id, "nombre": t.TipoPersona} for t in resultado["personnel_types"]]

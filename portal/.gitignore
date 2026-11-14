@@ -12,12 +12,12 @@ dist
 dist-ssr
 *.local
 
-# Variables de entorno locales y de producción
+# Variables de entorno locales.
+# .env.production se versiona: solo tiene variables públicas (VITE_*) que el build del servidor necesita.
 .env
 .env.local
 .env.development
 .env.development.local
-.env.production
 .env.production.local
 
 # Editor directories and files

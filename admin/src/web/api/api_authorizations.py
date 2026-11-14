@@ -80,7 +80,7 @@ def reject_request(request_id):
 
 @authorizations_api_bp.get("/authorization-dates")
 @token_required
-@permission_required("authorization_index")
+@permission_required("authorization_dates_index")
 def get_authorization_dates():
     """Cantidad de pedidos por estado en cada fecha del rango, para el calendario."""
     datos = _validar(validar_filtros_fechas)

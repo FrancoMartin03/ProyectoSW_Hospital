@@ -6,179 +6,198 @@ Lo que cambia respecto de la Etapa 1. Aclaramos qué decidimos nosotros.
 - Fechas `AAAA-MM-DD`. Fechas con hora en ISO 8601, con microsegundos y zona horaria.
 - "Hoy" lo calcula el servidor con la hora de Argentina.
 - Paginación con `page` y `per_page` (máximo 25).
-- Todo pide `Authorization: Bearer` salvo login, Google, `/api/configuration` y `/api/health`. El 401 va primero.
-- Decidimos usar un solo formato de error:
+- Todo pide `Authorization: Bearer` salvo login, Google, refresh y `/api/health`. El 401 va primero. Las entregas siguen usando la sesión de la app privada; pedidos y cupos usan JWT.
+- En auth, autorizaciones, residentes, catálogos, pedidos y cupos decidimos usar un solo formato de error:
   ```json
   {"status": 409, "error": "mensaje", "campos": {"campo": "mensaje"}, "detalle": {}}
   ```
-  `campos` solo viene en los 400 de validación y `detalle` cuando hay datos extra. Un error inesperado da 500 con un mensaje genérico.
+  `campos` solo viene en los 400 de validación y `detalle` cuando hay datos extra. Un error inesperado da 500 con un mensaje genérico. Los 401 y 403 del token y de los permisos traen solo `error`.
 
 ## Cambios en el modelo
 - `solicitud_comida.condicion` acepta `NULL`: los almuerzos de residentes no tienen condición.
 - Nuevos `pedido.motivo_rechazo` y `pedido.rechazado_por_id`.
 - Agregamos `sector.es_residentes` para marcar el sector Residentes (uno solo, con índice único).
 - Agregamos la tabla `historial_autorizacion`: un registro por solicitud que cambia de estado (usuario, fecha y hora, operación, estado anterior y nuevo).
-- `pedido.ultimaModificacion` sirve de control de versión: cambia con cualquier cambio del pedido o sus solicitudes.
+- `pedido.ultimaModificacion` sirve de control de versión: cambia cuando se edita, autoriza, corrige o rechaza el pedido.
 - Migración para bases existentes: `sql/migracion_etapa2_autorizaciones.sql`.
+- Permisos por acción de pedidos y cupos (decisión nuestra): `sql/migracion_permisos_pedidos.sql` y `sql/migracion_permisos_cupos.sql`.
 
-## Reglas de autorización
-- Pedido de un día anterior: solo lectura.
-- Pedido autorizado: se puede corregir si es de hoy o futuro y no tiene comidas entregadas.
-- Pedido rechazado: no se puede autorizar.
-- Las cantidades pedidas no cambian. Las autorizadas salen de las solicitudes autorizadas (decidimos contar también las entregadas).
-- Decidimos que si se autoriza o corrige todo como "no autorizado", el pedido quede rechazado, con `motivo` obligatorio y sin vuelta atrás.
+## POST /api/auth/login (cambio)
+- **Rol(es):** cualquier usuario registrado. No pide `Authorization: Bearer`.
+- **Entrada:** `email` y `password`.
+- **Salida (200):** `access_token`, `refresh_token`, `token_type` (`Bearer`), `expires_at` y `user` (`id`, `nombreCompleto`, `role`, `email`, `sector`, `permisos`). Lo nuevo es `refresh_token`.
+- **Reglas de negocio:** el token de acceso dura 30 minutos (`ACCESS_TOKEN_EXPIRES_MINUTES`) y el refresh token 12 horas (`REFRESH_TOKEN_EXPIRES_MINUTES`).
+- **Errores:** 400 si falta el email o la contraseña. 401 si las credenciales son inválidas o la cuenta está deshabilitada.
+
+## POST /api/auth/google (nuevo)
+- **Rol(es):** cualquier usuario registrado. No pide `Authorization: Bearer`.
+- **Entrada:** `credential` (o `token`): el ID token que Google le da al portal.
+- **Salida (200):** lo mismo que el login.
+- **Reglas de negocio:** el servidor verifica el token con `GOOGLE_CLIENT_ID` y busca al usuario por el email de Google. Tiene que estar registrado y habilitado.
+- **Errores:** 400 si falta el token. 401 si el token no trae email o la cuenta está deshabilitada. 404 si el email no está registrado.
+
+## POST /api/auth/refresh (nuevo)
+- **Rol(es):** cualquier usuario con sesión iniciada en el portal. No pide `Authorization: Bearer`.
+- **Entrada:** `refresh_token`.
+- **Salida (200):** lo mismo que el login.
+- **Reglas de negocio:**
+  - Los tokens llevan el claim `type` (`access` o `refresh`). Un token sin `type` se toma como `access`, para no invalidar los emitidos antes del cambio.
+  - Rotación: el refresh token usado se revoca y se entrega uno nuevo. Cada refresh token sirve una sola vez.
+  - Un refresh token no sirve como token de acceso ni un token de acceso sirve para refrescar.
+  - Se aplica el mismo chequeo de cuenta que en el login (usuario habilitado).
+- **Errores:**
+  - 400 si falta `refresh_token`.
+  - 401 si es inválido, expiró, ya fue revocado o no es de tipo `refresh`.
+  - 403 si el usuario ya no está habilitado.
+
+## POST /api/auth/logout (cambio)
+- **Rol(es):** usuario autenticado.
+- **Entrada:** opcional `refresh_token`. Sin body funciona como antes.
+- **Salida (204):** sin contenido.
+- **Reglas de negocio:** revoca el token de acceso. Si viene `refresh_token`, es válido y es del mismo usuario, también lo revoca. Si es inválido o de otro usuario, se ignora y el logout sigue.
+- **Errores:** 401 si el token de acceso falta, es inválido, expiró o está revocado.
+
+## GET /api/auth/me
+- **Rol(es):** usuario autenticado.
+- **Entrada:** nada.
+- **Salida (200):** `user`, con los mismos datos que el login.
+- **Errores:** 401 si el token falta, es inválido, expiró o está revocado.
 
 ## GET /api/authorizations
-- Filtros nuevos: `sector_id`, `tipo_comida`, `tipo_menu` y `condicion` (`regular`, `excepcion` o `todas`).
-- Devuelve `ultima_modificacion` y los totales pedidos y autorizados por separado, por comida y menú, con regulares, excepciones y sin condición.
-- Decidimos que, con filtro de comida, menú o condición, salgan los pedidos con alguna solicitud que cumpla y los totales cuenten solo esas.
-- Filtro inválido: 400.
+- **Rol(es):** Servicio de Alimentación (y Administrador).
+- **Entrada:** filtros nuevos `sector_id`, `tipo_comida`, `tipo_menu` y `condicion` (`regular`, `excepcion` o `todas`), además de fechas, `estado`, `page` y `per_page`.
+- **Salida (200):** `total`, `pages`, `current_page` y `authorizations`. Cada pedido trae `ultima_modificacion` y los totales pedidos y autorizados por separado, por comida y menú, con regulares, excepciones y sin condición.
+- **Reglas de negocio:**
+  - Las cantidades pedidas no cambian. Las autorizadas salen de las solicitudes autorizadas (decidimos contar también las entregadas).
+  - Decidimos que, con filtro de comida, menú o condición, salgan los pedidos con alguna solicitud que cumpla y los totales cuenten solo esas.
+- **Errores:** 400 si un filtro es inválido.
 
 ## GET /api/authorizations/{id}
-- Agrega `ultima_modificacion`, `motivo_rechazo`, `revision` (quién revisó y cuándo) y, por solicitud, `condicion` (puede ser `null`) y `entregada`.
-- Agregamos `permisos_ui`: qué se puede hacer con el pedido y, si no, por qué (`dia_anterior`, `rechazado` o `entregas_registradas`). Lo calcula el servidor.
+- **Rol(es):** Servicio de Alimentación (y Administrador).
+- **Entrada:** el id del pedido.
+- **Salida (200):** agrega `ultima_modificacion`, `motivo_rechazo`, `revision` (quién revisó y cuándo) y, por solicitud, `condicion` (puede ser `null`) y `entregada`.
+- **Reglas de negocio:** agregamos `permisos_ui`: qué se puede hacer con el pedido y, si no, por qué (`dia_anterior`, `rechazado` o `entregas_registradas`). Lo calcula el servidor.
+- **Errores:** 404 si el pedido no existe.
 
 ## PUT /api/authorizations/{id}
-- Recibe `ultima_modificacion` y una decisión `{solicitud_id, autorizada}` por cada solicitud del pedido. `motivo` solo es obligatorio si todas son `false`.
-- 409 si el pedido es de un día anterior, está rechazado, tiene entregas o cambió la versión.
-- El 409 de versión va antes que el 400 de "solicitud que no pertenece al pedido". Lo decidimos así porque si el Jefe de Servicio cambió el pedido, las solicitudes pueden tener otros ids.
-- Mandar las mismas decisiones otra vez no cambia nada ni genera versión nueva.
+- **Rol(es):** Servicio de Alimentación (y Administrador).
+- **Entrada:** `ultima_modificacion`, `decisiones` (un `{solicitud_id, autorizada}` por cada solicitud del pedido) y `motivo`.
+- **Salida (200):** el detalle actualizado, igual que el GET.
+- **Reglas de negocio:**
+  - Pedido de un día anterior: solo lectura.
+  - Pedido autorizado: se puede corregir si es de hoy o futuro y no tiene comidas entregadas.
+  - Pedido rechazado: no se puede autorizar.
+  - Decidimos que si se autoriza o corrige todo como "no autorizado", el pedido quede rechazado, con `motivo` obligatorio y sin vuelta atrás. Si no, `motivo` es opcional.
+  - Mandar las mismas decisiones otra vez no cambia nada ni genera versión nueva.
+- **Errores:**
+  - 400 si el cuerpo es inválido, falta la decisión de alguna solicitud o hay una que no pertenece al pedido.
+  - 404 si el pedido no existe.
+  - 409 si el pedido es de un día anterior, está rechazado, tiene entregas o cambió la versión.
+  - El 409 de versión va antes que el 400 de "solicitud que no pertenece al pedido". Lo decidimos así porque si el Jefe de Servicio cambió el pedido, las solicitudes pueden tener otros ids.
 
 ## POST /api/authorizations/{id}/reject
-- Ahora el motivo es obligatorio (máximo 255 caracteres).
-- También pide `ultima_modificacion`, como el PUT, para no rechazar un pedido que alguien acaba de cambiar (lo agregamos nosotros).
-- No se puede rechazar un pedido de un día anterior ni uno ya rechazado (409).
-- Si el pedido ya estaba autorizado, no se rechaza (409): se corrige marcando todo como no autorizado.
-- El motivo también aparece en `GET /api/requests/{id}`.
+- **Rol(es):** Servicio de Alimentación (y Administrador).
+- **Entrada:** `motivo` (obligatorio, máximo 255 caracteres) y `ultima_modificacion`. La versión la agregamos nosotros, como en el PUT, para no rechazar un pedido que alguien acaba de cambiar.
+- **Salida (200):** el detalle actualizado.
+- **Reglas de negocio:** si el pedido ya estaba autorizado no se rechaza: se corrige marcando todo como no autorizado.
+- **Errores:**
+  - 400 si falta el motivo, es muy largo o falta `ultima_modificacion`.
+  - 404 si el pedido no existe.
+  - 409 si es de un día anterior, ya está rechazado, ya está autorizado o cambió la versión.
 
 ## GET /api/authorization-dates (nuevo)
-- Lo agregamos porque el calendario necesita saber qué días tienen pedidos.
-- Pide `fecha_desde` y `fecha_hasta`; acepta `sector_id` y `estado`.
-- Por cada fecha con pedidos devuelve cuántos hay pendientes, autorizados y rechazados.
-- Decidimos sumar `fecha_anterior_con_datos` y `fecha_siguiente_con_datos` para que las flechas salten a días con pedidos, y limitar el rango a 93 días.
+- **Rol(es):** Servicio de Alimentación (y Administrador).
+- **Entrada:** `fecha_desde` y `fecha_hasta` (obligatorias); opcionales `sector_id` y `estado`.
+- **Salida (200):** por cada fecha con pedidos, cuántos hay pendientes, autorizados y rechazados. Además `fecha_anterior_con_datos` y `fecha_siguiente_con_datos`.
+- **Reglas de negocio:**
+  - Lo agregamos porque el calendario necesita saber qué días tienen pedidos.
+  - Decidimos sumar las fechas anterior y siguiente para que las flechas salten a días con pedidos.
+  - Rango de 93 días como máximo (decisión nuestra).
+- **Errores:** 400 si faltan las fechas, son inválidas o el rango es muy largo.
 
 ## POST /api/resident-lunches (nuevo)
-- Recibe `fecha_desde`, `fecha_hasta` (opcional) y `excluir`.
-- `excluir` es una lista de DNI: es el `person_id` del enunciado, porque en el sistema la persona se identifica por su DNI.
-- Por cada fecha y residente activo crea un almuerzo autorizado, sin condición ni cupo, en el pedido de Residentes de esa fecha (si no existe, lo crea).
-- Devuelve cuántos generó y los omitidos con su motivo: `excluido`, `ya_generado`, `ya_asignado` (con el sector) o `pedido_rechazado`.
-- Decidimos omitir al residente que ya tiene almuerzo en otro sector con pedido pendiente o autorizado; si está rechazado o no autorizado, se le genera igual.
-- Rango de 31 días como máximo (decisión nuestra).
-- 400 si hay fechas pasadas o no existe el sector Residentes.
+- **Rol(es):** Servicio de Alimentación (y Administrador).
+- **Entrada:** `fecha_desde`, `fecha_hasta` (opcional) y `excluir`.
+  - `excluir` es una lista de DNI: es el `person_id` del enunciado, porque en el sistema la persona se identifica por su DNI.
+- **Salida (201):** `generados` (cuántos), `pedidos` (por fecha) y `omitidos`, cada uno con su motivo: `excluido`, `ya_generado`, `ya_asignado` (con el sector) o `pedido_rechazado`.
+- **Reglas de negocio:**
+  - Por cada fecha y residente activo crea un almuerzo autorizado, sin condición ni cupo, en el pedido de Residentes de esa fecha (si no existe, lo crea).
+  - Decidimos omitir al residente que ya tiene almuerzo en otro sector con pedido pendiente o autorizado; si está rechazado o no autorizado, se le genera igual.
+  - Rango de 31 días como máximo (decisión nuestra).
+- **Errores:**
+  - 400 si hay fechas pasadas o inválidas, un DNI mal formado o no existe el sector Residentes.
+  - 409 si otra generación se guardó al mismo tiempo.
 
-## Pedidos (`/api/requests`)
+## GET /api/requests/ (cambio)
+- **Rol(es):** Jefe de Servicio (su sector) y Administrador. Permiso `request_index`.
+- **Errores:** 400 si las fechas, el rango o los filtros son inválidos.
 
-Cambios comunes implementados:
+## GET /api/requests/{id} (cambio)
+- **Rol(es):** Jefe de Servicio (su sector) y Administrador. Permiso `request_show`.
+- **Salida (200):** agrega `motivo_rechazo`, que puede ser `null`. La condición de una solicitud también puede ser `null` para almuerzos de residentes.
 
-- **Autenticación nueva:** JWT enviado en `Authorization: Bearer <token>`; identidad y sector obtenidos del usuario autenticado.
-- **(G)** Permisos por acción en lugar de `gestionar_pedidos`. El Jefe de Servicio conserva las cinco acciones sobre su sector; el Administrador conserva el acceso administrativo previo.
-- **Salida de errores:** validaciones y errores de negocio usan el formato común. Los errores de formato devuelven 400 con `campos`; los recursos inexistentes, 404.
-- Migración para bases existentes: `sql/migracion_permisos_pedidos.sql` (idempotente). Conserva el permiso anterior por compatibilidad, pero la API nueva exige los granulares.
+## POST /api/requests/ (cambio)
+- **Rol(es):** Jefe de Servicio (su sector) y Administrador. Permiso `request_new`.
+- **Entrada:** agrega `excluir_fechas`, lista opcional de fechas dentro de `desde` y `hasta`. No admite repetidos ni excluir todo el período.
+- **Reglas de negocio:**
+  - Las cargas diarias, semanales y mensuales crean un pedido por cada día del rango, salvo las exclusiones. Sin `hasta`, se crea para un solo día.
+  - Las primeras personas de cada comida, hasta llenar el cupo, quedan como Regular y el resto como Excepción.
+  - Si alguna fecha seleccionada ya tiene pedido, no se guarda ninguna fecha de la carga (decisión nuestra).
+- **Errores:** 400 si los datos son inválidos o se seleccionan fechas pasadas; 404 si el sector indicado no existe; 409 si hay pedidos existentes, con `detalle.fechas` que incluye `fecha` y `request_id` de cada conflicto.
 
-**`GET /api/requests/`**
-- **(G)** **Permiso nuevo:** `request_index`.
-- **Salida nueva:** errores 400 con `campos` para fechas que no respetan `AAAA-MM-DD`, rangos invertidos u opciones de filtro inválidas.
+## PUT /api/requests/{id} (cambio)
+- **Rol(es):** Jefe de Servicio (su sector) y Administrador. Permiso `request_update`.
+- **Errores:** 400 si los datos del pedido son inválidos.
 
-**`GET /api/requests/{id}`**
-- **(G)** **Permiso nuevo:** `request_show`.
-- **Salida nueva:** `motivo_rechazo` en el nivel principal del detalle; puede ser `null`. La `condicion` de cada solicitud también puede ser `null` para los almuerzos especiales de residentes.
+## DELETE /api/requests/{id} (cambio)
+- **Rol(es):** Jefe de Servicio (su sector) y Administrador. Permiso `request_destroy`.
 
-**`POST /api/requests/`**
-- **(G)** **Permiso nuevo:** `request_new`.
-- **Entrada nueva:** `excluir_fechas`, lista opcional de fechas `AAAA-MM-DD` dentro de `desde` y `hasta`. Si se omite, no se excluye ningún día. No admite repetidos ni excluir todo el período.
-- **Cambio:** las cargas diarias, semanales y mensuales generan un pedido por cada día del rango seleccionado, menos las exclusiones. Semanal ya no avanza cada siete días ni mensual repite un día por mes. Sin `hasta`, el rango es de un solo día.
-- **409:** si alguna fecha seleccionada ya tiene pedido para el sector, no se registra ningún día de la carga. `detalle.fechas` incluye `{fecha, request_id}` por cada conflicto. Las fechas excluidas no se consultan ni se crean.
-- **400:** exclusiones inválidas (con `campos`) o selección que incluye fechas pasadas. La fecha actual se calcula en la zona horaria de la aplicación; solo se comprueban los días seleccionados.
-- **Salida nueva:** errores 400 con `campos` para cuerpos JSON malformados, fechas inválidas o detalle con comidas/DNIs repetidos o de formato inválido.
-- **Errores:** la selección administrativa de un sector inexistente devuelve 404, en lugar de terminar como un error inesperado.
+## GET /api/quotas/ (cambio)
+- **Rol(es):** Administrador, Servicio de Alimentación, Jefe de Servicio (su sector) y Sector Comedor. Permiso `quota_index`.
+- **Salida (200):** agrega `pages`, cantidad total de páginas, con mínimo 1 aunque no haya cupos.
 
-Ejemplo del detalle de un conflicto para actualizar el calendario y abrir el pedido existente:
+## GET /api/quotas/{id} (cambio)
+- **Rol(es):** Administrador, Servicio de Alimentación, Jefe de Servicio (su sector) y Sector Comedor. Permiso `quota_show`.
 
-```json
-{
-  "status": 409,
-  "error": "Ya existe un pedido para el sector en alguna fecha seleccionada.",
-  "detalle": {
-    "fechas": [{"fecha": "2026-12-03", "request_id": 42}]
-  }
-}
-```
+## POST /api/quotas/ (cambio)
+- **Rol(es):** Administrador y Servicio de Alimentación. Permiso `quota_new`.
+- **Reglas de negocio:** no se permiten cupos para el sector Residentes.
+- **Errores:** 400 si los datos o el sector son inválidos; 409 si ya existe un cupo para ese sector y comida (antes 400).
 
-**`PUT /api/requests/{id}`**
-- **(G)** **Permiso nuevo:** `request_update`.
-- **Salida nueva:** errores 400 con `campos` para un detalle inválido, como en la creación.
+## PUT /api/quotas/{id} (cambio)
+- **Rol(es):** Administrador y Servicio de Alimentación. Permiso `quota_update`.
+- **Reglas de negocio:** se permite reducir el cupo sin cambiar las condiciones de solicitudes existentes. No se permiten cupos para Residentes.
+- **Errores:** 400 si los datos o el sector son inválidos; 409 si se repite sector y comida (antes 400).
 
-**`DELETE /api/requests/{id}`**
-- **(G)** **Permiso nuevo:** `request_destroy`.
+## DELETE /api/quotas/{id} (cambio)
+- **Rol(es):** Administrador y Servicio de Alimentación. Permiso `quota_destroy`.
 
-## Cupos (`/api/quotas`)
+## GET /api/menu-types y GET /api/personnel-types
+- **Rol(es):** todos los roles.
+- **Entrada:** nada.
+- **Salida (200):** `menu_types` o `personnel_types`, cada uno con `id` y `nombre`.
+- **Reglas de negocio:** catálogo completo, sin paginar (decisión nuestra).
 
-Cambios comunes:
+## GET /api/health
+- **Rol(es):** ninguno, no pide token.
+- **Salida (200):** `status` y `message`.
+- **Reglas de negocio:** lo agregamos para que el modo kiosco detecte si se cortó la conexión.
 
-- **Autenticación nueva:** JWT enviado en `Authorization: Bearer <token>`, en lugar de la sesión.
-- **(G)** Permisos por acción en lugar de `ver_cupos` y `gestionar_cupos`.
-- **Salida de errores:** se unifica el formato JSON de los errores de validación y negocio: `status`, `error` y `campos` cuando corresponde.
+## GET /api/personnel (cambio)
+- **Rol(es):** Administrador, Jefe de Servicio y Servicio de Alimentación.
+- **Entrada:** se filtra por `sector_id`. El listado no usa el parámetro `fecha`.
+- **Reglas de negocio:** cada persona tiene su sector actual (`sector_id`) en vez de una asignación vigente.
 
+## POST /api/deliveries (cambio)
+- **Rol(es):** Sector Comedor y Servicio de Alimentación (y Administrador).
+- **Entrada:** cada persona puede traer un responsable del retiro (`responsable_dni`).
+- **Errores:** 400 si ese DNI no existe.
 
-**`GET /api/quotas/`**
-- **(G)** **Permiso nuevo:** `quota_index`.
-- **Salida nueva:** `pages`, cantidad total de páginas calculada a partir de `total` y `per_page`, con mínimo 1 incluso si no hay cupos.
-
-**`GET /api/quotas/{id}`**
-- **(G)** **Permiso nuevo:** `quota_show`.
-
-**`POST /api/quotas/`**
-- **(G)** **Permiso nuevo:** `quota_new`.
-- **Salida nueva:** los errores 400 de validación de campos incluyen `campos`, con los mensajes asociados a cada campo inválido.
-- **409:** duplicado sector + comida, incluida la violación de la restricción única al guardar (antes 400).
-- **(G)** **Errores:** 400 si el sector está marcado como Residentes.
-
-**`PUT /api/quotas/{id}`**
-- **(G)** **Permiso nuevo:** `quota_update`.
-- **Salida nueva:** los errores 400 de validación de campos incluyen `campos`, como en la creación.
-- Se elimina el 400 por cantidad menor a lo autorizado. Cambiar el cupo no recalcula las solicitudes existentes.
-- **409:** duplicado sector + comida, incluida la violación de la restricción única al guardar (antes 400).
-- **(G)** **Errores:** 400 si el sector está marcado como Residentes.
-
-**`DELETE /api/quotas/{id}`**
-- **(G)** **Permiso nuevo:** `quota_destroy`.
-
-##  Login (/api/auth) (nuevo)
-- Implementamos login/logout con JWT (usando /web/api/tokens) el cual se almacena en el localStorage (ya que si el navegador se cierra, el servidor se baja, en comparacion a almacenarlo en sessionStorage o la cookie, este sigue siendo valido) con una duracion de 12 horas (720 minutos).
-- Tambien implementamos el login con OAuth ( POST /api/auth/google ) con el siguiente funcionamiento:
-   - El usuario selecciona el "Login con Google", y selecciona su cuenta.
-   - Seguido de eso, Google emite un ticket (JWT firmado) y lo devuelve al cliente en el navegador.
-   - El frontend toma ese token y hace la peticion al endpoint /api/auth/google mandando la credencial.
-   - El backend recibe el token y usa las librerias de google para verificar que es autentico, osea la firma y fecha de expiracion
-le corresponde al cliente configurado en GOOGLE_CLIENT_ID (en el archivo .env)
-   - Cuando se verifica el correo extraido del token, el sitema hace validaciones a la BD, como por ejemplo: que el usuario este 
-registrado, y/o este habilitado.
-   - Por ultimo, si todo esta OK, el backend genera el JWT de la sesion y lo devuelve junto con los datos del usuario para que el 
-frontend almacene la sesion y muestre el incio de la web
-- Dichas credenciales de las variables de entorno como GOOGLE_CLIENT_ID y GOOGLE_CLIENT_SECRET se obtuvieron desde Google Console, registrando una aplicacion web y configurando las rutas para conectarse con google (en este caso desde el front: localHost:5173 y desde la url del frontend en el servidor).
-
-##  Configuracion de CORS en config.py (nuevo)
-- Se agrego la configuracion de CORS, que basicamente configura desde qué dominios el portal Vue puede llamar a la API.
-
-## /web/api/decorator.py 
-- Se implemento decorador para validar la sesion, es decir se valida que el token sea correcto para acceder a cierto modulo. Asi solo alcanza con escribir debajo de cada endpoint de la api: "@token_required"
-- Ademas se implemento el mismo decorador que en la app privada, pero en este caso no se valida con flask-session sino que valida que el usuario logueado (almacenado sus datos en localStorage) tenga el permiso necesario para realizar cierta accion. Funcionando simplemente con: "@permission_required("permiso_de_ejemplo)".
-
-## Exportacion a PDF, CSV y EXCEL
-- Se agrego la posibilidad de exportar los resumenes a dichos formatos de archivos, implementando cada tipo en /web/handlers/csv.py, /web/handlers/excel.py y /web/handlers/pdf.py
-
-## CSV
-- Con `formato=csv` en `GET /api/authorized-meals` y `GET /api/summaries/authorization`.
-- El rango de fechas es obligatorio; `authorized-meals` pasa de una fecha a un rango.
-- Mismos filtros que el JSON y mismos valores que la pantalla. UTF-8 con BOM.
-
-## Endpoints generales (decisiones nuestras)
-- `GET /api/menu-types` y `GET /api/personnel-types`: catálogo completo, sin paginar.
-- `GET /api/configuration`: suma `fecha_servidor` a lo que pide el enunciado.
-- `GET /api/health`: sin token, para que el modo kiosco detecte si se cortó la conexión.
-
-## Cambios en otros módulos
-- Personal: cada persona tiene su sector actual (`sector_id`) en vez de una asignación vigente, y el listado no usa el parámetro `fecha`.
-- Pedidos: si el sector ya tiene un pedido en alguna de las fechas, da 409. Las primeras personas de cada comida, hasta llenar el cupo, quedan como Regular y el resto como Excepción.
-- Entregas: se puede indicar un responsable del retiro (`responsable_dni`); si ese DNI no existe, da 400.
-- Resúmenes: la condición se usa como filtro y como agrupamiento, y los totales separan regulares, excepciones y residentes.
+## GET /api/summaries/request, /authorization y /delivery (cambio)
+- **Rol(es):** pedidos: Jefe de Servicio y Servicio de Alimentación; autorizaciones: Servicio de Alimentación; entregas: Servicio de Alimentación y Sector Comedor (y Administrador en los tres).
+- **Entrada:** se agrega `condicion` como filtro y como `agrupamiento`. Con `formato` (`csv`, `xlsx` o `pdf`) se descarga el archivo.
+- **Salida (200):** los totales separan regulares, excepciones y residentes. El CSV va en UTF-8 con BOM.
+- **Reglas de negocio:**
+  - Para exportar, el rango de fechas es obligatorio. Mismos filtros que el JSON.
+  - Solo exporta el Servicio de Alimentación.
+- **Errores:** 400 si falta el rango al exportar o un filtro es inválido. 403 si otro rol pide exportar.

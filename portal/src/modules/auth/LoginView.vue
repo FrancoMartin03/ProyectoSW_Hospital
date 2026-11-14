@@ -202,14 +202,24 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue';
-import { useRouter } from 'vue-router';
+import { useRouter, useRoute } from 'vue-router';
 import { useAuthStore } from '../../stores/authStore';
 
 import logoOscuro from '../../assets/hospital-icon-animado-oscuro.svg';
 import logoClaro from '../../assets/hospital-icon-animado-claro.svg';
 
 const router = useRouter();
+const route = useRoute();
 const authStore = useAuthStore();
+
+// Ruta a la que volver después del login: solo rutas internas ("/x", no "//host")
+const destinoPostLogin = () => {
+  const redirect = route.query.redirect;
+  if (typeof redirect === 'string' && redirect.startsWith('/') && !redirect.startsWith('//')) {
+    return redirect;
+  }
+  return '/';
+};
 
 const email = ref('');
 const password = ref('');
@@ -266,7 +276,7 @@ const handleLogin = async () => {
     });
 
     if (success) {
-      await router.push('/');     
+      await router.push(destinoPostLogin());
     }
   } catch (err) {
     errorMessage.value = typeof err === 'string' ? err : 'Credenciales inválidas';
@@ -279,7 +289,7 @@ const handleCredentialResponse = async (response) => {
     const success = await authStore.loginWithGoogle(response.credential);
 
     if (success) {
-      await router.push('/');
+      await router.push(destinoPostLogin());
     }
   } catch (err) {
     errorMessage.value = typeof err === 'string' ? err : 'Error al autenticar con la cuenta de Google';

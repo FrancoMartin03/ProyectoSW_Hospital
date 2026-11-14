@@ -46,7 +46,7 @@
             :to="{ name: 'home' }" 
             class="nav-link relative flex flex-col md:flex-row items-center justify-center md:px-3 py-2 md:py-3 text-hospital-subtle text-xs md:text-sm rounded-xl no-underline transition-all hover:bg-hospital-border/40 hover:text-hospital-strong shrink-0 min-w-[70px] md:min-w-0"
             :class="isSidebarCollapsed ? 'md:justify-center md:px-2' : 'md:justify-start md:px-4'"
-            active-class="nav-active bg-transparent md:bg-hospital-soft text-hospital-accent font-semibold shadow-none md:shadow-sm"
+            exact-active-class="nav-active bg-transparent md:bg-hospital-soft text-hospital-accent font-semibold shadow-none md:shadow-sm"
             :title="isSidebarCollapsed ? 'Inicio' : ''"
           >
             <i class="bi bi-house-door text-xl transition-all duration-300" :class="isSidebarCollapsed ? 'md:text-2xl' : 'md:text-xl md:mr-3.5'"></i> 
@@ -424,7 +424,7 @@ import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { useRoute } from 'vue-router';
 import { useUserMenu } from '../../composables/useUserMenu';
 import UserProfileModal from '../common/UserProfileModal.vue';
-import { useTheme } from '../../composables/useTheme';
+import { useTheme } from '@/composables/UseTheme';
 import logoOscuro from '../../assets/hospital-icon-animado-oscuro.svg';
 import logoClaro from '../../assets/hospital-icon-animado-claro.svg';
 

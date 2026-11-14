@@ -20,6 +20,7 @@
               action="{{ url_for('sector.delete', sector_id=sector.sector_id) }}" 
               method="POST" 
               onsubmit="return confirm('¿Está seguro de que desea eliminar este sector? Si cuenta con registros asociados (pedidos, usuarios o personal), el sector será desactivado para preservar la trazabilidad.');">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         </form>
     {% endif %}
 
@@ -201,6 +202,7 @@
             </div>
 
             <form method="POST" action="{{ url_for('sector.update', sector_id=sector.sector_id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="modal-body">
                     
                     <!-- NOMBRE -->

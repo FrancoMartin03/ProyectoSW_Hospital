@@ -1,3 +1,4 @@
+"""Pantallas del Administrador para autorizar y rechazar pedidos."""
 import logging
 
 from flask import (
@@ -67,6 +68,7 @@ def list_authorizations():
 @authorizations_bp.route("/<int:request_id>", methods=["GET"])
 @permission_required("authorization_show")
 def get_authorization_detail(request_id):
+    """Muestra el detalle de un pedido con sus solicitudes."""
     filters = {
         "tipo_comida": request.args.get("tipo_comida", ""),
         "tipo_menu": request.args.get("tipo_menu", ""),
@@ -87,6 +89,7 @@ def get_authorization_detail(request_id):
 @authorizations_bp.route("/<int:request_id>", methods=["POST"])
 @permission_required("authorization_update")
 def authorize_request(request_id):
+    """Guarda qué solicitudes del pedido quedan autorizadas."""
 
     user_id = session.get("user_id")
     
@@ -122,6 +125,7 @@ def authorize_request(request_id):
 @authorizations_bp.route("/<int:request_id>/reject", methods=["POST"])
 @permission_required("authorization_reject")
 def reject_request(request_id):
+    """Rechaza el pedido completo con su motivo."""
 
     user_id = session.get("user_id")
     if user_id is None:
