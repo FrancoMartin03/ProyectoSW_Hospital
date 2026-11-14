@@ -6,7 +6,7 @@ Lo que cambia respecto de la Etapa 1. Aclaramos qué decidimos nosotros.
 - Fechas `AAAA-MM-DD`. Fechas con hora en ISO 8601, con microsegundos y zona horaria.
 - "Hoy" lo calcula el servidor con la hora de Argentina.
 - Paginación con `page` y `per_page` (máximo 25).
-- Todo pide `Authorization: Bearer` salvo login, Google, refresh y `/api/health`. El 401 va primero. Las entregas siguen usando la sesión de la app privada; pedidos y cupos usan JWT.
+- Todo pide `Authorization: Bearer` salvo login, Google, refresh y `/api/health`. El 401 va primero. Las entregas siguen usando la sesión de la app privada. Pedidos y cupos usan JWT en la API y conservan rutas separadas con sesión y CSRF para sus pantallas privadas.
 - En auth, autorizaciones, residentes, catálogos, pedidos y cupos decidimos usar un solo formato de error:
   ```json
   {"status": 409, "error": "mensaje", "campos": {"campo": "mensaje"}, "detalle": {}}
@@ -20,7 +20,6 @@ Lo que cambia respecto de la Etapa 1. Aclaramos qué decidimos nosotros.
 - Agregamos la tabla `historial_autorizacion`: un registro por solicitud que cambia de estado (usuario, fecha y hora, operación, estado anterior y nuevo).
 - `pedido.ultimaModificacion` sirve de control de versión: cambia cuando se edita, autoriza, corrige o rechaza el pedido.
 - Migración para bases existentes: `sql/migracion_etapa2_autorizaciones.sql`.
-- Permisos por acción de pedidos y cupos (decisión nuestra): `sql/migracion_permisos_pedidos.sql` y `sql/migracion_permisos_cupos.sql`.
 
 ## POST /api/auth/login (cambio)
 - **Rol(es):** cualquier usuario registrado. No pide `Authorization: Bearer`.

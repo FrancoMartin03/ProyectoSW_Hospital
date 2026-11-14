@@ -135,7 +135,17 @@
 </div>
 
 <script>
-    const API_PEDIDOS = "{{ url_for('requests.list_requests') }}";
+    // El decorador privado puede redirigir al login o al inicio.
+    async function fetchPrivado(url, opciones = {}) {
+        const respuesta = await fetch(url, opciones);
+        if (respuesta.redirected) {
+            window.location.assign(respuesta.url);
+            throw new Error('La sesión o los permisos no permiten continuar.');
+        }
+        return respuesta;
+    }
+
+    const API_PEDIDOS = "{{ url_for('requests_view.list_requests_private') }}";
     const URL_EDITAR = "{{ url_for('requests_view.edit', request_id=0) }}";
     const ES_ADMIN = {{ es_admin | tojson }};
     const NOMBRES_SECTORES = Object.fromEntries({{ sectores | tojson }}.map(s => [s.id, s.nombre]));
@@ -221,7 +231,7 @@
             if (valor) params.append(clave, valor);
         }
 
-        const respuesta = await fetch(`${API_PEDIDOS}?${params}`);
+        const respuesta = await fetchPrivado(`${API_PEDIDOS}?${params}`);
         const datos = await leerRespuesta(respuesta);
         if (!respuesta.ok) {
             mostrarAlertaGlobal(datos.error || 'No se pudieron cargar los pedidos.', 'danger');
@@ -293,7 +303,7 @@
     }
 
     async function obtenerDetalle(id) {
-        const respuesta = await fetch(`${API_PEDIDOS}${id}`);
+        const respuesta = await fetchPrivado(`${API_PEDIDOS}${id}`);
         const datos = await leerRespuesta(respuesta);
         if (!respuesta.ok) {
             mostrarAlertaGlobal(datos.error || 'No se pudo obtener el pedido.', 'danger');
@@ -341,7 +351,7 @@
     async function eliminarPedido(pedido) {
         if (!confirm(`¿Eliminar el pedido del ${formatearFecha(pedido.fecha)}?`)) return;
 
-        const respuesta = await fetch(`${API_PEDIDOS}${pedido.pedido_id}`, { method: 'DELETE', headers: { 'X-CSRFToken': '{{ csrf_token() }}' } });
+        const respuesta = await fetchPrivado(`${API_PEDIDOS}${pedido.pedido_id}`, { method: 'DELETE', headers: { 'X-CSRFToken': '{{ csrf_token() }}' } });
         const resultado = await leerRespuesta(respuesta);
         if (!respuesta.ok) {
             mostrarAlertaGlobal(resultado.error || 'No se pudo eliminar el pedido.', 'danger');

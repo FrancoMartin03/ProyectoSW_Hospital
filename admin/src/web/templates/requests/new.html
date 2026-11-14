@@ -189,8 +189,18 @@
 </div>
 
 <script>
-    const API_PEDIDOS = "{{ url_for('requests.list_requests') }}";
-    const API_CUPOS = "{{ url_for('quotas.list_quotas') }}";
+    // El decorador privado puede redirigir al login o al inicio.
+    async function fetchPrivado(url, opciones = {}) {
+        const respuesta = await fetch(url, opciones);
+        if (respuesta.redirected) {
+            window.location.assign(respuesta.url);
+            throw new Error('La sesión o los permisos no permiten continuar.');
+        }
+        return respuesta;
+    }
+
+    const API_PEDIDOS = "{{ url_for('requests_view.list_requests_private') }}";
+    const API_CUPOS = "{{ url_for('quotas_view.list_quotas_private') }}";
     const URL_LISTADO = "{{ url_for('requests_view.index') }}";
     const PEDIDO_ID = {{ pedido_id | tojson }};
     const COMIDAS = {{ tipos_comida | tojson }};
@@ -419,7 +429,7 @@
         boton.disabled = true;
         let respuesta, resultado;
         try {
-            respuesta = await fetch(url, {
+            respuesta = await fetchPrivado(url, {
                 method: metodo,
                 headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token() }}' },
                 body: JSON.stringify(datos),
@@ -461,7 +471,7 @@
         let url = `${API_CUPOS}?page=1&per_page=25`;
         if (sectorId) url += `&sector_id=${sectorId}`;
         try {
-            const respuesta = await fetch(url);
+            const respuesta = await fetchPrivado(url);
             if (!respuesta.ok) return;
             const datos = await respuesta.json();
             for (const cupo of datos.items) {
@@ -474,7 +484,7 @@
     }
 
     async function cargarPedido() {
-        const respuesta = await fetch(`${API_PEDIDOS}${PEDIDO_ID}`);
+        const respuesta = await fetchPrivado(`${API_PEDIDOS}${PEDIDO_ID}`);
         const datos = await leerRespuesta(respuesta);
         if (!respuesta.ok) {
             sePuedeGuardar = false;
@@ -514,8 +524,8 @@
             cargarCupos();
         }
         const hoy = new Date().toLocaleDateString('en-CA');
-        document.getElementById('pedido-desde').min = hoy;
-        document.getElementById('pedido-hasta').min = hoy;
+        if (!PEDIDO_ID) document.getElementById('pedido-desde').min = hoy;
+        if (!PEDIDO_ID) document.getElementById('pedido-hasta').min = hoy;
         document.getElementById('pedido-sector')?.addEventListener('change', e => cargarCupos(e.target.value));
     });
 </script>

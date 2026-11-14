@@ -2,20 +2,17 @@ from flask import Blueprint, jsonify, request, render_template, redirect, url_fo
 from src.core.services.quotaService import QuotaService
 from src.core.services.sectorService import SectorService
 from src.core.enums.tipoComida_enum import TipoComida
-from src.core.excepciones.excepciones import ForbiddenError
+from src.core.excepciones.excepciones import ForbiddenError, UnauthorizedError
+from src.core.auth import get_user_by_id
 from src.web.handlers.api_errors import registrar_errores_api
 
 from src.web.handlers.pagination import parse_page_size
-from src.web.api.decorators import (
-    token_required,
-    permission_required,
-)
+from src.web.handlers.permisos import permission_required
 from math import ceil
 
-quotas_bp = Blueprint('quotas', __name__, url_prefix='/api/quotas')
 quotas_view_bp = Blueprint('quotas_view', __name__, url_prefix='/cupos')
 
-registrar_errores_api(quotas_bp)
+registrar_errores_api(quotas_view_bp)
 
 
 def _sector_para_cupos():
@@ -34,14 +31,9 @@ def _sector_para_cupos():
 
 
 @quotas_view_bp.route('/', methods=['GET'])
+@permission_required('quota_index')
 def index():
     "Muestra la pantalla de gestión de cupos, que consume la API de cupos."
-    if 'user_id' not in session:
-        error_payload = {"error": "Usuario no autenticado.", "status": 401}
-        print(f"[API CONSOLE LOG] 401 Unauthorized: {error_payload}")
-
-        flash("Debés iniciar sesión para acceder a la gestión de cupos.", "warning")
-        return redirect(url_for('auth.login_form'))
 
     try:
         # get_sectors devuelve un diccionario paginado; los sectores vienen como SectorEntregaDTO
@@ -67,43 +59,7 @@ def index():
     return render_template('quotas/index.html', sectores=sectores, tipos_comida=tipos_comida)
 
 
-@quotas_bp.route('/<int:quota_id>', methods=['GET'])
-@token_required
-@permission_required('quota_show')
-def get_quota(quota_id):
-    """Devuelve un cupo respetando el sector del usuario autenticado."""
-    sector_usuario = _sector_para_cupos()
-    cuota = QuotaService.get_quota_by_id(quota_id, sector_usuario=sector_usuario)
-    success_payload = {'message': 'Cupo obtenido exitosamente.', 'status': 200, 'quota': cuota}
-    print(f"[API CONSOLE LOG] 200 OK: {success_payload}")
-    return jsonify(cuota), 200
-
-
-@quotas_bp.route('/', methods=['POST'])
-@token_required
-@permission_required('quota_new')
-def create_quota():
-    """Crea un nuevo cupo; los errores se resuelven con el manejador de la API."""
-    cuota = QuotaService.create_quota(request.get_json(silent=True))
-    success_payload = {'message': 'Cupo creado exitosamente.', 'status': 201, 'quota': cuota}
-    print(f"[API CONSOLE LOG] 201 Created: {success_payload}")
-    return jsonify(cuota), 201
-
-@quotas_bp.route('/<int:quota_id>', methods=['PUT'])
-@token_required
-@permission_required('quota_update')
-def update_quota(quota_id):
-    """Modifica un cupo; los errores se resuelven con el manejador de la API."""
-    cuota_actualizada = QuotaService.update_quota(quota_id, request.get_json(silent=True))
-    success_payload = {'message': 'Cupo actualizado exitosamente.', 'status': 200, 'quota': cuota_actualizada}
-    print(f"[API CONSOLE LOG] 200 OK: {success_payload}")
-    return jsonify(cuota_actualizada), 200
-
-
-@quotas_bp.route('/', methods=['GET'])
-@token_required
-@permission_required('quota_index')
-def list_quotas():
+def _listado_cupos():
     "Devuelve una lista de cupos con paginación y filtros opcionales."
 
     # Lee los filtros de la url.
@@ -145,11 +101,51 @@ def list_quotas():
     }), 200
 
 
-@quotas_bp.route('/<int:quota_id>', methods=['DELETE'])
-@token_required
+# Operaciones del template privado, protegidas por sesión y CSRF.
+
+
+def _cargar_usuario_de_sesion():
+    """Carga el usuario vigente para aplicar su sector e identidad en el servicio."""
+    user_id = session.get('user_id')
+    if user_id is None:
+        raise UnauthorizedError("Debe iniciar sesión para acceder a este recurso.")
+    usuario = get_user_by_id(user_id)
+    if usuario is None or not usuario.habilitado:
+        raise UnauthorizedError("La sesión ya no es válida.")
+    g.user = usuario
+
+
+@quotas_view_bp.route('/api/', methods=['GET'])
+@permission_required('quota_index')
+def list_quotas_private():
+    _cargar_usuario_de_sesion()
+    return _listado_cupos()
+
+
+@quotas_view_bp.route('/api/<int:quota_id>', methods=['GET'])
+@permission_required('quota_show')
+def get_quota_private(quota_id):
+    _cargar_usuario_de_sesion()
+    return jsonify(QuotaService.get_quota_by_id(quota_id, _sector_para_cupos())), 200
+
+
+@quotas_view_bp.route('/api/', methods=['POST'])
+@permission_required('quota_new')
+def create_quota_private():
+    _cargar_usuario_de_sesion()
+    return jsonify(QuotaService.create_quota(request.get_json(silent=True))), 201
+
+
+@quotas_view_bp.route('/api/<int:quota_id>', methods=['PUT'])
+@permission_required('quota_update')
+def update_quota_private(quota_id):
+    _cargar_usuario_de_sesion()
+    return jsonify(QuotaService.update_quota(quota_id, request.get_json(silent=True))), 200
+
+
+@quotas_view_bp.route('/api/<int:quota_id>', methods=['DELETE'])
 @permission_required('quota_destroy')
-def delete_quota(quota_id):
-    """Elimina un cupo existente; el manejador común procesa los errores."""
+def delete_quota_private(quota_id):
+    _cargar_usuario_de_sesion()
     QuotaService.delete_quota(quota_id)
-    print("[API CONSOLE LOG] 204 No Content: {'message': 'Cupo eliminado exitosamente.', 'status': 204}")
     return '', 204

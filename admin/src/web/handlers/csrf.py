@@ -2,7 +2,7 @@ import secrets
 
 from flask import abort, request, session
 
-API_BLUEPRINTS = {"auth_api", "authorizations_api", "general_settings_api", "health", "personnel_api", "sector_api", "summary_api"}
+API_BLUEPRINTS = {"auth_api", "authorizations_api", "general_settings_api", "health", "personnel_api", "sector_api", "summary_api", "quotas_api", "requests_api"}
 
 
 def csrf_token():

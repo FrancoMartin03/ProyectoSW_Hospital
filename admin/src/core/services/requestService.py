@@ -311,40 +311,49 @@ class RequestService:
 
 
     @staticmethod
-    def update_request(request_id, data, sector_usuario ):
-        """Reemplaza las personas de un pedido confirmado del sector del usuario."""
-        #1. Busco el pedido; si no existe informo el error de dominio.
-        pedido = db.session.get(Pedido, request_id)
-
+    def _lock_request(request_id):
+        """Busca y bloquea el pedido hasta el commit o rollback de la operación."""
+        pedido = db.session.scalar(
+            select(Pedido)
+            .where(Pedido.pedido_id == request_id)
+            .with_for_update()
+        )
         if pedido is None:
             raise NotFoundError("Pedido no encontrado.")
+        return pedido
 
-        #2. Solo el sector dueño puede editarlo (403).
-        if sector_usuario is not None and sector_usuario != pedido.sector_id:
-            raise ForbiddenError("No tiene permisos para acceder a este pedido")
-
-        #3. Solo se edita si está CONFIRMADO: autorizado o rechazado ya no se toca (409).
-        if pedido.estado != EstadoPedido.CONFIRMADO:
-            raise ConflictError("El pedido ya fue autorizado o rechazado")
-        #   Tampoco se edita un pedido de un día que ya pasó (hoy sí se puede).
-        if pedido.Fecha < date.today():
-            raise ValidationError("No se puede modificar un pedido de un día que ya pasó.")
-
-        data, errores = validar_actualizar_pedido(data)
-        if errores:
-            raise ValidationError("Datos inválidos.", campos=errores)
-
-        # Solo se edita el detalle: cada pedido es de un sector y una fecha,
-        # y la periodicidad solo sirve al crear (no se guarda en el pedido).
-        detalle = data.get('detalle')
-
-        #4. Valido todo ANTES de tocar la base, así si algo falla no hay nada que deshacer.
-        todos_los_dnis = {dni for item in detalle for dni in item["personas"]}
-        personas_validadas = RequestService._validar_personas(todos_los_dnis, pedido.sector_id)
-        #5. Recalculo Regular/Excepción con el cupo actual del sector (lo pide la consigna al modificar).
-        condiciones = RequestService._calcular_condiciones(detalle, pedido.sector_id)
-
+    @staticmethod
+    def update_request(request_id, data, sector_usuario ):
+        """Reemplaza las personas de un pedido confirmado del sector del usuario."""
         try:
+            # Busca y bloquea el pedido antes de comprobar su estado.
+            pedido = RequestService._lock_request(request_id)
+
+            #2. Solo el sector dueño puede editarlo (403).
+            if sector_usuario is not None and sector_usuario != pedido.sector_id:
+                raise ForbiddenError("No tiene permisos para acceder a este pedido")
+
+            #3. Solo se edita si está CONFIRMADO: autorizado o rechazado ya no se toca (409).
+            if pedido.estado != EstadoPedido.CONFIRMADO:
+                raise ConflictError("El pedido ya fue autorizado o rechazado")
+            #   Tampoco se edita un pedido de un día que ya pasó (hoy sí se puede).
+            if pedido.Fecha < today_local():
+                raise ValidationError("No se puede modificar un pedido de un día que ya pasó.")
+
+            data, errores = validar_actualizar_pedido(data)
+            if errores:
+                raise ValidationError("Datos inválidos.", campos=errores)
+
+            # Solo se edita el detalle: cada pedido es de un sector y una fecha,
+            # y la periodicidad solo sirve al crear (no se guarda en el pedido).
+            detalle = data.get('detalle')
+
+            # Valido el detalle antes de modificar las solicitudes.
+            todos_los_dnis = {dni for item in detalle for dni in item["personas"]}
+            personas_validadas = RequestService._validar_personas(todos_los_dnis, pedido.sector_id)
+            #5. Recalculo Regular/Excepción con el cupo actual del sector (lo pide la consigna al modificar).
+            condiciones = RequestService._calcular_condiciones(detalle, pedido.sector_id)
+
             menus = RequestService._buscar_menus(detalle, personas_validadas, pedido.usuario_id)
             # Borro las solicitudes viejas. El flush manda los DELETE a la base antes que los
             #   INSERT de las nuevas; si no, la misma persona chocaría con el UniqueConstraint.
@@ -386,21 +395,18 @@ class RequestService:
     @staticmethod
     def delete_request(request_id, sector_usuario):
         """Elimina un pedido confirmado del sector del usuario, junto con sus solicitudes."""
-        #1. Busco el pedido; si no existe informo el error de dominio.
-        pedido = db.session.get(Pedido, request_id)
-
-        if pedido is None:
-            raise NotFoundError("Pedido no encontrado.")
-
-        #2. Solo el sector dueño puede eliminarlo (403).
-        if sector_usuario is not None and sector_usuario != pedido.sector_id:
-            raise ForbiddenError("No tiene permisos para acceder a este pedido")
-
-        #3. Solo se elimina si está CONFIRMADO: los revisados por Alimentación se conservan (409).
-        if pedido.estado != EstadoPedido.CONFIRMADO:
-            raise ConflictError("El pedido ya fue autorizado o rechazado")
-
         try:
+            # Busca y bloquea el pedido antes de comprobar su estado.
+            pedido = RequestService._lock_request(request_id)
+
+            #2. Solo el sector dueño puede eliminarlo (403).
+            if sector_usuario is not None and sector_usuario != pedido.sector_id:
+                raise ForbiddenError("No tiene permisos para acceder a este pedido")
+
+            #3. Solo se elimina si está CONFIRMADO: los revisados por Alimentación se conservan (409).
+            if pedido.estado != EstadoPedido.CONFIRMADO:
+                raise ConflictError("El pedido ya fue autorizado o rechazado")
+
             #4. Primero las solicitudes y después el pedido: las solicitudes apuntan al pedido
             #   con una clave foránea, así que no puede quedar ninguna "huérfana".
             for solicitud in pedido.solicitudes:

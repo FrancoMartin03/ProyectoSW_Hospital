@@ -119,11 +119,9 @@ def create_app(env_name='production', env=None, **kwargs):
     app.register_blueprint(delivery_bp)
     from src.web.controllers.authorizedMealsController import meals_bp
     app.register_blueprint(meals_bp)
-    from src.web.controllers.requestController import requests_bp, requests_view_bp
-    app.register_blueprint(requests_bp)
+    from src.web.controllers.requestController import requests_view_bp
     app.register_blueprint(requests_view_bp)
-    from src.web.controllers.quotaController import quotas_bp, quotas_view_bp
-    app.register_blueprint(quotas_bp)
+    from src.web.controllers.quotaController import quotas_view_bp
     app.register_blueprint(quotas_view_bp)
     from src.web.controllers.summaryController import summary_bp         
     app.register_blueprint(summary_bp)
@@ -133,6 +131,10 @@ def create_app(env_name='production', env=None, **kwargs):
     app.register_blueprint(generalSettings_bp)
 
     # Blueprints de la API
+    from src.web.api.api_quotas import quotas_api_bp
+    app.register_blueprint(quotas_api_bp)
+    from src.web.api.api_requests import requests_api_bp
+    app.register_blueprint(requests_api_bp)
     from src.web.api.auth import auth_api_bp
     app.register_blueprint(auth_api_bp)
     from src.web.api.api_personnel import personnel_api_bp
