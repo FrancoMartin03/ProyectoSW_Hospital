@@ -2,7 +2,7 @@ from flask import Blueprint, request, session, jsonify, render_template, redirec
 from src.core.services.personnelService import PersonnelService
 from src.core.services.userService import UserService
 from src.core.excepciones.excepciones import AppError
-from web.handlers.permisos import permission_required
+from src.web.handlers.permisos import permission_required
 
 personnel_bp = Blueprint('personnel', __name__, url_prefix='/api/admin/personnel')
 

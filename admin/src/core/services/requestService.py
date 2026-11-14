@@ -7,9 +7,10 @@ from src.core.modelos.solicitudes.menu import Menu
 from src.core.modelos.solicitudes.tipoMenu import TipoMenu
 from src.core.DTOs.pedido_dto import PedidoDTO, PedidoDetalleDTO, PedidoListadoDTO
 from src.core.modelos.pedidos.pedido import EstadoPedido
-from src.core.exceptions import AlreadyAuthorizedError, ForbiddenSectorError, DuplicatedRequestError
-from src.core.enums.tipoComida_enum import TipoComida as TipoComidaEnum
-from src.core.enums.tipoMenu_enum import TipoMenuEnum
+from src.core.excepciones.excepciones import ForbiddenError, ConflictError, ValidationError, NotFoundError
+from src.core.validators.requestValidator import (
+    validar_crear_pedido, validar_actualizar_pedido, validar_filtros_pedidos,
+)
 from src.core.enums.periodicidad_enum import Periodicidad
 from src.core.modelos.cuotas.cuota import Cuota
 from src.core.enums.solicitud_enum import CondicionSolicitud
@@ -18,10 +19,11 @@ from src.core.enums.solicitud_enum import CondicionSolicitud
 
 from datetime import date, timedelta
 
-import calendar
 
-from sqlalchemy import select, true
+from sqlalchemy import select
 from sqlalchemy.sql import func
+from sqlalchemy.exc import IntegrityError
+from src.core.utils.time import today_local
 
 class RequestService:
 
@@ -30,8 +32,9 @@ class RequestService:
     def get_paginated_requests(sector_usuario, page=1, per_page=25, filters=None):
         """Lista los pedidos del sector del usuario, con filtros opcionales y paginado."""
 
-        if filters is None:
-            filters = {}
+        filters, errores = validar_filtros_pedidos({} if filters is None else filters)
+        if errores:
+            raise ValidationError("Filtros inválidos.", campos=errores)
 
         #1. Consulta por todos los pedidos.
         consulta = select(Pedido)
@@ -64,19 +67,13 @@ class RequestService:
                 .join(TipoMenu, TipoMenu.tipo_menu_id == SolicitudComida.tipoMenu_id).distinct()
             )
             if tipo_comida:
-                if tipo_comida not in [e.value for e in TipoComidaEnum]:
-                    raise ValueError("Tipo de comida no válido")
                 consulta = consulta.where(Menu.tipoComida == tipo_comida)
             if tipo_menu:
-                if tipo_menu not in [e.value for e in TipoMenuEnum]:
-                    raise ValueError("Tipo de menu no válido")
                 consulta = consulta.where(TipoMenu.tipo== tipo_menu)
 
         #6. Filtra por estado si es que hay.
         estado = filters.get('estado')
         if estado:
-            if estado not in [e.value for e in EstadoPedido]:
-                raise ValueError("Estado no válido")
             consulta = consulta.where(Pedido.estado == estado)
 
         #7. Ordeno por fecha de creación descendente.
@@ -94,95 +91,41 @@ class RequestService:
         return [PedidoListadoDTO.from_entity(p) for p in pedidos], total
 
     @staticmethod
-    def sumar_mes(fecha, semana, dia_semana):
-        """Devuelve el mismo día de la semana en la misma semana del mes siguiente (ej: 2.º martes)."""
-        #1. Calculo el mes y año siguientes (diciembre pasa a enero del año que viene).
-        mes = fecha.month
-        year = fecha.year
-        if fecha.month == 12:
-            mes = 1
-            year = fecha.year + 1
-        else:
-            mes = fecha.month + 1
-        
-        #2. monthrange devuelve en qué día de la semana arranca el mes y cuántos días tiene.
-        primer_dia_semana, dia_del_mes = calendar.monthrange(year, mes)
+    def _generar_fechas(periodicidad, desde, hasta=None, excluir_fechas=None):
+        """Genera cada día del rango excepto los excluidos, con datos ya validados."""
+        # La periodicidad identifica la selección de la interfaz; no salta días.
+        if periodicidad not in {p.value for p in Periodicidad}:
+            raise ValidationError("Periodicidad no válida")
 
-        #3. Primer día del mes que cae en dia_semana, y le sumo las semanas que correspondan.
-        dia = 1 + (dia_semana - primer_dia_semana) % 7 + (semana - 1) * 7
-
-        #4. Si el mes siguiente no tiene esa 5.ª semana (ej: no hay 5.º martes), uso la última.
-        if dia > dia_del_mes:
-            dia -= 7
-
-        return  date(year, mes, dia)
-         
-        
-
-    @staticmethod
-    def _generar_fechas(periodicidad, desde, hasta=None):
-        """Genera las fechas en las que hay que crear un pedido, según la periodicidad."""
-        #1. Sin fecha de fin, el pedido es de un solo día.
-        if hasta is None:
-            hasta = desde
+        # Sin fecha final, se solicita únicamente la fecha inicial.
+        hasta = hasta or desde
         if hasta < desde:
-            raise ValueError("La fecha de fin debe ser mayor que la fecha de inicio")
-        if periodicidad not in [e.value for e in Periodicidad]:
-            raise ValueError("Periodicidad no válida")
-        
-        
-        fechas = []
+            raise ValidationError("La fecha de fin debe ser mayor que la fecha de inicio")
 
-        #2. Avanzo desde "desde" hasta "hasta" según la periodicidad:
-        #   diario de a 1 día, semanal de a 7 días, mensual al mismo día de la semana del mes siguiente.
-        if periodicidad == Periodicidad.DIARIO:
-            actual = desde
-            while actual <= hasta:
-                fechas.append(actual)
-                actual += timedelta(days=1)
-        elif periodicidad == Periodicidad.SEMANAL:
-            actual = desde
-            while actual <= hasta:
-                fechas.append(actual)
-                actual += timedelta(weeks=1)
-        elif periodicidad == Periodicidad.MENSUAL:
-            # Se repite el mismo día de la semana (ej: 2.º martes) y no el mismo número de día,
-            # que podría caer en fin de semana. De la fecha inicial saco esa semana y ese día.
-            semana = (desde.day - 1) // 7 + 1
-            dia_semana = desde.weekday()
-            actual = desde
-            while actual <= hasta:
-                fechas.append(actual)
-                actual = RequestService.sumar_mes(actual, semana, dia_semana)
+        # Las exclusiones llegan como textos ISO normalizados por el validator.
+        excluidas = {date.fromisoformat(fecha) for fecha in (excluir_fechas or [])}
+        cantidad_dias = (hasta - desde).days + 1
+        fechas = [
+            desde + timedelta(days=posicion)
+            for posicion in range(cantidad_dias)
+            if desde + timedelta(days=posicion) not in excluidas
+        ]
+        if not fechas:
+            raise ValidationError(
+                "Debe quedar al menos un día seleccionado.",
+                campos={"excluir_fechas": "Debe quedar al menos un día seleccionado."},
+            )
 
+        # Solo se comprueban los días seleccionados, usando la fecha de Argentina.
+        hoy = today_local()
+        pasadas = [fecha.isoformat() for fecha in fechas if fecha < hoy]
+        if pasadas:
+            raise ValidationError(
+                "No se pueden crear pedidos para fechas pasadas.",
+                campos={"desde": "La selección incluye fechas pasadas."},
+                detalle={"fechas": pasadas},
+            )
         return fechas
-
-    @staticmethod
-    def _validar_detalle(detalle):
-        """Valida el detalle de comidas y devuelve todos los DNIs incluidos, sin repetir."""
-        comidas_vistas = set()
-        todos_los_dnis = set()
-
-        #1. Recorro cada comida del detalle y valido su formato.
-        for item in detalle:
-            tipo_comida = item.get('tipoComida')
-            personas = item.get('personas')
-
-            if tipo_comida not in [e.value for e in TipoComidaEnum]:
-                raise ValueError("Tipo de comida no válido.")
-            if tipo_comida in comidas_vistas:
-                raise ValueError("Tipo de comida repetido.")
-            if personas is None or len(personas) <= 0:
-                raise ValueError("El número de personas es requerido y debe ser mayor a 0.")
-            if len(set(personas)) != len(personas):
-                raise ValueError("Hay DNIS repetidos en la misma comida.")
-
-            #2. Guardo la comida para detectar repetidas y junto los DNIs de todas las comidas.
-            #   Es un set para buscar cada persona una sola vez, aunque esté en varias comidas.
-            comidas_vistas.add(tipo_comida)
-            todos_los_dnis.update(personas)
-
-        return todos_los_dnis
 
     @staticmethod
     def _validar_personas(dnis, sector_usuario):
@@ -194,13 +137,13 @@ class RequestService:
             persona = db.session.get(Persona, dni)
 
             if persona is None:
-                raise ValueError(f"La persona con DNI {dni} no existe.")
+                raise ValidationError(f"La persona con DNI {dni} no existe.")
             if not persona.activo:
-                raise ValueError(f"La persona con DNI {dni} no está activa.")
+                raise ValidationError(f"La persona con DNI {dni} no está activa.")
             #2. Los Residentes rotan entre sectores, así que la consigna permite incluirlos en
             #   pedidos de cualquier sector. El resto tiene que ser del sector del Jefe.
             if persona.tipo.TipoPersona != "Residente" and persona.sector_id != sector_usuario:
-                raise ValueError(f"La persona con DNI {dni} no pertenece al sector.")
+                raise ValidationError(f"La persona con DNI {dni} no pertenece al sector.")
 
             personas_validadas[dni] = persona
 
@@ -208,20 +151,23 @@ class RequestService:
 
     @staticmethod
     def _verificar_fechas_libres(sector_usuario, fechas):
-        """Verifica que el sector no tenga ya un pedido en ninguna de las fechas."""
-        #1. Busco pedidos del sector en cualquiera de las fechas a crear.
-        consulta = select(Pedido).where(
-            Pedido.sector_id == sector_usuario,
-            Pedido.Fecha.in_(fechas)
+        """Rechaza la carga si algún día seleccionado ya tiene pedido en el sector."""
+        consulta = (
+            select(Pedido)
+            .where(Pedido.sector_id == sector_usuario, Pedido.Fecha.in_(fechas))
+            .order_by(Pedido.Fecha, Pedido.pedido_id)
         )
-
         pedidos_repetidos = db.session.scalars(consulta).all()
-
-        #2. Hay un único pedido por sector y fecha: si una sola fecha está ocupada no se crea
-        #   ninguna, e informo todas las repetidas juntas en el mensaje.
         if pedidos_repetidos:
-            fechas_repetidas = ", ".join(str(p.Fecha) for p in pedidos_repetidos)
-            raise DuplicatedRequestError(f"Ya existe un pedido para el mismo sector en las fechas: {fechas_repetidas}.")
+            # El calendario recibe la fecha y el ID necesario para abrir cada pedido.
+            conflictos = [
+                {"fecha": pedido.Fecha.isoformat(), "request_id": pedido.pedido_id}
+                for pedido in pedidos_repetidos
+            ]
+            raise ConflictError(
+                "Ya existe un pedido para el sector en alguna fecha seleccionada.",
+                detalle={"fechas": conflictos},
+            )
 
     @staticmethod
     def _buscar_menus(detalle, personas_validadas, usuario_id):
@@ -277,20 +223,17 @@ class RequestService:
 
     @staticmethod
     def create_request(data, sector_usuario, usuario_id):
-        """Crea un pedido por cada fecha de la periodicidad, todos con el mismo detalle."""
+        """Crea un pedido por día seleccionado, sin registrar una carga parcial."""
 
-        #1. Leo los datos del request y valido que estén los obligatorios.
+        data, errores = validar_crear_pedido(data)
+        if errores:
+            raise ValidationError("Datos inválidos.", campos=errores)
+
+        #1. Leo los datos que ya normalizó y validó el validator.
         periodicidad = data.get('periodicidad')
         desde = data.get('desde')
         hasta = data.get('hasta')
         detalle = data.get('detalle')
-
-        if periodicidad not in [e.value for e in Periodicidad] or periodicidad is None:
-            raise ValueError("Periodicidad no válida.")
-        if desde is None:
-            raise ValueError("La fecha de inicio es requerida.")
-        if not detalle:
-            raise ValueError("El detalle de comida es requerido.")
 
         #2. Las fechas llegan como texto "AAAA-MM-DD": las paso a date.
         desde = date.fromisoformat(desde)
@@ -299,8 +242,10 @@ class RequestService:
 
         #3. Hago TODAS las validaciones antes de escribir en la base: si algo falla,
         #   no queda ningún pedido creado a medias.
-        todos_los_dnis = RequestService._validar_detalle(detalle)
-        fechas = RequestService._generar_fechas(periodicidad, desde, hasta)
+        todos_los_dnis = {dni for item in detalle for dni in item["personas"]}
+        fechas = RequestService._generar_fechas(
+            periodicidad, desde, hasta, data["excluir_fechas"]
+        )
         personas_validadas = RequestService._validar_personas(todos_los_dnis, sector_usuario)
         RequestService._verificar_fechas_libres(sector_usuario, fechas)
         condiciones = RequestService._calcular_condiciones(detalle, sector_usuario)
@@ -329,6 +274,16 @@ class RequestService:
 
             #5. Un solo commit para todos los pedidos: se guardan todos o ninguno.
             db.session.commit()
+        except IntegrityError as error:
+            # Si otro usuario ocupó una fecha tras la consulta, se deshace toda la carga.
+            db.session.rollback()
+            origen = error.orig
+            tabla = getattr(getattr(origen, "diag", None), "table_name", None)
+            if getattr(origen, "sqlstate", None) == "23505" and tabla == "pedido":
+                # Después del rollback ya se puede consultar el pedido que ganó la carrera.
+                RequestService._verificar_fechas_libres(sector_usuario, fechas)
+            # No se ocultan otras restricciones de integridad como si fueran duplicados.
+            raise
         except Exception:
             #6. Si algo falla al guardar, rollback: no queda ningún pedido a medias.
             db.session.rollback()
@@ -339,16 +294,16 @@ class RequestService:
 
     @staticmethod
     def get_request_by_id(request_id, sector_usuario):
-        """Devuelve el detalle de un pedido del sector del usuario, o None si no existe."""
-        #1. Busco el pedido. Si no existe devuelvo None: el service no sabe de HTTP.
+        """Devuelve el detalle o lanza NotFoundError/ForbiddenError."""
+        #1. Busco el pedido; si no existe informo el error de dominio.
         pedido = db.session.get(Pedido, request_id)
         
         if pedido is None:
-            return None
+            raise NotFoundError("Pedido no encontrado.")
 
         #2. Un Jefe solo puede ver pedidos de su sector (403).
         if sector_usuario is not None and sector_usuario != pedido.sector_id:
-            raise ForbiddenSectorError("No tiene permisos para acceder a este pedido")
+            raise ForbiddenError("No tiene permisos para acceder a este pedido")
             
 
         return PedidoDetalleDTO.from_entity(pedido) 
@@ -356,36 +311,49 @@ class RequestService:
 
 
     @staticmethod
+    def _lock_request(request_id):
+        """Busca y bloquea el pedido hasta el commit o rollback de la operación."""
+        pedido = db.session.scalar(
+            select(Pedido)
+            .where(Pedido.pedido_id == request_id)
+            .with_for_update()
+        )
+        if pedido is None:
+            raise NotFoundError("Pedido no encontrado.")
+        return pedido
+
+    @staticmethod
     def update_request(request_id, data, sector_usuario ):
         """Reemplaza las personas de un pedido confirmado del sector del usuario."""
-        #1. Busco el pedido. Si no existe devuelvo None (404 en el controller).
-        pedido = db.session.get(Pedido, request_id)
-
-        if pedido is None:
-            return None
-
-        #2. Solo el sector dueño puede editarlo (403).
-        if sector_usuario is not None and sector_usuario != pedido.sector_id:
-            raise ForbiddenSectorError("No tiene permisos para acceder a este pedido")
-
-        #3. Solo se edita si está CONFIRMADO: autorizado o rechazado ya no se toca (409).
-        if pedido.estado != EstadoPedido.CONFIRMADO:
-            raise AlreadyAuthorizedError("El pedido ya fue autorizado o rechazado")
-
-        # Solo se edita el detalle: cada pedido es de un sector y una fecha,
-        # y la periodicidad solo sirve al crear (no se guarda en el pedido).
-        detalle = data.get('detalle')
-
-        if not detalle:
-            raise ValueError("El detalle de comida es requerido.")
-
-        #4. Valido todo ANTES de tocar la base, así si algo falla no hay nada que deshacer.
-        todos_los_dnis = RequestService._validar_detalle(detalle)
-        personas_validadas = RequestService._validar_personas(todos_los_dnis, pedido.sector_id)
-        #5. Recalculo Regular/Excepción con el cupo actual del sector (lo pide la consigna al modificar).
-        condiciones = RequestService._calcular_condiciones(detalle, pedido.sector_id)
-
         try:
+            # Busca y bloquea el pedido antes de comprobar su estado.
+            pedido = RequestService._lock_request(request_id)
+
+            #2. Solo el sector dueño puede editarlo (403).
+            if sector_usuario is not None and sector_usuario != pedido.sector_id:
+                raise ForbiddenError("No tiene permisos para acceder a este pedido")
+
+            #3. Solo se edita si está CONFIRMADO: autorizado o rechazado ya no se toca (409).
+            if pedido.estado != EstadoPedido.CONFIRMADO:
+                raise ConflictError("El pedido ya fue autorizado o rechazado")
+            #   Tampoco se edita un pedido de un día que ya pasó (hoy sí se puede).
+            if pedido.Fecha < today_local():
+                raise ValidationError("No se puede modificar un pedido de un día que ya pasó.")
+
+            data, errores = validar_actualizar_pedido(data)
+            if errores:
+                raise ValidationError("Datos inválidos.", campos=errores)
+
+            # Solo se edita el detalle: cada pedido es de un sector y una fecha,
+            # y la periodicidad solo sirve al crear (no se guarda en el pedido).
+            detalle = data.get('detalle')
+
+            # Valido el detalle antes de modificar las solicitudes.
+            todos_los_dnis = {dni for item in detalle for dni in item["personas"]}
+            personas_validadas = RequestService._validar_personas(todos_los_dnis, pedido.sector_id)
+            #5. Recalculo Regular/Excepción con el cupo actual del sector (lo pide la consigna al modificar).
+            condiciones = RequestService._calcular_condiciones(detalle, pedido.sector_id)
+
             menus = RequestService._buscar_menus(detalle, personas_validadas, pedido.usuario_id)
             # Borro las solicitudes viejas. El flush manda los DELETE a la base antes que los
             #   INSERT de las nuevas; si no, la misma persona chocaría con el UniqueConstraint.
@@ -427,21 +395,18 @@ class RequestService:
     @staticmethod
     def delete_request(request_id, sector_usuario):
         """Elimina un pedido confirmado del sector del usuario, junto con sus solicitudes."""
-        #1. Busco el pedido. Si no existe devuelvo None (404 en el controller).
-        pedido = db.session.get(Pedido, request_id)
-
-        if pedido is None:
-            return None
-
-        #2. Solo el sector dueño puede eliminarlo (403).
-        if sector_usuario is not None and sector_usuario != pedido.sector_id:
-            raise ForbiddenSectorError("No tiene permisos para acceder a este pedido")
-
-        #3. Solo se elimina si está CONFIRMADO: los revisados por Alimentación se conservan (409).
-        if pedido.estado != EstadoPedido.CONFIRMADO:
-            raise AlreadyAuthorizedError("El pedido ya fue autorizado o rechazado")
-
         try:
+            # Busca y bloquea el pedido antes de comprobar su estado.
+            pedido = RequestService._lock_request(request_id)
+
+            #2. Solo el sector dueño puede eliminarlo (403).
+            if sector_usuario is not None and sector_usuario != pedido.sector_id:
+                raise ForbiddenError("No tiene permisos para acceder a este pedido")
+
+            #3. Solo se elimina si está CONFIRMADO: los revisados por Alimentación se conservan (409).
+            if pedido.estado != EstadoPedido.CONFIRMADO:
+                raise ConflictError("El pedido ya fue autorizado o rechazado")
+
             #4. Primero las solicitudes y después el pedido: las solicitudes apuntan al pedido
             #   con una clave foránea, así que no puede quedar ninguna "huérfana".
             for solicitud in pedido.solicitudes:

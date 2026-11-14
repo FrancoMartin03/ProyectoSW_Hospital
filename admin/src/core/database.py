@@ -21,13 +21,13 @@ def load_models():
     from src.core.modelos.pedidos.pedido import Pedido
     from src.core.modelos.cuotas.cuota import Cuota
     from src.core.modelos.autorizaciones.autorizacion import Autorizacion
-    from src.core.modelos.autorizaciones.historialAutorizacion import HistorialAutorizacion
     from src.core.modelos.entregas.entrega import Entrega
     from src.core.modelos.personas.persona import Persona
     from src.core.modelos.personas.tipoPersona import TipoPersona
     from src.core.modelos.solicitudes.solicitudComida import SolicitudComida
     from src.core.modelos.solicitudes.menu import Menu
     from src.core.modelos.solicitudes.tipoMenu import TipoMenu
+    from src.core.modelos.autorizaciones.historialAutorizacion import HistorialAutorizacion
     from src.core.auth.revoked_token import RevokedToken
 
 def reset_db():

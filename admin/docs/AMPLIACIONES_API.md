@@ -6,8 +6,8 @@ Lo que cambia respecto de la Etapa 1. Aclaramos qué decidimos nosotros.
 - Fechas `AAAA-MM-DD`. Fechas con hora en ISO 8601, con microsegundos y zona horaria.
 - "Hoy" lo calcula el servidor con la hora de Argentina.
 - Paginación con `page` y `per_page` (máximo 25).
-- Todo pide `Authorization: Bearer` salvo login, Google, refresh y `/api/health`. El 401 va primero. Pedidos y entregas siguen usando la sesión de la app privada.
-- En auth, autorizaciones, residentes y catálogos decidimos usar un solo formato de error:
+- Todo pide `Authorization: Bearer` salvo login, Google, refresh y `/api/health`. El 401 va primero. Las entregas siguen usando la sesión de la app privada. Pedidos y cupos usan JWT en la API y conservan rutas separadas con sesión y CSRF para sus pantallas privadas.
+- En auth, autorizaciones, residentes, catálogos, pedidos y cupos decidimos usar un solo formato de error:
   ```json
   {"status": 409, "error": "mensaje", "campos": {"campo": "mensaje"}, "detalle": {}}
   ```
@@ -127,6 +127,50 @@ Lo que cambia respecto de la Etapa 1. Aclaramos qué decidimos nosotros.
   - 400 si hay fechas pasadas o inválidas, un DNI mal formado o no existe el sector Residentes.
   - 409 si otra generación se guardó al mismo tiempo.
 
+## GET /api/requests/ (cambio)
+- **Rol(es):** Jefe de Servicio (su sector) y Administrador. Permiso `request_index`.
+- **Errores:** 400 si las fechas, el rango o los filtros son inválidos.
+
+## GET /api/requests/{id} (cambio)
+- **Rol(es):** Jefe de Servicio (su sector) y Administrador. Permiso `request_show`.
+- **Salida (200):** agrega `motivo_rechazo`, que puede ser `null`. La condición de una solicitud también puede ser `null` para almuerzos de residentes.
+
+## POST /api/requests/ (cambio)
+- **Rol(es):** Jefe de Servicio (su sector) y Administrador. Permiso `request_new`.
+- **Entrada:** agrega `excluir_fechas`, lista opcional de fechas dentro de `desde` y `hasta`. No admite repetidos ni excluir todo el período.
+- **Reglas de negocio:**
+  - Las cargas diarias, semanales y mensuales crean un pedido por cada día del rango, salvo las exclusiones. Sin `hasta`, se crea para un solo día.
+  - Las primeras personas de cada comida, hasta llenar el cupo, quedan como Regular y el resto como Excepción.
+  - Si alguna fecha seleccionada ya tiene pedido, no se guarda ninguna fecha de la carga (decisión nuestra).
+- **Errores:** 400 si los datos son inválidos o se seleccionan fechas pasadas; 404 si el sector indicado no existe; 409 si hay pedidos existentes, con `detalle.fechas` que incluye `fecha` y `request_id` de cada conflicto.
+
+## PUT /api/requests/{id} (cambio)
+- **Rol(es):** Jefe de Servicio (su sector) y Administrador. Permiso `request_update`.
+- **Errores:** 400 si los datos del pedido son inválidos.
+
+## DELETE /api/requests/{id} (cambio)
+- **Rol(es):** Jefe de Servicio (su sector) y Administrador. Permiso `request_destroy`.
+
+## GET /api/quotas/ (cambio)
+- **Rol(es):** Administrador, Servicio de Alimentación, Jefe de Servicio (su sector) y Sector Comedor. Permiso `quota_index`.
+- **Salida (200):** agrega `pages`, cantidad total de páginas, con mínimo 1 aunque no haya cupos.
+
+## GET /api/quotas/{id} (cambio)
+- **Rol(es):** Administrador, Servicio de Alimentación, Jefe de Servicio (su sector) y Sector Comedor. Permiso `quota_show`.
+
+## POST /api/quotas/ (cambio)
+- **Rol(es):** Administrador y Servicio de Alimentación. Permiso `quota_new`.
+- **Reglas de negocio:** no se permiten cupos para el sector Residentes.
+- **Errores:** 400 si los datos o el sector son inválidos; 409 si ya existe un cupo para ese sector y comida (antes 400).
+
+## PUT /api/quotas/{id} (cambio)
+- **Rol(es):** Administrador y Servicio de Alimentación. Permiso `quota_update`.
+- **Reglas de negocio:** se permite reducir el cupo sin cambiar las condiciones de solicitudes existentes. No se permiten cupos para Residentes.
+- **Errores:** 400 si los datos o el sector son inválidos; 409 si se repite sector y comida (antes 400).
+
+## DELETE /api/quotas/{id} (cambio)
+- **Rol(es):** Administrador y Servicio de Alimentación. Permiso `quota_destroy`.
+
 ## GET /api/menu-types y GET /api/personnel-types
 - **Rol(es):** todos los roles.
 - **Entrada:** nada.
@@ -142,11 +186,6 @@ Lo que cambia respecto de la Etapa 1. Aclaramos qué decidimos nosotros.
 - **Rol(es):** Administrador, Jefe de Servicio y Servicio de Alimentación.
 - **Entrada:** se filtra por `sector_id`. El listado no usa el parámetro `fecha`.
 - **Reglas de negocio:** cada persona tiene su sector actual (`sector_id`) en vez de una asignación vigente.
-
-## POST /api/requests (cambio)
-- **Rol(es):** Jefe de Servicio (y Administrador).
-- **Reglas de negocio:** las primeras personas de cada comida, hasta llenar el cupo, quedan como Regular y el resto como Excepción.
-- **Errores:** 409 si el sector ya tiene un pedido en alguna de las fechas.
 
 ## POST /api/deliveries (cambio)
 - **Rol(es):** Sector Comedor y Servicio de Alimentación (y Administrador).

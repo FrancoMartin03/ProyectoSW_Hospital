@@ -1,14 +1,14 @@
 from http import HTTPStatus
-from web.handlers.csv import responder_csv
+from src.web.handlers.csv import responder_csv
 from flask import Blueprint, jsonify, request, g
 
-from core.services.summaryService import SummaryService
-from core.services.sectorService import SectorService
-from core.services.generalSettingsService import generalSettingsService
-from core.excepciones.excepciones import ValidationError
-from web.handlers.pagination import parse_page_size
-from web.handlers.excel import responder_xlsx
-from web.handlers.pdf import responder_pdf
+from src.core.services.summaryService import SummaryService
+from src.core.services.sectorService import SectorService
+from src.core.services.generalSettingsService import generalSettingsService
+from src.core.excepciones.excepciones import ValidationError
+from src.web.handlers.pagination import parse_page_size
+from src.web.handlers.excel import responder_xlsx
+from src.web.handlers.pdf import responder_pdf
 
 from .decorators import token_required, error_response, permission_required
 

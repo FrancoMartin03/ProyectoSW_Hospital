@@ -10,8 +10,8 @@ from src.core.services.deliveryService import (
 )
 from src.core.DTOs.delivery_dto import RegistrarEntregasDTO, PersonaEntregaDTO
 from src.core.enums.tipoComida_enum import TipoComida
-from web.handlers.permisos import permission_required
-from web.handlers.pagination import parse_page_size
+from src.web.handlers.permisos import permission_required
+from src.web.handlers.pagination import parse_page_size
 
 delivery_bp = Blueprint('deliveries', __name__, url_prefix='/api/deliveries')
 

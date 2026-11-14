@@ -133,7 +133,17 @@
 </div>
 
 <script>
-    const API_CUPOS = "{{ url_for('quotas.list_quotas') }}";
+    // El decorador privado puede redirigir al login o al inicio.
+    async function fetchPrivado(url, opciones = {}) {
+        const respuesta = await fetch(url, opciones);
+        if (respuesta.redirected) {
+            window.location.assign(respuesta.url);
+            throw new Error('La sesión o los permisos no permiten continuar.');
+        }
+        return respuesta;
+    }
+
+    const API_CUPOS = "{{ url_for('quotas_view.list_quotas_private') }}";
     const SECTORES = {{ sectores | tojson }};
     const nombreSector = id => (SECTORES.find(s => s.id === id) || {}).nombre || `#${id}`;
 
@@ -164,7 +174,7 @@
         if (comida) params.append('tipo_comida', comida);
         params.append('sort', sort);
 
-        const respuesta = await fetch(`${API_CUPOS}?${params}`);
+        const respuesta = await fetchPrivado(`${API_CUPOS}?${params}`);
         const datos = await respuesta.json();
         if (!respuesta.ok) {
             mostrarAlerta(datos.error || 'No se pudieron cargar los cupos.', 'danger');
@@ -255,7 +265,7 @@
             return;
         }
 
-        const respuesta = await fetch(`${API_CUPOS}${cupo.id}`, { method: 'DELETE', headers: { 'X-CSRFToken': '{{ csrf_token() }}' } });
+        const respuesta = await fetchPrivado(`${API_CUPOS}${cupo.id}`, { method: 'DELETE', headers: { 'X-CSRFToken': '{{ csrf_token() }}' } });
         if (!respuesta.ok) {
             let mensaje = 'No se pudo eliminar el cupo.';
             try {
@@ -292,7 +302,7 @@
         botonGuardar.disabled = true;
         let respuesta, resultado;
         try {
-            respuesta = await fetch(id ? `${API_CUPOS}${id}` : API_CUPOS, {
+            respuesta = await fetchPrivado(id ? `${API_CUPOS}${id}` : API_CUPOS, {
                 method: id ? 'PUT' : 'POST',
                 headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token() }}' },
                 body: JSON.stringify(datos),
