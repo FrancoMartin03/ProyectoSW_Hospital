@@ -122,6 +122,7 @@ Cambios comunes:
 
 **`GET /api/quotas/`**
 - **(G)** **Permiso nuevo:** `quota_index`.
+- **Salida nueva:** `pages`, cantidad total de páginas calculada a partir de `total` y `per_page`, con mínimo 1 incluso si no hay cupos.
 
 **`GET /api/quotas/{id}`**
 - **(G)** **Permiso nuevo:** `quota_show`.

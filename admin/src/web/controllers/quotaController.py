@@ -10,6 +10,7 @@ from src.web.api.decorators import (
     token_required,
     permission_required,
 )
+from math import ceil
 
 quotas_bp = Blueprint('quotas', __name__, url_prefix='/api/quotas')
 quotas_view_bp = Blueprint('quotas_view', __name__, url_prefix='/cupos')
@@ -140,6 +141,7 @@ def list_quotas():
         'total': total,
         'page': page,
         'per_page': per_page,
+        'pages': max(1, ceil(total / per_page))
     }), 200
 
 
