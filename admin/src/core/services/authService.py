@@ -68,3 +68,13 @@ class AuthService:
         """Chequeo de acceso compartido por login, Google y refresh: la cuenta debe estar habilitada."""
         if not user.habilitado:
             raise UnauthorizedError("La cuenta se encuentra deshabilitada.")
+
+    @staticmethod
+    def check_portal_access(user: Usuario):
+        """Valida que la cuenta esté habilitada y que el usuario NO sea administrador para entrar al portal."""
+        if not user.habilitado:
+            raise UnauthorizedError("La cuenta se encuentra deshabilitada.")
+        
+        # Si el rol es Administrador, le denegamos el acceso al portal de Vue
+        if user.rol and user.rol.nombre == "Administrador":
+            raise UnauthorizedError("Los administradores no tienen permitido el acceso al portal.")
