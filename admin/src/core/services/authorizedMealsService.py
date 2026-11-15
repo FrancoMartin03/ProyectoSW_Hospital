@@ -19,12 +19,9 @@ from src.core.modelos.solicitudes.tipoMenu import TipoMenu
 class MealsService:
 
     @staticmethod
-    def get_paginated_meals(page=1, per_page=25, filters=None):
-        """Obtiene comidas autorizadas y su estado de entrega aplicando filtros."""
+    def _build_meals_query(filters=None):
+        """Construye la consulta de comidas autorizadas y valida sus filtros."""
         filters = filters or {}
-        if page < 1 or per_page < 1:
-            raise ValueError("La página y el tamaño de página deben ser mayores que cero.")
-
         fecha = filters.get("fecha") or filters.get("fecha_autorizada")
         dni = (filters.get("dni") or "").strip()
         nombre_apellido = (
@@ -110,6 +107,28 @@ class MealsService:
         if tipo_comida:
             stmt = stmt.where(Menu.tipoComida == tipo_comida)
 
+        return stmt
+
+    @staticmethod
+    def _serialize_meals(items):
+        return [
+            {
+                **dict(item),
+                "fecha": item["fecha"].isoformat(),
+                "tipo_comida": item["tipo_comida"].value,
+                "tipo_menu": item["tipo_menu"].value,
+                "entregada": bool(item["entregada"]),
+            }
+            for item in items
+        ]
+
+    @staticmethod
+    def get_paginated_meals(page=1, per_page=25, filters=None):
+        """Obtiene comidas autorizadas y su estado de entrega aplicando filtros."""
+        if page < 1 or per_page < 1:
+            raise ValueError("La página y el tamaño de página deben ser mayores que cero.")
+
+        stmt = MealsService._build_meals_query(filters)
         count_stmt = select(func.count()).select_from(stmt.order_by(None).subquery())
         total = db.session.scalar(count_stmt) or 0
         items = db.session.execute(
@@ -123,17 +142,21 @@ class MealsService:
             "pages": ceil(total / per_page) if total else 1,
             "current_page": page,
             "per_page": per_page,
-            "solicitudesComida": [
-                {
-                    **dict(item),
-                    "fecha": item["fecha"].isoformat(),
-                    "tipo_comida": item["tipo_comida"].value,
-                    "tipo_menu": item["tipo_menu"].value,
-                    "entregada": bool(item["entregada"]),
-                }
-                for item in items
-            ],
+            "solicitudesComida": MealsService._serialize_meals(items),
         }
+
+    @staticmethod
+    def get_all_meals(filters=None):
+        """Obtiene todas las comidas autorizadas que coinciden con los filtros."""
+        stmt = MealsService._build_meals_query(filters)
+        items = db.session.execute(
+            stmt.order_by(
+                Pedido.Fecha.desc(),
+                Persona.nombreCompleto,
+                SolicitudComida.solicitud_id,
+            )
+        ).mappings().all()
+        return MealsService._serialize_meals(items)
 
     @staticmethod
     def get_sectors():
