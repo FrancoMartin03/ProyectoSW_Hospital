@@ -126,6 +126,7 @@
                 <option value="">Todos los tipos</option>
                 <option value="Desayuno">Desayuno</option>
                 <option value="Almuerzo">Almuerzo</option>
+                <option value="Merienda">Merienda</option>
                 <option value="Cena">Cena</option>
               </select>
             </div>
