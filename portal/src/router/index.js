@@ -14,6 +14,7 @@ import AuthorizationsView from '../modules/authorizations/AuthorizationsView.vue
 import AuthorizationDetailView from '../modules/authorizations/AuthorizationDetailView.vue';
 import ResidentLunchesView from '../modules/authorizations/ResidentLunchesView.vue';
 import QuotasView from '../modules/quotas/QuotasView.vue';
+import ListAuthMeals from '../modules/authroizedMeals/ListAuthMeals.vue';
 
 const routes = [
   {
@@ -68,7 +69,16 @@ const routes = [
           title: 'Resumen de entregas',
           roles: ['Servicio de Alimentación', 'Sector Comedor']
         }
-      }
+      },
+      {
+        path: 'authorized-meals',
+        name: 'authorized-meals',
+        component: ListAuthMeals,
+        meta: {
+          title: 'Comidas autorizadas',
+          roles: ['Servicio de Alimentación', 'Sector Comedor']
+        }
+      },
       // Resto de rutas
       // Módulo de Sectores
       {
