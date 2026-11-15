@@ -42,7 +42,7 @@ def parsear_estado_solicitud(valor, opciones: list, nombre_campo: str = "estado"
     try:
         return EstadoSolicitud[valor_str.upper()]
     except KeyError:
-        raise ValueError(f"El estado de solicitud '{valor_str}' no es válido.")
+        raise ValidationError(f"El estado de solicitud '{valor_str}' no es válido.")
 
 
 def validar_filtro_select(valor: str | None, opciones: list[str], nombre_campo: str, default: str | None = None):
