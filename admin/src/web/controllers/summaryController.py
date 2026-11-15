@@ -47,7 +47,7 @@ def obtener_query_args(agrupamiento, filters):
     }
 
 
-summary_bp = Blueprint('summary', __name__, url_prefix='/api/summaries')
+summary_bp = Blueprint('summary', __name__, url_prefix='/summaries')
 
 @summary_bp.route('/', methods=['GET'])
 @permission_required('summary_index')
