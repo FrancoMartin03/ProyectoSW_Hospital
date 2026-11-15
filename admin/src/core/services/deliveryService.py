@@ -1,10 +1,11 @@
 import math
+import re
+import unicodedata
 from src.core.database import db
 from datetime import date
 from sqlalchemy import case, func, or_, select
 from sqlalchemy.orm import joinedload
 from src.core.enums.pedido_enum import EstadoPedido
-from src.core.enums.tipoMenu_enum import TipoMenuEnum
 from src.core.enums.solicitud_enum import EstadoSolicitud
 from src.core.enums.tipoComida_enum import TipoComida
 from src.core.modelos.autorizaciones.autorizacion import Autorizacion
@@ -14,7 +15,11 @@ from src.core.modelos.entregas.entrega import Entrega
 from src.core.modelos.personas.persona import Persona
 from src.core.modelos.solicitudes.menu import Menu
 from src.core.modelos.solicitudes.tipoMenu import TipoMenu
-from src.core.DTOs.delivery_dto import EntregaDetalleDTO, EntregaListadoDTO
+from src.core.DTOs.delivery_dto import (
+    EntregaDetalleDTO,
+    EntregaListadoDTO,
+    ResponsableEntregaDTO,
+)
 from src.core.modelos.sectores.sector import Sector
 
 
@@ -223,52 +228,76 @@ class DeliveryService:
             persona_nombre=entrega.persona.nombreCompleto,
             responsable_dni=entrega.responsable_dni,
             responsable_nombre=(
-                entrega.responsable.nombreCompleto
-                if entrega.responsable is not None else None
+                " ".join(
+                    value
+                    for value in (
+                        entrega.responsable_nombre,
+                        entrega.responsable_apellido,
+                    )
+                    if value
+                )
+                if entrega.responsable_nombre is not None
+                else (
+                    entrega.responsable.nombreCompleto
+                    if entrega.responsable is not None else None
+                )
             ),
             sector_nombre=pedido.sector.nombre,
         )
 
     @staticmethod
-    def register_deliveries(user_id,registro_dto):
+    def register_deliveries(user_id, registro_dto):
         entregas = []
         validaciones = []
         solicitudes_procesadas = set()
 
         try:
+            included_people = set()
             for persona in registro_dto.personas:
-                dni = persona.dni
+                dni = persona.person_id
+                if not isinstance(dni, str) or re.fullmatch(r"[0-9]{7,8}", dni) is None:
+                    raise InvalidPersonDNIError(dni)
+
+                included_people.add(dni)
+
+            if len(included_people) == 1:
+                responsable_dni = next(iter(included_people))
+                responsable_nombre = None
+                responsable_apellido = None
+            else:
+                (
+                    responsable_dni,
+                    responsable_nombre,
+                    responsable_apellido,
+                ) = DeliveryService._resolve_responsible(
+                    registro_dto.responsable,
+                    included_people,
+                )
+
+            for persona in registro_dto.personas:
+                dni = persona.person_id
                 try:
-                    tipoComida = TipoComida(persona.tipoComida)
-                    tipoMenu = TipoMenuEnum(persona.tipoMenu)
+                    tipo_comida = TipoComida(persona.tipo_comida)
                 except (ValueError, TypeError):
                     raise InvalidMealTypeError(dni)
 
-                solicitud = DeliveryService.validate_meal(dni,tipoComida,tipoMenu)
+                solicitud = DeliveryService.validate_meal(dni, tipo_comida)
 
                 if solicitud is None:
                     raise MealNotAuthorizedError(dni)
 
                 if solicitud.estado == EstadoSolicitud.ENTREGADA:
                     raise MealAlreadyDeliveredError(dni)
-                
-                if solicitud.estado != EstadoSolicitud.AUTORIZADA:
-                    raise MealNotAuthorizedError(dni)
 
                 if solicitud.solicitud_id in solicitudes_procesadas:
                     raise MealAlreadyDeliveredError(dni)
-
-                responsable = db.session.get(Persona, persona.responsable_dni)
-                if responsable is None:
-                    raise InvalidResponsibleDNIError(persona.responsable_dni)
 
                 solicitudes_procesadas.add(solicitud.solicitud_id)
 
                 validaciones.append({
                     "dni": dni,
-                    "responsable_dni": responsable.dni,
                     "solicitud": solicitud
-                    })
+                })
 
             for v in validaciones:
                 solicitud = v["solicitud"]
@@ -277,7 +306,9 @@ class DeliveryService:
                     autorizacion_id = solicitud.autorizacion_id,
                     usuario_id = user_id,
                     persona_dni = v["dni"],
-                    responsable_dni = v["responsable_dni"],
+                    responsable_dni = responsable_dni,
+                    responsable_nombre = responsable_nombre,
+                    responsable_apellido = responsable_apellido,
                     solicitud_id = solicitud.solicitud_id,
                 )
                 db.session.add(entrega)
@@ -292,23 +323,81 @@ class DeliveryService:
             raise
 
     @staticmethod
-    def validate_meal(dni,tipoComida,tipoMenu):
+    def _resolve_responsible(responsable, included_people):
+        if not isinstance(responsable, ResponsableEntregaDTO):
+            raise InvalidResponsibleError(
+                "El responsable es obligatorio cuando se incluyen varias personas."
+            )
+
+        if responsable.person_id is not None:
+            if any(
+                value is not None
+                for value in (responsable.dni, responsable.nombre, responsable.apellido)
+            ):
+                raise InvalidResponsibleError(
+                    "Elegí una persona incluida o ingresá los datos de un tercero."
+                )
+            if (
+                not isinstance(responsable.person_id, str)
+                or responsable.person_id not in included_people
+            ):
+                raise InvalidResponsibleError(
+                    "El responsable seleccionado debe estar incluido en la entrega."
+                )
+            return responsable.person_id, None, None
+
+        dni = responsable.dni
+        if not isinstance(dni, str) or re.fullmatch(r"[0-9]{7,8}", dni) is None:
+            raise InvalidResponsibleError(
+                "El DNI del responsable tercero debe tener 7 u 8 dígitos."
+            )
+        if db.session.get(Persona, dni) is not None:
+            raise InvalidResponsibleError(
+                "El responsable tercero debe ser una persona no registrada."
+            )
+
+        nombre = DeliveryService._normalize_responsible_name(responsable.nombre)
+        apellido = DeliveryService._normalize_responsible_name(responsable.apellido)
+        return dni, nombre, apellido
+
+    @staticmethod
+    def _normalize_responsible_name(value):
+        if not isinstance(value, str):
+            raise InvalidResponsibleError(
+                "El nombre y el apellido del responsable tercero son obligatorios."
+            )
+
+        normalized = unicodedata.normalize("NFC", value.strip(" "))
+        if (
+            not normalized
+            or len(normalized) > 100
+            or any(character != " " and not character.isalpha() for character in normalized)
+        ):
+            raise InvalidResponsibleError(
+                "El nombre y el apellido solo pueden contener letras y espacios "
+                "(máximo 100 caracteres)."
+            )
+        return " ".join(normalized.split())
+
+    @staticmethod
+    def validate_meal(dni, tipo_comida):
         """Validar SolicitudComida autorizada para X persona"""
-        stmt= (
+        stmt = (
              select(SolicitudComida)
              .join(SolicitudComida.pedido)
              .join(SolicitudComida.menu)
-             .join(SolicitudComida.tipoMenu)
              .where(
                  SolicitudComida.estado.in_([EstadoSolicitud.AUTORIZADA, EstadoSolicitud.ENTREGADA]),
                  SolicitudComida.persona_dni == dni,
-                 TipoMenu.tipo == tipoMenu,
-                 Menu.tipoComida == tipoComida,
+                 Menu.tipoComida == tipo_comida,
                  Pedido.estado == EstadoPedido.AUTORIZADO,
                  Pedido.Fecha == date.today(),
              )
          )
-        return db.session.scalar(stmt)
+        solicitudes = db.session.scalars(stmt).all()
+        if len(solicitudes) > 1:
+            raise AmbiguousAuthorizedMealError(dni)
+        return solicitudes[0] if solicitudes else None
     
     @staticmethod
     def get_delivery_by_id(delivery_id):
@@ -330,6 +419,17 @@ class InvalidMealTypeError(Exception):
     def __init__(self, dni):
         self.dni = dni
 
-class InvalidResponsibleDNIError(Exception):
+class InvalidPersonDNIError(Exception):
     def __init__(self, dni):
         self.dni = dni
+
+class AmbiguousAuthorizedMealError(Exception):
+    def __init__(self, dni):
+        self.dni = dni
+        super().__init__(
+            f"Hay más de una solicitud autorizada de la comida indicada para el DNI {dni}."
+        )
+
+class InvalidResponsibleError(Exception):
+    def __init__(self, message):
+        super().__init__(message)

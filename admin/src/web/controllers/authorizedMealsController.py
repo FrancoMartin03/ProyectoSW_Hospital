@@ -67,7 +67,7 @@ def index():
     return response, 200
 
 @meals_bp.route('/<string:dni>', methods=['GET'])
-@permission_required('ver_comidas_autorizadas')
+@permission_required('ver_comidas_autorizadas_persona')
 def by_person(dni):
     """Muestra las solicitudes autorizadas de una persona para una fecha."""
     if session.get("user_id") is None:

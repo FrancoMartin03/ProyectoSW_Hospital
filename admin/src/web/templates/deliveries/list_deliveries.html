@@ -159,8 +159,8 @@
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body">
-                <div id="delivery-detail-loading" class="text-secondary" role="status">Seleccioná una entrega para ver sus datos.</div>
-                <dl id="delivery-detail-fields" class="row mb-0 d-none"></dl>
+                <div id="delivery-detail-loading" class="text-secondary" role="status">Cargando detalle…</div>
+                <div id="delivery-detail-fields" class="d-none"></div>
             </div>
         </div>
     </div>
@@ -173,15 +173,6 @@
         const loading = document.getElementById("delivery-detail-loading");
         const fields = document.getElementById("delivery-detail-fields");
 
-        const detailLabels = [
-            ["fecha_hora_entrega", "Fecha y hora de entrega"],
-            ["responsable_nombre", "Responsable del retiro"],
-            ["responsable_dni", "DNI del responsable"],
-            ["persona_nombre", "Persona a quien pertenece la comida"],
-            ["persona_dni", "DNI de la persona"],
-            ["sector_nombre", "Sector"],
-        ];
-
         document.querySelectorAll("[data-delivery-detail-url]").forEach((button) => {
             button.addEventListener("click", async () => {
                 loading.textContent = "Cargando detalle…";
@@ -192,40 +183,21 @@
 
                 try {
                     const response = await fetch(button.dataset.deliveryDetailUrl, {
-                        headers: { Accept: "application/json" },
+                        headers: { Accept: "text/html" },
                     });
-                    const detail = await response.json();
-                    if (!response.ok) {
-                        window.location.reload();
+                    if (response.redirected) {
+                        window.location.assign(response.url);
                         return;
                     }
+                    if (!response.ok) {
+                        throw new Error("No se pudo obtener el detalle de la entrega.");
+                    }
 
-                    detailLabels.forEach(([key, label], index) => {
-                        const term = document.createElement("dt");
-                        term.className = "col-sm-5 delivery-detail-label mb-0";
-                        term.textContent = label;
-                        const value = document.createElement("dd");
-                        value.className = "col-sm-7 delivery-detail-value";
-                        const rawValue = detail[key];
-                        value.textContent = key === "fecha_hora_entrega" && rawValue
-                            ? rawValue.replace(/T(\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})?$/, " $1:$2")
-                            : rawValue || "No disponible";
-                        fields.append(term, value);
-
-                        if (index < detailLabels.length - 1) {
-                            const divider = document.createElement("hr");
-                            divider.className = "col-12 delivery-detail-divider";
-                            divider.setAttribute("aria-hidden", "true");
-                            fields.append(divider);
-                        }
-                    });
-
+                    fields.innerHTML = await response.text();
                     loading.classList.add("d-none");
                     fields.classList.remove("d-none");
                 } catch (error) {
-                    loading.classList.add("d-none");
-                    detailModal.hide();
-                    window.showGlobalAlert("warning", error.message || "No se pudo obtener el detalle.");
+                    loading.textContent = error.message || "No se pudo cargar el detalle.";
                 }
             });
         });

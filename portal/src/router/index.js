@@ -4,6 +4,9 @@ import AppLayout from '../components/layout/AppLayout.vue';
 import HomeView from '../components/layout/HomeView.vue';
 import LoginView from '../modules/auth/LoginView.vue';
 import PersonnelView from '../modules/personnel/PersonnelView.vue';
+import ListDeliveries from '../modules/deliveries/ListDeliveriesView.vue';
+import RegisterDeliveries from '../modules/deliveries/RegisterDeliveriesView.vue';
+import DeliveriesSummary from '../modules/deliveries/DeliveriesSummaryView.vue';
 import MaintenanceView from '../modules/system/MaintenanceView.vue';
 import SectorsView from '../modules/sectores/SectorsView.vue';
 import SummariesView from '../modules/summaries/SummariesView.vue';
@@ -11,6 +14,7 @@ import AuthorizationsView from '../modules/authorizations/AuthorizationsView.vue
 import AuthorizationDetailView from '../modules/authorizations/AuthorizationDetailView.vue';
 import ResidentLunchesView from '../modules/authorizations/ResidentLunchesView.vue';
 import QuotasView from '../modules/quotas/QuotasView.vue';
+import ListAuthMeals from '../modules/authroizedMeals/ListAuthMeals.vue';
 
 const routes = [
   {
@@ -37,6 +41,42 @@ const routes = [
         meta: { 
           title: 'Gestión de Personal',
           roles: ['Servicio de Alimentación', 'Jefe de Servicio'] 
+        }
+      },
+      {
+        path: 'deliveries',
+        name: 'deliveries-list',
+        component: ListDeliveries,
+        meta: {
+          title: 'Listado de Entregas',
+          roles: ['Sector Comedor','Servicio de Alimentación'],
+        }
+      },
+      {
+        path: 'deliveries/register',
+        name: 'deliveries-register',
+        component: RegisterDeliveries,
+        meta:{
+          title: 'Registrar una nueva entrega',
+          roles: ['Sector Comedor']
+        }
+      },
+      {
+        path: 'deliveries/summary',
+        name: 'deliveries-summary',
+        component: DeliveriesSummary,
+        meta:{
+          title: 'Resumen de entregas',
+          roles: ['Servicio de Alimentación', 'Sector Comedor']
+        }
+      },
+      {
+        path: 'authorized-meals',
+        name: 'authorized-meals',
+        component: ListAuthMeals,
+        meta: {
+          title: 'Solicitudes autorizadas',
+          roles: ['Servicio de Alimentación', 'Sector Comedor']
         }
       },
       // Resto de rutas

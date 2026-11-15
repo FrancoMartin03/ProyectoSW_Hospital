@@ -3,14 +3,20 @@ import datetime
 
 @dataclass
 class PersonaEntregaDTO:
-    dni: str
-    responsable_dni: str
-    tipoComida: str
-    tipoMenu: str
+    person_id: str | None
+    tipo_comida: str | None
+
+@dataclass
+class ResponsableEntregaDTO:
+    person_id: str | None = None
+    dni: str | None = None
+    nombre: str | None = None
+    apellido: str | None = None
 
 @dataclass
 class RegistrarEntregasDTO:
     personas: list[PersonaEntregaDTO]
+    responsable: ResponsableEntregaDTO | None = None
 
 @dataclass
 class EntregaRegistradaDTO:
@@ -21,6 +27,8 @@ class EntregaRegistradaDTO:
      tipo_menu: str
      fechahora: datetime
      sector: str
+     responsable_nombre: str | None = None
+     responsable_apellido: str | None = None
 
 @dataclass
 class EntregaListadoDTO:

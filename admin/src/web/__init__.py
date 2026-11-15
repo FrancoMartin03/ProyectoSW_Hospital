@@ -147,8 +147,12 @@ def create_app(env_name='production', env=None, **kwargs):
     app.register_blueprint(requests_api_bp)
     from src.web.api.auth import auth_api_bp
     app.register_blueprint(auth_api_bp)
+    from src.web.api.api_authorizedMeals import meals_api_bp
+    app.register_blueprint(meals_api_bp)
     from src.web.api.api_personnel import personnel_api_bp
     app.register_blueprint(personnel_api_bp)
+    from src.web.api.api_delivery import delivery_api_bp
+    app.register_blueprint(delivery_api_bp)
     from src.web.api.api_sectors import sector_api_bp
     app.register_blueprint(sector_api_bp)
     from src.web.api.api_summary import summary_api_bp

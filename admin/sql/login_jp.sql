@@ -41,6 +41,7 @@ INSERT INTO permiso ("nombrePermiso") VALUES
     ('resident_lunch_new'),
     ('registrar_entregas'),
     ('listar_entregas'),
+    ('listar_entregas_detalle'),
     ('ver_reportes'),
     ('ver_configuracion_general'),
     ('summary_index'),
@@ -48,6 +49,7 @@ INSERT INTO permiso ("nombrePermiso") VALUES
     ('summary_requests_show'),
     ('summary_autorizations_show'),
     ('ver_comidas_autorizadas'),
+    ('ver_comidas_autorizadas_persona'),
     ('sector_index'),
     ('sector_show'),
     ('sector_new'),
@@ -55,7 +57,8 @@ INSERT INTO permiso ("nombrePermiso") VALUES
     ('sector_personnel'),
     ('sector_destroy'),
     ('ver_entregas'),
-    ('registrar_entrega')
+    ('registrar_entregas_agregar'),
+    ('ver_resumen_entregas')
 ON CONFLICT ("nombrePermiso") DO NOTHING;
 
 -- 4. ASIGNAR PERMISOS A CADA ROL
@@ -93,7 +96,8 @@ WHERE r.nombre = 'Servicio de Alimentación'
       'authorization_update', 'authorization_reject',
       'authorization_dates_index', 'resident_lunch_new',
       'ver_reportes','ver_configuracion_general', 'gestionar_entregas/pedidos', 'registrar_entregas', 
-      'listar_entregas', 'summary_deliveries_show', 'ver_comidas_autorizadas', 'quota_index', 'quota_show', 
+      'listar_entregas', 'summary_deliveries_show','listar_entregas_detalle','ver_resumen_entregas',
+      'ver_comidas_autorizadas','ver_comidas_autorizadas_persona', 'quota_index', 'quota_show', 
       'summary_index', 'summary_autorizations_show', 'summary_requests_show', 
       'sector_index', 'sector_show', 'sector_personnel', 'ver_entregas'
   )
@@ -107,9 +111,9 @@ WHERE r.nombre = 'Sector Comedor'
   AND p."nombrePermiso" IN (
       'registrar_entregas', 'ver_reportes', 'ver_configuracion_general', 
       'gestionar_entregas/pedidos', 'listar_entregas', 'summary_deliveries_show', 'summary_index', 
-      'ver_comidas_autorizadas', 'quota_index', 'quota_show', 'sector_index', 
+      'ver_comidas_autorizadas', 'ver_comidas_autorizadas_persona','quota_index', 'quota_show', 'sector_index', 
       'sector_show', 'sector_personnel', 'ver_entregas', 
-      'registrar_entrega'
+      'registrar_entrega','registrar_entregas_agregar','listar_entregas_detalle','ver_resumen_entregas'
   )
 ON CONFLICT DO NOTHING;
 
@@ -127,8 +131,13 @@ ON CONFLICT (email) DO NOTHING;
 
 -- 6. CATÁLOGOS BASE (Tipos de Personal, Menús y Comidas)
 INSERT INTO tipo_persona ("TipoPersona")
-VALUES ('Personal Fijo'), ('Residente')
-ON CONFLICT DO NOTHING;
+SELECT tipos.nombre
+FROM (VALUES ('Personal Fijo'), ('Residente')) AS tipos(nombre)
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM tipo_persona existente
+    WHERE existente."TipoPersona" = tipos.nombre
+);
 
 INSERT INTO tipo_menu (tipo)
 VALUES ('GENERAL'), ('VEGETARIANO'), ('CELIACO')
@@ -224,7 +233,13 @@ FROM (
         ('36123789', 'Lucas Benavidez',   'Residente',     'Recepción', 'VEGETARIANO', TRUE)
 ) AS p(dni, nombre_completo, tipo_persona_str, sector_nombre, tipo_menu_str, activo_bool)
 JOIN sector s ON s.nombre = p.sector_nombre
-JOIN tipo_persona tp ON tp."TipoPersona" = p.tipo_persona_str
+JOIN LATERAL (
+    SELECT tipo_persona_id
+    FROM tipo_persona
+    WHERE "TipoPersona" = p.tipo_persona_str
+    ORDER BY tipo_persona_id
+    LIMIT 1
+) tp ON TRUE
 JOIN tipo_menu tm ON tm.tipo::text = p.tipo_menu_str
 ON CONFLICT (dni) DO UPDATE
 SET "nombreCompleto" = EXCLUDED."nombreCompleto",
@@ -413,6 +428,7 @@ SET menu_id = EXCLUDED.menu_id,
 -- Registra la tercera solicitud como entrega existente para probar el caso duplicado.
 INSERT INTO entrega (
     autorizacion_id, usuario_id, persona_dni, solicitud_id, responsable_dni,
+    responsable_nombre, responsable_apellido,
     fechahora, "fechaCreacion", "ultimaModificacion"
 )
 SELECT
@@ -421,6 +437,8 @@ SELECT
     sc.persona_dni,
     sc.solicitud_id,
     sc.persona_dni,
+    NULL::varchar,
+    NULL::varchar,
     CURRENT_TIMESTAMP,
     CURRENT_TIMESTAMP,
     CURRENT_TIMESTAMP
