@@ -49,6 +49,7 @@ INSERT INTO permiso ("nombrePermiso") VALUES
     ('summary_requests_show'),
     ('summary_autorizations_show'),
     ('ver_comidas_autorizadas'),
+    ('ver_comidas_autorizadas_persona'),
     ('sector_index'),
     ('sector_show'),
     ('sector_new'),
@@ -56,7 +57,8 @@ INSERT INTO permiso ("nombrePermiso") VALUES
     ('sector_personnel'),
     ('sector_destroy'),
     ('ver_entregas'),
-    ('registrar_entregas_agregar')
+    ('registrar_entregas_agregar'),
+    ('ver_resumen_entregas')
 ON CONFLICT ("nombrePermiso") DO NOTHING;
 
 -- 4. ASIGNAR PERMISOS A CADA ROL
