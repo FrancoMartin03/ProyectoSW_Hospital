@@ -206,6 +206,7 @@
             </Transition>
           </div>
 
+          <!-- Solicitudes de comida autorizadas-->
           <router-link
             v-if="['Servicio de Alimentación', 'Sector Comedor'].includes(userRole)"
             to="/authorized-meals"
@@ -213,10 +214,10 @@
             class="nav-link relative flex flex-col md:flex-row items-center justify-center md:px-3 py-2 md:py-3 text-hospital-subtle text-xs md:text-sm rounded-xl no-underline transition-all hover:bg-hospital-border/40 hover:text-hospital-strong shrink-0 min-w-[70px] md:min-w-0"
             :class="isSidebarCollapsed ? 'md:justify-center md:px-2' : 'md:justify-start md:px-4'"
             active-class="nav-active bg-transparent md:bg-hospital-soft text-hospital-accent font-semibold shadow-none md:shadow-sm"
-            :title="isSidebarCollapsed ? 'Comidas autorizadas' : ''"
+            :title="isSidebarCollapsed ? 'Solicitudes autorizadas' : ''"
           >
             <i class="bi bi-card-checklist text-xl transition-all duration-300" :class="isSidebarCollapsed ? 'md:text-2xl' : 'md:text-xl md:mr-3.5'"></i>
-            <span class="text-[10px] md:text-sm md:font-medium mt-1 md:mt-0" :class="{ 'md:hidden': isSidebarCollapsed }">Comidas autorizadas</span>
+            <span class="text-[10px] md:text-sm md:font-medium mt-1 md:mt-0" :class="{ 'md:hidden': isSidebarCollapsed }">Solicitudes autorizadas</span>
           </router-link>
 
           <!-- Menús (Servicio de Alimentación y Jefe de Servicio) -->
