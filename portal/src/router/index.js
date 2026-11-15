@@ -75,7 +75,7 @@ const routes = [
         name: 'authorized-meals',
         component: ListAuthMeals,
         meta: {
-          title: 'Comidas autorizadas',
+          title: 'Solicitudes autorizadas',
           roles: ['Servicio de Alimentación', 'Sector Comedor']
         }
       },
