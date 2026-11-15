@@ -52,8 +52,16 @@ def format_sectores(sectores):
     for s in sectores_lista:
         sector_id = getattr(s, "sector_id", None) or (s.get("sector_id") if isinstance(s, dict) else None)
         nombre = getattr(s, "nomb", getattr(s, "nombre", None)) or (s.get("nombre") if isinstance(s, dict) else None)
+        es_residentes = getattr(s, "es_residentes", None)
+        if es_residentes is None and isinstance(s, dict):
+            es_residentes = s.get("es_residentes", False)
+
         if sector_id and nombre:
-            resultado.append({"id": sector_id, "nombre": nombre})
+            resultado.append({
+                "id": sector_id,
+                "nombre": nombre,
+                "es_residentes": bool(es_residentes)
+            })
     return resultado
 
 def format_tipos_menu(tipos_menu):
