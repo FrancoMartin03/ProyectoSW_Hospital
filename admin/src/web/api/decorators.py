@@ -59,7 +59,7 @@ def permission_required(permission_name):
             if not getattr(g, 'user', None):
                 return error_response("No autorizado.", HTTPStatus.UNAUTHORIZED)
             
-            if not has_permission(g.user, permission_name):
+            if not has_permission(g.user, permission_name):         #se llama a un metodo en /core/auth/__init__.py que verifica si el usuario tiene el permiso requerido
                 return error_response(
                     "No cuenta con los permisos necesarios para realizar esta acción.", 
                     HTTPStatus.FORBIDDEN

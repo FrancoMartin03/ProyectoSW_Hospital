@@ -19,7 +19,7 @@
             class="text-hospital-muted hover:text-hospital-strong w-8 h-8 rounded-xl flex items-center justify-center hover:bg-hospital-border/50 transition-all cursor-pointer text-xl active:scale-95"
             aria-label="Cerrar modal"
           >
-            &times;
+            ×
           </button>
         </div>
 
@@ -61,14 +61,36 @@
             </div>
 
             <!-- Sector asignado (Si existe) -->
-            <div v-if="userSector" class="flex justify-between items-center p-3 bg-hospital-primary/40 border border-hospital-border/40 rounded-xl transition-colors hover:bg-hospital-border/20">
-              <span class="text-hospital-muted flex items-center gap-2.5">
+            <div v-if="userSector" class="flex justify-between items-center gap-2 p-3 bg-hospital-primary/40 border border-hospital-border/40 rounded-xl transition-colors hover:bg-hospital-border/20">
+              <span class="text-hospital-muted flex items-center gap-2.5 shrink-0">
                 <i class="bi bi-building text-hospital-accent text-base"></i> Sector asignado
               </span>
-              <span class="text-hospital-strong font-medium text-xs">
-                {{ userSector }}
-              </span>
+
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="text-hospital-strong font-medium text-xs truncate" :title="userSector">
+                  {{ userSector }}
+                </span>
+
+                <!-- Botón Ver Sector (Exclusivo para Jefe de Servicio con sector asignado) -->
+                <button
+                  v-if="userRole === 'Jefe de Servicio' && userSectorId"
+                  type="button"
+                  @click="openMySector"
+                  :disabled="loadingSector"
+                  class="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-hospital-accent/15 hover:bg-hospital-accent text-hospital-accent hover:text-hospital-on-accent border border-hospital-accent/30 text-[11px] font-bold transition-all cursor-pointer active:scale-95 disabled:opacity-50"
+                  title="Ver detalles de mi sector"
+                >
+                  <span v-if="loadingSector" class="w-3 h-3 border-2 border-current border-t-transparent rounded-full animate-spin"></span>
+                  <i v-else class="bi bi-eye"></i>
+                  <span>Ver sector</span>
+                </button>
+              </div>
             </div>
+
+            <!-- Mensaje de error si falla la consulta -->
+            <p v-if="sectorError" class="text-xs text-red-400 m-0 px-1">
+              {{ sectorError }}
+            </p>
 
           </div>
 
@@ -87,10 +109,21 @@
       </div>
     </div>
   </Transition>
+
+  <!-- Modal de Detalle del Sector -->
+  <SectorDetailModal
+    :is-open="isSectorModalOpen"
+    :sector="sectorDetails"
+    @close="isSectorModalOpen = false"
+  />
 </template>
 
 <script setup>
-defineProps({
+import { ref } from 'vue';
+import api from '../../services/api';
+import SectorDetailModal from '../../modules/sectores/SectorDetailModal.vue';
+
+const props = defineProps({
   isOpen: {
     type: Boolean,
     required: true
@@ -114,10 +147,37 @@ defineProps({
   userSector: {
     type: String,
     default: null
+  },
+  userSectorId: {
+    type: [Number, String],
+    default: null
   }
 });
 
 defineEmits(['close']);
+
+const isSectorModalOpen = ref(false);
+const sectorDetails = ref(null);
+const loadingSector = ref(false);
+const sectorError = ref('');
+
+const openMySector = async () => {
+  if (!props.userSectorId) return;
+
+  loadingSector.value = true;
+  sectorError.value = '';
+
+  try {
+    const response = await api.get(`/sectors/${props.userSectorId}`);
+    sectorDetails.value = response.data.sector;
+    isSectorModalOpen.value = true;
+  } catch (error) {
+    console.error('Error al cargar el sector:', error);
+    sectorError.value = error.response?.data?.message || 'No se pudo cargar la información del sector.';
+  } finally {
+    loadingSector.value = false;
+  }
+};
 </script>
 
 <style scoped>

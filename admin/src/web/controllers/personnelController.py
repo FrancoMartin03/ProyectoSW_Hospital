@@ -1,18 +1,15 @@
 from flask import Blueprint, request, session, jsonify, render_template, redirect, url_for, flash
 from src.core.services.personnelService import PersonnelService
-from src.core.services.userService import UserService  # Para obtener sectores si se requiere transversalmente
-from web.handlers.permisos import permission_required
+from src.core.services.userService import UserService
+from src.core.excepciones.excepciones import AppError
+from src.web.handlers.permisos import permission_required
 
 personnel_bp = Blueprint('personnel', __name__, url_prefix='/api/admin/personnel')
 
 @personnel_bp.route('/', methods=['GET'])
 @permission_required('listar_personal')
 def index():
-    """
-    Lista el personal del hospital de manera paginada aplicando filtros de búsqueda
-    (DNI, nombre, estado, tipo y sector), considerando restricciones de rol y sector del usuario,
-    y renderiza la vista principal de gestión de personal.
-    """
+    """Lista el personal aplicando paginación, filtros y renderiza la vista."""
     page = request.args.get('page', 1, type=int)
     per_page = request.args.get('per_page', 25, type=int)
 
@@ -20,11 +17,7 @@ def index():
         per_page = 25
     
     estado = request.args.get('activo')
-    activo_val = True
-    if estado is not None:
-        if estado.lower() == 'false': activo_val = False
-        elif estado.lower() == 'true': activo_val = True
-        else: activo_val = None
+    activo_val = True if estado is None or estado.lower() == 'true' else (False if estado.lower() == 'false' else None)
 
     filtros = {
         'dni': request.args.get('dni'),
@@ -40,139 +33,72 @@ def index():
     user_sector_id = session.get('sector_id')
 
     resultado = PersonnelService.get_paginated_personnel(
-        page=page, 
-        per_page=per_page, 
-        filters=filtros, 
-        user_role=user_role, 
-        user_sector_id=user_sector_id
+        page=page, per_page=per_page, filters=filtros, user_role=user_role, user_sector_id=user_sector_id
     )
-
-    sectores = UserService.get_all_sectors()
-    tipos_personal = PersonnelService.get_all_personnel_types()
-    tipos_menu = PersonnelService.get_all_menu_types()
 
     return render_template(
         'personnel/index.html', 
         personnel=resultado['personnel'], 
         pagination=resultado, 
-        sectores=sectores,
-        tipos_personal=tipos_personal,
-        tipos_menu=tipos_menu,
+        sectores=UserService.get_all_sectors(),
+        tipos_personal=PersonnelService.get_all_personnel_types(),
+        tipos_menu=PersonnelService.get_all_menu_types(),
         current_per_page=per_page
     )
-
-@personnel_bp.route('/personnel-types', methods=['GET'])
-@permission_required('listar_personal')
-def get_personnel_types():
-    """Endpoint requerido: lista los tipos de personal predefinidos a través del servicio en formato JSON."""
-    tipos = PersonnelService.get_all_personnel_types()
-    return jsonify([
-        {
-            "tipo_persona_id": t.tipo_persona_id,
-            "tipo_persona": t.TipoPersona
-        } for t in tipos
-    ]), 200
 
 @personnel_bp.route('/new', methods=['POST'])
 @permission_required('crear_personal')
 def create():
-    """
-    Procesa el formulario de registro de un nuevo personal,
-    validando los datos y aplicando los permisos correspondientes según la sesión.
-    """
-    info_persona = request.form
-    user_role = session.get('role')
-    user_sector_id = session.get('sector_id')
-
+    """Procesa el formulario de registro de un nuevo personal."""
     try:
-        PersonnelService.create_person(info_persona, user_role=user_role, user_sector_id=user_sector_id)
-        
-        success_payload = {"message": "Persona registrada con exito", "status": 201}
+        PersonnelService.create_person(request.form, user_role=session.get('role'), user_sector_id=session.get('sector_id'))
+        success_payload = {"message": "Persona registrada con éxito", "status": 201}
         print(f"[API CONSOLE LOG] 201 Created: {success_payload}")
 
-        flash("Persona registrada con exito", "success")
+        flash("Persona registrada con éxito", "success")
         return redirect(url_for('personnel.index'))
-    except ValueError as e:
-        error_payload = {"error": str(e), "status": 400}
-        print(f"[API CONSOLE LOG] 400 Bad Request: {error_payload}")
+    except AppError as e:
+        error_payload = {"error": e.mensaje, "status": e.status_code}
+        print(f"[API CONSOLE LOG] {e.status_code} Error: {error_payload}")
 
-        flash(str(e), "danger")
-        return redirect(url_for('personnel.index'))
-    except Exception as e:
-
-        error_payload = {"error": "Error interno al registrar el personal.", "status": 500}
-        print(f"[API CONSOLE LOG] 500 Internal Error: {error_payload}")
-
-        flash("Error interno al registrar el personal.", "danger")
+        flash(e.mensaje, "danger")
         return redirect(url_for('personnel.index'))
 
 @personnel_bp.route('/<string:dni>/edit', methods=['POST', 'PUT'])
 @permission_required('editar_personal')
 def update(dni):
-    """
-    Actualiza la información de un miembro del personal existente identificado por su DNI
-    a partir de los datos recibidos por formulario.
-    """
-    info_persona = request.form
-    user_role = session.get('role')
-    user_sector_id = session.get('sector_id')
-
+    """Actualiza la información de un miembro del personal."""
     try:
-        updated_person = PersonnelService.update_person(dni, info_persona, user_role=user_role, user_sector_id=user_sector_id)
-        if not updated_person:
-            error_payload = {"error": "Persona no encontrada.", "status": 404}
-            print(f"[API CONSOLE LOG] 404 Not Found: {error_payload}")
-
-            flash("Persona no encontrada.", "warning")
-            return redirect(url_for('personnel.index'))
-
+        PersonnelService.update_person(dni, request.form, user_role=session.get('role'), user_sector_id=session.get('sector_id'))
         success_payload = {"message": "Personal actualizado correctamente", "status": 200}
         print(f"[API CONSOLE LOG] 200 OK: {success_payload}")
 
         flash("Personal actualizado correctamente", "success")
         return redirect(url_for('personnel.index'))
-    except ValueError as e:
-        error_payload = {"error": str(e), "status": 400}
-        print(f"[API CONSOLE LOG] 400 Bad Request: {error_payload}")
+    except AppError as e:
+        error_payload = {"error": e.mensaje, "status": e.status_code}
+        print(f"[API CONSOLE LOG] {e.status_code} Error: {error_payload}")
 
-        flash(str(e), "danger")
-        return redirect(url_for('personnel.index'))
-    except Exception as e:
-        error_payload = {"error": "Error interno al actualizar el personal.", "status": 500}
-        print(f"[API CONSOLE LOG] 500 Internal Error: {error_payload}")
-
-        flash("Error interno al actualizar el personal.", "danger")
+        flash(e.mensaje, "danger")
         return redirect(url_for('personnel.index'))
 
 @personnel_bp.route('/<string:dni>/delete', methods=['POST', 'DELETE'])
 @permission_required('eliminar_personal')
 def delete(dni):
-    """
-    Procesa la baja (eliminación definitiva o desactivación lógica) de un registro
-    de personal según su DNI y las políticas de negocio.
-    """
-    user_role = session.get('role')
-    user_sector_id = session.get('sector_id')
-
+    """Procesa la baja de un registro de personal."""
     try:
-        resultado = PersonnelService.delete_or_deactivate_person(dni, user_role=user_role, user_sector_id=user_sector_id)
+        resultado = PersonnelService.delete_or_deactivate_person(dni, user_role=session.get('role'), user_sector_id=session.get('sector_id'))
         
         success_payload = {"message": resultado["message"], "status": 200, "result": resultado}
         print(f"[API CONSOLE LOG] 200 OK: {success_payload}")
 
         flash(resultado["message"], "success" if resultado["status"] == "deleted" else "warning")
         return redirect(url_for('personnel.index'))
-    except ValueError as e:
-        error_payload = {"error": str(e), "status": 400}
-        print(f"[API CONSOLE LOG] 400 Bad Request: {error_payload}")
+    except AppError as e:
+        error_payload = {"error": e.mensaje, "status": e.status_code}
+        print(f"[API CONSOLE LOG] {e.status_code} Error: {error_payload}")
 
-        flash(str(e), "danger")
-        return redirect(url_for('personnel.index'))
-    except Exception as e:
-        error_payload = {"error": "Error interno al procesar la baja del personal.", "status": 500}
-        print(f"[API CONSOLE LOG] 500 Internal Error: {error_payload}")
-
-        flash("Error interno al procesar la baja del personal.", "danger")
+        flash(e.mensaje, "danger")
         return redirect(url_for('personnel.index'))
 
 @personnel_bp.route('/import-preview', methods=['POST'])

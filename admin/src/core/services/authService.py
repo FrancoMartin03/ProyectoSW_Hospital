@@ -1,16 +1,10 @@
-import base64
 import bcrypt
-import hashlib
-import hmac
-import json
-import math
-import re
-import time
 from flask import current_app
 from src.core.database import db
 from src.core.modelos.users.user import Usuario
 from src.core.modelos.users.rol import Rol, rol_permiso
 from src.core.modelos.users.permiso import Permiso
+from src.core.excepciones.excepciones import UnauthorizedError, NotFoundError
 from sqlalchemy import select
 
 class AuthService:
@@ -23,15 +17,14 @@ class AuthService:
 
         # Verifica si el usuario existe
         if not user:
-            raise ValueError("Credenciales inválidas.")                     
+            raise UnauthorizedError("Credenciales inválidas.")                     
 
         # Verifica el estado del usuario
-        if not user.habilitado:
-            raise ValueError("La cuenta se encuentra deshabilitada.")
+        AuthService.check_can_login(user)
 
         # Verificacion de la contraseña
         if not password or not bcrypt.checkpw(password.encode('utf-8'), user.contrasena.encode('utf-8')):
-            raise ValueError("Credenciales inválidas.")
+            raise UnauthorizedError("Credenciales inválidas.")
 
         return user
 
@@ -51,6 +44,8 @@ class AuthService:
             "nombre_completo": user.nombreCompleto,
             "role": role_name,
             "permissions": permisos_lista,
+            "sector": user.sector.nombre if user.sector else None,
+            "sector_id": user.sector_id,
             
             #como no hay columna 'system_admin' en la bd, se evalua segun el rol que tenga el usuario
             "system_admin": True if user.rol and user.rol.nombre == "Administrador" else False      
@@ -62,9 +57,14 @@ class AuthService:
         user = db.session.scalar(select(Usuario).filter_by(email=email))
 
         if not user:
-            raise ValueError("El correo electrónico no se encuentra registrado en el sistema.")
+            raise NotFoundError("El correo electrónico no se encuentra registrado en el sistema.")
 
-        if not user.habilitado:
-            raise ValueError("La cuenta se encuentra deshabilitada.")
+        AuthService.check_can_login(user)
 
         return user
+
+    @staticmethod
+    def check_can_login(user: Usuario):
+        """Chequeo de acceso compartido por login, Google y refresh: la cuenta debe estar habilitada."""
+        if not user.habilitado:
+            raise UnauthorizedError("La cuenta se encuentra deshabilitada.")

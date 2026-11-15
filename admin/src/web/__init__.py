@@ -2,7 +2,7 @@ from flask import Flask, redirect, url_for, session, render_template, request, j
 from flask_cors import  CORS
 from flask_session import Session
 from src.core.database import db, init_app as init_db
-from web.config import config  
+from src.web.config import config  
 import os
 import shutil
 
@@ -10,18 +10,28 @@ import shutil
 server_session = Session()
 
 def _verificar_variables_requeridas(app):
-    """Detiene el arranque si falta alguna variable de entorno obligatoria del entorno elegido."""
+    """Detiene el arranque si falta alguna variable de entorno obligatoria del entorno elegido.
+
+    Mira el valor final de la configuración, que puede venir con el prefijo de Vault
+    (AUTH_SECRET_KEY); si el nombre no es una clave de la config (DATABASE_URL), mira os.environ.
+    """
+    vault = app.config.get("REQUIRED_ENV_VAULT", {})
     faltantes = [
-        nombre for nombre in app.config.get("REQUIRED_ENV", ())
-        if not os.environ.get(nombre, "").strip()
+        f"{nombre} (o {vault[nombre]})" if nombre in vault else nombre
+        for nombre in app.config.get("REQUIRED_ENV", ())
+        if not str((app.config[nombre] if nombre in app.config else os.environ.get(nombre)) or "").strip()
     ]
     if faltantes:
         raise RuntimeError(
             "Faltan variables de entorno obligatorias: " + ", ".join(faltantes)
-            + ". Completalas en admin/.env (ver admin/.env.example)."
+            + ". Completalas en admin/.env (local) o en Vault (producción) (ver admin/.env.example)."
         )
 
-def create_app(env_name='development'):
+# esta función crea la app de Flask, carga la configuración según el entorno y registra los blueprints
+def create_app(env_name='production', env=None, **kwargs):
+    if env is not None:
+        env_name = env
+
     app = Flask(__name__, static_folder=os.path.abspath(
         os.path.join(os.path.dirname(__file__), "..", "..", "static")
     ),)
@@ -34,24 +44,43 @@ def create_app(env_name='development'):
     app.config.from_object(config[env_name])
     _verificar_variables_requeridas(app)
 
-    CORS(app, resources={r"/api/*": {"origins": app.config.get("CORS_ORIGINS", "*")}}, supports_credentials=True)
+    CORS(app, resources={r"/api/.*": {"origins": app.config.get("CORS_ORIGINS", "*")}}, supports_credentials=True)
 
-    #asi cada vez que se levante o baje el sistema, se cierre la sesion
+    # Limpiar los archivos de sesión al arrancar sin romper el enlace simbólico de Capistrano
     SESSION_DIR = os.path.join(os.getcwd(), 'flask_session')
-    if os.path.exists(SESSION_DIR):
+    if os.path.exists(SESSION_DIR) and not os.path.islink(SESSION_DIR):
         shutil.rmtree(SESSION_DIR)
+    elif os.path.exists(SESSION_DIR) and os.path.islink(SESSION_DIR):
+        # Si es un symlink, borramos el contenido interno pero mantenemos el enlace
+        for file in os.listdir(SESSION_DIR):
+            file_path = os.path.join(SESSION_DIR, file)
+            try:
+                if os.path.isfile(file_path) or os.path.islink(file_path):
+                    os.unlink(file_path)
+                elif os.path.isdir(file_path):
+                    shutil.rmtree(file_path)
+            except Exception as e:
+                print(f"No se pudo limpiar el archivo de sesión {file_path}: {e}")
     
-    # Inicializar FlaskSession y la base de datos
+    # Inicializar FlaskSession y la base de datos (Única vez)
     server_session.init_app(app)
     init_db(app)
 
-    from web.handlers.error import error_401, error_403, error_404, error_500
+    from src.web.handlers.error import error_401, error_403, error_404, error_500
     app.register_error_handler(401, error_401)
     app.register_error_handler(403, error_403)
     app.register_error_handler(404, error_404)
     app.register_error_handler(500, error_500)
+
+    from web.handlers.csrf import init_csrf
+    init_csrf(app)
     
+    # Cargar modelos y crear las tablas automáticamente si no existen
     with app.app_context():
+        from src.core.database import load_models, BaseModel
+        load_models()
+        
+        # Importación explícita de modelos por seguridad dentro del contexto
         from src.core.modelos.users.user import Usuario
         from src.core.modelos.users.rol import Rol
         from src.core.modelos.users.permiso import Permiso
@@ -62,13 +91,18 @@ def create_app(env_name='development'):
         from src.core.modelos.solicitudes.tipoMenu import TipoMenu
         from src.core.modelos.entregas.entrega import Entrega
         from src.core.modelos.autorizaciones.autorizacion import Autorizacion
+        from src.core.modelos.autorizaciones.historialAutorizacion import HistorialAutorizacion
         from src.core.modelos.cuotas.cuota import Cuota
         from src.core.modelos.personas.persona import Persona
         from src.core.modelos.personas.tipoPersona import TipoPersona
+        from src.core.modelos.historiales.historialSector import HistorialSector
+        
+        engine = db.engines["default"]
+        BaseModel.metadata.create_all(engine)
         
     @app.route('/')
     def home():
-        if 'user_id' not in session:                            #si no esta logueado, redirige al formulario de login
+        if 'user_id' not in session:                            # si no esta logueado, redirige al formulario de login
             return redirect(url_for('auth.login_form'))
         return render_template('home.html')
 
@@ -85,11 +119,9 @@ def create_app(env_name='development'):
     app.register_blueprint(delivery_bp)
     from src.web.controllers.authorizedMealsController import meals_bp
     app.register_blueprint(meals_bp)
-    from src.web.controllers.requestController import requests_bp, requests_view_bp
-    app.register_blueprint(requests_bp)
+    from src.web.controllers.requestController import requests_view_bp
     app.register_blueprint(requests_view_bp)
-    from src.web.controllers.quotaController import quotas_bp, quotas_view_bp
-    app.register_blueprint(quotas_bp)
+    from src.web.controllers.quotaController import quotas_view_bp
     app.register_blueprint(quotas_view_bp)
     from src.web.controllers.summaryController import summary_bp         
     app.register_blueprint(summary_bp)
@@ -99,6 +131,10 @@ def create_app(env_name='development'):
     app.register_blueprint(generalSettings_bp)
 
     # Blueprints de la API
+    from src.web.api.api_quotas import quotas_api_bp
+    app.register_blueprint(quotas_api_bp)
+    from src.web.api.api_requests import requests_api_bp
+    app.register_blueprint(requests_api_bp)
     from src.web.api.auth import auth_api_bp
     app.register_blueprint(auth_api_bp)
     from src.web.api.api_authorizedMeals import meals_api_bp
@@ -107,6 +143,16 @@ def create_app(env_name='development'):
     app.register_blueprint(personnel_api_bp)
     from src.web.api.api_delivery import delivery_api_bp
     app.register_blueprint(delivery_api_bp)
+    from src.web.api.api_sectors import sector_api_bp
+    app.register_blueprint(sector_api_bp)
+    from src.web.api.api_summary import summary_api_bp
+    app.register_blueprint(summary_api_bp)
+    from src.web.api.api_authorizations import authorizations_api_bp
+    app.register_blueprint(authorizations_api_bp)
+    from src.web.api.api_general_settings import general_settings_api_bp
+    app.register_blueprint(general_settings_api_bp)
+    from src.web.api.api_health_routes import health_bp
+    app.register_blueprint(health_bp)
 
     # Deshabilitar almacenamiento en caché para respuestas HTML
     @app.after_request

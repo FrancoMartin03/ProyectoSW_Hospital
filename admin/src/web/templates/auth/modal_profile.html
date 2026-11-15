@@ -36,10 +36,28 @@
                             </div>
                             <div class="row mb-2">
                                 <div class="col-4 text-white small fw-bold">Permisos:</div>
-                                <div class="col-8 text-light">
-                                    <div class="col-8 text-light">{{ session.get('permissions', []) | length }} permisos asignados</div>
+                                <div class="col-8 text-light">{{ session.get('permissions', []) | length }} permisos asignados</div>
+                            </div>
+
+                            <!-- Sector asignado (si existe) -->
+                            {% if session.get('sector') %}
+                            <div class="row mb-2 align-items-center">
+                                <div class="col-4 text-white small fw-bold">Sector asignado:</div>
+                                <div class="col-8 text-light d-flex align-items-center justify-content-between gap-2">
+                                    <span>{{ session.get('sector') }}</span>
+                                    {% if session.get('role') == 'Jefe de Servicio' and session.get('sector_id') %}
+                                        <a 
+                                            href="{{ url_for('sector.get_sector', sector_id=session.get('sector_id')) }}" 
+                                            class="btn btn-sm fw-bold py-1 px-2"
+                                            style="background-color: #134642; color: var(--accent-mint); border: 1px solid var(--accent-mint); font-size: 0.75rem;"
+                                        >
+                                            <i class="bi bi-eye me-1"></i> Ver sector
+                                        </a>
+                                    {% endif %}
                                 </div>
                             </div>
+                            {% endif %}
+
                             <div class="row mb-0">
                                 <div class="col-4 text-white small fw-bold">Tipo de Acceso:</div>
                                 <div class="col-8 text-light">

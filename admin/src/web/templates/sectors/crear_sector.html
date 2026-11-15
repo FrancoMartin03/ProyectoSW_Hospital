@@ -24,8 +24,8 @@
         </div>
 
         <div class="card-body p-4">
-            <!-- Agregamos id="sector-form" -->
             <form id="sector-form" method="POST" action="{{ url_for('sector.create') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
                 <!-- CAMPO NOMBRE -->
                 <div class="mb-3">
@@ -41,10 +41,10 @@
                            required 
                            pattern="^[a-zA-ZáéíóúÁÉÍÓÚñÑ0-9\s().]+$"
                            oninput="this.setCustomValidity('')"
-                           oninvalid="this.validity.patternMismatch ? this.setCustomValidity('Solo se permiten letras y espacios (sin números ni caracteres especiales).') : this.setCustomValidity('Completá este campo con el nombre del sector.')"
+                           oninvalid="this.validity.patternMismatch ? this.setCustomValidity('Solo se permiten letras, números, espacios, puntos y paréntesis.') : this.setCustomValidity('Completá este campo con el nombre del sector.')"
                            value="{{ form_data.nombre if form_data is defined and form_data.nombre else (form_data.nomb if form_data is defined and form_data.nomb else '') }}">
                     <div class="form-text text-secondary small">
-                        Máximo 100 caracteres. Solo letras y espacios (sin números ni caracteres especiales).
+                        Máximo 100 caracteres. Solo letras, números, espacios, puntos y paréntesis.
                     </div>
                 </div>
 
@@ -61,6 +61,24 @@
                               placeholder="Detalles sobre la ubicación, piso o servicio...">{{ form_data.descripcion if form_data is defined and form_data.descripcion else (form_data.desc if form_data is defined and form_data.desc else '') }}</textarea>
                     <div class="form-text text-secondary small">
                         Máximo 255 caracteres.
+                    </div>
+                </div>
+
+                <!-- CAMPO SECTOR DE RESIDENTES -->
+                <div class="mb-4 p-3 rounded" style="background-color: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.1);">
+                    <div class="form-check form-switch mb-1">
+                        <input class="form-check-input" 
+                               type="checkbox" 
+                               id="es_residentes" 
+                               name="es_residentes" 
+                               value="true"
+                               {% if form_data is defined and (form_data.es_residentes or form_data.get('es_residentes')) %}checked{% endif %}>
+                        <label class="form-check-label text-light small fw-semibold" for="es_residentes">
+                            <i class="bi bi-mortarboard me-1 text-info"></i>¿Es Sector de Residentes?
+                        </label>
+                    </div>
+                    <div class="form-text text-secondary small ms-4">
+                        Marque esta opción únicamente si este sector corresponde a los residentes. Recuerde que solo puede existir un único sector de residentes en todo el sistema.
                     </div>
                 </div>
 

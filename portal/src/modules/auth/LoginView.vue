@@ -1,51 +1,67 @@
 <template>
   <div 
     @mousemove="handleMouseMove"
-    class="fixed inset-0 w-full min-h-screen bg-[#051614] text-[#e2e8f0] flex items-center justify-center p-4 sm:p-6 box-border font-sans overflow-y-auto relative selection:bg-[#3bf4c7] selection:text-[#051614]"
+    class="fixed inset-0 w-full min-h-screen bg-hospital-primary text-hospital-text flex items-center justify-center p-4 sm:p-6 box-border font-sans overflow-x-hidden overflow-y-auto relative selection:bg-hospital-accent selection:text-hospital-on-accent transition-colors duration-500"
   >
-    <!-- 1. FONDO ANIMADO INTERACTIVO -->
-    <div class="absolute inset-0 bg-[linear-gradient(to_right,#164e4b22_1px,transparent_1px),linear-gradient(to_bottom,#164e4b22_1px,transparent_1px)] bg-[size:40px_40px] [mask-image:radial-gradient(ellipse_80%_80%_at_50%_50%,#000_60%,transparent_100%)] pointer-events-none"></div>
+    <!-- 1. FONDO ANIMADO  -->
+    <div class="absolute inset-0 app-grid opacity-50 pointer-events-none"></div>
 
+    <!-- Foco del mouse  -->
     <div 
-      class="pointer-events-none fixed inset-0 transition-opacity duration-300"
+      class="pointer-events-none fixed inset-0 transition-opacity duration-300 z-0"
       :style="{
-        background: `radial-gradient(600px circle at ${mouseX}px ${mouseY}px, rgba(59, 244, 199, 0.08), transparent 40%)`
+        background: `radial-gradient(800px circle at ${mouseX}px ${mouseY}px, color-mix(in srgb, var(--accent) 14%, transparent), transparent 55%)`
       }"
     ></div>
 
-    <div class="absolute top-10 left-10 w-64 h-64 bg-[#3bf4c7]/10 rounded-full blur-[90px] pointer-events-none animate-float-slow"></div>
-    <div class="absolute bottom-10 right-10 w-80 h-80 bg-[#164e4b]/40 rounded-full blur-[110px] pointer-events-none animate-float-reverse"></div>
-    <div class="absolute top-1/2 left-1/3 w-48 h-48 bg-[#22d3a7]/5 rounded-full blur-[80px] pointer-events-none animate-pulse"></div>
+    <div class="absolute -top-20 -left-20 w-96 h-96 bg-hospital-accent/20 rounded-full blur-[120px] pointer-events-none animate-float-slow z-0"></div>
+    <div class="absolute -bottom-20 -right-20 w-[30rem] h-[30rem] bg-hospital-border/60 rounded-full blur-[150px] pointer-events-none animate-float-reverse z-0"></div>
 
-    <!-- 2. TARJETA PRINCIPAL HORIZONTAL -->
-    <main class="w-full max-w-4xl bg-[#0d3330]/85 backdrop-blur-xl border border-[#164e4b] rounded-2xl p-6 sm:p-8 md:p-10 shadow-[0_25px_60px_rgba(0,0,0,0.75)] box-border relative z-10 transition-all duration-300 my-auto hover:border-[#3bf4c7]/30">
+    <!-- 2. TARJETA PRINCIPAL DE ACCESO -->
+    <main class="w-full max-w-5xl bg-hospital-secondary/95 backdrop-blur-2xl border border-hospital-border/80 rounded-3xl p-6 sm:p-8 md:p-12 shadow-[0_30px_90px_rgba(0,0,0,0.65)] box-border relative z-10 transition-all duration-300 my-auto hover:border-hospital-accent/40">
       
-      <div class="grid grid-cols-1 md:grid-cols-12 gap-6 md:gap-10 items-center">
+      <!-- Efecto de brillo superior  -->
+      <div class="absolute top-0 left-1/2 -translate-x-1/2 w-3/4 h-[2px] bg-gradient-to-r from-transparent via-hospital-accent to-transparent opacity-70"></div>
+
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-12 items-center">
         
-        <!-- COLUMNA IZQUIERDA: Branding y Logo Animado -->
-        <div class="md:col-span-5 flex flex-col items-center md:items-start text-center md:text-left pb-4 md:pb-0 md:pr-6">
-          <div class="w-20 h-20 sm:w-24 sm:h-24 mb-4 flex items-center justify-center rounded-2xl bg-[#051614]/80 border border-[#164e4b] shadow-inner group transition-all duration-500 hover:scale-105 hover:border-[#3bf4c7]/60 hover:shadow-[0_0_25px_rgba(59,244,199,0.2)] p-3">
-            <img :src="hospitalLogo" alt="Logo Hospital" class="w-full h-full object-contain filter drop-shadow-[0_0_10px_rgba(59,244,199,0.35)]" />
+        <!-- COLUMNA IZQUIERDA -->
+        <div class="md:col-span-5 flex flex-col items-center md:items-start text-center md:text-left pb-6 md:pb-0 md:pr-6 border-b md:border-b-0 md:border-r border-hospital-border/60">
+          
+          <!-- Contenedor del Logo -->
+          <div class="relative group mb-6">
+            <div class="absolute -inset-2 bg-gradient-to-tr from-hospital-accent/40 to-transparent rounded-3xl blur-xl opacity-60 group-hover:opacity-100 transition duration-500"></div>
+            <div class="relative w-28 h-28 sm:w-36 sm:h-36 flex items-center justify-center rounded-3xl bg-hospital-primary/90 border border-hospital-border shadow-2xl backdrop-blur-md p-5 transition-all duration-500 group-hover:scale-105 group-hover:border-hospital-accent/60">
+              <img :src="currentHospitalLogo" alt="Logo Hospital" class="w-full h-full object-contain filter drop-shadow-[0_0_12px_rgba(59,244,199,0.35)] transition-all duration-300" />
+            </div>
           </div>
           
-          <h3 class="font-bold text-white text-2xl sm:text-3xl mb-1.5 tracking-tight">Gestión Hospital</h3>
-          <p class="text-[#3bf4c7] text-xs uppercase tracking-widest font-semibold m-0 opacity-90 mb-4">
-            Servicio de Alimentación
-          </p>
+          <div class="space-y-2">
+            <h3 class="font-extrabold text-hospital-strong text-2xl sm:text-4xl tracking-tight m-0">Gestión Hospital</h3>
+            <p class="text-hospital-accent text-xs uppercase tracking-[0.25em] font-bold m-0 opacity-95 pt-1">
+              Servicio de Alimentación
+            </p>
+          </div>
 
-          <p class="hidden md:block text-xs text-[#94a3b8] leading-relaxed m-0">
-            Plataforma integral para el control de raciones, menús, cupos y entregas hospitalarias.
+          <p class="text-xs sm:text-sm text-hospital-subtle leading-relaxed m-0 mt-4 max-w-xs">
+            Sistema integral para el control automatizado de raciones, menús clínicos, cupos y trazabilidad de entregas.
           </p>
         </div>
 
-        <!-- COLUMNA DERECHA: Formulario y Acciones -->
+        <!-- COLUMNA DERECHA: Formulario y Opciones de Acceso -->
         <div class="md:col-span-7 flex flex-col justify-center">
           
+          <!-- Encabezado de la Sección -->
+          <div class="mb-6">
+            <h2 class="text-hospital-strong font-bold text-2xl tracking-tight m-0">Iniciar Sesión</h2>
+            <p class="text-xs sm:text-sm text-hospital-subtle m-0 mt-1">Ingresa tus datos o utiliza tu cuenta institucional</p>
+          </div>
+
           <!-- Alerta de error animada -->
           <transition name="fade">
-            <div v-if="authStore.error || errorMessage" class="mb-4">
-              <div class="flex items-start p-3.5 rounded-xl bg-[#3b0d0d]/90 text-[#ffb3b3] border-l-4 border-[#dc3545] shadow-lg" role="alert">
-                <i class="bi bi-exclamation-triangle-fill text-lg mr-3 leading-none text-[#dc3545] mt-0.5"></i>
+            <div v-if="authStore.error || errorMessage" class="mb-5">
+              <div class="flex items-start p-4 rounded-2xl bg-red-950/90 text-red-200 border-l-4 border-red-600 shadow-xl" role="alert">
+                <i class="bi bi-exclamation-triangle-fill text-lg mr-3 leading-none text-red-500 mt-0.5"></i>
                 <div class="flex-grow">
                   <span class="block text-[11px] uppercase tracking-wider font-bold mb-0.5 opacity-90">Atención</span>
                   <p class="text-xs sm:text-sm m-0 leading-normal">{{ authStore.error || errorMessage }}</p>
@@ -56,20 +72,20 @@
           </transition>
 
           <!-- Formulario Tradicional -->
-          <form @submit.prevent="handleLogin" class="space-y-4">
+          <form @submit.prevent="handleLogin" class="space-y-4 sm:space-y-5">
             <div class="group">
-              <label for="email" class="block text-xs font-bold text-[#cbd5e1] mb-1.5 uppercase tracking-wide group-focus-within:text-[#3bf4c7] transition-colors">
+              <label for="email" class="block text-xs font-bold text-hospital-subtle mb-1.5 sm:mb-2 uppercase tracking-wider group-focus-within:text-hospital-accent transition-colors">
                 Correo Electrónico
               </label>
               <div class="relative">
-                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#64748b] group-focus-within:text-[#3bf4c7] transition-colors">
+                <span class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-hospital-muted group-focus-within:text-hospital-accent transition-colors text-base">
                   <i class="bi bi-envelope"></i>
                 </span>
                 <input 
                   v-model="email" 
                   type="email" 
                   id="email"
-                  class="w-full bg-[#061c1a]/90 border border-[#164e4b] text-[#e2e8f0] rounded-xl pl-10 pr-4 py-3 text-sm sm:text-base box-border transition-all focus:outline-none focus:border-[#3bf4c7] focus:ring-4 focus:ring-[#3bf4c7]/15 placeholder:text-[#64748b]" 
+                  class="w-full bg-hospital-primary/90 border border-hospital-border text-hospital-strong rounded-2xl pl-11 pr-4 py-3 sm:py-3.5 text-sm sm:text-base box-border transition-all focus:outline-none focus:border-hospital-accent focus:ring-4 focus:ring-hospital-accent/20 placeholder:text-hospital-muted shadow-inner" 
                   required 
                   placeholder="usuario@hospital.gov.ar"
                 />
@@ -77,25 +93,25 @@
             </div>
 
             <div class="group">
-              <label for="contrasena" class="block text-xs font-bold text-[#cbd5e1] mb-1.5 uppercase tracking-wide group-focus-within:text-[#3bf4c7] transition-colors">
+              <label for="contrasena" class="block text-xs font-bold text-hospital-subtle mb-1.5 sm:mb-2 uppercase tracking-wider group-focus-within:text-hospital-accent transition-colors">
                 Contraseña
               </label>
               <div class="relative">
-                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#64748b] group-focus-within:text-[#3bf4c7] transition-colors">
+                <span class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-hospital-muted group-focus-within:text-hospital-accent transition-colors text-base">
                   <i class="bi bi-lock"></i>
                 </span>
                 <input 
                   v-model="password" 
                   :type="showPassword ? 'text' : 'password'" 
                   id="contrasena"
-                  class="w-full bg-[#061c1a]/90 border border-[#164e4b] text-[#e2e8f0] rounded-xl pl-10 pr-11 py-3 text-sm sm:text-base box-border transition-all focus:outline-none focus:border-[#3bf4c7] focus:ring-4 focus:ring-[#3bf4c7]/15 placeholder:text-[#64748b]" 
+                  class="w-full bg-hospital-primary/90 border border-hospital-border text-hospital-strong rounded-2xl pl-11 pr-12 py-3 sm:py-3.5 text-sm sm:text-base box-border transition-all focus:outline-none focus:border-hospital-accent focus:ring-4 focus:ring-hospital-accent/20 placeholder:text-hospital-muted shadow-inner" 
                   required 
                   placeholder="••••••••"
                 />
                 <button 
                   type="button"
                   @click="showPassword = !showPassword"
-                  class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-[#64748b] hover:text-[#3bf4c7] transition-colors bg-transparent border-none cursor-pointer"
+                  class="absolute inset-y-0 right-0 pr-4 flex items-center text-hospital-muted hover:text-hospital-accent transition-colors bg-transparent border-none cursor-pointer"
                   tabindex="-1"
                   aria-label="Mostrar u ocultar contraseña"
                 >
@@ -107,7 +123,7 @@
             <button 
               type="submit" 
               :disabled="authStore.loading"
-              class="w-full bg-[#3bf4c7] border border-[#3bf4c7] text-[#051614] font-bold py-3 px-6 rounded-xl text-sm sm:text-base cursor-pointer transition-all duration-200 hover:bg-[#22d3a7] hover:shadow-[0_0_25px_rgba(59,244,199,0.45)] active:scale-[0.98] disabled:opacity-50 flex items-center justify-center gap-2 mt-2 shadow-lg"
+              class="w-full bg-hospital-accent border border-hospital-accent text-hospital-on-accent font-bold py-3.5 sm:py-4 px-6 rounded-2xl text-sm sm:text-base cursor-pointer transition-all duration-300 hover:bg-hospital-accent-hover hover:shadow-[0_0_25px_rgba(59,244,199,0.4)] active:scale-[0.98] disabled:opacity-50 flex items-center justify-center gap-2.5 mt-2 sm:mt-4 shadow-xl"
             >
               <i v-if="authStore.loading" class="bi bi-arrow-repeat animate-spin text-lg"></i>
               <span v-if="authStore.loading">Autenticando...</span>
@@ -115,52 +131,110 @@
             </button>
           </form>
 
-          <!-- Separador compacto -->
-          <div class="flex items-center my-4">
-            <div class="flex-grow border-t border-[#164e4b]"></div>
-            <span class="px-3 text-[11px] text-[#64748b] uppercase tracking-widest font-semibold">o continuar con</span>
-            <div class="flex-grow border-t border-[#164e4b]"></div>
+          <div class="flex items-center my-4 sm:my-5">
+            <div class="flex-grow border-t border-hospital-border"></div>
+            <span class="px-3 text-[11px] text-hospital-muted uppercase tracking-widest font-semibold">o continuar con</span>
+            <div class="flex-grow border-t border-hospital-border"></div>
           </div>
 
-          <!-- Botón de Google Login Estilizado con Overlay Oficial -->
+          <!-- Botón de Google Login  -->
           <div class="relative w-full group">
-            <!-- Diseño visual idéntico al botón principal -->
-            <div class="w-full bg-[#061c1a]/90 border border-[#164e4b] text-white font-medium py-3 px-6 rounded-xl text-sm sm:text-base transition-all duration-200 group-hover:bg-[#164e4b]/40 group-hover:border-[#3bf4c7]/50 group-active:scale-[0.98] flex items-center justify-center gap-3 shadow-md">
-              <i class="bi bi-google text-[#3bf4c7] text-lg group-hover:scale-110 transition-transform"></i>
+            <div class="w-full bg-hospital-primary/90 border border-hospital-border text-hospital-strong font-medium py-3.5 px-6 rounded-2xl text-sm sm:text-base transition-all duration-300 group-hover:bg-hospital-border/40 group-hover:border-hospital-accent/50 group-active:scale-[0.98] flex items-center justify-center gap-3 shadow-md">
+              <i class="bi bi-google text-hospital-accent text-lg group-hover:scale-110 transition-transform"></i>
               <span>Iniciar sesión con Google</span>
             </div>
 
-            <!-- SDK Oficial de Google oculto por encima para capturar el evento de forma segura -->
             <div 
               ref="googleButtonRef" 
-              class="absolute inset-0 opacity-0 overflow-hidden rounded-xl cursor-pointer [&>div]:w-full [&>div]:h-full [&_iframe]:!w-full [&_iframe]:!h-full"
+              class="absolute inset-0 opacity-0 overflow-hidden rounded-2xl cursor-pointer [&>div]:w-full [&>div]:h-full [&_iframe]:!w-full [&_iframe]:!h-full"
             ></div>
+          </div>
+
+          <div class="mt-5 flex justify-center">
+            <button
+              type="button"
+              @click="showHelpModal = true"
+              class="inline-flex items-center gap-1.5 text-xs text-hospital-muted hover:text-hospital-accent transition-colors bg-transparent border-none cursor-pointer py-1 px-2 rounded-lg"
+              aria-label="Ayuda con credenciales"
+            >
+              <i class="bi bi-question-circle text-sm"></i>
+              <span>¿Olvidaste tus credenciales?</span>
+            </button>
           </div>
 
         </div>
       </div>
 
     </main>
+    <!-- Modal de ayuda -->
+    <Teleport to="body">
+      <Transition name="fade">
+        <div
+          v-if="showHelpModal"
+          @click.self="showHelpModal = false"
+          class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
+        >
+          <div class="bg-hospital-secondary border border-hospital-border rounded-3xl shadow-2xl w-full max-w-md p-6 sm:p-8 text-center space-y-5 text-hospital-text">
+            <div class="w-16 h-16 mx-auto rounded-2xl bg-hospital-soft border border-hospital-border text-hospital-accent flex items-center justify-center">
+              <i class="bi bi-question-circle-fill text-3xl"></i>
+            </div>
+
+            <div class="space-y-2">
+              <h3 class="text-hospital-strong font-bold text-lg m-0">Recuperación de acceso</h3>
+              <p class="text-sm text-hospital-subtle leading-relaxed m-0">
+                Si olvidaste tus credenciales, por favor comunicate con el administrador del sistema para restablecer tu cuenta.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              @click="showHelpModal = false"
+              class="w-full py-3 text-sm font-bold rounded-xl bg-hospital-accent text-hospital-on-accent hover:bg-hospital-accent-hover transition-all cursor-pointer active:scale-95 border-none"
+            >
+              Entendido
+            </button>
+          </div>
+        </div>
+      </Transition>
+    </Teleport>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue';
-import { useRouter } from 'vue-router';
+import { ref, computed, onMounted } from 'vue';
+import { useRouter, useRoute } from 'vue-router';
 import { useAuthStore } from '../../stores/authStore';
-import hospitalLogo from '../../assets/hospital-icon-animado-oscuro.svg';
+
+import logoOscuro from '../../assets/hospital-icon-animado-oscuro.svg';
+import logoClaro from '../../assets/hospital-icon-animado-claro.svg';
 
 const router = useRouter();
+const route = useRoute();
 const authStore = useAuthStore();
+
+// Ruta a la que volver después del login: solo rutas internas ("/x", no "//host")
+const destinoPostLogin = () => {
+  const redirect = route.query.redirect;
+  if (typeof redirect === 'string' && redirect.startsWith('/') && !redirect.startsWith('//')) {
+    return redirect;
+  }
+  return '/';
+};
 
 const email = ref('');
 const password = ref('');
 const showPassword = ref(false);
 const errorMessage = ref('');
 const googleButtonRef = ref(null);
-
+const showHelpModal = ref(false);
 const mouseX = ref(0);
 const mouseY = ref(0);
+
+// Sincronización automática del logo animado según el tema activo (light/dark)
+const currentHospitalLogo = computed(() => {
+  const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+  return isLight ? logoClaro : logoOscuro;
+});
 
 const handleMouseMove = (e) => {
   mouseX.value = e.clientX;
@@ -202,7 +276,7 @@ const handleLogin = async () => {
     });
 
     if (success) {
-      await router.push('/');     
+      await router.push(destinoPostLogin());
     }
   } catch (err) {
     errorMessage.value = typeof err === 'string' ? err : 'Credenciales inválidas';
@@ -215,7 +289,7 @@ const handleCredentialResponse = async (response) => {
     const success = await authStore.loginWithGoogle(response.credential);
 
     if (success) {
-      await router.push('/');
+      await router.push(destinoPostLogin());
     }
   } catch (err) {
     errorMessage.value = typeof err === 'string' ? err : 'Error al autenticar con la cuenta de Google';
@@ -238,7 +312,7 @@ const handleCredentialResponse = async (response) => {
     transform: translate(0, 0) scale(1);
   }
   50% {
-    transform: translate(30px, -25px) scale(1.08);
+    transform: translate(35px, -30px) scale(1.08);
   }
 }
 
@@ -247,15 +321,15 @@ const handleCredentialResponse = async (response) => {
     transform: translate(0, 0) scale(1);
   }
   50% {
-    transform: translate(-35px, 25px) scale(1.05);
+    transform: translate(-40px, 30px) scale(1.05);
   }
 }
 
 .animate-float-slow {
-  animation: floatSlow 9s ease-in-out infinite;
+  animation: floatSlow 10s ease-in-out infinite;
 }
 
 .animate-float-reverse {
-  animation: floatReverse 11s ease-in-out infinite;
+  animation: floatReverse 12s ease-in-out infinite;
 }
 </style>

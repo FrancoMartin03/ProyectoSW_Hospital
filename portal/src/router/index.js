@@ -8,6 +8,12 @@ import ListDeliveries from '../modules/deliveries/ListDeliveriesView.vue';
 import RegisterDeliveries from '../modules/deliveries/RegisterDeliveriesView.vue';
 import DeliveriesSummary from '../modules/deliveries/DeliveriesSummaryView.vue';
 import MaintenanceView from '../modules/system/MaintenanceView.vue';
+import SectorsView from '../modules/sectores/SectorsView.vue';
+import SummariesView from '../modules/summaries/SummariesView.vue';
+import AuthorizationsView from '../modules/authorizations/AuthorizationsView.vue';
+import AuthorizationDetailView from '../modules/authorizations/AuthorizationDetailView.vue';
+import ResidentLunchesView from '../modules/authorizations/ResidentLunchesView.vue';
+import QuotasView from '../modules/quotas/QuotasView.vue';
 
 const routes = [
   {
@@ -64,6 +70,62 @@ const routes = [
         }
       }
       // Resto de rutas
+      // Módulo de Sectores
+      {
+        path: 'sectors',
+        name: 'sectors',
+        component: SectorsView,
+        meta: { title: 'Gestión de Sectores' }
+      },
+      // Módulo de Cupos: la vista y la API comprueban los permisos por acción.
+      {
+        path: 'quotas',
+        name: 'quotas',
+        component: QuotasView,
+        meta: {
+          title: 'Cupos por Sector',
+          roles: ['Servicio de Alimentación', 'Jefe de Servicio', 'Sector Comedor']
+        }
+      },
+      // Módulo de Resúmenes y Reportes
+      {
+        path: 'summaries',
+        name: 'summaries',
+        component: SummariesView,
+        meta: { title: 'Resúmenes y Métricas' }
+      },
+      // Módulo de Autorizaciones
+      {
+        path: 'authorizations',
+        name: 'authorizations',
+        component: AuthorizationsView,
+        meta: {
+          requiresAuth: true,
+          title: 'Autorización de Pedidos',
+          roles: ['Servicio de Alimentación'] //!IMPORTANTE. Chequear que roles hay que agregar para este modulo.
+        }
+      },
+      {
+        path: 'authorizations/:id',
+        name: 'authorization-detail',
+        component: AuthorizationDetailView,
+        props: (route) => ({ id: Number(route.params.id) }),
+        meta: { 
+          requiresAuth: true,
+          title: 'Detalle de Autorización',
+          roles: ['Servicio de Alimentación'] }, 
+      },
+      // Almuerzos de Residentes
+      {
+        path: 'resident-lunches',
+        name: 'resident-lunches',
+        component: ResidentLunchesView,
+        meta: {
+          requiresAuth: true,
+          title: 'Almuerzos de Residentes',
+          roles: ['Servicio de Alimentación'] //!IMPORTANTE. Chequear que roles hay que agregar para este modulo.
+        }
+      }
     ]
   },
   { //para el mantenimiento del frontend

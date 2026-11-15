@@ -81,6 +81,7 @@
                         >Agregar</button>
                     </div>
                     </div>
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <div id="delivery-people-fields">
                         {% for person in people %}
                         <input type="hidden" name="person_id" value="{{ person.person_id }}">
