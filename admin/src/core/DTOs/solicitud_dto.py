@@ -6,7 +6,7 @@ class SolicitudDTO:
     nombre: str
     tipoComida: str
     tipoMenu: str
-    condicion: str
+    condicion: str | None
 
 
     @staticmethod
@@ -16,4 +16,5 @@ class SolicitudDTO:
             nombre= solicitud.persona.nombreCompleto,
             tipoComida=solicitud.menu.tipoComida.value,
             tipoMenu=solicitud.tipoMenu.tipo.value,
-            condicion=solicitud.condicion.value       )
+            condicion=solicitud.condicion.value   
+            if solicitud.condicion is not None else None)

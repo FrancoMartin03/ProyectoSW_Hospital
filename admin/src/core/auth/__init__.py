@@ -22,13 +22,16 @@ def check_password(password, password_hash):
     return bcrypt.checkpw(password.encode('utf-8'), password_hash.encode('utf-8'))
 
 def revoke_token(jti: str, expires_at):
-    """Revoca un token agregándolo a la tabla de tokens revocados."""
+    """Revoca un token agregándolo a la tabla de tokens revocados.
+    Devuelve False si no se pudo (por ejemplo, porque ya estaba revocado)."""
     try:
         revoked_token = RevokedToken(jti=jti, expires_at=expires_at)
         db.session.add(revoked_token)
         db.session.commit()
+        return True
     except Exception:
         db.session.rollback()
+        return False
 
 def is_token_revoked(payload):
     """Verifica si un token ha sido revocado recibiendo el payload del JWT."""
@@ -40,7 +43,11 @@ def is_token_revoked(payload):
 
 def has_permission(user, permission_name):
     """Verifica si el usuario cuenta con un permiso específico."""
-    if not user:
+    if not user or not user.rol or not user.rol.permisos:
         return False
-    # agregar logica de permisos de los usuarios.
-    return True
+    
+    # Compara contra el atributo nombrePermiso de la tabla permiso
+    return any(
+        getattr(p, 'nombrePermiso', getattr(p, 'nombre', None)) == permission_name 
+        for p in user.rol.permisos
+    )

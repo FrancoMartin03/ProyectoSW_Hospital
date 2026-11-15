@@ -1,5 +1,5 @@
 -- ==========================================
--- SCRIPT LIMPIO - INICIALIZACIÓN Y DATOS DEMO
+-- SCRIPT COMPLETO - INICIALIZACIÓN Y DATOS DEMO (CON PERMISOS GRANULARES DE PERSONAL)
 -- ==========================================
 
 BEGIN;
@@ -13,31 +13,47 @@ VALUES
     ('Sector Comedor')
 ON CONFLICT (nombre) DO NOTHING;
 
--- 3. INSERTAR PERMISOS GLOBALES DEL SISTEMA
+-- 3. INSERTAR PERMISOS GLOBALES DEL SISTEMA (Actualizado con permisos granulares de personal)
 INSERT INTO permiso ("nombrePermiso") VALUES 
     ('gestionar_usuarios'),
     ('gestionar_sectores'),
-    ('gestionar_personal'),
-    ('gestionar_cupos'),
-    ('gestionar_pedidos'),
+    ('listar_personal'),
+    ('crear_personal'),
+    ('editar_personal'),
+    ('eliminar_personal'),
+    ('importar_personal'),
+    ('quota_index'),
+    ('quota_show'),
+    ('quota_new'),
+    ('quota_update'),
+    ('quota_destroy'),
+    ('request_index'),
+    ('request_show'),
+    ('request_new'),
+    ('request_update'),
+    ('request_destroy'),
     ('gestionar_entregas/pedidos'),
-    ('autorizar_pedidos'),
+    ('authorization_index'),
+    ('authorization_show'),
+    ('authorization_update'),
+    ('authorization_reject'),
+    ('authorization_dates_index'),
+    ('resident_lunch_new'),
     ('registrar_entregas'),
     ('listar_entregas'),
     ('ver_reportes'),
     ('ver_configuracion_general'),
-    ('ver_resumenes'),
-    ('ver_resumen_entregas'),
-    ('ver_resumen_pedidos'),
-    ('ver_resumen_autorizaciones'),
+    ('summary_index'),
+    ('summary_deliveries_show'),
+    ('summary_requests_show'),
+    ('summary_autorizations_show'),
     ('ver_comidas_autorizadas'),
-    ('ver_cupos'),
-    ('listar_sectores'),
-    ('listar_sector_especifico'),
-    ('crear_sector'),
-    ('editar_sector'),
-    ('ver_personal_sector'),
-    ('eliminar_sector'),
+    ('sector_index'),
+    ('sector_show'),
+    ('sector_new'),
+    ('sector_update'),
+    ('sector_personnel'),
+    ('sector_destroy'),
     ('ver_entregas'),
     ('registrar_entrega')
 ON CONFLICT ("nombrePermiso") DO NOTHING;
@@ -50,29 +66,36 @@ FROM rol r, permiso p
 WHERE r.nombre = 'Administrador'
 ON CONFLICT DO NOTHING;
 
--- B. Jefe de Servicio: Gestión de pedidos y personal de su sector
+-- B. Jefe de Servicio: Gestión de pedidos y permisos granulares de personal de su sector (listar, crear, editar, eliminar)
 INSERT INTO rol_permiso (rol_id, permiso_id)
 SELECT r.rol_id, p.permiso_id
 FROM rol r, permiso p
 WHERE r.nombre = 'Jefe de Servicio' 
   AND p."nombrePermiso" IN (
-      'gestionar_personal', 'gestionar_pedidos', 'ver_reportes', 
-      'ver_configuracion_general', 'ver_cupos', 'ver_resumenes', 
-      'ver_resumen_pedidos', 'listar_sector_especifico', 'ver_personal_sector'
+      'listar_personal', 'crear_personal', 'editar_personal',
+      'eliminar_personal', 'importar_personal',
+      'request_index', 'request_show', 'request_new', 'request_update', 'request_destroy', 'ver_reportes',
+      'ver_configuracion_general', 'quota_index', 'quota_show',
+      'summary_index', 'summary_requests_show',
+      'sector_show', 'sector_personnel'
   )
 ON CONFLICT DO NOTHING;
 
--- C. Servicio de Alimentación: Gestión de cupos, autorización de pedidos y reportes consolidados
+-- C. Servicio de Alimentación: Gestión integral de personal (incluyendo importación), cupos, autorización de pedidos y reportes
 INSERT INTO rol_permiso (rol_id, permiso_id)
 SELECT r.rol_id, p.permiso_id
 FROM rol r, permiso p
 WHERE r.nombre = 'Servicio de Alimentación' 
   AND p."nombrePermiso" IN (
-      'gestionar_personal', 'gestionar_cupos', 'autorizar_pedidos', 'ver_reportes', 
-      'ver_configuracion_general', 'gestionar_entregas/pedidos', 'registrar_entregas', 
-      'listar_entregas', 'ver_resumen_entregas', 'ver_comidas_autorizadas', 'ver_cupos', 
-      'ver_resumenes', 'ver_resumen_autorizaciones', 'ver_resumen_pedidos', 
-      'listar_sectores', 'listar_sector_especifico', 'ver_personal_sector', 'ver_entregas'
+      'listar_personal', 'crear_personal', 'editar_personal',
+      'eliminar_personal', 'importar_personal',
+      'quota_new', 'quota_update', 'quota_destroy','authorization_index', 'authorization_show',
+      'authorization_update', 'authorization_reject',
+      'authorization_dates_index', 'resident_lunch_new',
+      'ver_reportes','ver_configuracion_general', 'gestionar_entregas/pedidos', 'registrar_entregas', 
+      'listar_entregas', 'summary_deliveries_show', 'ver_comidas_autorizadas', 'quota_index', 'quota_show', 
+      'summary_index', 'summary_autorizations_show', 'summary_requests_show', 
+      'sector_index', 'sector_show', 'sector_personnel', 'ver_entregas'
   )
 ON CONFLICT DO NOTHING;
 
@@ -83,9 +106,9 @@ FROM rol r, permiso p
 WHERE r.nombre = 'Sector Comedor' 
   AND p."nombrePermiso" IN (
       'registrar_entregas', 'ver_reportes', 'ver_configuracion_general', 
-      'gestionar_entregas/pedidos', 'listar_entregas', 'ver_resumen_entregas', 'ver_resumenes', 
-      'ver_comidas_autorizadas', 'ver_cupos', 'listar_sectores', 
-      'listar_sector_especifico', 'ver_personal_sector', 'ver_entregas', 
+      'gestionar_entregas/pedidos', 'listar_entregas', 'summary_deliveries_show', 'summary_index', 
+      'ver_comidas_autorizadas', 'quota_index', 'quota_show', 'sector_index', 
+      'sector_show', 'sector_personnel', 'ver_entregas', 
       'registrar_entrega'
   )
 ON CONFLICT DO NOTHING;
@@ -123,6 +146,12 @@ VALUES
     ('Quirófano', 'Sector de intervenciones quirúrgicas', TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
 ON CONFLICT (nombre) DO UPDATE
 SET activo = TRUE, "ultimaModificacion" = CURRENT_TIMESTAMP;
+
+-- Sector especial Residentes: recibe los almuerzos de residentes. Sin jefes ni cupos.
+INSERT INTO sector (nombre, descripcion, activo, es_residentes, "fechaCreacion", "ultimaModificacion")
+VALUES ('Residentes', 'Almuerzos de residentes generados por el Servicio de Alimentación',
+        TRUE, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+ON CONFLICT (nombre) DO UPDATE SET es_residentes = TRUE;
 
 -- 8. USUARIOS ASOCIADOS A SECTORES (Jefes con y sin sector, roles transversales sin sector)
 INSERT INTO usuario (
@@ -222,7 +251,7 @@ FROM persona p
 WHERE p.sector_id IS NOT NULL
 ON CONFLICT DO NOTHING;
 
--- 11. CATÁLOGO DE MENÚS POR USUARIO
+-- 11. CATÁLOGOS DE MENÚS POR USUARIO
 INSERT INTO menu ("tipoMenu_id", "tipoComida", usuario_id)
 SELECT tm.tipo_menu_id, c.tipo_comida::tipocomida, u.user_id
 FROM usuario u
@@ -235,34 +264,65 @@ WHERE u."nombreUsuario" LIKE 'jefe.%' OR u."nombreUsuario" LIKE 'alim.%'
 ON CONFLICT DO NOTHING;
 
 -- 12. EJEMPLOS FORMALES DE PEDIDOS Y AUTORIZACIONES
--- A. Pedidos de Administración (para probar flujo completo de autorizaciones)
+-- A. Pedidos con solicitudes para probar el flujo completo de autorizaciones
+-- 5 pedidos por estado (CONFIRMADO, AUTORIZADO, RECHAZADO): uno por cada sector con jefe y personal.
+-- Las fechas arrancan en CURRENT_DATE + 2 para no chocar con los pedidos de Cocina de la sección 13.
 INSERT INTO pedido ("Fecha", usuario_id, sector_id, estado, "fechaCreacion", "ultimaModificacion")
-SELECT 
-    CURRENT_DATE + s.n, 
-    u.user_id, 
-    sec.sector_id, 
-    CASE s.n 
-        WHEN 1 THEN 'CONFIRMADO'::estadopedido
-        WHEN 2 THEN 'AUTORIZADO'::estadopedido
-        WHEN 3 THEN 'RECHAZADO'::estadopedido
-        WHEN 4 THEN 'AUTORIZADO'::estadopedido
-        ELSE 'CONFIRMADO'::estadopedido
-    END,
+SELECT
+    CURRENT_DATE + e.dias,
+    u.user_id,
+    sec.sector_id,
+    e.estado::estadopedido,
     CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
-FROM generate_series(1, 5) AS s(n)
-JOIN usuario u ON u."nombreUsuario" = 'jefe.admin'
-JOIN sector sec ON sec.nombre = 'Administración'
+FROM (
+    VALUES
+        ('Administración', 'jefe.admin'),
+        ('Cocina', 'jefe.cocina'),
+        ('Logística', 'jefe.logistica'),
+        ('Mantenimiento', 'jefe.mantenimiento'),
+        ('Recepción', 'jefe.recepcion')
+) AS j(sector_nombre, jefe_usuario)
+CROSS JOIN (
+    VALUES ('CONFIRMADO', 2), ('AUTORIZADO', 3), ('RECHAZADO', 4)
+) AS e(estado, dias)
+JOIN usuario u ON u."nombreUsuario" = j.jefe_usuario
+JOIN sector sec ON sec.nombre = j.sector_nombre
 ON CONFLICT (sector_id, "Fecha") DO NOTHING;
 
--- Autorizaciones correspondientes a los pedidos de Administración
+-- Autorizaciones correspondientes a los pedidos autorizados y rechazados anteriores
 INSERT INTO autorizacion (resultado, fechahora, usuario_id, pedido_id)
-SELECT 
+SELECT
     CASE WHEN p.estado = 'AUTORIZADO' THEN TRUE ELSE FALSE END,
     CURRENT_TIMESTAMP, u.user_id, p.pedido_id
 FROM pedido p
 JOIN usuario u ON u."nombreUsuario" = 'alim.general'
 WHERE p.estado IN ('AUTORIZADO', 'RECHAZADO')
+  AND p."Fecha" IN (CURRENT_DATE + 3, CURRENT_DATE + 4)
 ON CONFLICT (pedido_id) DO NOTHING;
+
+-- Solicitudes de cada pedido: una por persona activa del sector y por menú del jefe que coincida con su tipo de menú.
+-- Igual que AuthorizationService: AUTORIZADA queda ligada a la autorización y RECHAZADA sin autorización.
+INSERT INTO solicitud_comida (
+    pedido_id, persona_dni, menu_id, "tipoMenu_id", autorizacion_id, condicion, estado
+)
+SELECT
+    p.pedido_id,
+    per.dni,
+    m.menu_id,
+    m."tipoMenu_id",
+    CASE WHEN p.estado = 'AUTORIZADO' THEN a.autorizacion_id END,
+    'REGULAR'::condicionsolicitud,
+    CASE p.estado
+        WHEN 'CONFIRMADO' THEN 'PENDIENTE'::estadosolicitud
+        WHEN 'AUTORIZADO' THEN 'AUTORIZADA'::estadosolicitud
+        ELSE 'RECHAZADA'::estadosolicitud
+    END
+FROM pedido p
+JOIN persona per ON per.sector_id = p.sector_id AND per.activo = TRUE
+JOIN menu m ON m.usuario_id = p.usuario_id AND m."tipoMenu_id" = per."tipoMenu_id"
+LEFT JOIN autorizacion a ON a.pedido_id = p.pedido_id
+WHERE p."Fecha" BETWEEN CURRENT_DATE + 2 AND CURRENT_DATE + 4
+ON CONFLICT (pedido_id, persona_dni, menu_id) DO NOTHING;
 
 -- B. Pedido para Quirófano (permite testear la desactivación lógica al borrar el sector)
 INSERT INTO pedido ("Fecha", usuario_id, sector_id, estado, "fechaCreacion", "ultimaModificacion")

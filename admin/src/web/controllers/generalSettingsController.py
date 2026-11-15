@@ -6,7 +6,7 @@ from src.web.handlers.pagination import parse_page_size
 # en el doc de la consigna en realidad los endpoints son:
 # GET /api/sectors ; GET /api/sectors/{sector_id} ; GET /api/menu-types y GET /api/personnel-types
 # Los dos primeros podrían ir directamente a lo que hizo Cris
-generalSettings_bp = Blueprint("generalSettings", __name__, url_prefix="/api/v1/") 
+generalSettings_bp = Blueprint("generalSettings", __name__, url_prefix="/settings") 
 
 #(Jefe de Servicio, Servicio de Alimentación, Sector Comedor);
 # se usa para poblar los combos de selección de menú y funcionalidades que lo requieran . 

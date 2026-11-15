@@ -312,6 +312,7 @@
                 try {
                     const response = await fetch("{{ url_for('personnel.import_preview') }}", {
                         method: 'POST',
+                        headers: { 'X-CSRFToken': '{{ csrf_token() }}' },
                         body: formData
                     });
 
