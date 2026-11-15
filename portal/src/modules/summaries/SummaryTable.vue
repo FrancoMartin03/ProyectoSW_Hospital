@@ -1,9 +1,10 @@
+<!-- src/modules/summaries/SummaryTable.vue -->
 <template>
   <div>
     <!-- PANEL DE INDICADORES Y GRÁFICOS -->
     <section v-if="rows.length > 0" class="p-4 md:p-6 border-b border-hospital-border">
       <div :key="activeTab" class="space-y-4">
-        <!-- Indicadores  -->
+        <!-- Indicadores -->
         <div class="grid grid-cols-2 xl:grid-cols-4 gap-3">
           <div
             v-for="(kpi, i) in kpis"
@@ -78,7 +79,7 @@
           <template v-if="rows.length > 0">
             <tr
               v-for="(row, index) in rows"
-              :key="index"
+              :key="row.grupo"
               :style="{ '--i': index }"
               class="hover:bg-hospital-accent/5 transition-all duration-150 group [&>td:first-child]:transition-shadow [&:hover>td:first-child]:shadow-[inset_3px_0_0_var(--accent)]"
             >
@@ -121,7 +122,7 @@
       <template v-if="rows.length > 0">
         <div
           v-for="(row, index) in rows"
-          :key="index"
+          :key="row.grupo"
           :style="{ '--i': index }"
           class="bg-hospital-primary border border-hospital-border rounded-xl p-4 shadow-md space-y-3 relative transition-all duration-200 active:scale-[0.98] active:shadow-[0_0_0_3px_color-mix(in_srgb,var(--accent)_12%,transparent)]"
         >
@@ -166,7 +167,7 @@
 
 <script setup>
 import { computed, defineAsyncComponent, h } from 'vue';
-import { useTheme } from '@/composables/UseTheme';  // Importa el composable useTheme para acceder al tema actual 
+import { useTheme } from '@/composables/UseTheme';
 
 const props = defineProps({
   activeTab: { type: String, required: true },
@@ -175,21 +176,38 @@ const props = defineProps({
   metadata: { type: Object, default: () => ({ sectores: [], tipos_menu: [] }) }
 });
 
+// Identifica el sector de residentes desde metadata (por flag es_residentes o coincidencia en el nombre)
+const residentSector = computed(() =>
+  props.metadata.sectores?.find(
+    (s) => s.es_residentes === true || s.nombre?.trim().toLowerCase().includes('residente')
+  )
+);
+
 // Función para mapear IDs a nombres o formatear fechas ISO/GMT en español
 const formatGrupoLabel = (rawGrupo, agrupamiento) => {
+  // 1. Caso Sector: resuelve tanto IDs como grupos nulos/'Residentes' hacia el sector de residentes
+  if (agrupamiento === 'sector') {
+    if (
+      rawGrupo === null ||
+      rawGrupo === undefined ||
+      rawGrupo === '' ||
+      String(rawGrupo).trim().toLowerCase().includes('residente') ||
+      String(rawGrupo).trim().toLowerCase() === 'sin especificar'
+    ) {
+      return residentSector.value?.nombre || 'Residentes';
+    }
+
+    const sectorEncontrado = props.metadata.sectores?.find((s) => String(s.id) === String(rawGrupo));
+    return sectorEncontrado ? sectorEncontrado.nombre : `Sector #${rawGrupo}`;
+  }
+
   if (rawGrupo === null || rawGrupo === undefined || rawGrupo === '') {
     return 'Sin Especificar';
   }
 
-  // 1. Caso Sector, en vez de id, nombre del sector
-  if (agrupamiento === 'sector') {
-    const sectorEncontrado = props.metadata.sectores?.find(s => String(s.id) === String(rawGrupo));
-    return sectorEncontrado ? sectorEncontrado.nombre : `Sector #${rawGrupo}`;
-  }
-
   // 2. Caso Tipo de Menú, en vez de id, nombre del tipo
   if (agrupamiento === 'tipo_menu') {
-    const menuEncontrado = props.metadata.tipos_menu?.find(m => String(m.id) === String(rawGrupo));
+    const menuEncontrado = props.metadata.tipos_menu?.find((m) => String(m.id) === String(rawGrupo));
     return menuEncontrado ? menuEncontrado.nombre : `Menú #${rawGrupo}`;
   }
 
@@ -197,17 +215,15 @@ const formatGrupoLabel = (rawGrupo, agrupamiento) => {
   if (['dia', 'semana', 'mes'].includes(agrupamiento)) {
     const dateObj = new Date(rawGrupo);
     if (!isNaN(dateObj.getTime())) {
-      // Formatear en español con día de la semana abreviado y fecha
       const formatted = dateObj.toLocaleDateString('es-AR', {
         weekday: 'short',
         day: '2-digit',
         month: 'short',
         year: 'numeric',
-        timeZone: 'UTC' // Mantiene la fecha sin desfasajes de zona horaria
+        timeZone: 'UTC'
       });
-      
-      // Primera letra en mayuscula (ej. "mar, 10 nov 2026" -> "Mar, 10 Nov 2026")
-      return formatted.replace(/(^\w|\s\w)/g, m => m.toUpperCase()).replace('.', '');
+
+      return formatted.replace(/(^\w|\s\w)/g, (m) => m.toUpperCase()).replace('.', '');
     }
   }
 
@@ -255,20 +271,32 @@ const pick = (item, keys) => {
   return 0;
 };
 
-// Modificación del computed 'rows' para aplicar el formateador
+// Consolida por etiqueta de grupo para unificar solicitudes de residentes bajo el sector Residentes
 const rows = computed(() => {
   const map = FIELDS[props.activeTab];
   if (!map || !Array.isArray(props.resumenData)) return [];
-  
-  return props.resumenData.map((item) => {
-    const rawGrupo = item?.Grupo ?? item?.grupo ?? item?.nombre ?? item?.criterio ?? 'General';
-    const row = { grupo: formatGrupoLabel(rawGrupo, props.agrupamiento) };
-    
-    for (const [field, keys] of Object.entries(map)) {
-      row[field] = pick(item, keys);
+
+  const groupedMap = new Map();
+
+  for (const item of props.resumenData) {
+    const rawGrupo = item?.Grupo ?? item?.grupo ?? item?.nombre ?? item?.criterio;
+    const label = formatGrupoLabel(rawGrupo, props.agrupamiento);
+
+    if (!groupedMap.has(label)) {
+      const baseRow = { grupo: label };
+      for (const field of Object.keys(map)) {
+        baseRow[field] = 0;
+      }
+      groupedMap.set(label, baseRow);
     }
-    return row;
-  });
+
+    const current = groupedMap.get(label);
+    for (const [field, keys] of Object.entries(map)) {
+      current[field] += pick(item, keys);
+    }
+  }
+
+  return Array.from(groupedMap.values());
 });
 
 const sums = computed(() => {

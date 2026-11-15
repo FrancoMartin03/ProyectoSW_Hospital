@@ -2,9 +2,9 @@
 import api from './api';
 
 const summaryEndpoints = {
-  requests: 'request',
-  authorizations: 'authorization',
-  deliveries: 'delivery'
+  requests: 'requests',
+  authorizations: 'authorizations',
+  deliveries: 'deliveries'
 };
 
 const getSummaryEndpoint = (type) => {

@@ -52,8 +52,16 @@ def format_sectores(sectores):
     for s in sectores_lista:
         sector_id = getattr(s, "sector_id", None) or (s.get("sector_id") if isinstance(s, dict) else None)
         nombre = getattr(s, "nomb", getattr(s, "nombre", None)) or (s.get("nombre") if isinstance(s, dict) else None)
+        es_residentes = getattr(s, "es_residentes", None)
+        if es_residentes is None and isinstance(s, dict):
+            es_residentes = s.get("es_residentes", False)
+
         if sector_id and nombre:
-            resultado.append({"id": sector_id, "nombre": nombre})
+            resultado.append({
+                "id": sector_id,
+                "nombre": nombre,
+                "es_residentes": bool(es_residentes)
+            })
     return resultado
 
 def format_tipos_menu(tipos_menu):
@@ -131,7 +139,7 @@ def get_metadata():
         return error_response(str(e), HTTPStatus.INTERNAL_SERVER_ERROR)
 
 
-@summary_api_bp.get("/request")
+@summary_api_bp.get("/requests")
 @token_required
 @permission_required("summary_requests_show")
 def list_requests():
@@ -169,7 +177,7 @@ def list_requests():
         return error_response(str(e), HTTPStatus.INTERNAL_SERVER_ERROR)
 
 
-@summary_api_bp.get("/authorization")
+@summary_api_bp.get("/authorizations")
 @token_required
 @permission_required("summary_autorizations_show")
 def list_authorizations():
@@ -207,7 +215,7 @@ def list_authorizations():
         return error_response(str(e), HTTPStatus.INTERNAL_SERVER_ERROR)
 
 
-@summary_api_bp.get("/delivery")
+@summary_api_bp.get("/deliveries")
 @token_required
 @permission_required("summary_deliveries_show")
 def list_deliveries():
