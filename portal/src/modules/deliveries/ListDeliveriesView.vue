@@ -158,12 +158,15 @@
 
 <script setup>
 import { onMounted, reactive, ref } from 'vue';
-import { deliveryService } from '../../services/deliveryService';
+import { storeToRefs } from 'pinia';
+import { useDeliveryStore } from '../../stores/deliveryStore';
 import DeliveriesFilters from './DeliveriesFilters.vue';
 import DeliveryDetailModal from './DeliveryDetailModal.vue';
 import { useAuthStore } from '../../stores/authStore';
 
 const authStore = useAuthStore();
+const deliveryStore = useDeliveryStore();
+const { deliveries, deliveryMetadata: metadata, deliveryPagination: pagination, deliveriesLoading: loading, deliveriesError: error } = storeToRefs(deliveryStore);
 const filters = reactive({
   fecha_desde: '',
   fecha_hasta: '',
@@ -171,54 +174,24 @@ const filters = reactive({
   tipo_comida: ''
 });
 
-const metadata = reactive({
-  sectores: [],
-  tipos_comida: []
-});
-
-const deliveries = ref([]);
-const loading = ref(false);
-const error = ref('');
 const isDetailModalOpen = ref(false);
 const selectedDeliveryId = ref(null);
-const pagination = reactive({
-  total: 0,
-  pages: 1,
-  current_page: 1,
-  per_page: 25
-});
 
-async function loadDeliveries() {
-  loading.value = true;
-  error.value = '';
-
+function loadDeliveries() {
   const params = {
-    page: pagination.current_page,
-    per_page: pagination.per_page,
+    page: pagination.value.current_page,
+    per_page: pagination.value.per_page,
     fecha_desde: filters.fecha_desde || undefined,
     fecha_hasta: filters.fecha_hasta || undefined,
     sector_id: filters.sector_id ? Number(filters.sector_id) : undefined,
     tipo_comida: filters.tipo_comida || undefined
   };
 
-  try {
-    const result = await deliveryService.getDeliveries(params);
-    deliveries.value = result.deliveries;
-    metadata.sectores = result.sectores;
-    metadata.tipos_comida = result.tipos_comida;
-    pagination.total = result.total;
-    pagination.pages = result.pages;
-    pagination.current_page = result.current_page;
-    pagination.per_page = result.per_page;
-  } catch (requestError) {
-    error.value = requestError.response?.data?.error || 'No se pudieron cargar las entregas.';
-  } finally {
-    loading.value = false;
-  }
+  return deliveryStore.fetchDeliveries(params);
 }
 
 function applyFilters() {
-  pagination.current_page = 1;
+  pagination.value.current_page = 1;
   loadDeliveries();
 }
 
@@ -231,12 +204,12 @@ function resetFilters() {
   filters.fecha_hasta = '';
   filters.sector_id = '';
   filters.tipo_comida = '';
-  pagination.current_page = 1;
+  pagination.value.current_page = 1;
   loadDeliveries();
 }
 
 function changePage(page) {
-  pagination.current_page = page;
+  pagination.value.current_page = page;
   loadDeliveries();
 }
 

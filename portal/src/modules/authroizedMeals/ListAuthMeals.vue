@@ -2,9 +2,9 @@
   <div class="space-y-6 p-4 text-hospital-text md:p-6">
     <header class="flex flex-col gap-4 rounded-2xl border border-hospital-border bg-hospital-secondary p-5 shadow-xl sm:flex-row sm:items-center sm:justify-between">
       <div>
-        <h1 class="m-0 text-lg font-bold uppercase tracking-wider text-hospital-strong">Comidas autorizadas</h1>
+        <h1 class="m-0 text-lg font-bold uppercase tracking-wider text-hospital-strong">Solicitudes de comida autorizadas</h1>
         <p class="m-0 text-[11px] text-hospital-muted">
-          Consultá las comidas autorizadas y verificá cuáles ya fueron entregadas.
+          Consultá las soliciudes de comida autorizadas y verificá cuáles ya fueron entregadas.
         </p>
       </div>
       <button
@@ -29,7 +29,7 @@
       :metadata="metadata"
       date-mode="single"
       date-label="Fecha autorización"
-      description="Filtrá las comidas autorizadas por fecha, persona, sector o tipo de comida."
+      description="Filtrá las solicitudes autorizadas por fecha, persona, sector o tipo de comida."
       include-person-filters
       @update:filters="updateFilters"
       @filter="applyFilters"
@@ -45,7 +45,7 @@
       </div>
 
       <div v-if="!canList" class="p-8 text-center text-sm text-red-300" role="alert">
-        No tenés permiso para consultar las comidas autorizadas.
+        No tenés permiso para consultar las solicitudes de comida autorizadas.
       </div>
 
       <div v-else-if="dateError" class="m-5 rounded-xl border border-red-800 bg-red-950/50 p-4 text-sm text-red-200" role="alert">
@@ -53,7 +53,7 @@
       </div>
 
       <div v-else-if="loading" class="p-10 text-center text-sm text-hospital-accent" role="status">
-        Cargando comidas autorizadas…
+        Cargando solcitudes autorizadas…
       </div>
 
       <div v-else-if="error" class="m-5 rounded-xl border border-red-800 bg-red-950/50 p-4 text-sm text-red-200" role="alert">
@@ -87,7 +87,18 @@
           <tbody class="divide-y divide-hospital-border/40 text-sm">
             <tr v-for="meal in meals" :key="meal.solicitud_id" class="transition-colors hover:bg-hospital-accent/5">
               <td class="px-4 py-3.5 font-medium text-hospital-strong">{{ meal.fecha }}</td>
-              <td class="px-4 py-3.5 font-mono text-hospital-subtle">{{ meal.dni }}</td>
+              <td class="px-4 py-3.5 font-mono text-hospital-subtle">
+                <button
+                  v-if="canViewPersonMeals"
+                  type="button"
+                  class="font-mono font-semibold cursor-pointer text-hospital-accent underline underline-offset-2 hover:text-hospital-accent-hover"
+                  :aria-label="`Ver solicitudes de ${meal.nombre_apellido}`"
+                  @click="openPersonMeals(meal)"
+                >
+                  {{ meal.dni }}
+                </button>
+                <span v-else>{{ meal.dni }}</span>
+              </td>
               <td class="px-4 py-3.5 font-medium text-hospital-strong">{{ meal.nombre_apellido }}</td>
               <td class="px-4 py-3.5 text-hospital-subtle">{{ meal.sector }}</td>
               <td class="px-4 py-3.5 text-hospital-subtle">{{ meal.tipo_comida }}</td>
@@ -117,7 +128,16 @@
           <div class="flex items-start justify-between gap-3">
             <div class="min-w-0">
               <h3 class="m-0 truncate text-base font-bold text-hospital-strong">{{ meal.nombre_apellido }}</h3>
-              <p class="m-0 font-mono text-sm text-hospital-subtle">DNI {{ meal.dni }}</p>
+              <button
+                v-if="canViewPersonMeals"
+                type="button"
+                class="m-0 block font-mono text-sm text-hospital-accent underline underline-offset-2 hover:text-hospital-accent-hover"
+                :aria-label="`Ver solicitudes de ${meal.nombre_apellido}`"
+                @click="openPersonMeals(meal)"
+              >
+                DNI {{ meal.dni }}
+              </button>
+              <p v-else class="m-0 font-mono text-sm text-hospital-subtle">DNI {{ meal.dni }}</p>
             </div>
             <span
               class="inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold"
@@ -153,7 +173,7 @@
       <nav
         v-if="!loading && !error && !dateError && pagination.pages > 1"
         class="flex items-center justify-between gap-3 border-t border-hospital-border p-4"
-        aria-label="Paginación de comidas autorizadas"
+        aria-label="Paginación de solicitudes autorizadas"
       >
         <button
           type="button"
@@ -174,18 +194,38 @@
         </button>
       </nav>
     </section>
+
+    <AuthMealsById
+      :is-open="Boolean(selectedPerson)"
+      :dni="selectedPerson?.dni || ''"
+      :initial-date="selectedPerson?.fecha || ''"
+      @close="selectedPerson = null"
+    />
   </div>
 </template>
 
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue';
+import { storeToRefs } from 'pinia';
 import { useAuthStore } from '../../stores/authStore';
-import { authorizedMealsService } from '../../services/authorizedMealsService';
+import { useAuthorizedMealsStore } from '../../stores/authorizedMealsStore';
 import DeliveriesFilters from '../deliveries/DeliveriesFilters.vue';
+import AuthMealsById from './AuthMealsById.vue';
 
 const authStore = useAuthStore();
+const authorizedMealsStore = useAuthorizedMealsStore();
+const {
+  meals,
+  metadata,
+  pagination,
+  loading,
+  error,
+  exporting,
+  exportError
+} = storeToRefs(authorizedMealsStore);
 const canList = computed(() => authStore.hasPermission('ver_comidas_autorizadas'));
 const canExport = computed(() => canList.value && authStore.userRole === 'Servicio de Alimentación');
+const canViewPersonMeals = computed(() => authStore.hasPermission('ver_comidas_autorizadas_persona'));
 const requiredDateMessage = 'Se debe especificar obligatoriamente la fecha de autorizacion';
 
 function todayAsISODate() {
@@ -201,40 +241,26 @@ const filters = reactive({
   sector_id: '',
   tipo_comida: ''
 });
+// 
 const appliedFilters = reactive({ ...filters });
-const metadata = reactive({ sectores: [], tipos_comida: [] });
-const meals = ref([]);
-const loading = ref(false);
-const error = ref('');
 const dateError = ref('');
-const exporting = ref(false);
-const exportError = ref('');
-let requestSequence = 0;
-const pagination = reactive({
-  total: 0,
-  pages: 1,
-  current_page: 1,
-  per_page: 25
-});
+const selectedPerson = ref(null);
 
-async function loadMeals() {
+function loadMeals() {
   if (!canList.value) return;
 
+  // La fecha es obligatoria para limitar traer todos los elementos al listado.
   if (!appliedFilters.fecha) {
-    requestSequence += 1;
-    loading.value = false;
+    authorizedMealsStore.cancelAuthorizedMealsRequest();
     dateError.value = requiredDateMessage;
     meals.value = [];
     return;
   }
 
-  const requestId = ++requestSequence;
-  loading.value = true;
-  error.value = '';
   dateError.value = '';
   const params = {
-    page: pagination.current_page,
-    per_page: pagination.per_page,
+    page: pagination.value.current_page,
+    per_page: pagination.value.per_page,
     fecha: appliedFilters.fecha || undefined,
     dni: appliedFilters.dni || undefined,
     nombre_apellido: appliedFilters.nombre_apellido || undefined,
@@ -242,25 +268,7 @@ async function loadMeals() {
     tipo_comida: appliedFilters.tipo_comida || undefined
   };
 
-  try {
-    const result = await authorizedMealsService.getAuthorizedMeals(params);
-    if (requestId !== requestSequence) return;
-
-    meals.value = result.comidas || [];
-    metadata.sectores = result.sectores || [];
-    metadata.tipos_comida = result.tipos_comida || [];
-    pagination.total = result.pagination.total;
-    pagination.pages = result.pagination.pages;
-    pagination.current_page = result.pagination.current_page;
-    pagination.per_page = result.pagination.per_page;
-  } catch (requestError) {
-    if (requestId !== requestSequence) return;
-
-    meals.value = [];
-    error.value = requestError.response?.data?.error || 'No se pudieron cargar las comidas autorizadas.';
-  } finally {
-    if (requestId === requestSequence) loading.value = false;
-  }
+  return authorizedMealsStore.fetchAuthorizedMeals(params);
 }
 
 function updateFilters(updatedFilters) {
@@ -268,10 +276,9 @@ function updateFilters(updatedFilters) {
 }
 
 function applyFilters() {
-  pagination.current_page = 1;
+  pagination.value.current_page = 1;
   if (!filters.fecha) {
-    requestSequence += 1;
-    loading.value = false;
+    authorizedMealsStore.cancelAuthorizedMealsRequest();
     dateError.value = requiredDateMessage;
     return;
   }
@@ -282,6 +289,7 @@ function applyFilters() {
 }
 
 function resetFilters() {
+  // Restablece el formulario sin consultar; la nueva búsqueda requiere pulsar 'Aplicar filtros'.
   filters.fecha = todayAsISODate();
   filters.dni = '';
   filters.nombre_apellido = '';
@@ -290,29 +298,31 @@ function resetFilters() {
 }
 
 function changePage(page) {
-  pagination.current_page = page;
+  pagination.value.current_page = page;
   loadMeals();
 }
 
-async function exportCsv() {
-  if (!canExport.value || exporting.value || loading.value || dateError.value) return;
-
-  exporting.value = true;
-  exportError.value = '';
-  try {
-    await authorizedMealsService.downloadAuthorizedMealsCsv({
-      fecha: appliedFilters.fecha,
-      dni: appliedFilters.dni || undefined,
-      nombre_apellido: appliedFilters.nombre_apellido || undefined,
-      sector_id: appliedFilters.sector_id || undefined,
-      tipo_comida: appliedFilters.tipo_comida || undefined
-    });
-  } catch (requestError) {
-    exportError.value = requestError.message || 'No se pudo exportar el archivo CSV.';
-  } finally {
-    exporting.value = false;
-  }
+function openPersonMeals(meal) {
+  if (!canViewPersonMeals.value) return;
+  selectedPerson.value = { dni: meal.dni, fecha: meal.fecha };
 }
 
-onMounted(loadMeals);
+function exportCsv() {
+  if (!canExport.value || exporting.value || loading.value || dateError.value) return;
+
+  // La exportación utiliza los mismos filtros que generaron el listado actualmente visible.
+  return authorizedMealsStore.exportAuthorizedMealsCsv({
+    fecha: appliedFilters.fecha,
+    dni: appliedFilters.dni || undefined,
+    nombre_apellido: appliedFilters.nombre_apellido || undefined,
+    sector_id: appliedFilters.sector_id || undefined,
+    tipo_comida: appliedFilters.tipo_comida || undefined
+  });
+}
+
+onMounted(() => {
+  // Evita reutilizar una página anterior con filtros locales recién inicializados.
+  pagination.value.current_page = 1;
+  loadMeals();
+});
 </script>

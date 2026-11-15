@@ -78,9 +78,13 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue';
-import { deliveryService } from '../../services/deliveryService';
+import { computed, onMounted, reactive } from 'vue';
+import { storeToRefs } from 'pinia';
+import { useDeliveryStore } from '../../stores/deliveryStore';
 import DeliveriesFilters from './DeliveriesFilters.vue';
+
+const deliveryStore = useDeliveryStore();
+const { summary, summaryMetadata: metadata, summaryLoading: loading, summaryError: error } = storeToRefs(deliveryStore);
 
 function todayAsISODate() {
   const now = new Date();
@@ -94,15 +98,7 @@ const filters = reactive({
   tipo_comida: ''
 });
 
-const metadata = reactive({
-  sectores: [],
-  tipos_comida: []
-});
-
-const summary = ref([]);
-const loading = ref(false);
-const error = ref('');
-
+// Los totales se derivan de las filas del resumen devuelto por la API.
 const totalAuthorized = computed(() =>
   summary.value.reduce((total, row) => total + Number(row.total_autorizados || 0), 0)
 );
@@ -122,27 +118,15 @@ function resetFilters() {
   loadSummary();
 }
 
-async function loadSummary() {
-  loading.value = true;
-  error.value = '';
-
+function loadSummary() {
+  // El componente envía los filtros actuales al store al aplicar o restablecerlos.
   const params = {
     fecha: filters.fecha,
     sector: filters.sector_id || undefined,
     tipo_comida: filters.tipo_comida || undefined
   };
 
-  try {
-    const result = await deliveryService.summary(params);
-    summary.value = result.summary;
-    metadata.sectores = result.sectores;
-    metadata.tipos_comida = result.tipos_comida;
-  } catch (requestError) {
-    summary.value = [];
-    error.value = requestError.response?.data?.error || 'No se pudo cargar el resumen de entregas.';
-  } finally {
-    loading.value = false;
-  }
+  return deliveryStore.fetchSummary(params);
 }
 
 onMounted(loadSummary);
