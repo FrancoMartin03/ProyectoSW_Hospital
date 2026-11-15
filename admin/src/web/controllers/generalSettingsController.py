@@ -2,6 +2,7 @@ from src.core.services.generalSettingsService import generalSettingsService
 from src.web.handlers.permisos import permission_required
 from flask import Blueprint, jsonify, render_template, request, session, flash, redirect, url_for
 from src.web.handlers.pagination import parse_page_size
+from src.core.modelos.configuracion.configuration import SystemConfiguration
 
 # en el doc de la consigna en realidad los endpoints son:
 # GET /api/sectors ; GET /api/sectors/{sector_id} ; GET /api/menu-types y GET /api/personnel-types
@@ -79,3 +80,35 @@ def get_personnel_types():
         personnel_types=resultado["personnel_types"], # retorna el listado de tipos de personal
         pagination=resultado["pagination"], # retorna la información de paginacion
     )
+
+@generalSettings_bp.route("/maintenance", methods=["GET"])
+@permission_required("ver_configuracion_general") 
+def maintenance_settings_form():
+    """Muestra el formulario para gestionar el modo mantenimiento (Solo Administrador)."""
+    config = generalSettingsService.get_system_configuration()
+    return render_template(
+        "mantenimiento.html",
+        config=config
+    )
+
+@generalSettings_bp.route("/maintenance", methods=["POST"])
+@permission_required("ver_configuracion_general")
+def update_maintenance_settings():
+    """Procesa el cambio de estado del modo mantenimiento y su mensaje desde el modal."""
+    maintenance_mode = True if request.form.get("maintenance_mode") == "on" else False
+    maintenance_message = request.form.get("maintenance_message", "").strip()
+
+    if not maintenance_message:
+        flash("El mensaje de mantenimiento no puede estar vacío.", "danger")
+        return redirect(request.referrer or url_for('home'))
+
+    try:
+        generalSettingsService.update_system_configuration(
+            maintenance_mode=maintenance_mode,
+            maintenance_message=maintenance_message
+        )
+        flash("Configuración de mantenimiento actualizada con éxito.", "success")
+    except ValueError as exc:
+        flash(str(exc), "danger")
+
+    return redirect(request.referrer or url_for('home'))

@@ -13,6 +13,7 @@ from src.core.modelos.solicitudes.menu import Menu
 from src.core.modelos.solicitudes.solicitudComida import SolicitudComida
 from src.core.modelos.solicitudes.tipoMenu import TipoMenu
 from src.core.modelos.personas.tipoPersona import TipoPersona
+from src.core.modelos.configuracion.configuration import SystemConfiguration
 
 class generalSettingsService:
 
@@ -87,3 +88,30 @@ class generalSettingsService:
                 "total_pages": total_paginas,
             },
         }
+
+    @staticmethod
+    def get_system_configuration():
+        """Obtiene la configuración global del sistema, creándola si no existe."""
+        config = db.session.scalar(select(SystemConfiguration).limit(1))
+        if not config:
+            config = SystemConfiguration(
+                maintenance_mode=False,
+                maintenance_message="El sistema se encuentra en mantenimiento programado."
+            )
+            db.session.add(config)
+            db.session.commit()
+        return config
+
+    @staticmethod
+    def update_system_configuration(maintenance_mode: bool, maintenance_message: str):
+        """Actualiza el estado y el mensaje del modo mantenimiento."""
+        config = generalSettingsService.get_system_configuration()
+        
+        try:
+            config.maintenance_mode = maintenance_mode
+            config.maintenance_message = maintenance_message.strip()
+            db.session.commit()
+            return config
+        except Exception as exc:
+            db.session.rollback()
+            raise ValueError("Error al actualizar la configuración de mantenimiento: " + str(exc))
