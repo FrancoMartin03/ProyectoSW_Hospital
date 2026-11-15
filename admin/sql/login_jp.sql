@@ -111,8 +111,7 @@ WHERE r.nombre = 'Sector Comedor'
       'gestionar_entregas/pedidos', 'listar_entregas', 'summary_deliveries_show', 'summary_index', 
       'ver_comidas_autorizadas', 'ver_comidas_autorizadas_persona','quota_index', 'quota_show', 'sector_index', 
       'sector_show', 'sector_personnel', 'ver_entregas', 
-      'registrar_entrega','registrar_entregas_agregar','listar_entregas_detalle','ver_resumen_entregas',
-
+      'registrar_entrega','registrar_entregas_agregar','listar_entregas_detalle','ver_resumen_entregas'
   )
 ON CONFLICT DO NOTHING;
 
