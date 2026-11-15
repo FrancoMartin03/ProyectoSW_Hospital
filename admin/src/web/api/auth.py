@@ -56,6 +56,7 @@ def login():
 
     # el manejador global intercepta las excepciones de dominio automáticamente
     user = AuthService.authenticate(email.strip(), password)
+    AuthService.check_portal_access(user)   #checkea que el usuario pueda entrar al portal (no sea admin y esté habilitado)
     return session_response(user)
 
 
@@ -78,6 +79,7 @@ def google_login():
 
     # Se delega al servicio de autenticación la verificación del usuario en la base de datos
     user = AuthService.authenticate_with_google(email)
+    AuthService.check_portal_access(user)
     
     # Se generan los tokens JWT (acceso y refresh) para el usuario autenticado
     return session_response(user)

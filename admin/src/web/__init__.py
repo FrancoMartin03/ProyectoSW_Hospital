@@ -1,5 +1,5 @@
 from flask import Flask, redirect, url_for, session, render_template, request, jsonify
-from flask_cors import  CORS
+from flask_cors import CORS
 from flask_session import Session
 from src.core.database import db, init_app as init_db
 from src.web.config import config  
@@ -37,7 +37,7 @@ def create_app(env_name='production', env=None, **kwargs):
     ),)
     
     # Cargar la configuración según el entorno
-    if env_name not in config: #Ahora importa más que antes porque main.py pasa a leer el entorno desde APP_ENV, es decir, desde texto escrito a mano en un .env o en el servidor, donde un error de tipeo es fácil.
+    if env_name not in config: 
         raise ValueError(
             f"Entorno '{env_name}' inválido. Opciones: {', '.join(config)}."
         )
@@ -96,15 +96,25 @@ def create_app(env_name='production', env=None, **kwargs):
         from src.core.modelos.personas.persona import Persona
         from src.core.modelos.personas.tipoPersona import TipoPersona
         from src.core.modelos.historiales.historialSector import HistorialSector
+        from src.core.modelos.configuracion.configuration import SystemConfiguration 
         
         engine = db.engines["default"]
         BaseModel.metadata.create_all(engine)
         
     @app.route('/')
     def home():
-        if 'user_id' not in session:                            # si no esta logueado, redirige al formulario de login
+        if 'user_id' not in session:
             return redirect(url_for('auth.login_form'))
         return render_template('home.html')
+
+    from src.core.services.generalSettingsService import generalSettingsService
+
+    @app.context_processor
+    def inject_system_config():
+        try:
+            return dict(system_config=generalSettingsService.get_system_configuration())
+        except Exception:
+            return dict(system_config=None)
 
     # importacion y registro de todos los blueprints
     from src.web.controllers.authController import auth_bp
@@ -165,23 +175,31 @@ def create_app(env_name='production', env=None, **kwargs):
         response.headers["Expires"] = "0"
         return response
     
-    # Para el modo mantenimiento
+    # Interceptor dinámico para el modo mantenimiento basado en la Base de Datos
     @app.before_request
     def check_maintenance_mode():
         if request.endpoint and request.endpoint.startswith('static'):
             return
 
-        if app.config.get("MAINTENANCE_MODE", False):
-            # Permitir que los administradores sigan ingresando
-            if session.get('role') == 'Administrador':
-                return
+        # Permitir que el Administrador acceda al endpoint del formulario/POST para poder desactivarlo
+        if request.path.startswith('/settings/maintenance'):
+            return
 
-            mensaje = app.config.get("MAINTENANCE_MESSAGE", "Sitio en mantenimiento.")
-            
-            if request.path.startswith('/api/'):
-                return jsonify({"error": mensaje, "status": 503}), 503
-            
-            # Para la app privada de plantillas Jinja
-            return render_template('mantenimiento.html', mensaje=mensaje), 503
+        try:
+            config_sys = generalSettingsService.get_system_configuration()
+            if config_sys and config_sys.maintenance_mode:
+                # Permitir que los administradores sigan navegando internamente
+                if session.get('role') == 'Administrador':
+                    return
+
+                mensaje = config_sys.maintenance_message
+                
+                if request.path.startswith('/api/'):
+                    return jsonify({"error": mensaje, "status": 503}), 503
+                
+                # Renderizar la plantilla de mantenimiento con el mensaje actual
+                return render_template('mantenimiento.html', mensaje=mensaje), 503
+        except Exception:
+            pass
 
     return app
