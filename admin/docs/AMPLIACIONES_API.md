@@ -139,6 +139,7 @@ Lo que cambia respecto de la Etapa 1. Aclaramos qué decidimos nosotros.
 - **Rol(es):** Jefe de Servicio (su sector) y Administrador. Permiso `request_new`.
 - **Entrada:** agrega `excluir_fechas`, lista opcional de fechas dentro de `desde` y `hasta`. No admite repetidos ni excluir todo el período.
 - **Reglas de negocio:**
+  - Solo se crean pedidos para sectores activos; si el sector está inactivo se responde 400.
   - Las cargas diarias, semanales y mensuales crean un pedido por cada día del rango, salvo las exclusiones. Sin `hasta`, se crea para un solo día.
   - Las primeras personas de cada comida, hasta llenar el cupo, quedan como Regular y el resto como Excepción.
   - Si alguna fecha seleccionada ya tiene pedido, no se guarda ninguna fecha de la carga (decisión nuestra).

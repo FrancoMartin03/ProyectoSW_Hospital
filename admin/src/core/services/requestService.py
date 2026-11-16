@@ -2,6 +2,7 @@ from src.core.modelos.personas.tipoPersona import TipoPersona
 from src.core.modelos.personas.persona import Persona
 from src.core.database import db
 from src.core.modelos.pedidos.pedido import Pedido
+from src.core.modelos.sectores.sector import Sector
 from src.core.modelos.solicitudes.solicitudComida import SolicitudComida
 from src.core.modelos.solicitudes.menu import Menu
 from src.core.modelos.solicitudes.tipoMenu import TipoMenu
@@ -14,6 +15,8 @@ from src.core.validators.requestValidator import (
 from src.core.enums.periodicidad_enum import Periodicidad
 from src.core.modelos.cuotas.cuota import Cuota
 from src.core.enums.solicitud_enum import CondicionSolicitud
+from src.core.services.mealAssignmentService import MealAssignmentService
+from src.core.enums.tipoComida_enum import TipoComida
 
 
 
@@ -128,6 +131,36 @@ class RequestService:
         return fechas
 
     @staticmethod
+    def _validar_sector_activo(sector_id):
+        """Comprueba que el sector exista y pueda recibir pedidos nuevos."""
+        sector = db.session.get(Sector, sector_id)
+        if sector is None:
+            raise NotFoundError("Sector no encontrado.")
+        if not sector.activo:
+            raise ValidationError(
+                "No se pueden crear pedidos para un sector inactivo.",
+                campos={"sector_id": "El sector debe estar activo."},
+            )
+    @staticmethod
+    def _verificar_residentes_asignados(detalle, personas_validadas, fechas, sector_id):
+        """Verifica que los residentes en el pedido no tengan la misma comida en la misma fecha asignada a otro sector."""
+        for item in detalle:
+            tipo_comida = item.get('tipoComida')
+            for dni in item.get('personas'):
+                persona = personas_validadas[dni]
+                if persona.tipo.TipoPersona == "Residente":
+                    for fecha in fechas:
+                        asignacion = MealAssignmentService.find_assigned_meal(
+                            dni, fecha, TipoComida(tipo_comida), excluir_sector_id=sector_id
+                        )
+                        if asignacion:
+                            raise ConflictError(
+                                f"{persona.nombreCompleto} (DNI {dni}) ya tiene "
+                                f"{tipo_comida} el {fecha.isoformat()} "
+                                f"en el sector {asignacion['sector']}."
+                            )
+
+    @staticmethod
     def _validar_personas(dnis, sector_usuario):
         """Valida que cada persona exista, esté activa y pueda incluirse en un pedido del sector."""
         personas_validadas = {}
@@ -235,6 +268,7 @@ class RequestService:
         hasta = data.get('hasta')
         detalle = data.get('detalle')
 
+
         #2. Las fechas llegan como texto "AAAA-MM-DD": las paso a date.
         desde = date.fromisoformat(desde)
         if hasta:
@@ -246,9 +280,11 @@ class RequestService:
         fechas = RequestService._generar_fechas(
             periodicidad, desde, hasta, data["excluir_fechas"]
         )
+        RequestService._validar_sector_activo(sector_usuario)
         personas_validadas = RequestService._validar_personas(todos_los_dnis, sector_usuario)
         RequestService._verificar_fechas_libres(sector_usuario, fechas)
         condiciones = RequestService._calcular_condiciones(detalle, sector_usuario)
+        RequestService._verificar_residentes_asignados(detalle, personas_validadas, fechas, sector_usuario)
 
         pedidos_creados = []
         try:
@@ -351,21 +387,58 @@ class RequestService:
             # Valido el detalle antes de modificar las solicitudes.
             todos_los_dnis = {dni for item in detalle for dni in item["personas"]}
             personas_validadas = RequestService._validar_personas(todos_los_dnis, pedido.sector_id)
-            #5. Recalculo Regular/Excepción con el cupo actual del sector (lo pide la consigna al modificar).
-            condiciones = RequestService._calcular_condiciones(detalle, pedido.sector_id)
+            RequestService._verificar_residentes_asignados(detalle, personas_validadas, [pedido.Fecha], pedido.sector_id)
 
             menus = RequestService._buscar_menus(detalle, personas_validadas, pedido.usuario_id)
-            # Borro las solicitudes viejas. El flush manda los DELETE a la base antes que los
-            #   INSERT de las nuevas; si no, la misma persona chocaría con el UniqueConstraint.
-            for solicitud in pedido.solicitudes:
-                db.session.delete(solicitud)
 
-            db.session.flush()
+            claves_recibidas = set()
+            personas_ordenadas = {}
 
+            for item in detalle:
+                comida = item["tipoComida"]
+                personas_ordenadas[comida] = []
+
+                for dni in item["personas"]:
+                    claves_recibidas.add((comida,dni))
+            #Buscamos las soliticudes existenes para luego comparar.
+            solicitudes_existentes = {}
+
+            for solicitud in sorted(pedido.solicitudes, key=lambda s: s.solicitud_id):
+                comida = solicitud.menu.tipoComida.value
+                dni = solicitud.persona_dni
+                clave = (comida, dni)
+
+                solicitudes_existentes[clave] = solicitud
+
+                if clave in claves_recibidas:
+                    # Sigue en el pedido: conservamos su lugar.
+                    personas_ordenadas[comida].append(dni)
+                else:
+                    #Ya no está en lo recibido:
+                    db.session.delete(solicitud)
+
+            for item in detalle:
+                comida = item["tipoComida"]
+
+                #Agrega las personas nuevas al final.
+                for dni in item ["personas"]:
+                    if (comida, dni) not in solicitudes_existentes:
+                        # Si la solicitud no existía, la agrego a la lista de esa comida.
+                        personas_ordenadas[comida].append(dni)
+
+                item["personas"] = personas_ordenadas[comida]
+
+            condiciones = RequestService._calcular_condiciones(detalle, pedido.sector_id)
             # Creo las solicitudes nuevas con el menú y la condición ya calculados.
             for item in detalle:
                 tipo_comida = item.get('tipoComida')
+
                 for dni in item.get('personas'):
+                    clave = (tipo_comida, dni)
+                    if clave in solicitudes_existentes:
+                        # Si la solicitud ya existía, no la creo de nuevo.
+                        solicitudes_existentes[clave].condicion = condiciones[clave]
+                        continue
                     persona = personas_validadas[dni]
                     solicitud = SolicitudComida(
                         pedido = pedido,
