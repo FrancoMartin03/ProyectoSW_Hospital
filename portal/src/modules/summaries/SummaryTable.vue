@@ -30,7 +30,22 @@
               <h4 class="text-sm font-bold text-hospital-strong m-0">{{ barTitle }}</h4>
               <p class="text-xs text-hospital-muted m-0">{{ rows.length }} {{ rows.length === 1 ? 'grupo' : 'grupos' }} en la consulta</p>
             </div>
-            <ApexChart :key="barKey" type="bar" :height="barHeight" :options="barOptions" :series="barSeries" />
+            <ApexChart
+              v-if="showAreaChart"
+              :key="`line-${activeTab}-${agrupamiento}`"
+              type="area"
+              :height="340"
+              :options="lineOptions"
+              :series="barSeries"
+            />
+            <ApexChart
+              v-else
+              :key="barKey"
+              type="bar"
+              :height="barHeight"
+              :options="barOptions"
+              :series="barSeries"
+            />
           </div>
 
           <div class="anim-card bg-hospital-primary/60 border border-hospital-border rounded-xl p-4 transition-colors duration-200 hover:border-hospital-accent/45" style="--i: 5">
@@ -51,12 +66,25 @@
         <thead>
           <tr class="bg-hospital-primary/80 text-xs uppercase tracking-wider text-hospital-accent border-b border-hospital-border">
             <th class="py-3.5 px-4 pl-6 font-bold">Criterio / Grupo</th>
-            <template v-if="activeTab === 'requests'">
+
+            <template v-if="activeTab === 'comparison'">
+              <th class="py-3.5 px-3 font-bold text-center">Regulares</th>
+              <th class="py-3.5 px-3 font-bold text-center">Excepciones</th>
+              <th class="py-3.5 px-3 font-bold text-center">Residentes</th>
+              <th class="py-3.5 px-3 font-bold text-center">Total Pedidas</th>
+              <th class="py-3.5 px-3 font-bold text-center">Total Autorizadas</th>
+              <th class="py-3.5 px-3 font-bold text-center">Dif. Ped–Aut</th>
+              <th class="py-3.5 px-3 font-bold text-center">Total Entregadas</th>
+              <th class="py-3.5 px-3 pr-6 font-bold text-center">Dif. Aut–Ent</th>
+            </template>
+
+            <template v-else-if="activeTab === 'requests'">
               <th class="py-3.5 px-4 font-bold text-center">Regulares</th>
               <th class="py-3.5 px-4 font-bold text-center">Excepciones</th>
               <th class="py-3.5 px-4 font-bold text-center">Residentes</th>
               <th class="py-3.5 px-4 pr-6 font-bold text-right">Total Solicitudes</th>
             </template>
+
             <template v-else-if="activeTab === 'authorizations'">
               <th class="py-3.5 px-4 font-bold text-center">Total Pedidos</th>
               <th class="py-3.5 px-4 font-bold text-center">Total Autorizados</th>
@@ -65,6 +93,7 @@
               <th class="py-3.5 px-4 font-bold text-center">Excepciones</th>
               <th class="py-3.5 px-4 pr-6 font-bold text-center">Residentes</th>
             </template>
+
             <template v-else-if="activeTab === 'deliveries'">
               <th class="py-3.5 px-4 font-bold text-center">Total Autorizados</th>
               <th class="py-3.5 px-4 font-bold text-center">Total Entregas</th>
@@ -75,6 +104,7 @@
             </template>
           </tr>
         </thead>
+
         <TransitionGroup tag="tbody" name="row" appear class="divide-y divide-hospital-border/40 text-sm">
           <template v-if="rows.length > 0">
             <tr
@@ -86,12 +116,25 @@
               <td class="py-3.5 px-4 pl-6 font-semibold text-hospital-strong group-hover:text-hospital-accent transition-colors">
                 <span class="inline-block transition-transform duration-200 group-hover:translate-x-0.5">{{ row.grupo }}</span>
               </td>
-              <template v-if="activeTab === 'requests'">
+
+              <template v-if="activeTab === 'comparison'">
+                <td class="py-3.5 px-3 text-center font-mono text-hospital-subtle">{{ row.regulares }}</td>
+                <td class="py-3.5 px-3 text-center font-mono text-hospital-subtle">{{ row.excepciones }}</td>
+                <td class="py-3.5 px-3 text-center font-mono text-hospital-subtle">{{ row.residentes }}</td>
+                <td class="py-3.5 px-3 text-center font-mono font-semibold text-hospital-strong">{{ row.pedidas }}</td>
+                <td class="py-3.5 px-3 text-center font-mono font-bold text-amber-400 light:text-amber-600">{{ row.autorizados }}</td>
+                <td class="py-3.5 px-3 text-center font-mono"><span :class="getDiferenciaColor(row.difAut)">{{ row.difAut }}</span></td>
+                <td class="py-3.5 px-3 text-center font-mono font-bold text-hospital-accent">{{ row.entregas }}</td>
+                <td class="py-3.5 px-3 pr-6 text-center font-mono"><span :class="getDiferenciaColor(row.difEnt)">{{ row.difEnt }}</span></td>
+              </template>
+
+              <template v-else-if="activeTab === 'requests'">
                 <td class="py-3.5 px-4 text-center font-mono text-hospital-subtle">{{ row.regulares }}</td>
                 <td class="py-3.5 px-4 text-center font-mono text-hospital-subtle">{{ row.excepciones }}</td>
                 <td class="py-3.5 px-4 text-center font-mono text-hospital-subtle">{{ row.residentes }}</td>
                 <td class="py-3.5 px-4 pr-6 text-right font-mono font-bold text-hospital-accent text-base">{{ row.total }}</td>
               </template>
+
               <template v-else-if="activeTab === 'authorizations'">
                 <td class="py-3.5 px-4 text-center font-mono text-hospital-subtle">{{ row.pedidos }}</td>
                 <td class="py-3.5 px-4 text-center font-mono font-bold text-hospital-accent">{{ row.autorizados }}</td>
@@ -100,6 +143,7 @@
                 <td class="py-3.5 px-4 text-center font-mono text-hospital-subtle">{{ row.excepciones }}</td>
                 <td class="py-3.5 px-4 pr-6 text-center font-mono text-hospital-subtle">{{ row.residentes }}</td>
               </template>
+
               <template v-else-if="activeTab === 'deliveries'">
                 <td class="py-3.5 px-4 text-center font-mono text-hospital-subtle">{{ row.autorizados }}</td>
                 <td class="py-3.5 px-4 text-center font-mono font-bold text-hospital-accent">{{ row.entregas }}</td>
@@ -111,7 +155,7 @@
             </tr>
           </template>
           <tr v-else key="empty" class="animate-[rowIn_0.5s_ease_backwards]">
-            <td colspan="7" class="text-center py-10 text-hospital-muted italic">No se encontraron registros de resumen para la consulta seleccionada.</td>
+            <td colspan="9" class="text-center py-10 text-hospital-muted italic">No se encontraron registros de resumen para la consulta seleccionada.</td>
           </tr>
         </TransitionGroup>
       </table>
@@ -131,7 +175,18 @@
             <h4 class="text-hospital-strong font-bold text-sm m-0">{{ row.grupo }}</h4>
           </div>
 
-          <div v-if="activeTab === 'requests'" class="grid grid-cols-2 gap-2 text-xs">
+          <div v-if="activeTab === 'comparison'" class="grid grid-cols-2 gap-2 text-xs">
+            <div><span class="text-hospital-muted block">Regulares:</span><span class="text-hospital-strong font-mono">{{ row.regulares }}</span></div>
+            <div><span class="text-hospital-muted block">Excepciones:</span><span class="text-hospital-strong font-mono">{{ row.excepciones }}</span></div>
+            <div><span class="text-hospital-muted block">Residentes:</span><span class="text-hospital-strong font-mono">{{ row.residentes }}</span></div>
+            <div><span class="text-hospital-muted block">Total Pedidas:</span><span class="text-hospital-strong font-mono font-bold">{{ row.pedidas }}</span></div>
+            <div><span class="text-hospital-muted block">Total Autorizadas:</span><span class="text-amber-400 light:text-amber-600 font-mono font-bold">{{ row.autorizados }}</span></div>
+            <div><span class="text-hospital-muted block">Dif. Ped–Aut:</span><span :class="getDiferenciaColor(row.difAut)" class="font-mono font-bold">{{ row.difAut }}</span></div>
+            <div><span class="text-hospital-muted block">Total Entregadas:</span><span class="text-hospital-accent font-mono font-bold">{{ row.entregas }}</span></div>
+            <div><span class="text-hospital-muted block">Dif. Aut–Ent:</span><span :class="getDiferenciaColor(row.difEnt)" class="font-mono font-bold">{{ row.difEnt }}</span></div>
+          </div>
+
+          <div v-else-if="activeTab === 'requests'" class="grid grid-cols-2 gap-2 text-xs">
             <div><span class="text-hospital-muted block">Regulares:</span><span class="text-hospital-strong font-mono">{{ row.regulares }}</span></div>
             <div><span class="text-hospital-muted block">Excepciones:</span><span class="text-hospital-strong font-mono">{{ row.excepciones }}</span></div>
             <div><span class="text-hospital-muted block">Residentes:</span><span class="text-hospital-strong font-mono">{{ row.residentes }}</span></div>
@@ -172,6 +227,7 @@ import { useTheme } from '@/composables/UseTheme';
 const props = defineProps({
   activeTab: { type: String, required: true },
   resumenData: { type: Array, default: () => [] },
+  totales: { type: Object, default: null },
   agrupamiento: { type: String, default: 'sector' },
   metadata: { type: Object, default: () => ({ sectores: [], tipos_menu: [] }) }
 });
@@ -239,6 +295,16 @@ const ApexChart = defineAsyncComponent({
 const { theme } = useTheme();
 
 const FIELDS = {
+  comparison: {
+    regulares: ['Pedidas Regulares', 'pedidas_regulares'],
+    excepciones: ['Pedidas Excepciones', 'pedidas_excepciones'],
+    residentes: ['Pedidas Residentes', 'pedidas_residentes'],
+    pedidas: ['Total Pedidas', 'total_pedidas'],
+    autorizados: ['Total Autorizadas', 'total_autorizadas'],
+    difAut: ['Dif. Pedidas - Autorizadas', 'dif_pedidas_autorizadas'],
+    entregas: ['Total Entregadas', 'total_entregadas'],
+    difEnt: ['Dif. Autorizadas - Entregadas', 'dif_autorizadas_entregadas']
+  },
   requests: {
     regulares: ['Totales Regulares', 'total_regulares', 'totales_regulares', 'regulares'],
     excepciones: ['Totales Excepciones', 'total_excepciones', 'totales_excepciones', 'excepciones'],
@@ -299,7 +365,17 @@ const rows = computed(() => {
   return Array.from(groupedMap.values());
 });
 
+// Prioriza los totales calculados en backend cuando están presentes y hace fallback a las filas visibles
 const sums = computed(() => {
+  const map = FIELDS[props.activeTab];
+  if (props.totales && map) {
+    const backendSums = {};
+    for (const [field, keys] of Object.entries(map)) {
+      backendSums[field] = pick(props.totales, keys);
+    }
+    return backendSums;
+  }
+
   const acc = {};
   for (const row of rows.value) {
     for (const [key, value] of Object.entries(row)) {
@@ -322,6 +398,14 @@ const groupsHint = computed(() => `${rows.value.length} ${rows.value.length === 
 
 const kpis = computed(() => {
   const s = sums.value;
+  if (props.activeTab === 'comparison') {
+    return [
+      { label: 'Total Pedidas', value: fmt(s.pedidas), hint: `Reg: ${fmt(s.regulares)} · Exc: ${fmt(s.excepciones)} · Res: ${fmt(s.residentes)}`, icon: 'bi-clipboard-data' },
+      { label: 'Total Autorizadas', value: fmt(s.autorizados), hint: `${pct(s.autorizados, s.pedidas)} de lo pedido`, icon: 'bi-check2-circle' },
+      { label: 'Total Entregadas', value: fmt(s.entregas), hint: `${pct(s.entregas, s.autorizados)} de lo autorizado`, icon: 'bi-box-seam' },
+      { label: 'Diferencias', value: `${fmt(s.difAut)} / ${fmt(s.difEnt)}`, hint: 'Ped–Aut / Aut–Ent', icon: 'bi-plus-slash-minus', valueClass: getDiferenciaColor((s.difAut || 0) + (s.difEnt || 0)) }
+    ];
+  }
   if (props.activeTab === 'requests') {
     return [
       { label: 'Total Solicitudes', value: fmt(s.total), hint: groupsHint.value, icon: 'bi-clipboard-data' },
@@ -360,6 +444,7 @@ const colors = computed(() => {
     border: cssVar('--border-color', '#164e4b'),
     surface: cssVar('--bg-primary', '#051614'),
     base: isDark ? '#64748b' : '#7b8f98',
+    amber: isDark ? '#fbbf24' : '#d97706',
     types: [accent, isDark ? '#fbbf24' : '#d97706', isDark ? '#60a5fa' : '#6366f1']
   };
 });
@@ -389,12 +474,30 @@ const baseOptions = computed(() => {
   };
 });
 
+const isTimeGrouping = computed(() => ['dia', 'semana', 'mes'].includes(props.agrupamiento));
+const showAreaChart = computed(() => isTimeGrouping.value && rows.value.length > 1);
 const horizontal = computed(() => rows.value.length > 8);
 const stacked = computed(() => props.activeTab === 'requests');
-const barTitle = computed(() => ({ requests: 'Solicitudes por grupo', authorizations: 'Pedidos vs. autorizados por grupo', deliveries: 'Autorizados vs. entregas por grupo' }[props.activeTab]));
+
+const barTitle = computed(() => {
+  const suffix = isTimeGrouping.value ? ' — Evolución en el período' : ' por grupo';
+  return {
+    comparison: `Pedidas vs. autorizadas vs. entregadas${suffix}`,
+    requests: `Solicitudes${suffix}`,
+    authorizations: `Pedidos vs. autorizados${suffix}`,
+    deliveries: `Autorizados vs. entregas${suffix}`
+  }[props.activeTab];
+});
 
 const barSeries = computed(() => {
   const r = rows.value;
+  if (props.activeTab === 'comparison') {
+    return [
+      { name: 'Pedidas', data: r.map((x) => x.pedidas) },
+      { name: 'Autorizadas', data: r.map((x) => x.autorizados) },
+      { name: 'Entregadas', data: r.map((x) => x.entregas) }
+    ];
+  }
   if (props.activeTab === 'requests') {
     return [
       { name: 'Regulares', data: r.map((x) => x.regulares) },
@@ -408,19 +511,26 @@ const barSeries = computed(() => {
   return [{ name: 'Total Autorizados', data: r.map((x) => x.autorizados) }, { name: 'Total Entregas', data: r.map((x) => x.entregas) }];
 });
 
-const barHeight = computed(() => (horizontal.value ? Math.min(900, Math.max(340, rows.value.length * (stacked.value ? 34 : 46) + 90)) : 340));
+const barHeight = computed(() => (horizontal.value ? Math.min(900, Math.max(340, rows.value.length * (stacked.value ? 34 : 52) + 90)) : 340));
 const barKey = computed(() => `${props.activeTab}-${horizontal.value}`);
 const intLabel = (v) => (typeof v === 'number' ? Math.round(v).toLocaleString('es-AR') : v);
+
+const seriesColors = computed(() => {
+  const c = colors.value;
+  if (props.activeTab === 'comparison') return [c.base, c.amber, c.accent];
+  if (props.activeTab === 'requests') return c.types;
+  return [c.base, c.accent];
+});
 
 const barOptions = computed(() => {
   const c = colors.value, base = baseOptions.value, axisStyle = { colors: c.muted, fontSize: '11px' };
   return {
     ...base,
     chart: { ...base.chart, type: 'bar', stacked: stacked.value },
-    colors: props.activeTab === 'requests' ? c.types : [c.base, c.accent],
+    colors: seriesColors.value,
     plotOptions: {
       bar: {
-        horizontal: horizontal.value, borderRadius: 4, borderRadiusApplication: 'end', columnWidth: '55%', barHeight: '68%',
+        horizontal: horizontal.value, borderRadius: 4, borderRadiusApplication: 'end', columnWidth: '60%', barHeight: '72%',
         dataLabels: { total: { enabled: stacked.value && rows.value.length <= 12, offsetX: horizontal.value ? 6 : 0, offsetY: horizontal.value ? 0 : -4, style: { color: c.strong, fontSize: '11px', fontWeight: 700 } } }
       }
     },
@@ -433,7 +543,37 @@ const barOptions = computed(() => {
   };
 });
 
-const donutTitle = computed(() => ({ requests: 'Solicitudes por tipo', authorizations: 'Autorizados por tipo', deliveries: 'Entregas por tipo' }[props.activeTab]));
+const lineOptions = computed(() => {
+  const c = colors.value, base = baseOptions.value, axisStyle = { colors: c.muted, fontSize: '11px' };
+  return {
+    ...base,
+    chart: { ...base.chart, type: 'area' },
+    colors: seriesColors.value,
+    stroke: { curve: 'smooth', width: 3 },
+    fill: {
+      type: 'gradient',
+      gradient: { shadeIntensity: 1, opacityFrom: 0.35, opacityTo: 0.05, stops: [0, 95, 100] }
+    },
+    markers: { size: 4, strokeWidth: 2, hover: { size: 6 } },
+    dataLabels: { enabled: false },
+    xaxis: {
+      categories: rows.value.map((x) => x.grupo),
+      labels: { style: axisStyle, trim: true, rotate: -25 },
+      axisBorder: { color: c.border },
+      axisTicks: { color: c.border }
+    },
+    yaxis: { labels: { style: axisStyle, formatter: intLabel }, forceNiceScale: true },
+    tooltip: { ...base.tooltip, y: { formatter: (v) => fmt(v) } }
+  };
+});
+
+const donutTitle = computed(() => ({
+  comparison: 'Pedidas por tipo',
+  requests: 'Solicitudes por tipo',
+  authorizations: 'Autorizados por tipo',
+  deliveries: 'Entregas por tipo'
+}[props.activeTab]));
+
 const donutSeries = computed(() => [sums.value.regulares || 0, sums.value.excepciones || 0, sums.value.residentes || 0]);
 const donutTotal = computed(() => donutSeries.value.reduce((a, b) => a + b, 0));
 

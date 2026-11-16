@@ -251,3 +251,51 @@ def list_deliveries():
         return error_response(str(e), HTTPStatus.BAD_REQUEST)
     except Exception as e:
         return error_response(str(e), HTTPStatus.INTERNAL_SERVER_ERROR)
+
+@summary_api_bp.get("/comparison")
+@token_required
+@permission_required("summary_autorizations_show")
+def list_general_comparison():
+    try:
+        formato, agrupamiento, page, per_page, filters = extraer_parametros_comunes()
+
+        result = SummaryService.get_general_comparison_summary(
+            agrupamiento=agrupamiento, filters=filters, page=page, per_page=per_page, formato=formato
+        )
+
+        columna_grupo = obtener_nombre_columna_grupo(agrupamiento)
+        encabezados = [
+            columna_grupo,
+            "Pedidas Regulares",
+            "Pedidas Excepciones",
+            "Pedidas Residentes",
+            "Total Pedidas",
+            "Total Autorizadas",
+            "Dif. Pedidas - Autorizadas",
+            "Total Entregadas",
+            "Dif. Autorizadas - Entregadas"
+        ]
+
+        if formato == "csv":
+            return responder_csv(result, encabezados, "comparativa_general.csv")
+        elif formato == "xlsx":
+            return responder_xlsx(result, encabezados, "comparativa_general.xlsx")
+        elif formato == "pdf":
+            return responder_pdf(result, encabezados, "comparativa_general.pdf")
+
+        return jsonify({
+            "agrupamiento": agrupamiento,
+            "resumen": serializar_filas_resumen(result),
+            "totales": result.get("totales", {}),
+            "total": result.get("total", 0),
+            "pages": result.get("pages", 1),
+            "current_page": result.get("current_page", page),
+            "per_page": per_page,
+            "filters": filters
+        }), HTTPStatus.OK
+    except PermissionError as e:
+        return error_response(str(e), HTTPStatus.FORBIDDEN)
+    except ValidationError as e:
+        return error_response(str(e), HTTPStatus.BAD_REQUEST)
+    except Exception as e:
+        return error_response(str(e), HTTPStatus.INTERNAL_SERVER_ERROR)
