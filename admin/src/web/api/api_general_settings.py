@@ -1,8 +1,8 @@
-"""API JSON de los catálogos de Configuración general: tipos de menú y tipos de personal.
+"""Configuración pública y catálogos generales de la API.
 
-Reutiliza generalSettingsService, el mismo de las pantallas Jinja. Los catálogos son chicos
-(el tipo de menú es un enum), así que se devuelve la primera página de 25 como lista completa.
-Cada ítem tiene la misma forma que en /api/personnel/metadata: {id, nombre}.
+Reutiliza generalSettingsService, el mismo de las pantallas privadas.
+La configuración pública informa el horario de corte y el mantenimiento.
+Los catálogos de menú y personal conservan autenticación y permisos.
 """
 from http import HTTPStatus
 
@@ -36,3 +36,16 @@ def get_personnel_types():
     return jsonify({
         "personnel_types": [{"id": t.tipo_persona_id, "nombre": t.TipoPersona} for t in resultado["personnel_types"]]
     }), HTTPStatus.OK
+
+
+@general_settings_api_bp.get("/configuration")
+def get_configuration():
+    """Devuelve los parámetros públicos actuales, incluso durante mantenimiento."""
+    config = generalSettingsService.get_system_configuration()
+    response = jsonify({
+        "horario_corte": config.horario_corte.strftime("%H:%M"),
+        "maintenance_mode": config.maintenance_mode,
+        "maintenance_message": config.maintenance_message,
+    })
+    response.headers["Cache-Control"] = "no-store"
+    return response, HTTPStatus.OK

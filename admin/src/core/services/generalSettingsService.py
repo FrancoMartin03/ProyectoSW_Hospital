@@ -14,6 +14,8 @@ from src.core.modelos.solicitudes.solicitudComida import SolicitudComida
 from src.core.modelos.solicitudes.tipoMenu import TipoMenu
 from src.core.modelos.personas.tipoPersona import TipoPersona
 from src.core.modelos.configuracion.configuration import SystemConfiguration
+from src.core.validators.configurationValidator import validar_horario_corte
+from src.core.excepciones.excepciones import ValidationError
 
 class generalSettingsService:
 
@@ -55,6 +57,24 @@ class generalSettingsService:
                 "total_pages": total_paginas,
             },
         }
+
+    @staticmethod
+    def update_horario_corte(valor):
+        """Actualiza el horario de corte en la configuración del sistema."""
+        datos, errores = validar_horario_corte(valor)
+        if errores:
+            raise ValidationError("Horario de corte inválido", campos=errores)
+
+        try:
+            #obtiene la configuración y actualiza el horario.
+            config = generalSettingsService.get_system_configuration()
+            config.horario_corte = datos["horario_corte"]
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
+            raise
+
+        return config
 
     @staticmethod
     def get_paginated_personnel_types(page=1, per_page=25):

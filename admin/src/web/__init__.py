@@ -181,6 +181,10 @@ def create_app(env_name='production', env=None, **kwargs):
         if request.endpoint and request.endpoint.startswith('static'):
             return
 
+        # El portal necesita consultar el estado antes del login, incluso en mantenimiento.
+        if request.endpoint == 'general_settings_api.get_configuration':
+            return
+
         # Permitir que el Administrador acceda al endpoint del formulario/POST para poder desactivarlo
         if request.path.startswith('/settings/maintenance'):
             return

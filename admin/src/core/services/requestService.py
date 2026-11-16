@@ -17,16 +17,13 @@ from src.core.modelos.cuotas.cuota import Cuota
 from src.core.enums.solicitud_enum import CondicionSolicitud
 from src.core.services.mealAssignmentService import MealAssignmentService
 from src.core.enums.tipoComida_enum import TipoComida
-
-
-
-from datetime import date, timedelta
-
+from datetime import date, datetime, timedelta
+from src.core.utils.time import today_local, now_local
+from src.core.services.generalSettingsService import generalSettingsService
 
 from sqlalchemy import select
 from sqlalchemy.sql import func
 from sqlalchemy.exc import IntegrityError
-from src.core.utils.time import today_local
 
 class RequestService:
 
@@ -130,6 +127,27 @@ class RequestService:
             )
         return fechas
 
+    @staticmethod
+    def _validar_horario_corte(fechas, horario_corte):
+        ahora = now_local()
+        fechas_vencidas = []
+
+        for fecha in fechas:
+            # El límite corresponde al día anterior al pedido.
+            limite = datetime.combine(
+                fecha - timedelta(days=1),
+                horario_corte,
+                tzinfo=ahora.tzinfo,
+            )
+
+            if ahora > limite:
+                fechas_vencidas.append(fecha.isoformat())
+
+        if fechas_vencidas:
+            raise ValidationError(
+                "El horario de corte ya pasó para las fechas indicadas.",
+                detalle={"fechas": fechas_vencidas},
+            )
     @staticmethod
     def _validar_sector_activo(sector_id):
         """Comprueba que el sector exista y pueda recibir pedidos nuevos."""
@@ -280,11 +298,14 @@ class RequestService:
         fechas = RequestService._generar_fechas(
             periodicidad, desde, hasta, data["excluir_fechas"]
         )
+        horario_corte = generalSettingsService.get_system_configuration().horario_corte
+        RequestService._validar_horario_corte(fechas, horario_corte)
         RequestService._validar_sector_activo(sector_usuario)
         personas_validadas = RequestService._validar_personas(todos_los_dnis, sector_usuario)
         RequestService._verificar_fechas_libres(sector_usuario, fechas)
         condiciones = RequestService._calcular_condiciones(detalle, sector_usuario)
         RequestService._verificar_residentes_asignados(detalle, personas_validadas, fechas, sector_usuario)
+
 
         pedidos_creados = []
         try:
@@ -362,6 +383,7 @@ class RequestService:
     def update_request(request_id, data, sector_usuario ):
         """Reemplaza las personas de un pedido confirmado del sector del usuario."""
         try:
+            horario_corte = generalSettingsService.get_system_configuration().horario_corte
             # Busca y bloquea el pedido antes de comprobar su estado.
             pedido = RequestService._lock_request(request_id)
 
@@ -372,9 +394,7 @@ class RequestService:
             #3. Solo se edita si está CONFIRMADO: autorizado o rechazado ya no se toca (409).
             if pedido.estado != EstadoPedido.CONFIRMADO:
                 raise ConflictError("El pedido ya fue autorizado o rechazado")
-            #   Tampoco se edita un pedido de un día que ya pasó (hoy sí se puede).
-            if pedido.Fecha < today_local():
-                raise ValidationError("No se puede modificar un pedido de un día que ya pasó.")
+            RequestService._validar_horario_corte([pedido.Fecha], horario_corte)
 
             data, errores = validar_actualizar_pedido(data)
             if errores:
@@ -469,6 +489,8 @@ class RequestService:
     def delete_request(request_id, sector_usuario):
         """Elimina un pedido confirmado del sector del usuario, junto con sus solicitudes."""
         try:
+            horario_corte = generalSettingsService.get_system_configuration().horario_corte
+
             # Busca y bloquea el pedido antes de comprobar su estado.
             pedido = RequestService._lock_request(request_id)
 
@@ -479,7 +501,7 @@ class RequestService:
             #3. Solo se elimina si está CONFIRMADO: los revisados por Alimentación se conservan (409).
             if pedido.estado != EstadoPedido.CONFIRMADO:
                 raise ConflictError("El pedido ya fue autorizado o rechazado")
-
+            RequestService._validar_horario_corte([pedido.Fecha], horario_corte)
             #4. Primero las solicitudes y después el pedido: las solicitudes apuntan al pedido
             #   con una clave foránea, así que no puede quedar ninguna "huérfana".
             for solicitud in pedido.solicitudes:

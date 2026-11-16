@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block title %}Horario de corte - Hospital{% endblock %}
+{% block header_title %}Horario de corte{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12 col-md-6">
+        <form method="POST"
+              action="{{ url_for('generalSettings.update_order_cutoff') }}"
+              class="card p-4">
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+            <p id="cutoff-help" class="text-secondary">
+                Este horario se aplica al día anterior
+                a la fecha de cada pedido.
+            </p>
+
+            <label for="horario_corte" class="form-label">
+                Horario de corte
+            </label>
+
+            <input type="time"
+                   id="horario_corte"
+                   name="horario_corte"
+                   class="form-control mb-3"
+                   value="{{ horario_corte }}"
+                   aria-describedby="cutoff-help"
+                   step="60"
+                   required>
+
+            <button type="submit" class="btn btn-primary">
+                Guardar horario
+            </button>
+        </form>
+    </div>
+</div>
+{% endblock %}

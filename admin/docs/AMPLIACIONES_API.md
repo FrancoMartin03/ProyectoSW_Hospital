@@ -6,7 +6,7 @@ Lo que cambia respecto de la Etapa 1. Aclaramos qué decidimos nosotros.
 - Fechas `AAAA-MM-DD`. Fechas con hora en ISO 8601, con microsegundos y zona horaria.
 - "Hoy" lo calcula el servidor con la hora de Argentina.
 - Paginación con `page` y `per_page` (máximo 25).
-- Todo pide `Authorization: Bearer` salvo login, Google, refresh y `/api/health`. El 401 va primero. Las entregas siguen usando la sesión de la app privada. Pedidos y cupos usan JWT en la API y conservan rutas separadas con sesión y CSRF para sus pantallas privadas.
+- Todo pide `Authorization: Bearer` salvo login, Google, refresh, `/api/health` y `/api/configuration`. El 401 va primero. Las entregas siguen usando la sesión de la app privada. Pedidos y cupos usan JWT en la API y conservan rutas separadas con sesión y CSRF para sus pantallas privadas.
 - En auth, autorizaciones, residentes, catálogos, pedidos y cupos decidimos usar un solo formato de error:
   ```json
   {"status": 409, "error": "mensaje", "campos": {"campo": "mensaje"}, "detalle": {}}
@@ -14,6 +14,7 @@ Lo que cambia respecto de la Etapa 1. Aclaramos qué decidimos nosotros.
   `campos` solo viene en los 400 de validación y `detalle` cuando hay datos extra. Un error inesperado da 500 con un mensaje genérico. Los 401 y 403 del token y de los permisos traen solo `error`.
 
 ## Cambios en el modelo
+- `system_configuration.horario_corte` guarda la hora límite del día anterior. Elegimos 18:00 como valor inicial, modificable por el Administrador desde Ajustes. La sección 13 de `sql/login_jp.sql` agrega la columna a las bases existentes.
 - `solicitud_comida.condicion` acepta `NULL`: los almuerzos de residentes no tienen condición.
 - Nuevos `pedido.motivo_rechazo` y `pedido.rechazado_por_id`.
 - Agregamos `sector.es_residentes` para marcar el sector Residentes (uno solo, con índice único).
@@ -133,24 +134,28 @@ Lo que cambia respecto de la Etapa 1. Aclaramos qué decidimos nosotros.
 
 ## GET /api/requests/{id} (cambio)
 - **Rol(es):** Jefe de Servicio (su sector) y Administrador. Permiso `request_show`.
-- **Salida (200):** agrega `motivo_rechazo`, que puede ser `null`. La condición de una solicitud también puede ser `null` para almuerzos de residentes.
+- **Salida (200):** agrega `motivo_rechazo`, que puede ser `null`, y `totales_autorizados`, separados por comida y menú. `totales` conserva las cantidades pedidas; las autorizadas cuentan solicitudes autorizadas y entregadas. Las solicitudes se devuelven en orden de incorporación. La condición puede ser `null` para almuerzos de residentes.
 
 ## POST /api/requests/ (cambio)
 - **Rol(es):** Jefe de Servicio (su sector) y Administrador. Permiso `request_new`.
 - **Entrada:** agrega `excluir_fechas`, lista opcional de fechas dentro de `desde` y `hasta`. No admite repetidos ni excluir todo el período.
 - **Reglas de negocio:**
   - Solo se crean pedidos para sectores activos; si el sector está inactivo se responde 400.
+  - Se verifica el corte del día anterior con la hora configurada y el reloj del servidor. Si alguna fecha seleccionada venció, no se registra ningún día de la carga. Las fechas excluidas no se comprueban.
+  - Un residente no puede tener la misma comida y fecha asignada en otro sector o en los almuerzos generados.
   - Las cargas diarias, semanales y mensuales crean un pedido por cada día del rango, salvo las exclusiones. Sin `hasta`, se crea para un solo día.
   - Las primeras personas de cada comida, hasta llenar el cupo, quedan como Regular y el resto como Excepción.
   - Si alguna fecha seleccionada ya tiene pedido, no se guarda ninguna fecha de la carga (decisión nuestra).
-- **Errores:** 400 si los datos son inválidos o se seleccionan fechas pasadas; 404 si el sector indicado no existe; 409 si hay pedidos existentes, con `detalle.fechas` que incluye `fecha` y `request_id` de cada conflicto.
+- **Errores:** 400 por datos inválidos o fechas pasadas/fuera de corte (los errores de fecha incluyen `detalle.fechas`); 404 si el sector no existe; 409 si ya hay pedidos, con `detalle.fechas` que incluye `fecha` y `request_id`, o si un residente ya tiene esa comida asignada, indicando persona, fecha, comida y sector.
 
 ## PUT /api/requests/{id} (cambio)
 - **Rol(es):** Jefe de Servicio (su sector) y Administrador. Permiso `request_update`.
-- **Errores:** 400 si los datos del pedido son inválidos.
+- **Reglas de negocio:** las solicitudes mantenidas conservan su orden y las nuevas van al final; se recalcula Regular/Excepción con el cupo actual. Se comprueban el corte y las asignaciones del residente en otros sectores.
+- **Errores:** 400 por datos inválidos o corte vencido, indicando las fechas en `detalle.fechas`; 409 si un residente ya tiene esa comida y fecha asignada en otro sector, indicando el conflicto.
 
 ## DELETE /api/requests/{id} (cambio)
 - **Rol(es):** Jefe de Servicio (su sector) y Administrador. Permiso `request_destroy`.
+- **Errores:** 400 si pasó el corte del pedido, con la fecha en `detalle.fechas`.
 
 ## GET /api/quotas/ (cambio)
 - **Rol(es):** Administrador, Servicio de Alimentación, Jefe de Servicio (su sector) y Sector Comedor. Permiso `quota_index`.
@@ -171,6 +176,11 @@ Lo que cambia respecto de la Etapa 1. Aclaramos qué decidimos nosotros.
 
 ## DELETE /api/quotas/{id} (cambio)
 - **Rol(es):** Administrador y Servicio de Alimentación. Permiso `quota_destroy`.
+
+## GET /api/configuration (nuevo)
+- **Rol(es):** cualquier usuario, incluso sin iniciar sesión. No pide token.
+- **Salida (200):** `horario_corte` en formato `HH:MM`, `maintenance_mode` y `maintenance_message`.
+- **Reglas de negocio:** devuelve los valores actuales y funciona también durante mantenimiento. La respuesta no se almacena en caché. La modificación del horario se realiza en Ajustes de la app privada, únicamente por el Administrador.
 
 ## GET /api/menu-types y GET /api/personnel-types
 - **Rol(es):** todos los roles.
