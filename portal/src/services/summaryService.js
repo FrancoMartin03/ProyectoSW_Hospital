@@ -2,6 +2,7 @@
 import api from './api';
 
 const summaryEndpoints = {
+  comparison: 'comparison',
   requests: 'requests',
   authorizations: 'authorizations',
   deliveries: 'deliveries'
@@ -42,7 +43,7 @@ export const summaryService = {
     return response.data;
   },
 
-  // Obtener reporte de solicitudes, autorizaciones o entregas según el tipo
+  // Obtener reporte de comparativa, solicitudes, autorizaciones o entregas según el tipo
   async getSummary(type, params = {}) {
     const cleanParams = cleanSummaryParams(params);
     if (params.page) cleanParams.page = Number(params.page);
@@ -68,11 +69,15 @@ export const summaryService = {
         responseType: 'blob'
       });
 
+      const filename = type === 'comparison'
+        ? `comparativa_general.${format}`
+        : `resumen_${type}.${format}`;
+
       const blob = new Blob([response.data], { type: mimeTypes[format] || 'application/octet-stream' });
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.setAttribute('download', `resumen_${type}.${format}`);
+      link.setAttribute('download', filename);
       document.body.appendChild(link);
       link.click();
       link.remove();

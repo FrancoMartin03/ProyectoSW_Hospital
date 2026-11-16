@@ -5,6 +5,7 @@ import { summaryService } from '../services/summaryService';
 export const useSummaryStore = defineStore('summary', {
   state: () => ({
     resumenList: [],
+    totales: null,
     totalPages: 1,
     currentPage: 1,
     perPage: 25,
@@ -27,6 +28,7 @@ export const useSummaryStore = defineStore('summary', {
         
         // Mapeo con las claves devueltas por api_summary.py
         this.resumenList = data.resumen || [];
+        this.totales = data.totales || null;
         this.totalPages = data.pages || 1;
         this.currentPage = data.current_page || 1;
 
