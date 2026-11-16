@@ -8,7 +8,7 @@ from src.web.handlers.pagination import parse_page_size
 meals_bp = Blueprint('meals', __name__, url_prefix='/api/authorized-meals')
 
 @meals_bp.route('/', methods=['GET'], strict_slashes=False)
-@permission_required('ver_comidas_autorizadas')
+@permission_required('authmeals_index')
 def index():
     """Muestra las solicitudes autorizadas o entregadas que coinciden con los filtros."""
     if session.get("user_id") is None:
@@ -67,7 +67,7 @@ def index():
     return response, 200
 
 @meals_bp.route('/<string:dni>', methods=['GET'])
-@permission_required('ver_comidas_autorizadas_persona')
+@permission_required('authmeals_index_detail')
 def by_person(dni):
     """Muestra las solicitudes autorizadas de una persona para una fecha."""
     if session.get("user_id") is None:

@@ -243,7 +243,7 @@
                 </div>
 
                 <button
-                  v-if="authStore.hasPermission('registrar_entregas_agregar')"
+                  v-if="authStore.hasPermission('delivery_register_add')"
                   type="button"
                   class="touch-target shrink-0 rounded-xl bg-hospital-accent px-5 text-base font-bold text-hospital-on-accent hover:bg-hospital-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
                   :disabled="!canAddMeal(person, selectedMealType) || addingMealKey === mealKey(person.dni, selectedMealType)"
@@ -309,13 +309,13 @@
               v-if="registrationItems.length > 0"
               type="button"
               class="touch-target mt-4 w-full rounded-xl bg-hospital-accent text-lg font-bold text-hospital-on-accent hover:bg-hospital-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
-              :disabled="!authStore.hasPermission('registrar_entregas')"
+              :disabled="!authStore.hasPermission('delivery_register')"
               @click="openConfirmation"
             >
               <i class="bi bi-check2-circle mr-2" aria-hidden="true"></i>
               Revisar y confirmar
             </button>
-            <p v-if="registrationItems.length > 0 && !authStore.hasPermission('registrar_entregas')" class="mb-0 mt-2 text-sm text-red-300">
+            <p v-if="registrationItems.length > 0 && !authStore.hasPermission('delivery_register')" class="mb-0 mt-2 text-sm text-red-300">
               No tenés permiso para confirmar entregas.
             </p>
           </section>
@@ -343,7 +343,7 @@
 
         <div class="mb-4 grid grid-cols-2 gap-2">
           <button
-            v-if="authStore.hasPermission('ver_resumen_entregas')"
+            v-if="authStore.hasPermission('delivery_summary')"
             type="button"
             class="touch-target rounded-xl border text-base font-semibold transition-colors"
             :class="activeTool === 'summary' ? 'border-hospital-accent bg-hospital-accent text-hospital-on-accent' : 'border-hospital-border bg-hospital-primary text-hospital-subtle hover:border-hospital-accent'"
@@ -352,7 +352,7 @@
             Resumen del día
           </button>
           <button
-            v-if="authStore.hasPermission('listar_entregas')"
+            v-if="authStore.hasPermission('delivery_index')"
             type="button"
             class="touch-target rounded-xl border text-base font-semibold transition-colors"
             :class="activeTool === 'recent' ? 'border-hospital-accent bg-hospital-accent text-hospital-on-accent' : 'border-hospital-border bg-hospital-primary text-hospital-subtle hover:border-hospital-accent'"
@@ -490,7 +490,7 @@
           <button
             type="button"
             class="touch-target rounded-xl bg-hospital-accent px-5 font-bold text-hospital-on-accent hover:bg-hospital-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
-            :disabled="registering || !authStore.hasPermission('registrar_entregas')"
+            :disabled="registering || !authStore.hasPermission('delivery_register')"
             @click="confirmRegistration"
           >
             <i class="bi bi-check2-circle mr-2" aria-hidden="true"></i>
@@ -515,8 +515,8 @@ const mealTypes = ['Desayuno', 'Almuerzo', 'Merienda', 'Cena'];
 const keypadDigits = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
 const kioskMode = ref(false);
 const now = ref(new Date());
-const canSearchDni = computed(() => authStore.hasPermission('ver_comidas_autorizadas_persona'));
-const canSearchName = computed(() => authStore.hasPermission('ver_comidas_autorizadas'));
+const canSearchDni = computed(() => authStore.hasPermission('authmeals_index_detail'));
+const canSearchName = computed(() => authStore.hasPermission('authmeals_index'));
 const searchMode = ref(canSearchDni.value ? 'dni' : 'name');
 const dniInput = ref('');
 const nameQuery = ref('');
@@ -669,7 +669,7 @@ function normalizePersonMeals(person, meals) {
 }
 
 async function searchByDni() {
-  if (!authStore.hasPermission('ver_comidas_autorizadas_persona')) {
+  if (!authStore.hasPermission('authmeals_index_detail')) {
     searchError.value = 'No tenés permiso para consultar comidas autorizadas por persona.';
     return;
   }
@@ -694,7 +694,7 @@ async function searchByDni() {
 }
 
 async function fetchNameResults(page, append) {
-  if (!authStore.hasPermission('ver_comidas_autorizadas')) {
+  if (!authStore.hasPermission('authmeals_index')) {
     searchError.value = 'No tenés permiso para buscar comidas autorizadas por nombre.';
     return;
   }
@@ -784,7 +784,7 @@ function addButtonLabel(person, mealType) {
 }
 
 async function addMealToRegistration(person, mealType) {
-  if (!authStore.hasPermission('registrar_entregas_agregar')) return;
+  if (!authStore.hasPermission('delivery_register_add')) return;
   if (!canAddMeal(person, mealType)) return;
 
   const key = mealKey(person.dni, mealType);
@@ -823,7 +823,7 @@ function removeRegistrationItem(item) {
 }
 
 function openConfirmation() {
-  if (!authStore.hasPermission('registrar_entregas')) return;
+  if (!authStore.hasPermission('delivery_register')) return;
   if (registrationItems.value.length === 0) return;
   responsibleMode.value = 'included';
   responsiblePersonId.value = registrationPeople.value[0]?.dni || '';
@@ -838,7 +838,7 @@ function closeConfirmation() {
 }
 
 async function confirmRegistration() {
-  if (!authStore.hasPermission('registrar_entregas')) return;
+  if (!authStore.hasPermission('delivery_register')) return;
   registering.value = true;
   confirmationError.value = '';
 
@@ -897,7 +897,7 @@ function closeTools() {
 }
 
 async function openSummary() {
-  if (!authStore.hasPermission('ver_resumen_entregas')) return;
+  if (!authStore.hasPermission('delivery_summary')) return;
   activeTool.value = 'summary';
   toolsLoading.value = true;
   toolsError.value = '';
@@ -913,7 +913,7 @@ async function openSummary() {
 }
 
 async function openRecentDeliveries() {
-  if (!authStore.hasPermission('listar_entregas')) return;
+  if (!authStore.hasPermission('delivery_index')) return;
   activeTool.value = 'recent';
   toolsLoading.value = true;
   toolsError.value = '';

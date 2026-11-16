@@ -39,26 +39,25 @@ INSERT INTO permiso ("nombrePermiso") VALUES
     ('authorization_reject'),
     ('authorization_dates_index'),
     ('resident_lunch_new'),
-    ('registrar_entregas'),
-    ('listar_entregas'),
-    ('listar_entregas_detalle'),
+    ('delivery_register'),
+    ('delivery_index'),
+    ('delivery_index_detail'),
+    ('delivery_summary'),
+    ('delivery_register_add'),
     ('ver_reportes'),
     ('ver_configuracion_general'),
     ('summary_index'),
     ('summary_deliveries_show'),
     ('summary_requests_show'),
     ('summary_autorizations_show'),
-    ('ver_comidas_autorizadas'),
-    ('ver_comidas_autorizadas_persona'),
+    ('authmeals_index'),
+    ('authmeals_index_detail'),
     ('sector_index'),
     ('sector_show'),
     ('sector_new'),
     ('sector_update'),
     ('sector_personnel'),
-    ('sector_destroy'),
-    ('ver_entregas'),
-    ('registrar_entregas_agregar'),
-    ('ver_resumen_entregas')
+    ('sector_destroy')
 ON CONFLICT ("nombrePermiso") DO NOTHING;
 
 -- 4. ASIGNAR PERMISOS A CADA ROL
@@ -95,11 +94,11 @@ WHERE r.nombre = 'Servicio de Alimentación'
       'quota_new', 'quota_update', 'quota_destroy','authorization_index', 'authorization_show',
       'authorization_update', 'authorization_reject',
       'authorization_dates_index', 'resident_lunch_new',
-      'ver_reportes','ver_configuracion_general', 'gestionar_entregas/pedidos', 'registrar_entregas', 
-      'listar_entregas', 'summary_deliveries_show','listar_entregas_detalle','ver_resumen_entregas',
-      'ver_comidas_autorizadas','ver_comidas_autorizadas_persona', 'quota_index', 'quota_show', 
+      'ver_reportes','ver_configuracion_general', 'gestionar_entregas/pedidos',
+      'delivery_index', 'delivery_index_detail', 'delivery_summary',
+      'authmeals_index', 'authmeals_index_detail', 'quota_index', 'quota_show',
       'summary_index', 'summary_autorizations_show', 'summary_requests_show', 
-      'sector_index', 'sector_show', 'sector_personnel', 'ver_entregas'
+      'sector_index', 'sector_show', 'sector_personnel'
   )
 ON CONFLICT DO NOTHING;
 
@@ -109,11 +108,11 @@ SELECT r.rol_id, p.permiso_id
 FROM rol r, permiso p
 WHERE r.nombre = 'Sector Comedor' 
   AND p."nombrePermiso" IN (
-      'registrar_entregas', 'ver_reportes', 'ver_configuracion_general', 
-      'gestionar_entregas/pedidos', 'listar_entregas', 'summary_deliveries_show', 'summary_index', 
-      'ver_comidas_autorizadas', 'ver_comidas_autorizadas_persona','quota_index', 'quota_show', 'sector_index', 
-      'sector_show', 'sector_personnel', 'ver_entregas', 
-      'registrar_entrega','registrar_entregas_agregar','listar_entregas_detalle','ver_resumen_entregas'
+      'delivery_register', 'ver_reportes', 'ver_configuracion_general',
+      'gestionar_entregas/pedidos', 'delivery_index', 'summary_deliveries_show', 'summary_index',
+      'authmeals_index', 'authmeals_index_detail','quota_index', 'quota_show', 'sector_index',
+      'sector_show', 'sector_personnel',
+      'delivery_register_add','delivery_index_detail','delivery_summary'
   )
 ON CONFLICT DO NOTHING;
 

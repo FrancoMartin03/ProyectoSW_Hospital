@@ -25,7 +25,7 @@ delivery_api_bp = Blueprint("deliveries_api", __name__, url_prefix="/api/deliver
 
 @delivery_api_bp.route("/list", methods=["GET"], strict_slashes=False)
 @token_required
-@permission_required("listar_entregas")
+@permission_required("delivery_index")
 def list_deliveries():
     """Devuelve las entregas aplicando filtros y paginación."""
     page = max(request.args.get("page", 1, type=int), 1)
@@ -62,7 +62,7 @@ def list_deliveries():
 
 @delivery_api_bp.route("/registration/add", methods=["POST"])
 @token_required
-@permission_required("registrar_entregas_agregar")
+@permission_required("delivery_register_add")
 def add_delivery_to_registration():
     data = request.get_json(silent=True)
     if not isinstance(data, dict):
@@ -116,7 +116,7 @@ def add_delivery_to_registration():
 
 @delivery_api_bp.route("/", methods=["POST"], strict_slashes=False)
 @token_required
-@permission_required("registrar_entregas")
+@permission_required("delivery_register")
 def register_delivery():
     """Registra una o más entregas recibidas en el cuerpo JSON."""
     data = request.get_json(silent=True)
@@ -200,7 +200,7 @@ def register_delivery():
 
 @delivery_api_bp.route("/detail/<int:delivery_id>", methods=["GET"])
 @token_required
-@permission_required("listar_entregas_detalle")
+@permission_required("delivery_index_detail")
 def get_delivery(delivery_id):
     """Devuelve el detalle de una entrega."""
     detalle = DeliveryService.get_delivery_detail(delivery_id)
@@ -212,7 +212,7 @@ def get_delivery(delivery_id):
 
 @delivery_api_bp.route("/summary/data", methods=["GET"])
 @token_required
-@permission_required("ver_resumen_entregas")
+@permission_required("delivery_summary")
 def summary():
     """Devuelve el resumen de solicitudes autorizadas y entregas realizadas."""
     fecha_solicitada = request.args.get("fecha")

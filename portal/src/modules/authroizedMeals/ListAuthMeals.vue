@@ -223,9 +223,9 @@ const {
   exporting,
   exportError
 } = storeToRefs(authorizedMealsStore);
-const canList = computed(() => authStore.hasPermission('ver_comidas_autorizadas'));
+const canList = computed(() => authStore.hasPermission('authmeals_index'));
 const canExport = computed(() => canList.value && authStore.userRole === 'Servicio de Alimentación');
-const canViewPersonMeals = computed(() => authStore.hasPermission('ver_comidas_autorizadas_persona'));
+const canViewPersonMeals = computed(() => authStore.hasPermission('authmeals_index_detail'));
 const requiredDateMessage = 'Se debe especificar obligatoriamente la fecha de autorizacion';
 
 function todayAsISODate() {
