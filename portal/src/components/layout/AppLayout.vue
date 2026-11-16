@@ -194,9 +194,9 @@
                 <i class="bi bi-boxes text-base mr-2.5" :class="isSidebarCollapsed ? 'md:text-xl md:mr-0' : ''"></i> 
                 <span :class="{ 'md:hidden': isSidebarCollapsed }">Listar Entregas</span>
               </router-link>
-              <router-link to="/deliveries/register" @click="openMenus.deliveries = false" class="sub-link flex items-center text-hospital-strong text-xs md:text-sm rounded-lg transition-all hover:bg-hospital-border/30 hover:text-hospital-accent font-medium px-3 py-2.5" :class="isSidebarCollapsed ? 'md:justify-center md:p-2.5 md:w-full' : ''" active-class="sub-active text-hospital-accent font-bold bg-hospital-soft/40">
+              <router-link to="/deliveries/register" v-if="['Sector Comedor'].includes(userRole)" @click="openMenus.deliveries = false" class="sub-link flex items-center text-hospital-strong text-xs md:text-sm rounded-lg transition-all hover:bg-hospital-border/30 hover:text-hospital-accent font-medium px-3 py-2.5" :class="isSidebarCollapsed ? 'md:justify-center md:p-2.5 md:w-full' : ''" active-class="sub-active text-hospital-accent font-bold bg-hospital-soft/40">
                 <i class="bi bi-person-check text-base mr-2.5" :class="isSidebarCollapsed ? 'md:text-xl md:mr-0' : ''"></i> 
-                <span :class="{ 'md:hidden': isSidebarCollapsed }">Registrar</span>
+                <span :class="{ 'md:hidden': isSidebarCollapsed }">Registrar Entregas</span>
               </router-link>
               <router-link to="/deliveries/summary" @click="openMenus.deliveries = false" class="sub-link flex items-center text-hospital-strong text-xs md:text-sm rounded-lg transition-all hover:bg-hospital-border/30 hover:text-hospital-accent font-medium px-3 py-2.5" :class="isSidebarCollapsed ? 'md:justify-center md:p-2.5 md:w-full' : ''" active-class="sub-active text-hospital-accent font-bold bg-hospital-soft/40">
                 <i class="bi bi-bar-chart-line text-base mr-2.5" :class="isSidebarCollapsed ? 'md:text-xl md:mr-0' : ''"></i> 
@@ -306,11 +306,12 @@
         </router-link>
         <router-link 
           to="/deliveries/register" 
+          v-if="['Sector Comedor'].includes(userRole)"
           @click="openMenus.deliveries = false" 
           class="flex items-center text-hospital-strong text-sm rounded-xl transition-all bg-hospital-primary/60 hover:bg-hospital-border/40 hover:text-hospital-accent font-medium px-4 py-3" 
         >
           <i class="bi bi-person-check text-lg mr-3 text-hospital-accent"></i> 
-          <span>Registrar</span>
+          <span>Registrar Entregas</span>
         </router-link>
         <router-link 
           to="/deliveries/summary" 
