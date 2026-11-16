@@ -19,6 +19,8 @@ Lo que cambia respecto de la Etapa 1. Aclaramos qué decidimos nosotros.
 - Agregamos `sector.es_residentes` para marcar el sector Residentes (uno solo, con índice único).
 - Agregamos la tabla `historial_autorizacion`: un registro por solicitud que cambia de estado (usuario, fecha y hora, operación, estado anterior y nuevo).
 - `pedido.ultimaModificacion` sirve de control de versión: cambia cuando se edita, autoriza, corrige o rechaza el pedido.
+- Agregamos la tabla `entrega.responsable_dni`, obligatoria para guardar el responsable según corresponda: la unica persona incluida en la entrega, o para el caso de entrega de más pedidos, dni de alguno de los incluidos o de un tercero.
+- Agregamos a su vez `entrega.responsable_nombre` y `entrega.responsable_apellido`, que aceptan `NULL`, según el repsosnable que se seleccione (si es un tercero o no).
 - Migración para bases existentes: `sql/migracion_etapa2_autorizaciones.sql`.
 
 ## POST /api/auth/login (cambio)
@@ -191,6 +193,11 @@ Lo que cambia respecto de la Etapa 1. Aclaramos qué decidimos nosotros.
 - **Rol(es):** Sector Comedor y Servicio de Alimentación (y Administrador).
 - **Entrada:** cada persona puede traer un responsable del retiro (`responsable_dni`).
 - **Errores:** 400 si ese DNI no existe.
+- **Reglas de negocio:**
+  - El tipo de menú no se recibe como dato del cliente: el sistema lo toma de la solicitud autorizada correspondiente
+  - Si se incluye una sola persona, esa persona queda asignada automáticamente como responsable y no hace falta asignar un responsable manualmente
+  - Si se incluyen al menos 2 personas distintas, es obligatorio seleccionar un `responsable` . Para seleccionar una de las personas incluidas en la entrega, se guarda solo su DNI (seleccionable desde un selector, no se ingresa manualmente).
+  - Para que el responsable sea un tercero no registrado, se ingresan `dni`, `nombre` y `apellido` del responsable.
 
 ## GET /api/summaries/request, /authorization y /delivery (cambio)
 - **Rol(es):** pedidos: Jefe de Servicio y Servicio de Alimentación; autorizaciones: Servicio de Alimentación; entregas: Servicio de Alimentación y Sector Comedor (y Administrador en los tres).
