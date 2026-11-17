@@ -182,7 +182,7 @@ Lo que cambia respecto de la Etapa 1. Aclaramos qué decidimos nosotros.
 ## GET /api/configuration (nuevo)
 - **Rol(es):** cualquier usuario, incluso sin iniciar sesión. No pide token.
 - **Salida (200):** `horario_corte` en formato `HH:MM`, `maintenance_mode` y `maintenance_message`.
-- **Reglas de negocio:** devuelve los valores actuales y funciona también durante mantenimiento. La respuesta no se almacena en caché. La modificación del horario se realiza en Ajustes de la app privada, únicamente por el Administrador.
+- **Reglas de negocio:** devuelve los valores actuales y la respuesta no se almacena en caché. La modificación del horario se realiza en Ajustes de la app privada, únicamente por el Administrador.
 
 ## GET /api/menu-types y GET /api/personnel-types
 - **Rol(es):** todos los roles.

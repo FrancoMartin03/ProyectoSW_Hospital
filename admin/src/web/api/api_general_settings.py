@@ -40,7 +40,7 @@ def get_personnel_types():
 
 @general_settings_api_bp.get("/configuration")
 def get_configuration():
-    """Devuelve los parámetros públicos actuales, incluso durante mantenimiento."""
+    """Devuelve los parámetros públicos actuales del sistema."""
     config = generalSettingsService.get_system_configuration()
     response = jsonify({
         "horario_corte": config.horario_corte.strftime("%H:%M"),
