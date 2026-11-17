@@ -218,3 +218,20 @@ Lo que cambia respecto de la Etapa 1. Aclaramos qué decidimos nosotros.
   - Para exportar, el rango de fechas es obligatorio. Mismos filtros que el JSON.
   - Solo exporta el Servicio de Alimentación.
 - **Errores:** 400 si falta el rango al exportar o un filtro es inválido. 403 si otro rol pide exportar.
+
+## Get /api/summaries/comparison (nuevo)
+-**Rol(es):** Servicio de Alimentacion
+-**Entrada:** filtros opcionales identicos a los otros resumenes ('agrupamiento', 'fecha_desde', 'fecha_hasta', 'sector','tipo_menu','tipo_comida','condicion'). Con `formato` (`csv`, `xlsx` o `pdf`) se descarga el archivo.
+-*Salida (200):** los totales separan regulares, excepciones y residentes. Muestra totales pedidas, autorizadas y entregadas y diferencias. El CSV va en UTF-8 con BOM.
+- **Reglas de negocio:**
+  - Para exportar, el rango de fechas es obligatorio. Mismos filtros que el JSON.
+- **Errores:** 400 si falta el rango al exportar o un filtro es inválido.
+
+## Get /api/sectors/{sector_id}/personnel (cambio)
+-**Rol(es):** Jefe de Servicio, Servicio Alimentacion y Sector Comedor
+-**Entrada:** id de sector. Ya no se usan los parámetros de fecha.
+-**Salida (200):** listado del personal activo perteneciente al sector
+-**Reglas de negocio:**
+  - Jefe de Servicio que pide un sector distinto al propoio recibe error 403
+- **Errores:** 403 si Jefe de Servicio pide sector distinto al propio. 404 si sector no existe
+

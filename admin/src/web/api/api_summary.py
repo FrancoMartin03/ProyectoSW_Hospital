@@ -254,7 +254,7 @@ def list_deliveries():
 
 @summary_api_bp.get("/comparison")
 @token_required
-@permission_required("summary_autorizations_show")
+@permission_required("summary_comparison_show")
 def list_general_comparison():
     try:
         formato, agrupamiento, page, per_page, filters = extraer_parametros_comunes()

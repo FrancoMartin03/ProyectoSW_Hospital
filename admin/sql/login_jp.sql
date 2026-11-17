@@ -50,6 +50,7 @@ INSERT INTO permiso ("nombrePermiso") VALUES
     ('summary_deliveries_show'),
     ('summary_requests_show'),
     ('summary_autorizations_show'),
+    ('summary_comparison_show'),
     ('authmeals_index'),
     ('authmeals_index_detail'),
     ('sector_index'),
@@ -97,8 +98,8 @@ WHERE r.nombre = 'Servicio de Alimentación'
       'ver_reportes','ver_configuracion_general', 'gestionar_entregas/pedidos',
       'delivery_index', 'delivery_index_detail', 'delivery_summary',
       'authmeals_index', 'authmeals_index_detail', 'quota_index', 'quota_show',
-      'summary_index', 'summary_autorizations_show', 'summary_requests_show', 
-      'sector_index', 'sector_show', 'sector_personnel'
+      'summary_index', 'summary_autorizations_show', 'summary_requests_show', 'summary_deliveries_show',
+      'sector_index', 'sector_show', 'sector_personnel', 'summary_comparison_show'
   )
 ON CONFLICT DO NOTHING;
 
