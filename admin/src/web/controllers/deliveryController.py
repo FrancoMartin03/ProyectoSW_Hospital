@@ -59,7 +59,7 @@ def _render_registration_form(people=None, form=None, status=200):
 
 
 @delivery_bp.route('/', methods=['GET'])
-@permission_required('listar_entregas')
+@permission_required('delivery_index')
 def list_deliveries():
     """Listar las entregas con filtros y paginación (máximo 25 por pág.)"""
     if session.get("user_id") is None:
@@ -120,7 +120,7 @@ def list_deliveries():
 
 
 @delivery_bp.route('/register', methods=['GET'])
-@permission_required('registrar_entregas')
+@permission_required('delivery_register')
 def register_deliveries_page():
     """Muestra el formulario para registrar entregas."""
     if session.get("user_id") is None:
@@ -135,7 +135,7 @@ def register_deliveries_page():
 
 
 @delivery_bp.route('/register/add', methods=['POST'])
-@permission_required('registrar_entregas_agregar')
+@permission_required('delivery_register_add')
 def add_delivery_to_registration():
     added_person = False
     try:
@@ -204,7 +204,7 @@ def add_delivery_to_registration():
 
 
 @delivery_bp.route('/', methods=['POST'])
-@permission_required('registrar_entregas')
+@permission_required('delivery_register')
 def register_delivery():
     """Registra las comidas autorizadas enviadas mediante el formulario."""
 
@@ -285,7 +285,7 @@ def register_delivery():
 
 
 @delivery_bp.route('/<int:delivery_id>', methods=['GET'])
-@permission_required('listar_entregas_detalle')
+@permission_required('delivery_index_detail')
 def get_delivery(delivery_id):
     """Obtiene el detalle de una entrega para los roles autorizados."""
     user_id = session.get("user_id")
@@ -307,7 +307,7 @@ def get_delivery(delivery_id):
     return render_template("deliveries/detail.html", detalle=detalle), 200
 
 @delivery_bp.route('/summary',methods=['GET'])
-@permission_required('ver_resumen_entregas')
+@permission_required('delivery_summary')
 def summary():
     """Muestra el resumen de solicitudes autorizadas y entregas realizadas."""
     user_id = session.get("user_id")

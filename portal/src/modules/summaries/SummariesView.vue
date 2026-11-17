@@ -82,8 +82,18 @@
         </div>
       </header>
 
-      <!-- NAVEGACIÓN DE PESTAÑAS (SOLICITUDES / AUTORIZACIONES / ENTREGAS) -->
+      <!-- NAVEGACIÓN DE PESTAÑAS (COMPARATIVA GENERAL / SOLICITUDES / AUTORIZACIONES / ENTREGAS) -->
       <div class="anim-rise flex flex-wrap gap-2 border-b border-hospital-border pb-3" style="--d: 60ms">
+        <button 
+          v-if="isFoodServiceScope"
+          type="button" 
+          class="btn-fx px-5 py-2.5 rounded-xl text-xs md:text-sm font-bold transition-all cursor-pointer flex items-center gap-2"
+          :class="activeTab === 'comparison' ? 'bg-hospital-accent text-hospital-on-accent shadow-md shadow-hospital-accent/20' : 'bg-hospital-secondary text-hospital-subtle border border-hospital-border hover:bg-hospital-border/40 hover:text-hospital-strong'"
+          @click="changeTab('comparison')"
+        >
+          <i class="bi bi-bar-chart-steps"></i> Comparativa General
+        </button>
+
         <button 
           v-if="canViewRequests"
           type="button" 
@@ -141,6 +151,7 @@
           v-else
           :active-tab="activeTab" 
           :resumen-data="summaryStore.resumenList"
+          :totales="summaryStore.totales"
           :agrupamiento="filters.agrupamiento"
           :metadata="metadata"
         />
@@ -230,7 +241,7 @@ const canViewRequests = computed(() => authStore.hasPermission('summary_requests
 const canViewAuthorizations = computed(() => authStore.hasPermission('summary_autorizations_show'));
 const canViewDeliveries = computed(() => authStore.hasPermission('summary_deliveries_show'));
 
-// Servicio de Alimentación tiene acceso global / autorizaciones y exportación
+// Servicio de Alimentación tiene acceso global / autorizaciones, comparativa y exportación
 const isFoodServiceScope = computed(() =>
   (canViewRequests.value && canViewDeliveries.value) || canViewAuthorizations.value
 );
@@ -298,13 +309,14 @@ const viewHeader = computed(() => {
 
 // Determina la primera pestaña permitida para el usuario actual
 const getInitialTab = () => {
+  if (isFoodServiceScope.value) return 'comparison';
   if (canViewRequests.value) return 'requests';
   if (canViewAuthorizations.value) return 'authorizations';
   if (canViewDeliveries.value) return 'deliveries';
   return 'requests';
 };
 
-const activeTab = ref(getInitialTab()); // 'requests', 'authorizations', 'deliveries'
+const activeTab = ref(getInitialTab()); // 'comparison', 'requests', 'authorizations', 'deliveries'
 const loading = ref(false);
 const isExportOpen = ref(false);
 const exportMenuRef = ref(null);
@@ -368,6 +380,7 @@ const buildQueryParams = (extra = {}) => {
 // Carga principal según la pestaña activa
 const loadData = async () => {
   // Evita consultar una pestaña para la cual el usuario no tiene permiso
+  if (activeTab.value === 'comparison' && !isFoodServiceScope.value) return;
   if (activeTab.value === 'requests' && !canViewRequests.value) return;
   if (activeTab.value === 'authorizations' && !canViewAuthorizations.value) return;
   if (activeTab.value === 'deliveries' && !canViewDeliveries.value) return;
@@ -406,9 +419,10 @@ watch(
 
 // Si los permisos se cargan/hidratan de forma asíncrona (ej. tras F5), ajusta la pestaña y recarga
 watch(
-  [canViewRequests, canViewAuthorizations, canViewDeliveries],
+  [canViewRequests, canViewAuthorizations, canViewDeliveries, isFoodServiceScope],
   () => {
     const allowedTabs = [];
+    if (isFoodServiceScope.value) allowedTabs.push('comparison');
     if (canViewRequests.value) allowedTabs.push('requests');
     if (canViewAuthorizations.value) allowedTabs.push('authorizations');
     if (canViewDeliveries.value) allowedTabs.push('deliveries');

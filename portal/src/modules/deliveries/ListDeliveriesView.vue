@@ -62,7 +62,7 @@
               </td>
               <td class="py-3.5 px-4 text-center">
                 <button
-                  v-if="authStore.hasPermission('listar_entregas_detalle')"
+                  v-if="authStore.hasPermission('delivery_index_detail')"
                   type="button"
                   class="delivery-detail-button icon-btn icon-btn-edit p-2 text-hospital-accent bg-hospital-primary border border-hospital-border hover:bg-hospital-accent/10 hover:border-hospital-accent/50 rounded-xl transition-[transform,background-color,border-color,box-shadow] duration-[250ms] [transition-timing-function:cubic-bezier(0.34,1.56,0.64,1)] hover:-translate-y-0.5 hover:scale-[1.08] active:translate-y-0 active:scale-[0.88] shadow-sm cursor-pointer inline-flex items-center justify-center"
                   @click="openDeliveryDetail(delivery.entrega_id)"
@@ -93,7 +93,7 @@
               </h3>
             </div>
             <button
-              v-if="authStore.hasPermission('listar_entregas_detalle')"
+              v-if="authStore.hasPermission('delivery_index_detail')"
               type="button"
               class="delivery-detail-button icon-btn icon-btn-edit p-2 text-hospital-accent bg-hospital-primary border border-hospital-border hover:bg-hospital-accent/10 hover:border-hospital-accent/50 rounded-xl transition-[transform,background-color,border-color,box-shadow] duration-[250ms] [transition-timing-function:cubic-bezier(0.34,1.56,0.64,1)] hover:-translate-y-0.5 hover:scale-[1.08] active:translate-y-0 active:scale-[0.88] shadow-sm cursor-pointer shrink-0"
               @click="openDeliveryDetail(delivery.entrega_id)"

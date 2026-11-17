@@ -325,6 +325,8 @@ class SummaryService:
 
         consulta = aplicar_filtro_condicion(consulta, parsed["condicion"], es_residente)
         consulta = consulta.group_by(parsed["columna_agrupamiento"])
+        if agrupamiento in ["dia", "semana", "mes"]:
+            consulta = consulta.order_by(parsed["columna_agrupamiento"].asc())
 
         return SummaryService.ejecutar_consulta_resumen(consulta, page=page, per_page=per_page, formato=formato, nombre_entidad="resumen de solicitudes", agrupamiento=agrupamiento)
 
@@ -396,6 +398,8 @@ class SummaryService:
 
         consulta = aplicar_filtro_condicion(consulta, parsed["condicion"], es_residente)
         consulta = consulta.group_by(parsed["columna_agrupamiento"])
+        if agrupamiento in ["dia", "semana", "mes"]:
+            consulta = consulta.order_by(parsed["columna_agrupamiento"].asc())
 
         if parsed["condicion"] and parsed["condicion"].upper() != "TODAS":
             consulta = consulta.having(func.count(distinct(SolicitudComida.solicitud_id)) > 0)
@@ -490,8 +494,115 @@ class SummaryService:
 
         consulta = aplicar_filtro_condicion(consulta, parsed["condicion"], es_residente)
         consulta = consulta.group_by(parsed["columna_agrupamiento"])
+        if agrupamiento in ["dia", "semana", "mes"]:
+            consulta = consulta.order_by(parsed["columna_agrupamiento"].asc())
 
         if parsed["condicion"] and parsed["condicion"].upper() != "TODAS":
             consulta = consulta.having(func.count(distinct(SolicitudComida.solicitud_id)) > 0)
 
         return SummaryService.ejecutar_consulta_resumen(consulta, page=page, per_page=per_page, formato=formato, nombre_entidad="resumen de entregas", agrupamiento=agrupamiento)
+    
+    @staticmethod
+    def get_general_comparison_summary(agrupamiento=None, filters=None, page=1, per_page=25, formato=None):
+        """Obtiene la comparativa consolidada: pedidas (regulares/excepción/residentes), autorizadas, entregadas y diferencias."""
+        if filters is None:
+            filters = {}
+
+        es_residente = (TipoPersona.TipoPersona == "Residente")
+        columna_sector = SummaryService._obtener_columna_sector(es_residente)
+
+        mapa_agrupamiento = {
+            "sector": columna_sector,
+            "tipo_comida": Menu.tipoComida,
+            "tipo_menu": SolicitudComida.tipoMenu_id,
+            "dia": func.date_trunc('day', Pedido.Fecha),
+            "mes": func.date_trunc('month', Pedido.Fecha),
+            "semana": func.date_trunc('week', Pedido.Fecha),
+            "condicion": SolicitudComida.condicion
+        }
+
+        parsed = SummaryService.procesar_filtros_comunes(agrupamiento, filters, mapa_agrupamiento, formato=formato)
+
+        estados_posibles = ["Pendiente", "Autorizada", "Rechazada", "Entregada"]
+        estado_filtro = parsear_estado_solicitud(filters.get("estado"), opciones=estados_posibles, nombre_campo="estado de solicitud")
+
+        es_autorizada = SolicitudComida.estado.in_([EstadoSolicitud.AUTORIZADA, EstadoSolicitud.ENTREGADA])
+        es_entregada = (
+            (SolicitudComida.estado == EstadoSolicitud.ENTREGADA) |
+            ((SolicitudComida.estado == EstadoSolicitud.AUTORIZADA) & (Entrega.entrega_id.isnot(None)))
+        )
+
+        pedidas_regulares = func.count(distinct(case((~es_residente & (SolicitudComida.condicion == CondicionSolicitud.REGULAR), SolicitudComida.solicitud_id), else_=None))).label('pedidas_regulares')
+        pedidas_excepciones = func.count(distinct(case((~es_residente & (SolicitudComida.condicion == CondicionSolicitud.EXCEPCION), SolicitudComida.solicitud_id), else_=None))).label('pedidas_excepciones')
+        pedidas_residentes = func.count(distinct(case((es_residente, SolicitudComida.solicitud_id), else_=None))).label('pedidas_residentes')
+        total_pedidas = func.count(distinct(SolicitudComida.solicitud_id)).label('total_pedidas')
+
+        total_autorizadas = func.count(distinct(case((es_autorizada, SolicitudComida.solicitud_id), else_=None))).label('total_autorizadas')
+        total_entregadas = func.count(distinct(case((es_entregada, SolicitudComida.solicitud_id), else_=None))).label('total_entregadas')
+
+        dif_pedidas_autorizadas = (total_pedidas - total_autorizadas).label('dif_pedidas_autorizadas')
+        dif_autorizadas_entregadas = (total_autorizadas - total_entregadas).label('dif_autorizadas_entregadas')
+
+        consulta = (
+            select(parsed["columna_agrupamiento"].label('grupo'),pedidas_regulares,pedidas_excepciones,pedidas_residentes,total_pedidas,
+                total_autorizadas,dif_pedidas_autorizadas,total_entregadas,dif_autorizadas_entregadas
+            )
+            .select_from(SolicitudComida)
+            .join(Pedido, SolicitudComida.pedido_id == Pedido.pedido_id)
+            .join(Menu, SolicitudComida.menu_id == Menu.menu_id)
+            .outerjoin(Autorizacion, SolicitudComida.autorizacion_id == Autorizacion.autorizacion_id)
+            .outerjoin(Entrega, Autorizacion.autorizacion_id == Entrega.autorizacion_id)
+            .join(Persona, SolicitudComida.persona_dni == Persona.dni)
+            .join(TipoPersona, Persona.tipo_id == TipoPersona.tipo_persona_id)
+        )
+
+        if parsed["fecha_desde"]:
+            consulta = consulta.where(Pedido.Fecha >= parsed["fecha_desde"])
+        if parsed["fecha_hasta"]:
+            consulta = consulta.where(Pedido.Fecha <= parsed["fecha_hasta"])
+        if filters.get("sector"):
+            consulta = SummaryService._aplicar_filtro_sector(consulta, filters.get("sector"), es_residente)
+        if parsed["tipo_comida"]:
+            consulta = consulta.where(Menu.tipoComida == parsed["tipo_comida"])
+        if estado_filtro:
+            consulta = consulta.where(SolicitudComida.estado == estado_filtro)
+        if filters.get("tipo_menu"):
+            consulta = consulta.where(SolicitudComida.tipoMenu_id == filters["tipo_menu"])
+
+        consulta = aplicar_filtro_condicion(consulta, parsed["condicion"], es_residente)
+        consulta = consulta.group_by(parsed["columna_agrupamiento"])
+        if agrupamiento in ["dia", "semana", "mes"]:
+            consulta = consulta.order_by(parsed["columna_agrupamiento"].asc())
+
+        if formato in ["csv", "xlsx", "pdf"]:
+            filas_crudas = db.session.execute(consulta).all()
+            return SummaryService._mapear_nombre_grupo(filas_crudas, agrupamiento)
+
+        # Totales globales calculados en backend sobre toda la consulta (sin paginar)
+        subq = consulta.subquery()
+        consulta_totales = select(
+            func.count().label('total_grupos'),
+            func.coalesce(func.sum(subq.c.pedidas_regulares), 0).label('pedidas_regulares'),
+            func.coalesce(func.sum(subq.c.pedidas_excepciones), 0).label('pedidas_excepciones'),
+            func.coalesce(func.sum(subq.c.pedidas_residentes), 0).label('pedidas_residentes'),
+            func.coalesce(func.sum(subq.c.total_pedidas), 0).label('total_pedidas'),
+            func.coalesce(func.sum(subq.c.total_autorizadas), 0).label('total_autorizadas'),
+            func.coalesce(func.sum(subq.c.dif_pedidas_autorizadas), 0).label('dif_pedidas_autorizadas'),
+            func.coalesce(func.sum(subq.c.total_entregadas), 0).label('total_entregadas'),
+            func.coalesce(func.sum(subq.c.dif_autorizadas_entregadas), 0).label('dif_autorizadas_entregadas'),
+        )
+        totales_row = db.session.execute(consulta_totales).one()._mapping
+
+        page = max(page or 1, 1)
+        per_page = min(max(per_page or 25, 1), 25)
+        total = totales_row['total_grupos']
+        filas = db.session.execute(consulta.offset((page - 1) * per_page).limit(per_page)).all()
+        total_paginas = ((total + per_page - 1) // per_page if total > 0 else 1)
+
+        return {
+            "total": total,
+            "pages": total_paginas,
+            "current_page": page,
+            "resumen": filas,
+            "totales": dict(totales_row)
+        }
