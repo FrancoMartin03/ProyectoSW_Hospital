@@ -27,9 +27,6 @@
     </p>
 
     <template v-else>
-      <p v-if="mensajeExito" role="status" class="rounded-xl border border-hospital-border bg-hospital-soft p-4 text-hospital-strong">
-        {{ mensajeExito }}
-      </p>
       <!-- El componente muestra los controles y avisa las acciones a esta vista. -->
       <QuotaFilters :filters="filters" :sectors="sectores" :meals="comidas" :show-sector="puedeElegirSector"
         :loading="quotaStore.loading" :loading-sectors="cargandoSectores"
@@ -119,11 +116,8 @@
     </template>
 
     <QuotaModal :is-open="formularioAbierto" :quota="cupoSeleccionado" :sectors="sectores" :meals="comidas"
-      :use-sector-catalog="puedeElegirSector" :saving="guardando" :error="errorFormulario" :errors="erroresCampos"
+      :use-sector-catalog="puedeElegirSector" :saving="guardando" :errors="erroresCampos"
       @close="cerrarFormulario" @save="guardarCupo" />
-    <ConfirmationModal :is-open="confirmacionAbierta" :quota="cupoAEliminar" :saving="eliminando" :error="errorEliminar"
-      @close="cerrarConfirmacion" @confirm="eliminarCupo"
-/>
   </div>
 </template>
 
@@ -135,7 +129,7 @@ import { sectorService } from '../../services/sectorService';
 import { quotaService } from '../../services/quotaService';
 import QuotaModal from './QuotaModal.vue';
 import QuotaFilters from './QuotaFilters.vue';
-import ConfirmationModal from './ConfirmationModal.vue';
+import { useAvisos } from '../../stores/avisosStore';
 
 // Los stores conservan los cupos recibidos y los permisos del usuario.
 const quotaStore = useQuotaStore();
@@ -156,20 +150,15 @@ const errorSectores = ref(false);
 const formularioAbierto = ref(false);
 const cupoSeleccionado = ref(null);
 const guardando = ref(false);
-const errorFormulario = ref('');
 const erroresCampos = ref({});
-const mensajeExito = ref('');
-const confirmacionAbierta = ref(false);
 const cupoAEliminar = ref(null);
 const eliminando = ref(false);
-const errorEliminar = ref('');
+const avisos = useAvisos();
 
 function abrirFormulario(cupo = null) {
   if (cupo ? !puedeEditar.value : !puedeCrear.value) return;
   cupoSeleccionado.value = cupo;
-  errorFormulario.value = '';
   erroresCampos.value = {};
-  mensajeExito.value = '';
   formularioAbierto.value = true;
 }
 
@@ -183,7 +172,6 @@ async function guardarCupo(datos) {
   const editando = cupoSeleccionado.value !== null;
   if (editando ? !puedeEditar.value : !puedeCrear.value) return;
   guardando.value = true;
-  errorFormulario.value = '';
   erroresCampos.value = {};
   try {
     if (editando) {
@@ -192,14 +180,14 @@ async function guardarCupo(datos) {
       await quotaService.createQuota(datos);
     }
   } catch (error) {
-    errorFormulario.value = error.response?.data?.error || 'No pudimos guardar el cupo. Intentá nuevamente.';
+    avisos.error(error.response?.data?.error || 'No pudimos guardar el cupo. Intentá nuevamente.');
     erroresCampos.value = error.response?.data?.campos || {};
     return;
   } finally {
     guardando.value = false;
   }
   formularioAbierto.value = false;
-  mensajeExito.value = editando ? 'Cupo actualizado correctamente.' : 'Cupo creado correctamente.';
+  avisos.exito(editando ? 'Cupo actualizado correctamente.' : 'Cupo creado correctamente.');
   // Si falla esta consulta, el listado muestra su error sin invitar a repetir el guardado.
   await cargarCupos();
 }
@@ -280,22 +268,17 @@ function recargar() {
   return Promise.all([cargarSectores(), cargarCupos()]);
 }
 
-// Selecciona el cupo y muestra la confirmación.
-function abrirConfirmacion(cupo) {
+// Pide la confirmación común y, si se acepta, elimina el cupo.
+async function abrirConfirmacion(cupo) {
   if (!puedeEliminar.value || eliminando.value) return;
 
+  const ok = await avisos.confirmar(
+    `¿Querés eliminar el cupo de ${cupo?.tipoComida}? Esta acción no se puede deshacer.`,
+    { titulo: 'Eliminar cupo', textoConfirmar: 'Eliminar', peligro: true }
+  );
+  if (!ok) return;
   cupoAEliminar.value = cupo;
-  errorEliminar.value = '';
-  confirmacionAbierta.value = true;
-}
-
-// Permite cancelar mientras no haya una eliminación en curso.
-function cerrarConfirmacion() {
-  if (eliminando.value) return;
-
-  confirmacionAbierta.value = false;
-  cupoAEliminar.value = null;
-  errorEliminar.value = '';
+  await eliminarCupo();
 }
 
 // Elimina el cupo cuando el usuario confirma.
@@ -307,21 +290,20 @@ async function eliminarCupo() {
   ) return;
 
   eliminando.value = true;
-  errorEliminar.value = '';
 
   try {
     await quotaService.deleteQuota(cupoAEliminar.value.id);
   } catch (error) {
-    errorEliminar.value =
+    avisos.error(
       error.response?.data?.error ||
-      'No pudimos eliminar el cupo. Intentá nuevamente.';
+      'No pudimos eliminar el cupo. Intentá nuevamente.');
     return;
   } finally {
     eliminando.value = false;
   }
 
-  cerrarConfirmacion();
-  mensajeExito.value = 'Cupo eliminado correctamente.';
+  cupoAEliminar.value = null;
+  avisos.exito('Cupo eliminado correctamente.');
   await cargarCupos();
 }
 
