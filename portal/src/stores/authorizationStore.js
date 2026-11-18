@@ -12,5 +12,6 @@ export const useAuthorizationStore = defineStore('authorization', {
       sector_id: '', tipo_comida: '', estado: '', tipo_menu: '', condicion: ''
     },
     page: 1,
+    perPage: 25,
   }),
 })
