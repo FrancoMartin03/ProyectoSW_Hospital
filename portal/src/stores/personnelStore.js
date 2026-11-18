@@ -1,13 +1,14 @@
 // src/stores/personnelStore.js
 import { defineStore } from 'pinia';
 import { personnelService } from '../services/personnelService';
+import { useConfigStore } from './configStore';
 
 export const usePersonnelStore = defineStore('personnel', {
   state: () => ({
     personnelList: [],
     totalPages: 1,
     currentPage: 1,
-    perPage: 25,
+    perPage: useConfigStore().perPage || 10,
     loading: false,
     error: null,
   }),
