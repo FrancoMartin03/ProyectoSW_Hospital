@@ -15,6 +15,8 @@ import AuthorizationDetailView from '../modules/authorizations/AuthorizationDeta
 import ResidentLunchesView from '../modules/authorizations/ResidentLunchesView.vue';
 import QuotasView from '../modules/quotas/QuotasView.vue';
 import ListAuthMeals from '../modules/authroizedMeals/ListAuthMeals.vue';
+import NotFoundView from '../modules/errors/NotFoundView.vue';
+import AccessDeniedView from '../modules/errors/AccessDeniedView.vue';
 
 const routes = [
   {
@@ -135,6 +137,13 @@ const routes = [
           title: 'Almuerzos de Residentes',
           roles: ['Servicio de Alimentación'] //!IMPORTANTE. Chequear que roles hay que agregar para este modulo.
         }
+      },
+      //rutas de errores
+      {
+        path: 'acceso-denegado',
+        name: 'forbidden',
+        component: AccessDeniedView,
+        meta: { title: 'Acceso Denegado' }
       }
     ]
   },
@@ -144,10 +153,11 @@ const routes = [
     component: MaintenanceView,
     meta: { title: 'Sistema en Mantenimiento' }
   },
-  // Redirección por defecto para rutas no encontradas (404)
   {
     path: '/:pathMatch(.*)*',
-    redirect: '/'
+    name: 'not-found',
+    component: NotFoundView,
+    meta: { title: 'Página No Encontrada' }
   }
 ];
 
@@ -174,7 +184,7 @@ router.beforeEach((to, from, next) => {
 
   // 3. Si requiere un rol específico y el usuario no lo posee
   if (to.meta.roles && !to.meta.roles.includes(authStore.userRole)) {
-    return next({ name: 'home' });
+    return next({ name: 'forbidden' });
   }
 
   next();

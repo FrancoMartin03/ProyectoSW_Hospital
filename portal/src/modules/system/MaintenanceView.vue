@@ -1,5 +1,5 @@
 <template>
-  <div class="fixed inset-0 w-full min-h-screen bg-[#051614] text-[#e2e8f0] flex items-center justify-center p-4 sm:p-6 box-border font-sans overflow-y-auto">
+  <div class="fixed inset-0 w-full min-h-screen bg-[#051614] text-[#e2e8f0] flex items-center justify-center p-4 sm:p-6 box-border font-sans overflow-y-auto z-[10000]">
     <main class="w-full max-w-4xl bg-[#0d3330] border border-[#164e4b] rounded-2xl p-6 sm:p-8 md:p-10 shadow-[0_20px_40px_rgba(0,0,0,0.7)] box-border relative overflow-hidden transition-all duration-300 my-auto">
       
       <div class="absolute -top-24 -right-24 w-48 h-48 bg-[#3bf4c7]/10 rounded-full blur-3xl pointer-events-none"></div>
@@ -8,7 +8,8 @@
       <div class="grid grid-cols-1 md:grid-cols-12 gap-6 md:gap-8 items-center">
         
         <!-- Columna Izquierda: Icono y Títulos -->
-        <div class="md:col-span-5 text-center md:text-left flex flex-col items-center md:items-start pb-4 md:pb-0 md:pr-6">          <div class="relative inline-flex items-center justify-center w-16 h-16 sm:w-20 sm:h-20 bg-[#3bf4c7]/10 text-[#3bf4c7] rounded-full mb-4 shadow-inner group shrink-0">
+        <div class="md:col-span-5 text-center md:text-left flex flex-col items-center md:items-start pb-4 md:pb-0 md:pr-6">
+          <div class="relative inline-flex items-center justify-center w-16 h-16 sm:w-20 sm:h-20 bg-[#3bf4c7]/10 text-[#3bf4c7] rounded-full mb-4 shadow-inner group shrink-0">
             <i class="bi bi-tools text-2xl sm:text-3xl transition-transform duration-500 group-hover:rotate-45"></i>
             <span class="absolute inset-0 rounded-full border border-[#3bf4c7]/30 animate-ping opacity-25"></span>
           </div>
@@ -66,17 +67,39 @@
 </template>
 
 <script setup>
-import { ref } from 'vue';
-import { useRouter } from 'vue-router';
+import { ref, onMounted } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import api from '../../services/api';
 
+const route = useRoute();
 const router = useRouter();
 const isChecking = ref(false);
 const feedbackMessage = ref('');
 
 const maintenanceMessage = ref(
-  'El sistema se encuentra en mantenimiento programado. Nuestro equipo técnico está optimizando las bases de datos y servicios. Por favor, intente más tarde.'
+  route.query.message ||
+  sessionStorage.getItem('maintenance_message') ||
+  'El sistema se encuentra en mantenimiento programado. Por favor, intente más tarde.'
 );
+
+const fetchLatestMaintenanceMessage = async () => {
+  try {
+    const response = await api.get('/health');
+    if (response.status === 200) {
+      sessionStorage.removeItem('maintenance_message');
+      router.push('/');
+    }
+  } catch (error) {
+    if (error.response?.status === 503 && error.response.data?.error) {
+      maintenanceMessage.value = error.response.data.error;
+      sessionStorage.setItem('maintenance_message', error.response.data.error);
+    }
+  }
+};
+
+onMounted(() => {
+  fetchLatestMaintenanceMessage();
+});
 
 const checkSystemStatus = async () => {
   isChecking.value = true;
@@ -85,12 +108,17 @@ const checkSystemStatus = async () => {
   try {
     const response = await api.get('/health');
     if (response.status === 200) {
-      router.push('/');
+      sessionStorage.removeItem('maintenance_message');
+      window.location.href = '/';
     }
   } catch (error) {
     const status = error.response?.status;
     if (status === 503) {
       feedbackMessage.value = 'El servidor continúa en tareas de mantenimiento.';
+      if (error.response.data?.error) {
+        maintenanceMessage.value = error.response.data.error;
+        sessionStorage.setItem('maintenance_message', error.response.data.error);
+      }
     } else {
       feedbackMessage.value = 'No se pudo establecer conexión con el servidor. Reintente en unos minutos.';
     }
@@ -98,7 +126,6 @@ const checkSystemStatus = async () => {
     isChecking.value = false;
   }
 };
-
 </script>
 
 <style scoped>
