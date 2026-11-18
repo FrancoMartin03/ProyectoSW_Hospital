@@ -11,6 +11,12 @@ export const generalSettingsService = {
     async getPersonnelTypes() {
         const { data } = await api.get('/personnel-types');
         return data.personnel_types; // [{ id, nombre }]
+    },
+
+    // Parámetros públicos (sin token). Timeout corto para no demorar el arranque de la app.
+    async getConfiguration() {
+        const { data } = await api.get('/configuration', { timeout: 3000 });
+        return data; // { per_page, horarios_comidas, horario_corte, maintenance_mode, maintenance_message }
     }
 
 }

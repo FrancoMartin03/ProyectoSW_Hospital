@@ -1,5 +1,6 @@
 import {defineStore} from 'pinia';
 import {hoyIso} from '../utils/fechas.js';
+import {useConfigStore} from './configStore.js';
 
 
 //guardamos los filtros y la fecha seleccionada para que no se pierdan al navegar entre vistas
@@ -12,6 +13,6 @@ export const useAuthorizationStore = defineStore('authorization', {
       sector_id: '', tipo_comida: '', estado: '', tipo_menu: '', condicion: ''
     },
     page: 1,
-    perPage: 25,
+    perPage: useConfigStore().perPage || 10, // registros por página de /api/configuration
   }),
 })
