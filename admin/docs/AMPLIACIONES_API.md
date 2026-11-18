@@ -182,8 +182,8 @@ Lo que cambia respecto de la Etapa 1. Aclaramos qué decidimos nosotros.
 
 ## GET /api/configuration (nuevo)
 - **Rol(es):** cualquier usuario, incluso sin iniciar sesión. No pide token.
-- **Salida (200):** `horario_corte` en formato `HH:MM`, `maintenance_mode` y `maintenance_message`.
-- **Reglas de negocio:** devuelve los valores actuales y la respuesta no se almacena en caché. La modificación del horario se realiza en Ajustes de la app privada, únicamente por el Administrador.
+- **Salida (200):** `horario_corte` en formato `HH:MM`, `maintenance_mode`, `maintenance_message`, `per_page` (registros por página: 5, 10, 15, 20 o 25) y `horarios_comidas`, con `desde` y `hasta` en `HH:MM` por comida, por ejemplo `{"desayuno": {"desde": "05:00", "hasta": "11:00"}, ...}`.
+- **Reglas de negocio:** devuelve los valores actuales y la respuesta no se almacena en caché. La modificación del horario se realiza en Ajustes de la app privada, únicamente por el Administrador. Si en un horario de comida `hasta` es menor que `desde`, la comida cruza la medianoche (por ejemplo, la cena de 19:00 a 05:00); `desde` igual a `hasta` no se acepta.
 
 ## GET /api/menu-types y GET /api/personnel-types
 - **Rol(es):** todos los roles.
