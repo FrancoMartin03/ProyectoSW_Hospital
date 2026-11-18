@@ -9,14 +9,6 @@
       <p class="text-hospital-subtle text-sm m-0">Genera un almuerzo autorizado por residente activo y por día, en el pedido del sector Residentes.</p>
     </header>
 
-    <div v-if="aviso" class="flex items-start gap-2 rounded-xl border p-3 text-sm bg-red-950/80 light:bg-red-100 text-red-400 light:text-red-700 border-red-800 light:border-red-300" role="alert">
-      <i class="bi bi-exclamation-triangle-fill mt-0.5"></i>
-      <div>
-        <p class="m-0 font-semibold">{{ aviso }}</p>
-        <p v-if="errores.excluir" class="m-0 text-xs">{{ errores.excluir }}</p>
-      </div>
-    </div>
-
     <div class="grid gap-6 lg:grid-cols-2">
       <!-- FECHAS -->
       <section class="anim-rise bg-hospital-secondary/90 backdrop-blur-md border border-hospital-border rounded-2xl shadow-xl p-5 min-w-0" style="--d: 60ms">
@@ -42,7 +34,7 @@
           type="button"
           class="btn-shine relative overflow-hidden w-full sm:w-auto px-5 py-2.5 text-sm font-semibold text-hospital-on-accent bg-hospital-accent rounded-xl hover:bg-hospital-accent-hover transition-all cursor-pointer shadow-md flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
           :disabled="enviando"
-          @click="pedirConfirmacion"
+          @click="generar"
         >
           <span v-if="enviando" class="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin"></span>
           <i v-else class="bi bi-calendar-plus"></i>
@@ -112,15 +104,6 @@
         </table>
       </div>
     </section>
-
-    <ConfirmDialog
-      :is-open="confirmacionAbierta"
-      title="¿Generar almuerzos?"
-      :message="`Se generarán los almuerzos de ${residentes.length - excluir.length} residente(s) para ${dias} día(s)${hasta && hasta !== desde ? ` (del ${formatoCorto(desde)} al ${formatoCorto(hasta)})` : ` (${formatoCorto(desde)})`}.`"
-      confirm-text="Generar"
-      @cancel="confirmacionAbierta = false"
-      @confirm="generar"
-    />
   </div>
 </template>
 
@@ -131,7 +114,7 @@ import { personnelService } from '../../services/personnelService';
 import { generalSettingsService } from '../../services/generalSettingsService';
 import { hoyIso, aDate, formatoCorto } from '../../utils/fechas';
 import { leerError, esReintentable } from '../../utils/apiError';
-import ConfirmDialog from '../../components/common/ConfirmDialog.vue';
+import { useAvisos } from '../../stores/avisosStore';
 
 const INPUT = 'w-full bg-hospital-primary border text-hospital-strong text-xs rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-hospital-accent focus:ring-2 focus:ring-hospital-accent/20 hover:border-hospital-accent/40 transition-all shadow-inner disabled:opacity-60';
 const MAX_DIAS = 31;
@@ -152,9 +135,8 @@ const errorResidentes = ref('');
 const reintentable = ref(false);
 const resultado = ref(null);
 const errores = ref({});
-const aviso = ref('');
 const enviando = ref(false);
-const confirmacionAbierta = ref(false);
+const avisos = useAvisos();
 
 const dias = computed(() => {
   if (!desde.value) return 0;
@@ -210,13 +192,14 @@ function validar() {
   return Object.keys(e).length === 0;
 }
 
-function pedirConfirmacion() {
-  aviso.value = '';
-  if (validar()) confirmacionAbierta.value = true;
-}
-
 async function generar() {
-  confirmacionAbierta.value = false;
+  if (!validar()) return;
+  const rango = hasta.value && hasta.value !== desde.value ? `del ${formatoCorto(desde.value)} al ${formatoCorto(hasta.value)}` : formatoCorto(desde.value);
+  const ok = await avisos.confirmar(
+    `Se generarán los almuerzos de ${residentes.value.length - excluir.value.length} residente(s) para ${dias.value} día(s) (${rango}).`,
+    { titulo: '¿Generar almuerzos?', textoConfirmar: 'Generar' }
+  );
+  if (!ok) return;
   resultado.value = null;
   enviando.value = true;
   try {
@@ -225,10 +208,11 @@ async function generar() {
       ...(hasta.value && { fecha_hasta: hasta.value }),
       excluir: excluir.value
     });
+    avisos.exito(`Se generaron ${resultado.value.generados} almuerzo(s).`);
   } catch (err) {
     const e = leerError(err);
-    aviso.value = e.mensaje;
     errores.value = e.campos; // el 400 del backend se muestra junto a cada campo
+    avisos.error([e.mensaje, e.campos.excluir].filter(Boolean).join(' '));
   } finally {
     enviando.value = false;
   }

@@ -249,19 +249,11 @@
         </section>
       </div>
     </div>
-
-    <ConfirmationModal
-      :is-open="modal.abierto"
-      :title="modal.titulo"
-      :message="modal.mensaje"
-      :is-error="true"
-      @close="modal.abierto = false"
-    />
   </div>
 </template>
 
 <script setup>
-import { ref, reactive, computed, watch, onMounted } from 'vue';
+import { ref, computed, watch, onMounted } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useRouter } from 'vue-router';
 import { authorizationService } from '../../services/authorizationService';
@@ -274,7 +266,7 @@ import { lunesDe, sumarDias, formatoCorto, hoyIso } from '../../utils/fechas';
 import { leerError, esReintentable } from '../../utils/apiError';
 import CalendarMonth from './CalendarMonth.vue';
 import EstadoBadge from './EstadoBadge.vue';
-import ConfirmationModal from '../summaries/ConfirmationModal.vue';
+import { useAvisos } from '../../stores/avisosStore';
 import PaginationComponent from '../../components/common/PaginationComponent.vue';
 
 const INPUT = 'w-full bg-hospital-primary border border-hospital-border text-hospital-strong text-xs rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-hospital-accent focus:ring-2 focus:ring-hospital-accent/20 hover:border-hospital-accent/40 transition-all cursor-pointer shadow-inner';
@@ -302,7 +294,7 @@ const exportando = ref(false);
 const aviso = ref('');
 const erroresCampos = ref({});
 const reintentable = ref(false);
-const modal = reactive({ abierto: false, titulo: '', mensaje: '' });
+const avisos = useAvisos();
 
 // Rango que se le pide a la API según el modo
 const rango = computed(() => {
@@ -406,7 +398,7 @@ async function exportarTotales() {
       `totales_por_sector_${rango.value.desde}_${rango.value.hasta}.csv`
     );
   } catch (err) {
-    Object.assign(modal, { abierto: true, titulo: 'Error de Exportación', mensaje: leerError(err).mensaje });
+    avisos.error(`Error de exportación: ${leerError(err).mensaje}`);
   } finally {
     exportando.value = false;
   }
@@ -425,11 +417,7 @@ async function exportarPersonasAutorizadas() {
     `personas_autorizadas_${rango.value.desde}_${rango.value.hasta}.csv`
   );
   if (authorizedMealsStore.exportError) {
-    Object.assign(modal, {
-      abierto: true,
-      titulo: 'Error de Exportación',
-      mensaje: authorizedMealsStore.exportError,
-    });
+    avisos.error(`Error de exportación: ${authorizedMealsStore.exportError}`);
   }
 }
 </script>

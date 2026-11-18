@@ -9,13 +9,12 @@
       <i class="bi bi-arrow-left"></i> Volver al listado
     </router-link>
 
-    <!-- AVISO (error, conflicto o éxito) -->
-    <div v-if="aviso.texto" class="flex items-start gap-2 rounded-xl border p-3 text-sm" :class="ESTILO_AVISO[aviso.tipo]" role="alert">
-      <i class="bi mt-0.5" :class="ICONO_AVISO[aviso.tipo]"></i>
+    <!-- ERROR AL CARGAR (con Reintentar) -->
+    <div v-if="aviso" class="flex items-start gap-2 rounded-xl border p-3 text-sm bg-red-950/80 light:bg-red-100 text-red-400 light:text-red-700 border-red-800 light:border-red-300" role="alert">
+      <i class="bi bi-exclamation-triangle-fill mt-0.5"></i>
       <div>
-        <p class="m-0 font-semibold">{{ aviso.texto }}</p>
-        <p v-for="(msg, campo) in camposSinMotivo" :key="campo" class="m-0 text-xs">{{ msg }}</p>
-        <button v-if="reintentable" type="button" :class="[BTN, 'mt-2']" :disabled="cargando" @click="aviso.texto = ''; cargar()"><i class="bi bi-arrow-clockwise"></i> Reintentar</button>
+        <p class="m-0 font-semibold">{{ aviso }}</p>
+        <button v-if="reintentable" type="button" :class="[BTN, 'mt-2']" :disabled="cargando" @click="cargar"><i class="bi bi-arrow-clockwise"></i> Reintentar</button>
       </div>
     </div>
 
@@ -202,7 +201,7 @@
             type="button"
             class="btn-shine relative overflow-hidden px-5 py-2.5 text-sm font-semibold text-hospital-on-accent bg-hospital-accent rounded-xl hover:bg-hospital-accent-hover transition-all cursor-pointer shadow-md flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
             :disabled="enviando"
-            @click="pedirConfirmacion"
+            @click="enviar"
           >
             <span v-if="enviando" class="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin"></span>
             <i v-else class="bi bi-check2-circle"></i>
@@ -212,16 +211,6 @@
       </section>
     </template>
 
-    <ConfirmDialog
-      :is-open="confirmacionAbierta"
-      :title="sinNinguna ? '¿Rechazar el pedido?' : '¿Confirmar autorización?'"
-      :message="textoConfirmacion"
-      :confirm-text="sinNinguna ? 'Sí, rechazar' : 'Confirmar'"
-      :danger="sinNinguna"
-      @cancel="confirmacionAbierta = false"
-      @confirm="enviar"
-    />
-
     <RejectModal
       v-if="pedido"
       :is-open="rechazoAbierto"
@@ -230,34 +219,21 @@
       @rechazado="alRechazar"
       @error="alFallarRechazo"
     />
-
-    <ConfirmationModal
-      :is-open="exito.abierto"
-      :title="exito.titulo"
-      :message="exito.mensaje"
-      @close="exito.abierto = false"
-    />
   </div>
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import { authorizationService } from '../../services/authorizationService';
 import { leerError, esReintentable } from '../../utils/apiError';
 import { formatoCorto } from '../../utils/fechas';
 import EstadoBadge from './EstadoBadge.vue';
 import RejectModal from './RejectModal.vue';
-import ConfirmDialog from '../../components/common/ConfirmDialog.vue';
-import ConfirmationModal from '../summaries/ConfirmationModal.vue';
+import { useAvisos } from '../../stores/avisosStore';
 
 const props = defineProps({ id: { type: Number, required: true } });
 
 const BTN = 'px-3 py-1.5 text-xs font-medium rounded-xl bg-hospital-primary border border-hospital-border text-hospital-strong hover:bg-hospital-border/60 hover:border-hospital-accent/50 transition-all cursor-pointer flex items-center gap-1.5 disabled:opacity-50';
-const ESTILO_AVISO = {
-  error: 'bg-red-950/80 light:bg-red-100 text-red-400 light:text-red-700 border-red-800 light:border-red-300',
-  conflicto: 'bg-amber-950/80 light:bg-amber-100 text-amber-400 light:text-amber-700 border-amber-700 light:border-amber-300'
-};
-const ICONO_AVISO = { error: 'bi-exclamation-triangle-fill', conflicto: 'bi-arrow-repeat' };
 const MOTIVOS_BLOQUEO = {
   dia_anterior: 'El pedido es de un día anterior: solo lectura.',
   rechazado: 'El pedido fue rechazado: solo lectura.',
@@ -269,18 +245,17 @@ const seleccion = ref(new Set()); // ids de las solicitudes marcadas como autori
 const motivo = ref('');
 const cargando = ref(false);
 const enviando = ref(false);
-const aviso = ref({ tipo: '', texto: '' });
+const avisos = useAvisos();
+const aviso = ref(''); // solo el error al cargar, que tiene Reintentar
 const erroresCampos = ref({});
 const reintentable = ref(false);
-const confirmacionAbierta = ref(false);
 const rechazoAbierto = ref(false);
-const exito = reactive({ abierto: false, titulo: '', mensaje: '' });
 
 const ui = computed(() => pedido.value?.permisos_ui ?? {});
 const solicitudes = computed(() => pedido.value?.solicitudes ?? []);
 const comidas = computed(() => [...new Set(solicitudes.value.map((s) => s.tipo_comida))]);
 const sinNinguna = computed(() => seleccion.value.size === 0);
-// el error de motivo se muestra debajo del campo; el resto, en el aviso
+// el error de motivo se muestra debajo del campo; el resto, en el aviso de error
 const camposSinMotivo = computed(() => {
   const { motivo: _m, ...resto } = erroresCampos.value; // eslint-disable-line no-unused-vars
   return resto;
@@ -300,10 +275,11 @@ function aplicarDetalle(detalle) {
 async function cargar() {
   cargando.value = true;
   reintentable.value = false;
+  aviso.value = '';
   try {
     aplicarDetalle(await authorizationService.getAuthorizationDetail(props.id));
   } catch (err) {
-    aviso.value = { tipo: 'error', texto: leerError(err).mensaje };
+    aviso.value = leerError(err).mensaje;
     reintentable.value = esReintentable(err);
   } finally {
     cargando.value = false;
@@ -350,18 +326,16 @@ const textoConfirmacion = computed(() =>
 );
 
 // ---------- Confirmar ----------
-function pedirConfirmacion() {
+async function enviar() {
   erroresCampos.value = {};
-  aviso.value = { tipo: '', texto: '' };
   if (sinNinguna.value && !motivo.value.trim()) {
     erroresCampos.value = { motivo: 'Si no autorizás ninguna solicitud, el motivo es obligatorio.' };
     return;
   }
-  confirmacionAbierta.value = true;
-}
-
-async function enviar() {
-  confirmacionAbierta.value = false;
+  const ok = await avisos.confirmar(textoConfirmacion.value, sinNinguna.value
+    ? { titulo: '¿Rechazar el pedido?', textoConfirmar: 'Sí, rechazar', peligro: true }
+    : { titulo: '¿Confirmar autorización?' });
+  if (!ok) return;
   const quedaRechazado = sinNinguna.value;
   const payload = {
     ultima_modificacion: pedido.value.ultima_modificacion, // la versión que estoy viendo
@@ -375,9 +349,9 @@ async function enviar() {
   enviando.value = true; // deshabilita los botones: evita el doble envío
   try {
     aplicarDetalle(await authorizationService.authorizeRequest(props.id, payload));
-    Object.assign(exito, quedaRechazado
-      ? { abierto: true, titulo: 'Pedido rechazado', mensaje: 'Ninguna solicitud quedó autorizada y el pedido pasó a Rechazado.' }
-      : { abierto: true, titulo: '¡Autorización registrada!', mensaje: `Quedaron ${seleccion.value.size} de ${solicitudes.value.length} solicitudes autorizadas.` });
+    avisos.exito(quedaRechazado
+      ? 'Pedido rechazado: ninguna solicitud quedó autorizada.'
+      : `Autorización registrada: quedaron ${seleccion.value.size} de ${solicitudes.value.length} solicitudes autorizadas.`);
   } catch (err) {
     await manejarError(err);
   } finally {
@@ -389,24 +363,24 @@ async function manejarError(err) {
   const e = leerError(err);
   if (e.status === 409) {
     // otro usuario cambió el pedido (o ya no se puede editar): muestro la versión actual
-    aviso.value = { tipo: 'conflicto', texto: `${e.mensaje} Se recargó el pedido con los datos actuales.` };
+    avisos.advertencia(`${e.mensaje} Se recargó el pedido con los datos actuales.`);
     erroresCampos.value = {};
     await cargar();
     return;
   }
-  aviso.value = { tipo: 'error', texto: e.mensaje };
   erroresCampos.value = e.campos;
+  avisos.error([e.mensaje, ...Object.values(camposSinMotivo.value)].join(' '));
 }
 
 // ---------- Rechazo ----------
 async function alRechazar() {
   rechazoAbierto.value = false;
   await cargar();
-  Object.assign(exito, { abierto: true, titulo: 'Pedido rechazado', mensaje: 'El rechazo quedó registrado con su motivo.' });
+  avisos.exito('Pedido rechazado: el rechazo quedó registrado con su motivo.');
 }
 async function alFallarRechazo(e) {
   rechazoAbierto.value = false;
-  aviso.value = { tipo: 'conflicto', texto: `${e.mensaje} Se recargó el pedido con los datos actuales.` };
+  avisos.advertencia(`${e.mensaje} Se recargó el pedido con los datos actuales.`);
   await cargar();
 }
 </script>
