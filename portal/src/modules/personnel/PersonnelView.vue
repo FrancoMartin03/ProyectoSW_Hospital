@@ -268,15 +268,6 @@
       @close="isImportModalOpen = false"
       @success="handleImportSuccess"
     />
-
-    <!-- Modal de Mensaje de Confirmación -->
-    <ConfirmationModal 
-      :is-open="isConfirmationModalOpen" 
-      :title="confirmationTitle" 
-      :message="confirmationMessage" 
-      :is-error="confirmationIsError"
-      @close="isConfirmationModalOpen = false"
-    />
   </div>
 </template>
 
@@ -290,7 +281,7 @@ import PersonnelModal from './PersonnelModal.vue';
 import PersonnelDetailModal from './PersonnelDetailModal.vue';
 import PersonnelFilters from './PersonnelFilters.vue';
 import ImportPersonnelModal from './ImportPersonnelModal.vue';
-import ConfirmationModal from './ConfirmationModal.vue';
+import { useAvisos } from '../../stores/avisosStore';
 
 const personnelStore = usePersonnelStore();
 const authStore = useAuthStore();
@@ -316,10 +307,7 @@ const isImportModalOpen = ref(false);
 const modalMode = ref('create');
 const selectedPersona = ref(null);
 
-const isConfirmationModalOpen = ref(false);
-const confirmationTitle = ref('');
-const confirmationMessage = ref('');
-const confirmationIsError = ref(false);
+const avisos = useAvisos();
 
 // Coordenadas del mouse para el spotlight interactivo
 const mouseX = ref(0);
@@ -328,13 +316,6 @@ const mouseY = ref(0);
 const handleMouseMove = (e) => {
   mouseX.value = e.clientX;
   mouseY.value = e.clientY;
-};
-
-const showConfirmation = (title, message, isError = false) => {
-  confirmationTitle.value = title;
-  confirmationMessage.value = message;
-  confirmationIsError.value = isError;
-  isConfirmationModalOpen.value = true;
 };
 
 const fetchMetadata = async () => {
@@ -413,25 +394,25 @@ const handleSavePersonnel = async ({ mode, data }) => {
   try {
     if (mode === 'create') {
       await personnelService.create(data);
-      showConfirmation('¡Personal Creado!', 'El nuevo registro de personal se ha dado de alta con éxito.');
+      avisos.exito('El nuevo registro de personal se ha dado de alta con éxito.');
     } else if (mode === 'edit') {
       await personnelService.update(selectedPersona.value.dni, data);
-      showConfirmation('¡Modificación Exitosa!', 'Los datos del personal se actualizaron correctamente.');
+      avisos.exito('Los datos del personal se actualizaron correctamente.');
     } else if (mode === 'delete') {
       const res = await personnelService.remove(selectedPersona.value.dni);
-      showConfirmation('¡Operación Exitosa!', res.message || 'El registro ha sido procesado correctamente.');
+      avisos.exito(res.message || 'El registro ha sido procesado correctamente.');
     }
     isPersonnelModalOpen.value = false;
     loadData();
   } catch (error) {
     const errorMsg = error.response?.data?.error || 'Ocurrió un error al procesar la solicitud.';
-    showConfirmation('Error en la Operación', errorMsg, true);
+    avisos.error(errorMsg);
   }
 };
 
 const handleImportSuccess = () => {
   loadData();
-  showConfirmation('¡Importación Exitosa!', 'Los registros seleccionados se importaron correctamente al sistema.');
+  avisos.exito('Los registros seleccionados se importaron correctamente al sistema.');
 };
 
 onMounted(() => {
