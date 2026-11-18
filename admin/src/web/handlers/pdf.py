@@ -234,7 +234,7 @@ def _crear_panel_dona(totales_columnas, encabezados_num, ancho=285, alto=185):
     return d
 
 
-def responder_pdf(filas, encabezados, nombre_archivo="exportacion.pdf", titulo="Reporte de Resúmenes"):
+def responder_pdf(filas, encabezados, nombre_archivo="exportacion.pdf", titulo="Reporte de Resúmenes", secciones_extra=None):
     """Genera un Response de Flask con diseño ejecutivo tipo Dashboard en PDF."""
     buffer = io.BytesIO()
     ancho_util = landscape(letter)[0] - 60  # 792 - 60 = 732 pt
@@ -390,7 +390,62 @@ def responder_pdf(filas, encabezados, nombre_archivo="exportacion.pdf", titulo="
 
     table.setStyle(TableStyle(t_style))
     elements.append(table)
+    # 5. TABLAS EXTRA (Detalle por Tipo de Comida y Tipo de Menú)
+    if secciones_extra:
+        for titulo_sec, sec in secciones_extra:
+            sec_headers = sec.get("encabezados", [])
+            sec_filas = [_extraer_valores(f) for f in sec.get("filas", [])]
+            if not sec_headers or not sec_filas:
+                continue
 
+            elements.append(Spacer(1, 14))
+            s_cols = len(sec_headers)
+            s_data = [
+                [Paragraph(titulo_sec, hdr_banner)] + [""] * (s_cols - 1),
+                [Paragraph(str(h), hdr_col_izq if i == 0 else hdr_col) for i, h in enumerate(sec_headers)]
+            ]
+
+            for f_s in sec_filas:
+                r_cells = []
+                for idx, val in enumerate(f_s):
+                    if isinstance(val, (int, float)) and idx > 0:
+                        txt = f"{int(val):,}".replace(",", ".") if isinstance(val, int) else f"{val:,.2f}"
+                        r_cells.append(Paragraph(txt, cell_cen))
+                    else:
+                        r_cells.append(Paragraph(str(val if val is not None else "-"), cell_izq))
+                s_data.append(r_cells)
+
+            s_tot = [Paragraph("TOTAL", tot_izq)]
+            for col_idx in range(1, s_cols):
+                suma_s = sum(float(f[col_idx]) for f in sec_filas if col_idx < len(f) and isinstance(f[col_idx], (int, float)))
+                s_tot.append(Paragraph(f"{int(suma_s):,}".replace(",", "."), tot_cen))
+            s_data.append(s_tot)
+
+            s_ancho_col = (ancho_util - ancho_grupo) / max(s_cols - 1, 1)
+            s_widths = [ancho_grupo] + [s_ancho_col] * (s_cols - 1)
+            s_table = Table(s_data, colWidths=s_widths, repeatRows=2)
+
+            s_style = [
+                ("SPAN", (0, 0), (-1, 0)),
+                ("BACKGROUND", (0, 0), (-1, 0), COLOR_OSCURO),
+                ("BACKGROUND", (0, 1), (-1, 1), COLOR_AZUL_OSC),
+                ("TOPPADDING", (0, 0), (-1, 1), 6),
+                ("BOTTOMPADDING", (0, 0), (-1, 1), 6),
+                ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                ("BOX", (0, 0), (-1, -1), 0.75, COLOR_BORDE),
+                ("INNERGRID", (0, 1), (-1, -1), 0.4, COLOR_ZEBRA),
+                ("BACKGROUND", (0, -1), (-1, -1), COLOR_ZEBRA),
+                ("LINEABOVE", (0, -1), (-1, -1), 1, COLOR_BORDE),
+                ("TOPPADDING", (0, -1), (-1, -1), 6),
+                ("BOTTOMPADDING", (0, -1), (-1, -1), 6),
+            ]
+            for i in range(2, len(s_data) - 1):
+                s_style.append(("BACKGROUND", (0, i), (-1, i), colors.white if i % 2 == 0 else COLOR_FONDO_PAG))
+                s_style.append(("TOPPADDING", (0, i), (-1, i), 5))
+                s_style.append(("BOTTOMPADDING", (0, i), (-1, i), 5))
+
+            s_table.setStyle(TableStyle(s_style))
+            elements.append(s_table)
     doc.build(elements, onFirstPage=_dibujar_fondo_y_pie, onLaterPages=_dibujar_fondo_y_pie)
     buffer.seek(0)
 
