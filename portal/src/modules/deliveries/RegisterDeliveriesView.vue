@@ -334,10 +334,10 @@
         <div class="mb-4 flex items-center justify-between gap-3">
           <div>
             <h2 id="tools-title" class="m-0 text-xl font-bold text-hospital-strong">Opciones del turno</h2>
-            <p class="m-0 text-sm text-hospital-muted">Consultas disponibles sin salir del registro.</p>
+            <p class="m-0 text-sm text-hospital-muted">Seleccioná lo que desees visualizar del turno de hoy</p>
           </div>
-          <button type="button" class="touch-target rounded-xl border border-hospital-border px-3 text-hospital-subtle" aria-label="Cerrar opciones" @click="closeTools">
-            <i class="bi bi-x-lg" aria-hidden="true"></i>
+          <button type="button" class="touch-target w-9 h-9 rounded-xl bg-hospital-primary border border-hospital-border text-hospital-muted hover:text-hospital-strong hover:border-hospital-accent transition-all flex items-center justify-center cursor-pointer" aria-label="Cerrar opciones" @click="closeTools">
+            <i class="bi bi-x-lg"></i>
           </button>
         </div>
 
@@ -345,7 +345,7 @@
           <button
             v-if="authStore.hasPermission('delivery_summary')"
             type="button"
-            class="touch-target rounded-xl border text-base font-semibold transition-colors"
+            class="touch-target rounded-xl border text-base font-semibold transition-colors cursor-pointer"
             :class="activeTool === 'summary' ? 'border-hospital-accent bg-hospital-accent text-hospital-on-accent' : 'border-hospital-border bg-hospital-primary text-hospital-subtle hover:border-hospital-accent'"
             @click="openSummary"
           >
@@ -354,7 +354,7 @@
           <button
             v-if="authStore.hasPermission('delivery_index')"
             type="button"
-            class="touch-target rounded-xl border text-base font-semibold transition-colors"
+            class="touch-target rounded-xl border text-base font-semibold transition-colors cursor-pointer"
             :class="activeTool === 'recent' ? 'border-hospital-accent bg-hospital-accent text-hospital-on-accent' : 'border-hospital-border bg-hospital-primary text-hospital-subtle hover:border-hospital-accent'"
             @click="openRecentDeliveries"
           >
@@ -406,12 +406,6 @@
           <p v-else class="rounded-xl border border-hospital-border p-4 text-center text-hospital-muted">
             Todavía no hay entregas registradas hoy.
           </p>
-        </div>
-
-        <div class="mt-5 flex flex-wrap justify-between gap-2 border-t border-hospital-border pt-4">
-          <button type="button" class="touch-target ml-auto rounded-xl border border-red-500/50 px-4 font-semibold text-red-300 hover:bg-red-950/30" @click="authStore.logout()">
-            <i class="bi bi-box-arrow-right mr-2" aria-hidden="true"></i>Cerrar sesión
-          </button>
         </div>
       </section>
       </div>
