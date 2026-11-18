@@ -264,14 +264,6 @@
       :sector="selectedSector" 
       @close="isDetailModalOpen = false"
     />
-
-    <ConfirmationModal 
-      :is-open="isConfirmationModalOpen" 
-      :title="confirmationTitle" 
-      :message="confirmationMessage" 
-      :is-error="confirmationIsError"
-      @close="isConfirmationModalOpen = false"
-    />
   </div>
 </template>
 
@@ -284,7 +276,7 @@ import { sectorService } from '../../services/sectorService';
 import SectorModal from './SectorModal.vue';
 import SectorDetailModal from './SectorDetailModal.vue';
 import SectorFilters from './SectorFilters.vue';
-import ConfirmationModal from './ConfirmationModal.vue';
+import { useAvisos } from '../../stores/avisosStore';
 import PaginationComponent from '../../components/common/PaginationComponent.vue';
 
 const sectorStore = useSectorStore();
@@ -305,10 +297,7 @@ const isDetailModalOpen = ref(false);
 const modalMode = ref('create');
 const selectedSector = ref(null);
 
-const isConfirmationModalOpen = ref(false);
-const confirmationTitle = ref('');
-const confirmationMessage = ref('');
-const confirmationIsError = ref(false);
+const avisos = useAvisos();
 
 const mouseX = ref(0);
 const mouseY = ref(0);
@@ -316,13 +305,6 @@ const mouseY = ref(0);
 const handleMouseMove = (e) => {
   mouseX.value = e.clientX;
   mouseY.value = e.clientY;
-};
-
-const showConfirmation = (title, message, isError = false) => {
-  confirmationTitle.value = title;
-  confirmationMessage.value = message;
-  confirmationIsError.value = isError;
-  isConfirmationModalOpen.value = true;
 };
 
 const loadData = async () => {
@@ -392,19 +374,19 @@ const handleSaveSector = async ({ mode, data }) => {
   try {
     if (mode === 'create') {
       const res = await sectorService.create(data);
-      showConfirmation('¡Sector Creado!', res.message || 'El sector ha sido registrado con éxito.');
+      avisos.exito(res.message || 'El sector ha sido registrado con éxito.');
     } else if (mode === 'edit') {
       const res = await sectorService.update(selectedSector.value.sector_id, data);
-      showConfirmation('¡Modificación Exitosa!', res.message || 'Los datos del sector se actualizaron correctamente.');
+      avisos.exito(res.message || 'Los datos del sector se actualizaron correctamente.');
     } else if (mode === 'delete') {
       const res = await sectorService.remove(selectedSector.value.sector_id);
-      showConfirmation('¡Operación Exitosa!', res.message || 'El sector ha sido procesado correctamente.');
+      avisos.exito(res.message || 'El sector ha sido procesado correctamente.');
     }
     isSectorModalOpen.value = false;
     loadData();
   } catch (error) {
     const errorMsg = error.response?.data?.error || 'Ocurrió un error al procesar la solicitud del sector.';
-    showConfirmation('Error en la Operación', errorMsg, true);
+    avisos.error(errorMsg);
   }
 };
 
