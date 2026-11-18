@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 
-{% block title %}Horario de corte - Hospital{% endblock %}
-{% block header_title %}Horario de corte{% endblock %}
+{% block title %}Horarios y paginación - Hospital{% endblock %}
+{% block header_title %}Horarios y paginación{% endblock %}
 
 {% block content %}
 <div class="row">
@@ -32,8 +32,46 @@
                    step="60"
                    required>
 
+            <label for="per_page" class="form-label">
+                Registros por página
+            </label>
+
+            <select id="per_page"
+                    name="per_page"
+                    class="form-select mb-3"
+                    required>
+                {% for opcion in opciones_per_page %}
+                <option value="{{ opcion }}" {% if opcion == config.per_page %}selected{% endif %}>{{ opcion }}</option>
+                {% endfor %}
+            </select>
+
+            <p id="meals-help" class="text-secondary">
+                Si el horario "hasta" es menor que "desde", la comida cruza la medianoche.
+            </p>
+
+            {% for comida in comidas %}
+            <fieldset class="mb-3" aria-describedby="meals-help">
+                <legend class="form-label fs-6 fw-semibold">{{ comida|capitalize }}</legend>
+                <div class="row g-2">
+                    {% for extremo in ("desde", "hasta") %}
+                    {% set campo = comida ~ "_" ~ extremo %}
+                    <div class="col">
+                        <label for="{{ campo }}" class="form-label">{{ extremo|capitalize }}</label>
+                        <input type="time"
+                               id="{{ campo }}"
+                               name="{{ campo }}"
+                               class="form-control"
+                               value="{{ config[campo].strftime('%H:%M') }}"
+                               step="60"
+                               required>
+                    </div>
+                    {% endfor %}
+                </div>
+            </fieldset>
+            {% endfor %}
+
             <button type="submit" class="btn btn-primary">
-                Guardar horario
+                Guardar configuración
             </button>
         </form>
     </div>

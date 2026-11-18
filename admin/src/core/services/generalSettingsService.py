@@ -14,7 +14,7 @@ from src.core.modelos.solicitudes.solicitudComida import SolicitudComida
 from src.core.modelos.solicitudes.tipoMenu import TipoMenu
 from src.core.modelos.personas.tipoPersona import TipoPersona
 from src.core.modelos.configuracion.configuration import SystemConfiguration
-from src.core.validators.configurationValidator import validar_horario_corte
+from src.core.validators.configurationValidator import validar_horario_corte, validar_parametros_generales
 from src.core.excepciones.excepciones import ValidationError
 
 class generalSettingsService:
@@ -69,6 +69,26 @@ class generalSettingsService:
             #obtiene la configuración y actualiza el horario.
             config = generalSettingsService.get_system_configuration()
             config.horario_corte = datos["horario_corte"]
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
+            raise
+
+        return config
+
+    @staticmethod
+    def update_parametros_generales(form):
+        """Guarda juntos el horario de corte, los registros por página y los horarios de comidas."""
+        datos_corte, errores = validar_horario_corte(form.get("horario_corte"))
+        datos, errores_parametros = validar_parametros_generales(form)
+        errores.update(errores_parametros)
+        if errores:
+            raise ValidationError("Configuración inválida", campos=errores)
+
+        try:
+            config = generalSettingsService.get_system_configuration()
+            for campo, valor in {**datos_corte, **datos}.items():
+                setattr(config, campo, valor)
             db.session.commit()
         except Exception:
             db.session.rollback()
