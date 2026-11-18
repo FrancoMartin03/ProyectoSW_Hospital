@@ -10,7 +10,8 @@ export const useAvisos = defineStore('avisos', {
     agregar(tipo, texto) {
       const id = ++ultimoId;
       this.lista.push({ id, tipo, texto });
-      setTimeout(() => this.cerrar(id), 4000);
+      // error y advertencia quedan hasta que se cierran a mano
+      if (tipo === 'exito' || tipo === 'info') setTimeout(() => this.cerrar(id), 6000);
     },
     cerrar(id) {
       this.lista = this.lista.filter((a) => a.id !== id);

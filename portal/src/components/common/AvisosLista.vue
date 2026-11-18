@@ -1,18 +1,18 @@
 <!-- src/components/common/AvisosLista.vue -->
-<!-- Muestra los avisos comunes (useAvisos) arriba a la derecha; se van solos o con la X. -->
+<!-- Muestra los avisos comunes (useAvisos) arriba a la derecha; éxito e info se van solos, error y advertencia con la X. -->
 <template>
-  <div class="fixed top-4 left-4 right-4 sm:left-auto sm:w-96 z-[70] flex flex-col gap-2 pointer-events-none">
+  <div class="fixed top-4 left-4 right-4 sm:left-auto sm:w-[28rem] z-[70] flex flex-col gap-2 pointer-events-none">
     <div
       v-for="a in avisos.lista"
       :key="a.id"
-      class="pointer-events-auto flex items-start gap-2 rounded-xl border p-3 text-sm shadow-xl backdrop-blur-md"
+      class="pointer-events-auto flex items-start gap-3 rounded-xl border p-4 text-base shadow-xl backdrop-blur-md"
       :class="TIPOS[a.tipo].clases"
       :role="a.tipo === 'error' || a.tipo === 'advertencia' ? 'alert' : 'status'"
     >
-      <i class="bi mt-0.5" :class="TIPOS[a.tipo].icono"></i>
+      <i class="bi text-xl leading-none mt-0.5" :class="TIPOS[a.tipo].icono"></i>
       <p class="m-0 flex-1 font-semibold">{{ a.texto }}</p>
-      <button type="button" class="cursor-pointer opacity-70 hover:opacity-100" aria-label="Cerrar aviso" @click="avisos.cerrar(a.id)">
-        <i class="bi bi-x-lg"></i>
+      <button type="button" class="shrink-0 -m-2 min-w-11 min-h-11 flex items-center justify-center rounded-xl cursor-pointer opacity-80 hover:opacity-100 hover:bg-hospital-border/40" aria-label="Cerrar aviso" @click="avisos.cerrar(a.id)">
+        <i class="bi bi-x-lg text-lg"></i>
       </button>
     </div>
   </div>

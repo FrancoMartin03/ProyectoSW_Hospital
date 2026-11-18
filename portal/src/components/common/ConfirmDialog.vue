@@ -16,21 +16,21 @@
           </div>
 
           <div class="space-y-1">
-            <h3 class="text-hospital-strong font-bold text-lg tracking-tight">{{ title }}</h3>
-            <p class="text-xs text-hospital-subtle">{{ message }}</p>
+            <h3 class="text-hospital-strong font-bold text-xl tracking-tight">{{ title }}</h3>
+            <p class="text-base text-hospital-subtle">{{ message }}</p>
           </div>
 
           <div class="pt-2 flex gap-2">
             <button
               type="button"
-              class="flex-1 py-2.5 text-xs font-bold rounded-xl bg-hospital-primary border border-hospital-border text-hospital-strong hover:bg-hospital-border/50 transition-all cursor-pointer active:scale-95"
+              class="flex-1 min-h-11 py-2.5 text-sm font-bold rounded-xl bg-hospital-primary border border-hospital-border text-hospital-strong hover:bg-hospital-border/50 transition-all cursor-pointer active:scale-95"
               @click="$emit('cancel')"
             >
               Cancelar
             </button>
             <button
               type="button"
-              class="flex-1 py-2.5 text-xs font-bold rounded-xl transition-all cursor-pointer shadow-lg active:scale-95"
+              class="flex-1 min-h-11 py-2.5 text-sm font-bold rounded-xl transition-all cursor-pointer shadow-lg active:scale-95"
               :class="danger
                 ? 'bg-red-600 text-white hover:bg-red-700 shadow-red-900/30'
                 : 'bg-hospital-accent text-hospital-on-accent hover:bg-hospital-accent-hover shadow-hospital-accent/20'"
