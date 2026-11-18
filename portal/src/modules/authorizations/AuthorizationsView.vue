@@ -21,12 +21,15 @@
           <i class="bi bi-filetype-csv text-hospital-accent"></i> Totales por sector
         </button>
         <button
+          v-if="canExportAuthorizedMeals"
           type="button"
-          class="px-4 py-2 text-xs md:text-sm font-medium text-hospital-muted bg-hospital-primary border border-hospital-border rounded-xl flex items-center gap-2 opacity-50 cursor-not-allowed"
-          disabled
-          title="Disponible próximamente"
+          class="btn-fx px-4 py-2 text-xs md:text-sm font-medium text-hospital-strong bg-hospital-primary border border-hospital-border rounded-xl hover:bg-hospital-border/50 hover:border-hospital-accent/50 flex items-center gap-2 cursor-pointer shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+          :disabled="exportando || exportandoComidas"
+          title="Personas autorizadas en el período y con los filtros aplicados"
+          @click="exportarPersonasAutorizadas"
         >
-          <i class="bi bi-filetype-csv"></i> Personas autorizadas
+          <i class="bi bi-filetype-csv text-hospital-accent"></i>
+          {{ exportandoComidas ? 'Exportando…' : 'Personas autorizadas' }}
         </button>
       </div>
     </header>
@@ -278,6 +281,8 @@ import { useRouter } from 'vue-router';
 import { authorizationService } from '../../services/authorizationService';
 import { sectorService } from '../../services/sectorService';
 import { generalSettingsService } from '../../services/generalSettingsService';
+import { useAuthStore } from '../../stores/authStore';
+import { useAuthorizedMealsStore } from '../../stores/authorizedMealsStore';
 import { useAuthorizationStore } from '../../stores/authorizationStore';
 import { lunesDe, sumarDias, formatoCorto, hoyIso } from '../../utils/fechas';
 import { leerError, esReintentable } from '../../utils/apiError';
@@ -291,8 +296,15 @@ const TIPOS_COMIDA = ['Desayuno', 'Almuerzo', 'Merienda', 'Cena'];
 const POR_PAGINA = 25;
 
 const router = useRouter();
+const authStore = useAuthStore();
+const authorizedMealsStore = useAuthorizedMealsStore();
+const { exporting: exportandoComidas } = storeToRefs(authorizedMealsStore);
 const store = useAuthorizationStore();
 const { modo, fecha, filtros, page } = storeToRefs(store); // conservan la reactividad
+const canExportAuthorizedMeals = computed(() =>
+  authStore.hasPermission('authmeals_index') &&
+  authStore.userRole === 'Servicio de Alimentación'
+);
 
 const pedidos = ref([]);
 const paginacion = ref({ total: 0, pages: 1, current_page: 1 });
@@ -411,6 +423,27 @@ async function exportarTotales() {
     Object.assign(modal, { abierto: true, titulo: 'Error de Exportación', mensaje: leerError(err).mensaje });
   } finally {
     exportando.value = false;
+  }
+}
+
+async function exportarPersonasAutorizadas() {
+  if (!canExportAuthorizedMeals.value || exportandoComidas.value) return;
+
+  await authorizedMealsStore.exportAuthorizedMealsCsv(
+    {
+      ...filtros.value,
+      fecha_desde: rango.value.desde,
+      fecha_hasta: rango.value.hasta,
+      include_rejected: true,
+    },
+    `personas_autorizadas_${rango.value.desde}_${rango.value.hasta}.csv`
+  );
+  if (authorizedMealsStore.exportError) {
+    Object.assign(modal, {
+      abierto: true,
+      titulo: 'Error de Exportación',
+      mensaje: authorizedMealsStore.exportError,
+    });
   }
 }
 </script>
