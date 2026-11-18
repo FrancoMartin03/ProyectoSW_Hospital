@@ -53,12 +53,12 @@ export const useAuthorizedMealsStore = defineStore('authorizedMeals', {
       this.loading = false;
     },
 
-    async exportAuthorizedMealsCsv(params = {}) {
+    async exportAuthorizedMealsCsv(params = {}, filename = 'comidas_autorizadas.csv') {
       this.exporting = true;
       this.exportError = '';
 
       try {
-        await authorizedMealsService.downloadAuthorizedMealsCsv(params);
+        await authorizedMealsService.downloadAuthorizedMealsCsv(params, filename);
       } catch (requestError) {
         this.exportError = requestError.message || 'No se pudo exportar el archivo CSV.';
       } finally {
