@@ -585,6 +585,8 @@ function suggestedMealForHour(hour, minute = 0) {
   const minutes = hour * 60 + minute;
   const meals = { desayuno: 'Desayuno', almuerzo: 'Almuerzo', merienda: 'Merienda', cena: 'Cena' };
   const schedules = useConfigStore().horariosComidas;
+  let nextMeal = 'Cena';
+  let nextWait = Infinity;
   for (const [key, meal] of Object.entries(meals)) {
     if (!schedules[key]) continue;
     const from = toMinutes(schedules[key].desde);
@@ -593,8 +595,15 @@ function suggestedMealForHour(hour, minute = 0) {
       ? minutes >= from && minutes < to
       : minutes >= from || minutes < to;
     if (inProgress) return meal;
+    // Minutes until this meal starts, wrapping past midnight
+    const wait = (from - minutes + 24 * 60) % (24 * 60);
+    if (wait < nextWait) {
+      nextMeal = meal;
+      nextWait = wait;
+    }
   }
-  return 'Cena';
+  // The time falls in a gap between meals: suggest the next one to start
+  return nextMeal;
 }
 
 function todayAsISODate() {
