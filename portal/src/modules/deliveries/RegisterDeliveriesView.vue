@@ -509,6 +509,7 @@ import { computed, onMounted, onUnmounted, reactive, ref } from 'vue';
 import { deliveryService } from '../../services/deliveryService';
 import { authorizedMealsService } from '../../services/authorizedMealsService';
 import { useAuthStore } from '../../stores/authStore';
+import { useConfigStore } from '../../stores/configStore';
 
 const authStore = useAuthStore();
 const mealTypes = ['Desayuno', 'Almuerzo', 'Merienda', 'Cena'];
@@ -575,10 +576,24 @@ const summaryTotals = computed(() => daySummary.value.reduce((totals, row) => ({
   delivered: totals.delivered + Number(row.total_entregados || 0)
 }), { authorized: 0, delivered: 0 }));
 
+// Meal schedules come from /api/configuration; if "hasta" < "desde", the meal crosses midnight
 function suggestedMealForHour(hour) {
-  if (hour >= 5 && hour < 11) return 'Desayuno';
-  if (hour >= 11 && hour < 15) return 'Almuerzo';
-  if (hour >= 15 && hour < 19) return 'Merienda';
+  const toMinutes = (hhmm) => {
+    const [h, m] = hhmm.split(':').map(Number);
+    return h * 60 + m;
+  };
+  const minutes = hour * 60;
+  const meals = { desayuno: 'Desayuno', almuerzo: 'Almuerzo', merienda: 'Merienda', cena: 'Cena' };
+  const schedules = useConfigStore().horariosComidas;
+  for (const [key, meal] of Object.entries(meals)) {
+    if (!schedules[key]) continue;
+    const from = toMinutes(schedules[key].desde);
+    const to = toMinutes(schedules[key].hasta);
+    const inProgress = from < to
+      ? minutes >= from && minutes < to
+      : minutes >= from || minutes < to;
+    if (inProgress) return meal;
+  }
   return 'Cena';
 }
 
