@@ -420,6 +420,18 @@
       @close="isProfileModalOpen = false"
     />
 
+    <!-- AVISOS Y CONFIRMACIÓN COMUNES (useAvisos) -->
+    <AvisosLista />
+    <ConfirmDialog
+      :is-open="avisos.confirmacion.abierta"
+      :title="avisos.confirmacion.titulo"
+      :message="avisos.confirmacion.mensaje"
+      :confirm-text="avisos.confirmacion.textoConfirmar"
+      :danger="avisos.confirmacion.peligro"
+      @confirm="avisos.confirmacion.responder(true)"
+      @cancel="avisos.confirmacion.responder(false)"
+    />
+
   </div>
 </template>
 
@@ -428,11 +440,15 @@ import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { useRoute } from 'vue-router';
 import { useUserMenu } from '../../composables/useUserMenu';
 import UserProfileModal from '../common/UserProfileModal.vue';
+import AvisosLista from '../common/AvisosLista.vue';
+import ConfirmDialog from '../common/ConfirmDialog.vue';
+import { useAvisos } from '../../stores/avisosStore';
 import { useTheme } from '@/composables/UseTheme';
 import logoOscuro from '../../assets/hospital-icon-animado-oscuro.svg';
 import logoClaro from '../../assets/hospital-icon-animado-claro.svg';
 
 const route = useRoute();
+const avisos = useAvisos();
 const deliveryKioskMode = ref(false);
 const handleDeliveryKioskModeChange = (event) => {
   deliveryKioskMode.value = Boolean(event.detail?.enabled);

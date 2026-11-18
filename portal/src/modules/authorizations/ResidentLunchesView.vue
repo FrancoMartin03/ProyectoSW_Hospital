@@ -131,7 +131,7 @@ import { personnelService } from '../../services/personnelService';
 import { generalSettingsService } from '../../services/generalSettingsService';
 import { hoyIso, aDate, formatoCorto } from '../../utils/fechas';
 import { leerError, esReintentable } from '../../utils/apiError';
-import ConfirmDialog from './ConfirmDialog.vue';
+import ConfirmDialog from '../../components/common/ConfirmDialog.vue';
 
 const INPUT = 'w-full bg-hospital-primary border text-hospital-strong text-xs rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-hospital-accent focus:ring-2 focus:ring-hospital-accent/20 hover:border-hospital-accent/40 transition-all shadow-inner disabled:opacity-60';
 const MAX_DIAS = 31;

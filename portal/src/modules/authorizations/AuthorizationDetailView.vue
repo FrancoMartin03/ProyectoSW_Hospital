@@ -247,7 +247,7 @@ import { leerError, esReintentable } from '../../utils/apiError';
 import { formatoCorto } from '../../utils/fechas';
 import EstadoBadge from './EstadoBadge.vue';
 import RejectModal from './RejectModal.vue';
-import ConfirmDialog from './ConfirmDialog.vue';
+import ConfirmDialog from '../../components/common/ConfirmDialog.vue';
 import ConfirmationModal from '../summaries/ConfirmationModal.vue';
 
 const props = defineProps({ id: { type: Number, required: true } });

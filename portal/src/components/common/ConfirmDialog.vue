@@ -1,10 +1,10 @@
-<!-- src/modules/authorizations/ConfirmDialog.vue -->
+<!-- src/components/common/ConfirmDialog.vue -->
 <!-- Pregunta de confirmación antes de una acción. Mismo estilo que el ConfirmationModal
      de los otros módulos, pero con "Cancelar" y "Confirmar" (aquel solo tiene "Aceptar"). -->
 <template>
   <Teleport to="body">
     <Transition name="modal-fade">
-      <div v-if="isOpen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-hospital-overlay backdrop-blur-md" @click.self="$emit('cancel')">
+      <div v-if="isOpen" class="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-hospital-overlay backdrop-blur-md" @click.self="$emit('cancel')">
         <div class="modal-container bg-hospital-secondary border border-hospital-border rounded-3xl shadow-2xl w-full max-w-md overflow-hidden text-hospital-text p-6 text-center space-y-4">
           <div
             class="w-16 h-16 mx-auto rounded-2xl flex items-center justify-center shadow-inner"
