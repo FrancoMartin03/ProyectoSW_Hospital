@@ -79,7 +79,6 @@ const props = defineProps({
   currentPage: { type: Number, default: 1 },
   totalPages: { type: Number, default: 1 },
   perPage: { type: Number, default: 25 },
-  totalItems: { type: Number, default: 0 },
   perPageOptions: { type: Array, default: () => [5, 10, 15, 20, 25] },
   ariaLabel: { type: String, default: 'Paginación' },
   disabled: { type: Boolean, default: false }
