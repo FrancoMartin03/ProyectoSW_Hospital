@@ -15,8 +15,8 @@
         :aria-busy="exporting"
         @click="exportCsv"
       >
-        <i class="bi bi-file-earmark-spreadsheet text-hospital-accent" aria-hidden="true"></i>
-        {{ exporting ? 'Exportando…' : 'Exportar CSV' }}
+        <i class="bi bi-filetype-csv text-hospital-accent" aria-hidden="true"></i>
+        {{ exporting ? 'Exportando…' : 'Exportar a CSV' }}
       </button>
     </header>
 
