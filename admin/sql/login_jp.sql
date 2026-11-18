@@ -456,10 +456,4 @@ WHERE s.nombre = 'Cocina'
       WHERE existente.solicitud_id = sc.solicitud_id
   );
 
--- 13. AGREGA HORARIO DE CORTE.
-ALTER TABLE system_configuration
-ADD COLUMN IF NOT EXISTS horario_corte
-TIME NOT NULL DEFAULT '18:00:00';
-
-
 COMMIT;
