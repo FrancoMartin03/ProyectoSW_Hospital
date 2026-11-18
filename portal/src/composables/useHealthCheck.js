@@ -14,16 +14,22 @@ export function useHealthCheck() {
     }
 
     try {
-      // Como '/api/health' es público y no requiere token, se ejecuta directo
       await api.get('/health', { timeout: 4000 });
       conexionPerdida.value = false;
     } catch (error) {
-      // Si el servidor no responde (problema de red / backend caído)
+      // Si la API responde con 503 (Modo Mantenimiento activo)
+      if (error.response && error.response.status === 503) {
+        // Nos aseguramos de NO marcar pérdida de red. 
+        // El interceptor de api.js se encargará de la redirección.
+        conexionPerdida.value = false;
+        return;
+      }
+
+      // Si el servidor no responde (problema de red real / backend caído)
       if (!error.response) {
         conexionPerdida.value = true;
-      } else if (error.response.status === 503) {
-        // Si la API responde con 503 (Mantenimiento), el interceptor ya redirige, 
-        // pero evitamos marcar error de red genérico.
+      } else {
+        // Para cualquier otro código de error HTTP del servidor
         conexionPerdida.value = false;
       }
     }
