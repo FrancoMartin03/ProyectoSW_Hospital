@@ -233,57 +233,17 @@
           </template>
         </div>
 
-        <!-- PAGINACIÓN Y FOOTER -->
-        <footer class="bg-hospital-primary/70 py-3.5 px-5 border-t border-hospital-border flex flex-col sm:flex-row justify-between items-center gap-3">
-          <div class="flex items-center gap-2">
-            <label for="selectPerPage" class="text-xs text-hospital-subtle mb-0 font-medium">Mostrar:</label>
-            <select 
-              id="selectPerPage" 
-              class="bg-hospital-primary border border-hospital-border text-hospital-strong text-xs rounded-xl px-3 py-1.5 focus:outline-none focus:border-hospital-accent cursor-pointer transition-all" 
-              v-model="sectorStore.perPage" 
-              @change="loadData"
-            >
-              <option value="5">5</option>
-              <option value="10">10</option>
-              <option value="15">15</option>
-              <option value="20">20</option>
-              <option value="25">25</option>
-            </select>
-            <span class="text-xs text-hospital-muted">registros</span>
-          </div>
-
-          <nav v-if="sectorStore.totalPages > 1" class="m-0">
-            <ul class="flex items-center gap-1.5 m-0 list-none">
-              <li>
-                <button 
-                  class="page-btn px-3 py-1.5 text-xs font-medium rounded-xl bg-hospital-primary border border-hospital-border text-hospital-strong hover:bg-hospital-border/60 disabled:opacity-40 cursor-pointer transition-all active:scale-95"
-                  :disabled="sectorStore.currentPage === 1"
-                  @click="changePage(sectorStore.currentPage - 1)"
-                >
-                  <i class="bi bi-chevron-left mr-1"></i> Anterior
-                </button>
-              </li>
-              <li v-for="page_num in sectorStore.totalPages" :key="page_num">
-                <button 
-                  class="page-btn px-3 py-1.5 text-xs font-bold rounded-xl border transition-all cursor-pointer active:scale-95"
-                  :class="page_num === sectorStore.currentPage ? 'page-active bg-hospital-accent text-hospital-on-accent border-hospital-accent shadow-sm' : 'bg-hospital-primary border-hospital-border text-hospital-strong hover:bg-hospital-border/60'"
-                  @click="changePage(page_num)"
-                >
-                  {{ page_num }}
-                </button>
-              </li>
-              <li>
-                <button 
-                  class="page-btn px-3 py-1.5 text-xs font-medium rounded-xl bg-hospital-primary border border-hospital-border text-hospital-strong hover:bg-hospital-border/60 disabled:opacity-40 cursor-pointer transition-all active:scale-95"
-                  :disabled="sectorStore.currentPage === sectorStore.totalPages"
-                  @click="changePage(sectorStore.currentPage + 1)"
-                >
-                  Siguiente <i class="bi bi-chevron-right ml-1"></i>
-                </button>
-              </li>
-            </ul>
-          </nav>
-        </footer>
+        <!-- PAGINACIÓN -->
+        <PaginationComponent
+          v-if="sectorStore.sectorList.length > 0"
+          :current-page="sectorStore.currentPage"
+          :total-pages="sectorStore.totalPages"
+          :per-page="sectorStore.perPage"
+          :total-items="sectorStore.totalItems || sectorStore.sectorList.length"
+          aria-label="Paginación de sectores"
+          @page-change="changePage"
+          @per-page-change="changePerPage"
+        />
 
       </section>
 
@@ -325,6 +285,7 @@ import SectorModal from './SectorModal.vue';
 import SectorDetailModal from './SectorDetailModal.vue';
 import SectorFilters from './SectorFilters.vue';
 import ConfirmationModal from './ConfirmationModal.vue';
+import PaginationComponent from '../../components/common/PaginationComponent.vue';
 
 const sectorStore = useSectorStore();
 const authStore = useAuthStore();
@@ -386,6 +347,12 @@ const debouncedFetch = () => {
 
 const changePage = (page) => {
   sectorStore.setPage(page);
+  loadData();
+};
+
+const changePerPage = (perPage) => {
+  sectorStore.perPage = perPage;
+  sectorStore.currentPage = 1;
   loadData();
 };
 
@@ -487,8 +454,6 @@ onMounted(() => {
 
 .row-fx td:first-child { transition: box-shadow 0.25s ease; }
 .row-fx:hover td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
-
-.page-btn:hover:not(:disabled) { transform: translateY(-2px); }
 
 @keyframes floatSlow {
   0%, 100% { transform: translate(0, 0) scale(1); }

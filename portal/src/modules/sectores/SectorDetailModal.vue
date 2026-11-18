@@ -118,27 +118,34 @@
               </div>
 
               <div v-else-if="personalList.length > 0" class="bg-hospital-primary border border-hospital-border rounded-2xl overflow-hidden">
-                <table class="w-full text-left border-collapse text-xs">
-                  <thead>
-                    <tr class="bg-hospital-bar text-hospital-accent border-b border-hospital-border uppercase tracking-wider font-bold">
-                      <th class="py-3 px-4">DNI</th>
-                      <th class="py-3 px-4">Nombre Completo</th>
-                      <th class="py-3 px-4">Tipo</th>
-                      <th class="py-3 px-4">Estado</th>
-                    </tr>
-                  </thead>
-                  <tbody class="divide-y divide-hospital-border/40">
-                    <tr v-for="persona in personalList" :key="persona.dni" class="hover:bg-hospital-accent/5 transition-colors">
-                      <td class="py-3 px-4 font-mono font-bold text-hospital-strong">{{ persona.dni }}</td>
-                      <td class="py-3 px-4 text-hospital-text font-medium">{{ persona.nombreCompleto }}</td>
-                      <td class="py-3 px-4 text-hospital-subtle">{{ persona.tipo || '-' }}</td>
-                      <td class="py-3 px-4">
-                        <span v-if="persona.activo" class="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-950 light:bg-emerald-100 text-emerald-400 light:text-emerald-700 border border-emerald-800 light:border-emerald-300">Activo</span>
-                        <span v-else class="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold bg-red-950 light:bg-red-100 text-red-400 light:text-red-600 border border-red-800 light:border-red-300">Inactivo</span>
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left border-collapse text-xs">
+                    <thead>
+                      <tr class="bg-hospital-bar text-hospital-accent border-b border-hospital-border uppercase tracking-wider font-bold">
+                        <th class="py-3 px-4">Nombre Completo</th>
+                        <th class="py-3 px-4">Tipo</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-hospital-border/40">
+                      <tr v-for="(persona, index) in paginatedPersonal" :key="`${persona.nombreCompleto}-${index}`" class="hover:bg-hospital-accent/5 transition-colors">
+                        <td class="py-3 px-4 text-hospital-text font-medium">{{ persona.nombreCompleto }}</td>
+                        <td class="py-3 px-4 text-hospital-subtle">{{ persona.tipo || '-' }}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                <PaginationComponent
+                  :current-page="currentPage"
+                  :total-pages="totalPages"
+                  :per-page="perPage"
+                  :total-items="personalList.length"
+                  :per-page-options="[5, 10, 15, 25]"
+                  :disabled="loadingPersonal"
+                  aria-label="Paginación de personal asignado"
+                  @page-change="changePage"
+                  @per-page-change="changePerPage"
+                />
               </div>
 
               <div v-else class="text-center py-10 text-hospital-muted text-xs italic bg-hospital-primary border border-hospital-border rounded-2xl p-6">
@@ -165,8 +172,9 @@
 </template>
 
 <script setup>
-import { ref, watch, onMounted, onBeforeUnmount } from 'vue';
+import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue';
 import api from '../../services/api';
+import PaginationComponent from '../../components/common/PaginationComponent.vue';
 
 const props = defineProps({
   isOpen: Boolean,
@@ -180,13 +188,35 @@ const personalList = ref([]);
 const totalPersonal = ref(0);
 const loadingPersonal = ref(false);
 
+const currentPage = ref(1);
+const perPage = ref(10);
+
+const totalPages = computed(() => {
+  return Math.max(1, Math.ceil(personalList.value.length / perPage.value));
+});
+
+const paginatedPersonal = computed(() => {
+  const start = (currentPage.value - 1) * perPage.value;
+  return personalList.value.slice(start, start + perPage.value);
+});
+
+const changePage = (page) => {
+  currentPage.value = page;
+};
+
+const changePerPage = (newPerPage) => {
+  perPage.value = newPerPage;
+  currentPage.value = 1;
+};
+
 const fetchSectorPersonnel = async () => {
   if (!props.sector?.sector_id) return;
   loadingPersonal.value = true;
+  currentPage.value = 1;
   try {
     const response = await api.get(`/sectors/${props.sector.sector_id}/personnel`);
     personalList.value = response.data.personal || [];
-    totalPersonal.value = response.data.total || 0;
+    totalPersonal.value = response.data.total || personalList.value.length;
   } catch (error) {
     console.error('Error al cargar personal del sector', error);
     personalList.value = [];

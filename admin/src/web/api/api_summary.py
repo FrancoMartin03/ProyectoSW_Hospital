@@ -155,7 +155,7 @@ def list_requests():
         encabezados = [columna_grupo, "Totales Regulares", "Totales Excepciones", "Totales Residentes", "Total Solicitudes"]
 
         if formato:
-            return exportar_resumen(formato, result, encabezados, filters, "requests", "resumen_solicitudes")
+            return exportar_resumen(formato, result, encabezados, filters, "requests", "resumen_solicitudes", agrupamiento=agrupamiento)
 
         return jsonify({
             "agrupamiento": agrupamiento,
@@ -189,7 +189,7 @@ def list_authorizations():
         encabezados = [columna_grupo, "Total Pedidos", "Total Autorizados", "Diferencia", "Autorizados Regulares", "Autorizados Excepciones", "Autorizados Residentes"]
 
         if formato:
-            return exportar_resumen(formato, result, encabezados, filters, "authorizations", "resumen_autorizaciones")
+            return exportar_resumen(formato, result, encabezados, filters, "authorizations", "resumen_autorizaciones", agrupamiento=agrupamiento)
 
         return jsonify({
             "agrupamiento": agrupamiento,
@@ -223,7 +223,7 @@ def list_deliveries():
         encabezados = [columna_grupo, "Total Autorizados", "Total Entregas", "Diferencia", "Entregas Regulares", "Entregas Excepciones", "Entregas Residentes"]
 
         if formato:
-            return exportar_resumen(formato, result, encabezados, filters, "deliveries", "resumen_entregas")
+            return exportar_resumen(formato, result, encabezados, filters, "deliveries", "resumen_entregas", agrupamiento=agrupamiento)
 
         return jsonify({
             "agrupamiento": agrupamiento,
@@ -266,7 +266,7 @@ def list_general_comparison():
         ]
 
         if formato:
-            return exportar_resumen(formato, result, encabezados, filters, "comparison", "comparativa_general")
+            return exportar_resumen(formato, result, encabezados, filters, "comparison", "comparativa_general", agrupamiento=agrupamiento)
 
         return jsonify({
             "agrupamiento": agrupamiento,
