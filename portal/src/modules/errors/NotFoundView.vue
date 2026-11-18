@@ -11,7 +11,7 @@
             <p class="text-hospital-subtle">
                 La dirección <code>{{ route.fullPath }}</code> no existe o fue eliminada. Por favor, verifica la URL o regresa a la página de inicio.
             </p>
-            <router-link :to="{ name: 'home' }" class="inline-block rounded-xl px-5 py-3 bg-hospital-accent text-black font-semibold">
+            <router-link :to="{ name: 'home' }" class="inline-block rounded-xl px-5 py-3 bg-hospital-accent text-hospital-on-accent font-semibold">
                 Volver al inicio
             </router-link>
         </section>
