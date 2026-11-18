@@ -74,11 +74,12 @@
 
 <script setup>
 import { computed } from 'vue';
+import { useConfigStore } from '../../stores/configStore';
 
 const props = defineProps({
   currentPage: { type: Number, default: 1 },
   totalPages: { type: Number, default: 1 },
-  perPage: { type: Number, default: 25 },
+  perPage: { type: Number, default: () => useConfigStore().perPage || 10 },
   perPageOptions: { type: Array, default: () => [5, 10, 15, 20, 25] },
   ariaLabel: { type: String, default: 'Paginación' },
   disabled: { type: Boolean, default: false }

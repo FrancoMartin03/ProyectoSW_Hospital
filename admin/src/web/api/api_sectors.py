@@ -53,11 +53,8 @@ def persona_dto_to_dict(dto):
         return None
 
     return {
-        "dni": dto.dni,
         "nombreCompleto": dto.nombreCompleto,
-        "tipo": dto.tipo,
-        "sector_id": dto.sector_id,
-        "activo": dto.activo
+        "tipo": dto.tipoPersona,
     }
 
 @sector_api_bp.post("")

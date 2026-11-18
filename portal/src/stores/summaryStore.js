@@ -1,6 +1,7 @@
 // src/stores/summaryStore.js
 import { defineStore } from 'pinia';
 import { summaryService } from '../services/summaryService';
+import { useConfigStore } from './configStore';
 
 export const useSummaryStore = defineStore('summary', {
   state: () => ({
@@ -8,7 +9,7 @@ export const useSummaryStore = defineStore('summary', {
     totales: null,
     totalPages: 1,
     currentPage: 1,
-    perPage: 25,
+    perPage: useConfigStore().perPage || 10,
     loading: false,
     error: null,
   }),

@@ -9,6 +9,7 @@ from src.core.excepciones.excepciones import ValidationError
 from src.web.handlers.pagination import parse_page_size
 from src.web.handlers.excel import responder_xlsx
 from src.web.handlers.pdf import responder_pdf
+from src.web.handlers.summaryCsvDetail import exportar_resumen
 
 from .decorators import token_required, error_response, permission_required
 
@@ -153,12 +154,8 @@ def list_requests():
         columna_grupo = obtener_nombre_columna_grupo(agrupamiento)
         encabezados = [columna_grupo, "Totales Regulares", "Totales Excepciones", "Totales Residentes", "Total Solicitudes"]
 
-        if formato == "csv":
-            return responder_csv(result, encabezados, "resumen_solicitudes.csv")
-        elif formato == "xlsx":
-            return responder_xlsx(result, encabezados, "resumen_solicitudes.xlsx")
-        elif formato == "pdf":
-            return responder_pdf(result, encabezados, "resumen_solicitudes.pdf")
+        if formato:
+            return exportar_resumen(formato, result, encabezados, filters, "requests", "resumen_solicitudes", agrupamiento=agrupamiento)
 
         return jsonify({
             "agrupamiento": agrupamiento,
@@ -191,12 +188,8 @@ def list_authorizations():
         columna_grupo = obtener_nombre_columna_grupo(agrupamiento)
         encabezados = [columna_grupo, "Total Pedidos", "Total Autorizados", "Diferencia", "Autorizados Regulares", "Autorizados Excepciones", "Autorizados Residentes"]
 
-        if formato == "csv":
-            return responder_csv(result, encabezados, "resumen_autorizaciones.csv")
-        elif formato == "xlsx":
-            return responder_xlsx(result, encabezados, "resumen_autorizaciones.xlsx")
-        elif formato == "pdf":
-            return responder_pdf(result, encabezados, "resumen_autorizaciones.pdf")
+        if formato:
+            return exportar_resumen(formato, result, encabezados, filters, "authorizations", "resumen_autorizaciones", agrupamiento=agrupamiento)
 
         return jsonify({
             "agrupamiento": agrupamiento,
@@ -229,12 +222,8 @@ def list_deliveries():
         columna_grupo = obtener_nombre_columna_grupo(agrupamiento)
         encabezados = [columna_grupo, "Total Autorizados", "Total Entregas", "Diferencia", "Entregas Regulares", "Entregas Excepciones", "Entregas Residentes"]
 
-        if formato == "csv":
-            return responder_csv(result, encabezados, "resumen_entregas.csv")
-        elif formato == "xlsx":
-           return responder_xlsx(result, encabezados, "resumen_entregas.xlsx")
-        elif formato == "pdf":
-           return responder_pdf(result, encabezados, "resumen_entregas.pdf")
+        if formato:
+            return exportar_resumen(formato, result, encabezados, filters, "deliveries", "resumen_entregas", agrupamiento=agrupamiento)
 
         return jsonify({
             "agrupamiento": agrupamiento,
@@ -276,12 +265,8 @@ def list_general_comparison():
             "Dif. Autorizadas - Entregadas"
         ]
 
-        if formato == "csv":
-            return responder_csv(result, encabezados, "comparativa_general.csv")
-        elif formato == "xlsx":
-            return responder_xlsx(result, encabezados, "comparativa_general.xlsx")
-        elif formato == "pdf":
-            return responder_pdf(result, encabezados, "comparativa_general.pdf")
+        if formato:
+            return exportar_resumen(formato, result, encabezados, filters, "comparison", "comparativa_general", agrupamiento=agrupamiento)
 
         return jsonify({
             "agrupamiento": agrupamiento,

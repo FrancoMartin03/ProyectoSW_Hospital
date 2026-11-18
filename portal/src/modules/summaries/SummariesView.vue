@@ -156,57 +156,18 @@
           :metadata="metadata"
         />
 
-        <!-- FOOTER Y PAGINACIÓN -->
-        <footer class="bg-hospital-primary/70 py-3.5 px-5 border-t border-hospital-border flex flex-col sm:flex-row justify-between items-center gap-3">
-          <div class="flex items-center gap-2">
-            <label for="selectPerPage" class="text-xs text-hospital-subtle mb-0 font-medium">Mostrar:</label>
-            <select 
-              id="selectPerPage" 
-              class="bg-hospital-primary border border-hospital-border text-hospital-strong text-xs rounded-xl px-3 py-1.5 focus:outline-none focus:border-hospital-accent cursor-pointer transition-all" 
-              v-model="summaryStore.perPage" 
-              @change="loadData"
-            >
-              <option value="5">5</option>
-              <option value="10">10</option>
-              <option value="15">15</option>
-              <option value="20">20</option>
-              <option value="25">25</option>
-            </select>
-            <span class="text-xs text-hospital-muted">registros</span>
-          </div>
-
-          <nav v-if="summaryStore.totalPages > 1" class="m-0">
-            <ul class="flex items-center gap-1.5 m-0 list-none">
-              <li>
-                <button 
-                  class="page-btn px-3 py-1.5 text-xs font-medium rounded-xl bg-hospital-primary border border-hospital-border text-hospital-strong hover:bg-hospital-border/60 disabled:opacity-40 cursor-pointer transition-all active:scale-95"
-                  :disabled="summaryStore.currentPage === 1"
-                  @click="changePage(summaryStore.currentPage - 1)"
-                >
-                  <i class="bi bi-chevron-left mr-1"></i> Anterior
-                </button>
-              </li>
-              <li v-for="page_num in summaryStore.totalPages" :key="page_num">
-                <button 
-                  class="page-btn px-3 py-1.5 text-xs font-bold rounded-xl border transition-all cursor-pointer active:scale-95"
-                  :class="page_num === summaryStore.currentPage ? 'page-active bg-hospital-accent text-hospital-on-accent border-hospital-accent shadow-sm' : 'bg-hospital-primary border-hospital-border text-hospital-strong hover:bg-hospital-border/60'"
-                  @click="changePage(page_num)"
-                >
-                  {{ page_num }}
-                </button>
-              </li>
-              <li>
-                <button 
-                  class="page-btn px-3 py-1.5 text-xs font-medium rounded-xl bg-hospital-primary border border-hospital-border text-hospital-strong hover:bg-hospital-border/60 disabled:opacity-40 cursor-pointer transition-all active:scale-95"
-                  :disabled="summaryStore.currentPage === summaryStore.totalPages"
-                  @click="changePage(summaryStore.currentPage + 1)"
-                >
-                  Siguiente <i class="bi bi-chevron-right ml-1"></i>
-                </button>
-              </li>
-            </ul>
-          </nav>
-        </footer>
+        <!-- PAGINACIÓN -->
+        <PaginationComponent
+          v-if="!loading && summaryStore.resumenList.length > 0"
+          :current-page="summaryStore.currentPage"
+          :total-pages="summaryStore.totalPages"
+          :per-page="summaryStore.perPage"
+          :total-items="summaryStore.totalItems || summaryStore.resumenList.length"
+          :disabled="loading"
+          aria-label="Paginación de resúmenes"
+          @page-change="changePage"
+          @per-page-change="changePerPage"
+        />
 
       </section>
 
@@ -232,6 +193,7 @@ import { summaryService } from '../../services/summaryService';
 import SummaryFilters from './SummaryFilters.vue';
 import SummaryTable from './SummaryTable.vue';
 import ConfirmationModal from './ConfirmationModal.vue';
+import PaginationComponent from '../../components/common/PaginationComponent.vue';
 
 const summaryStore = useSummaryStore();
 const authStore = useAuthStore();
@@ -449,6 +411,12 @@ const debouncedFetch = () => {
 
 const changePage = (page) => {
   summaryStore.setPage(page);
+  loadData();
+};
+
+const changePerPage = (perPage) => {
+  summaryStore.perPage = perPage;
+  summaryStore.currentPage = 1;
   loadData();
 };
 

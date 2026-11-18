@@ -1,6 +1,7 @@
 // src/stores/sectorStore.js
 import { defineStore } from 'pinia';
 import { sectorService } from '../services/sectorService';
+import { useConfigStore } from './configStore';
 
 export const useSectorStore = defineStore('sector', {
   state: () => ({
@@ -8,7 +9,7 @@ export const useSectorStore = defineStore('sector', {
     jefesFiltro: [],
     totalPages: 1,
     currentPage: 1,
-    perPage: 25,
+    perPage: useConfigStore().perPage || 10,
     loading: false,
     error: null,
   }),
