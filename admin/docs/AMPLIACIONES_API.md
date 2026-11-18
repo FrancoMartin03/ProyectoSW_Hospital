@@ -210,28 +210,28 @@ Lo que cambia respecto de la Etapa 1. Aclaramos qué decidimos nosotros.
   - Si se incluyen al menos 2 personas distintas, es obligatorio seleccionar un `responsable` . Para seleccionar una de las personas incluidas en la entrega, se guarda solo su DNI (seleccionable desde un selector, no se ingresa manualmente).
   - Para que el responsable sea un tercero no registrado, se ingresan `dni`, `nombre` y `apellido` del responsable.
 
-## GET /api/summaries/request, /authorization y /delivery (cambio)
+## GET /api/summaries/requests, /authorizations y /deliveries (cambio)
 - **Rol(es):** pedidos: Jefe de Servicio y Servicio de Alimentación; autorizaciones: Servicio de Alimentación; entregas: Servicio de Alimentación y Sector Comedor (y Administrador en los tres).
-- **Entrada:** se agrega `condicion` como filtro y como `agrupamiento`. Con `formato` (`csv`, `xlsx` o `pdf`) se descarga el archivo.
+- **Entrada:** se agrega `condicion` como filtro y como `agrupamiento`. Con `formato` (`csv`, `xlsx` o `pdf`) se descarga el archivo, , estas incluyen detalle por tipo de comida y menú.
 - **Salida (200):** los totales separan regulares, excepciones y residentes. El CSV va en UTF-8 con BOM.
 - **Reglas de negocio:**
   - Para exportar, el rango de fechas es obligatorio. Mismos filtros que el JSON.
   - Solo exporta el Servicio de Alimentación.
 - **Errores:** 400 si falta el rango al exportar o un filtro es inválido. 403 si otro rol pide exportar.
 
-## Get /api/summaries/comparison (nuevo)
--**Rol(es):** Servicio de Alimentacion
--**Entrada:** filtros opcionales identicos a los otros resumenes ('agrupamiento', 'fecha_desde', 'fecha_hasta', 'sector','tipo_menu','tipo_comida','condicion'). Con `formato` (`csv`, `xlsx` o `pdf`) se descarga el archivo.
--*Salida (200):** los totales separan regulares, excepciones y residentes. Muestra totales pedidas, autorizadas y entregadas y diferencias. El CSV va en UTF-8 con BOM.
+## GET /api/summaries/comparison (nuevo)
+- **Rol(es):** Servicio de Alimentacion
+-**Entrada:** filtros opcionales identicos a los otros resumenes ('agrupamiento', 'fecha_desde', 'fecha_hasta', 'sector','tipo_menu','tipo_comida','condicion'). Con `formato` (`csv`, `xlsx` o `pdf`) se descarga el archivo, estas incluyen detalle por tipo de comida y menú.
+- **Salida (200):** los totales separan regulares, excepciones y residentes. Muestra totales pedidas, autorizadas y entregadas y diferencias. El CSV va en UTF-8 con BOM.
 - **Reglas de negocio:**
   - Para exportar, el rango de fechas es obligatorio. Mismos filtros que el JSON.
 - **Errores:** 400 si falta el rango al exportar o un filtro es inválido.
 
-## Get /api/sectors/{sector_id}/personnel (cambio)
--**Rol(es):** Jefe de Servicio, Servicio Alimentacion y Sector Comedor
--**Entrada:** id de sector. Ya no se usan los parámetros de fecha.
--**Salida (200):** listado del personal activo perteneciente al sector
--**Reglas de negocio:**
-  - Jefe de Servicio que pide un sector distinto al propoio recibe error 403
+## GET /api/sectors/{sector_id}/personnel (cambio)
+- **Rol(es):** Jefe de Servicio, Servicio Alimentacion y Sector Comedor. Y adminustrador en app privada
+- **Entrada:** id de sector. Ya no se usan los parámetros de fecha.
+- **Salida (200):** listado del personal activo perteneciente al sector
+- **Reglas de negocio:**
+  - Jefe de Servicio que pide un sector distinto al propio recibe error 403
 - **Errores:** 403 si Jefe de Servicio pide sector distinto al propio. 404 si sector no existe
 
