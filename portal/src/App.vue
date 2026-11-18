@@ -1,9 +1,9 @@
 <!-- src/App.vue -->
 <template>
-  <!-- BANNER GLOBAL DE PÉRDIDA DE CONEXIÓN  -->
+  <!-- BANNER GLOBAL DE PÉRDIDA DE CONEXIÓN (Oculto en modo mantenimiento) -->
   <Transition name="slide-down">
     <div 
-      v-if="conexionPerdida" 
+      v-if="conexionPerdida && route.path !== '/maintenance'" 
       class="fixed top-0 inset-x-0 z-[9999] bg-hospital-secondary border-b border-hospital-border text-hospital-strong px-4 py-2.5 text-center font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-2xl backdrop-blur-md"
     >
       <i class="bi bi-wifi-off text-hospital-accent text-base animate-pulse"></i>
@@ -17,22 +17,45 @@
     </div>
   </Transition>
 
-  <!-- Renderiza dinámicamente las vistas según la ruta (/login, /requests, etc.) -->
   <router-view />
 </template>
 
 <script setup>
 import { onMounted, onUnmounted } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import { useHealthCheck } from './composables/useHealthCheck';
+import api from './services/api';
 
+const route = useRoute();
+const router = useRouter();
 const { conexionPerdida, verificarConexion, iniciarMonitoreo, detenerMonitoreo } = useHealthCheck();
 
+let maintenanceCheckInterval = null;
+
 onMounted(() => {
-  iniciarMonitoreo(15000); // Chequea la conexión cada 15 segundos en toda la app
+  iniciarMonitoreo(15000);
+
+  maintenanceCheckInterval = setInterval(async () => {
+    if (route.path === '/maintenance') return;
+
+    try {
+      await api.get('/health');
+    } catch (error) {
+      if (error.response && error.response.status === 503) {
+        const message = error.response.data?.error || 'El sistema se encuentra en mantenimiento programado.';
+        sessionStorage.setItem('maintenance_message', message);
+        detenerMonitoreo();
+        router.push({ path: '/maintenance', query: { message } });
+      }
+    }
+  }, 10000);
 });
 
 onUnmounted(() => {
   detenerMonitoreo();
+  if (maintenanceCheckInterval) {
+    clearInterval(maintenanceCheckInterval);
+  }
 });
 </script>
 

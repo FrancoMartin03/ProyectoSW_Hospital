@@ -14,7 +14,8 @@ Lo que cambia respecto de la Etapa 1. Aclaramos qué decidimos nosotros.
   `campos` solo viene en los 400 de validación y `detalle` cuando hay datos extra. Un error inesperado da 500 con un mensaje genérico. Los 401 y 403 del token y de los permisos traen solo `error`.
 
 ## Cambios en el modelo
-- `system_configuration.horario_corte` guarda la hora límite del día anterior. Elegimos 18:00 como valor inicial, modificable por el Administrador desde Ajustes. La sección 13 de `sql/login_jp.sql` agrega la columna a las bases existentes.
+- SystemConfiguration es un modelo para administrar el modo mantenimiento, guardando el estado (activo o no) y mensaje a mostrar en el/los componentes. Solo el administrador tiene acceso a setear esos valores en su apartado perfil ("Configurar Mantenimiento").
+- Tambien, `system_configuration.horario_corte` guarda la hora límite del día anterior. Elegimos 18:00 como valor inicial, modificable por el Administrador desde Ajustes. La sección 13 de `sql/login_jp.sql` agrega la columna a las bases existentes.
 - `solicitud_comida.condicion` acepta `NULL`: los almuerzos de residentes no tienen condición.
 - Nuevos `pedido.motivo_rechazo` y `pedido.rechazado_por_id`.
 - Agregamos `sector.es_residentes` para marcar el sector Residentes (uno solo, con índice único).
@@ -226,6 +227,14 @@ Lo que cambia respecto de la Etapa 1. Aclaramos qué decidimos nosotros.
 - **Reglas de negocio:**
   - Para exportar, el rango de fechas es obligatorio. Mismos filtros que el JSON.
 - **Errores:** 400 si falta el rango al exportar o un filtro es inválido.
+
+## GET & POST /admin/src/web/controllers/settings/maintenance (nuevo)
+- **rol(es):** Administrador
+- **Entrada:** se visualiza/configura el estado del modo mantenimiento, permitiendo seguir operando solo al administrador.
+- **Reglas de negocio**
+  - El mensaje institucional no puede estar vacio
+  - Solo el usuario con rol administrador puede modificar los parametros de configuracion.
+- **Errores**  Devuelve 503 Service Unavailable para que se detecte el error en los componentes.
 
 ## Get /api/sectors/{sector_id}/personnel (cambio)
 -**Rol(es):** Jefe de Servicio, Servicio Alimentacion y Sector Comedor

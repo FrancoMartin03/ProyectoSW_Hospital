@@ -217,20 +217,7 @@
             :title="isSidebarCollapsed ? 'Solicitudes autorizadas' : ''"
           >
             <i class="bi bi-card-checklist text-xl transition-all duration-300" :class="isSidebarCollapsed ? 'md:text-2xl' : 'md:text-xl md:mr-3.5'"></i>
-            <span class="text-[10px] md:text-sm md:font-medium mt-1 md:mt-0" :class="{ 'md:hidden': isSidebarCollapsed }">Solicitudes autorizadas</span>
-          </router-link>
-
-          <!-- Menús (Servicio de Alimentación y Jefe de Servicio) -->
-          <router-link 
-            v-if="['Servicio de Alimentación', 'Jefe de Servicio'].includes(userRole)" 
-            to="/menus" 
-            class="nav-link relative flex flex-col md:flex-row items-center justify-center md:px-3 py-2 md:py-3 text-hospital-subtle text-xs md:text-sm rounded-xl no-underline transition-all hover:bg-hospital-border/40 hover:text-hospital-strong shrink-0 min-w-[70px] md:min-w-0"
-            :class="isSidebarCollapsed ? 'md:justify-center md:px-2' : 'md:justify-start md:px-4'"
-            active-class="nav-active bg-transparent md:bg-hospital-soft text-hospital-accent font-semibold shadow-none md:shadow-sm"
-            :title="isSidebarCollapsed ? 'Menús' : ''"
-          >
-            <i class="bi bi-journal-text text-xl transition-all duration-300" :class="isSidebarCollapsed ? 'md:text-2xl' : 'md:text-xl md:mr-3.5'"></i> 
-            <span class="text-[10px] md:text-sm md:font-medium mt-1 md:mt-0" :class="{ 'md:hidden': isSidebarCollapsed }">Menús</span>
+            <span class="text-[10px] md:text-sm md:font-medium mt-1 md:mt-0 text-center md:text-left leading-tight" :class="{ 'md:hidden': isSidebarCollapsed }">Solicitudes<br class="md:hidden"> autorizadas</span>
           </router-link>
 
           <!-- Resúmenes / Reportes (Enlace directo dinámico según permisos) -->
@@ -240,11 +227,11 @@
               class="nav-link relative flex flex-col md:flex-row items-center justify-center md:px-3 py-2 md:py-3 text-hospital-subtle text-xs md:text-sm rounded-xl transition-all hover:bg-hospital-border/40 hover:text-hospital-strong w-full cursor-pointer min-w-[70px] md:min-w-0"
               :class="isSidebarCollapsed ? 'md:justify-center md:px-2' : 'md:justify-start md:px-4'"
               :title="isSidebarCollapsed ? summariesMenuTitle : ''"
-              active-class="sub-active text-hospital-accent font-bold bg-hospital-soft/40"
+              active-class="nav-active bg-transparent md:bg-hospital-soft text-hospital-accent font-semibold shadow-none md:shadow-sm"
             >
-              <span class="flex flex-col md:flex-row items-center w-full">
+              <span class="flex flex-col md:flex-row items-center w-full" :class="isSidebarCollapsed ? 'md:justify-center' : ''">
                 <i class="bi bi-bar-chart-line text-xl transition-all duration-300" :class="[isSidebarCollapsed ? 'md:text-2xl md:mr-0' : 'md:text-xl md:mr-3.5']"></i> 
-                <span class="text-[10px] md:text-sm md:font-medium mt-1 md:mt-0 whitespace-pre-line leading-tight" :class="{ 'md:hidden': isSidebarCollapsed }">{{ summariesMenuTitle }}</span>
+                <span class="text-[10px] md:text-sm md:font-medium mt-1 md:mt-0 text-center md:text-left whitespace-pre-line leading-tight" :class="{ 'md:hidden': isSidebarCollapsed }">{{ summariesMenuTitle }}</span>
               </span>
             </router-link>
           </div>
@@ -481,7 +468,7 @@ const summariesMenuTitle = computed(() => {
 
   if ((req && del) || auth) return 'Reportes y\nEstadísticas';
   if (req) return 'Resumen pedidos';
-  if (del) return 'Resumen de entregas';
+  if (del) return 'Resumen de\nentregas';
   return 'Resúmenes';
 });
 
@@ -558,7 +545,6 @@ const handleMouseMove = (e) => {
 </script>
 
 <style scoped>
-/* Animaciones y estilos idénticos al original */
 .app-aside { animation: asideIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 .topbar    { animation: topbarIn 0.5s 0.1s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 
@@ -604,31 +590,17 @@ const handleMouseMove = (e) => {
   color: var(--accent);
   font-weight: 600;
 }
-.nav-active::before {
-  content: '';
-  position: absolute;
-  top: 25%;
-  bottom: 25%;
-  left: 25%;
-  right: 25%;
-  height: 2px;
-  border-radius: 9999px;
-  background: var(--accent);
-  animation: barX 0.35s cubic-bezier(0.22, 1, 0.36, 1);
-}
-@keyframes barX {
-  from { transform: scaleX(0); }
-  to   { transform: scaleX(1); }
-}
 @media (min-width: 768px) {
   .nav-active::before {
+    content: '';
+    position: absolute;
     top: 18%;
     bottom: 18%;
     left: 0;
-    right: auto;
     width: 3px;
-    height: auto;
-    animation-name: barY;
+    border-radius: 9999px;
+    background: var(--accent);
+    animation: barY 0.35s cubic-bezier(0.22, 1, 0.36, 1);
   }
 }
 @keyframes barY {
