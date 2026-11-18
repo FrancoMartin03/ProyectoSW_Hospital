@@ -57,10 +57,10 @@ export const authorizationService = {
         const { sector_id, tipo_menu, estado, ...resto } = filtros;
         const menu = tipo_menu ? tiposMenu?.find((m) => m.nombre === tipo_menu) : null;
         const params = { ...resto, sector: sector_id, tipo_menu: menu?.id };
-        return authorizationService.downloadCsv('/summaries/authorization', params, nombreArchivo);
+        return authorizationService.downloadCsv('/summaries/authorizations', params, nombreArchivo);
     },
 
-    // url: endpoint de otro módulo que acepte formato=csv (ej. '/summaries/authorization')
+    // url: endpoint de otro módulo que acepte formato=csv (ej. '/summaries/authorizations')
     async downloadCsv(url, filtros, nombreArchivo) {
         try {
             const { data } = await api.get(url, {
