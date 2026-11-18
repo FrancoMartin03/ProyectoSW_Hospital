@@ -1,12 +1,13 @@
 import { defineStore } from 'pinia';
 import { quotaService } from '../services/quotaService';
+import { useConfigStore } from './configStore';
 
 export const useQuotaStore = defineStore('quota', {
     state: () => ({
         quotaList: [],
         totalPages: 1,
         currentPage: 1,
-        perPage: 25,
+        perPage: useConfigStore().perPage || 10,
         loading: false,
         error: null,
     }),
@@ -27,7 +28,7 @@ export const useQuotaStore = defineStore('quota', {
                 this.quotaList = data.items || [];
                 
                 this.totalPages = data.pages || 1;
-                this.perPage = data.per_page || 25;
+                this.perPage = data.per_page || useConfigStore().perPage || 10;
                 this.currentPage = data.page || 1;
                 
                 return data;

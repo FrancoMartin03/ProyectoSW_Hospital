@@ -527,7 +527,7 @@ const searchError = ref('');
 const searchPeople = ref([]);
 const hasMoreNameResults = ref(false);
 const nextNamePage = ref(2);
-const selectedMealType = ref(suggestedMealForHour(new Date().getHours()));
+const selectedMealType = ref(suggestedMealForHour(now.value.getHours(), now.value.getMinutes()));
 const mealSelectionManual = ref(false);
 const registrationItems = ref([]);
 const addingMealKey = ref('');
@@ -577,14 +577,16 @@ const summaryTotals = computed(() => daySummary.value.reduce((totals, row) => ({
 }), { authorized: 0, delivered: 0 }));
 
 // Meal schedules come from /api/configuration; if "hasta" < "desde", the meal crosses midnight
-function suggestedMealForHour(hour) {
+function suggestedMealForHour(hour, minute = 0) {
   const toMinutes = (hhmm) => {
     const [h, m] = hhmm.split(':').map(Number);
     return h * 60 + m;
   };
-  const minutes = hour * 60;
+  const minutes = hour * 60 + minute;
   const meals = { desayuno: 'Desayuno', almuerzo: 'Almuerzo', merienda: 'Merienda', cena: 'Cena' };
   const schedules = useConfigStore().horariosComidas;
+  let nextMeal = 'Cena';
+  let nextWait = Infinity;
   for (const [key, meal] of Object.entries(meals)) {
     if (!schedules[key]) continue;
     const from = toMinutes(schedules[key].desde);
@@ -593,8 +595,15 @@ function suggestedMealForHour(hour) {
       ? minutes >= from && minutes < to
       : minutes >= from || minutes < to;
     if (inProgress) return meal;
+    // Minutes until this meal starts, wrapping past midnight
+    const wait = (from - minutes + 24 * 60) % (24 * 60);
+    if (wait < nextWait) {
+      nextMeal = meal;
+      nextWait = wait;
+    }
   }
-  return 'Cena';
+  // The time falls in a gap between meals: suggest the next one to start
+  return nextMeal;
 }
 
 function todayAsISODate() {
@@ -620,7 +629,7 @@ function resetToSearch() {
   dniInput.value = '';
   nameQuery.value = '';
   searchMode.value = 'dni';
-  selectedMealType.value = suggestedMealForHour(now.value.getHours());
+  selectedMealType.value = suggestedMealForHour(now.value.getHours(), now.value.getMinutes());
   mealSelectionManual.value = false;
   feedback.value = null;
   thirdParty.dni = '';
@@ -968,7 +977,7 @@ onMounted(() => {
   clockTimer = window.setInterval(() => {
     now.value = new Date();
     if (!mealSelectionManual.value) {
-      selectedMealType.value = suggestedMealForHour(now.value.getHours());
+      selectedMealType.value = suggestedMealForHour(now.value.getHours(), now.value.getMinutes());
     }
   }, 30_000);
   restartInactivityTimer();
