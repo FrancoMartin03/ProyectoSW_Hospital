@@ -120,32 +120,17 @@
         </article>
       </div>
 
-      <!--Paginacion-->
-      <nav
-        v-if="!loading && !error && pagination.pages > 1"
-        class="flex items-center justify-between gap-3 p-4 border-t border-hospital-border"
+      <PaginationComponent
+        v-if="!loading && !error && pagination.total > 0"
+        :current-page="pagination.current_page"
+        :total-pages="pagination.pages"
+        :per-page="pagination.per_page"
+        :total-items="pagination.total"
+        :disabled="loading"
         aria-label="Paginación de entregas"
-      >
-        <button
-          type="button"
-          class="px-3 py-2 rounded-lg border border-hospital-border text-sm text-hospital-strong disabled:opacity-40 disabled:cursor-not-allowed hover:bg-hospital-border/25 hover:border-hospital-accent/50"
-          :disabled="pagination.current_page <= 1"
-          @click="changePage(pagination.current_page - 1)"
-        >
-          Anterior
-        </button>
-        <span class="text-xs text-hospital-muted">
-          Página {{ pagination.current_page }} de {{ pagination.pages }}
-        </span>
-        <button
-          type="button"
-          class="px-3 py-2 rounded-lg border border-hospital-border text-sm text-hospital-strong disabled:opacity-40 disabled:cursor-not-allowed hover:bg-hospital-border/25 hover:border-hospital-accent/50"
-          :disabled="pagination.current_page >= pagination.pages"
-          @click="changePage(pagination.current_page + 1)"
-        >
-          Siguiente
-        </button>
-      </nav>
+        @page-change="changePage"
+        @per-page-change="changePerPage"
+      />
     </section>
   </div>
 
@@ -162,6 +147,7 @@ import { storeToRefs } from 'pinia';
 import { useDeliveryStore } from '../../stores/deliveryStore';
 import DeliveriesFilters from './DeliveriesFilters.vue';
 import DeliveryDetailModal from './DeliveryDetailModal.vue';
+import PaginationComponent from '../../components/common/PaginationComponent.vue';
 import { useAuthStore } from '../../stores/authStore';
 
 const authStore = useAuthStore();
@@ -210,6 +196,12 @@ function resetFilters() {
 
 function changePage(page) {
   pagination.value.current_page = page;
+  loadDeliveries();
+}
+
+function changePerPage(perPage) {
+  pagination.value.per_page = perPage;
+  pagination.value.current_page = 1;
   loadDeliveries();
 }
 

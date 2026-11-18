@@ -170,29 +170,17 @@
         </article>
       </div>
 
-      <nav
-        v-if="!loading && !error && !dateError && pagination.pages > 1"
-        class="flex items-center justify-between gap-3 border-t border-hospital-border p-4"
+      <PaginationComponent
+        v-if="!loading && !error && !dateError && pagination.total > 0"
+        :current-page="pagination.current_page"
+        :total-pages="pagination.pages"
+        :per-page="pagination.per_page"
+        :total-items="pagination.total"
+        :disabled="loading"
         aria-label="Paginación de solicitudes autorizadas"
-      >
-        <button
-          type="button"
-          class="rounded-lg border border-hospital-border px-3 py-2 text-sm text-hospital-strong hover:border-hospital-accent/50 hover:bg-hospital-border/25 disabled:cursor-not-allowed disabled:opacity-40"
-          :disabled="pagination.current_page <= 1"
-          @click="changePage(pagination.current_page - 1)"
-        >
-          Anterior
-        </button>
-        <span class="text-xs text-hospital-muted">Página {{ pagination.current_page }} de {{ pagination.pages }}</span>
-        <button
-          type="button"
-          class="rounded-lg border border-hospital-border px-3 py-2 text-sm text-hospital-strong hover:border-hospital-accent/50 hover:bg-hospital-border/25 disabled:cursor-not-allowed disabled:opacity-40"
-          :disabled="pagination.current_page >= pagination.pages"
-          @click="changePage(pagination.current_page + 1)"
-        >
-          Siguiente
-        </button>
-      </nav>
+        @page-change="changePage"
+        @per-page-change="changePerPage"
+      />
     </section>
 
     <AuthMealsById
@@ -209,6 +197,7 @@ import { computed, onMounted, reactive, ref } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useAuthStore } from '../../stores/authStore';
 import { useAuthorizedMealsStore } from '../../stores/authorizedMealsStore';
+import PaginationComponent from '../../components/common/PaginationComponent.vue';
 import DeliveriesFilters from '../deliveries/DeliveriesFilters.vue';
 import AuthMealsById from './AuthMealsById.vue';
 
@@ -299,6 +288,12 @@ function resetFilters() {
 
 function changePage(page) {
   pagination.value.current_page = page;
+  loadMeals();
+}
+
+function changePerPage(perPage) {
+  pagination.value.per_page = perPage;
+  pagination.value.current_page = 1;
   loadMeals();
 }
 
