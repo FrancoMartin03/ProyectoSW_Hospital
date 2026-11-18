@@ -20,10 +20,6 @@
       </button>
     </header>
 
-    <div v-if="exportError" class="rounded-xl border border-red-800 bg-red-950/50 p-4 text-sm text-red-200" role="alert">
-      {{ exportError }}
-    </div>
-
     <DeliveriesFilters
       :filters="filters"
       :metadata="metadata"
@@ -200,9 +196,11 @@ import { useAuthorizedMealsStore } from '../../stores/authorizedMealsStore';
 import PaginationComponent from '../../components/common/PaginationComponent.vue';
 import DeliveriesFilters from '../deliveries/DeliveriesFilters.vue';
 import AuthMealsById from './AuthMealsById.vue';
+import { useAvisos } from '../../stores/avisosStore';
 
 const authStore = useAuthStore();
 const authorizedMealsStore = useAuthorizedMealsStore();
+const avisos = useAvisos();
 const {
   meals,
   metadata,
@@ -302,17 +300,18 @@ function openPersonMeals(meal) {
   selectedPerson.value = { dni: meal.dni, fecha: meal.fecha };
 }
 
-function exportCsv() {
+async function exportCsv() {
   if (!canExport.value || exporting.value || loading.value || dateError.value) return;
 
   // La exportación utiliza los mismos filtros que generaron el listado actualmente visible.
-  return authorizedMealsStore.exportAuthorizedMealsCsv({
+  await authorizedMealsStore.exportAuthorizedMealsCsv({
     fecha: appliedFilters.fecha,
     dni: appliedFilters.dni || undefined,
     nombre_apellido: appliedFilters.nombre_apellido || undefined,
     sector_id: appliedFilters.sector_id || undefined,
     tipo_comida: appliedFilters.tipo_comida || undefined
   });
+  if (exportError.value) avisos.error(exportError.value);
 }
 
 onMounted(() => {

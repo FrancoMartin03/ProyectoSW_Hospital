@@ -172,15 +172,6 @@
       </section>
 
     </div>
-
-    <!-- Modal de Alerta / Confirmación -->
-    <ConfirmationModal 
-      :is-open="isConfirmationModalOpen" 
-      :title="confirmationTitle" 
-      :message="confirmationMessage" 
-      :is-error="confirmationIsError"
-      @close="isConfirmationModalOpen = false"
-    />
   </div>
 </template>
 
@@ -192,7 +183,7 @@ import { summaryService } from '../../services/summaryService';
 
 import SummaryFilters from './SummaryFilters.vue';
 import SummaryTable from './SummaryTable.vue';
-import ConfirmationModal from './ConfirmationModal.vue';
+import { useAvisos } from '../../stores/avisosStore';
 import PaginationComponent from '../../components/common/PaginationComponent.vue';
 
 const summaryStore = useSummaryStore();
@@ -305,18 +296,7 @@ const handleMouseMove = (e) => {
   mouseY.value = e.clientY;
 };
 
-// Modal de alerta o mensaje de error
-const isConfirmationModalOpen = ref(false);
-const confirmationTitle = ref('');
-const confirmationMessage = ref('');
-const confirmationIsError = ref(false);
-
-const showConfirmation = (title, message, isError = false) => {
-  confirmationTitle.value = title;
-  confirmationMessage.value = message;
-  confirmationIsError.value = isError;
-  isConfirmationModalOpen.value = true;
-};
+const avisos = useAvisos();
 
 // Cargar los metadatos para sectores y tipos de menú
 const fetchMetadata = async () => {
@@ -361,7 +341,7 @@ const loadData = async () => {
         ? `El servidor respondió con HTTP ${error.response.status}. ${error.message}`
         : error.message)
       || 'Error al obtener los datos del reporte.';
-    showConfirmation('Error al Cargar Datos', errorMsg, true);
+    avisos.error(`Error al cargar datos: ${errorMsg}`);
   } finally {
     loading.value = false;
   }
@@ -442,7 +422,7 @@ const exportReport = async (format) => {
     const queryParams = buildQueryParams();
     await summaryService.downloadReport(activeTab.value, format, queryParams);
   } catch (error) {
-    showConfirmation('Error de Exportación', error.message || 'Error al exportar el reporte.', true);
+    avisos.error(`Error de exportación: ${error.message || 'Error al exportar el reporte.'}`);
   }
 };
 
