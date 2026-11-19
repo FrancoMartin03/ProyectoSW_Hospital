@@ -64,43 +64,43 @@
     <div class="hidden md:block overflow-x-auto">
       <table class="w-full text-left border-collapse">
         <thead>
-          <tr class="bg-hospital-primary/80 text-xs uppercase tracking-wider text-hospital-accent border-b border-hospital-border">
-            <th class="py-3.5 px-4 pl-6 font-bold">Criterio / Grupo</th>
+          <tr class="bg-hospital-primary/90 text-[11px] uppercase tracking-wider text-hospital-accent border-b border-hospital-border">
+            <th class="py-4 px-4 pl-6 font-bold">Criterio / Grupo</th>
 
             <template v-if="activeTab === 'comparison'">
-              <th class="py-3.5 px-3 font-bold text-center">Regulares</th>
-              <th class="py-3.5 px-3 font-bold text-center">Excepciones</th>
-              <th class="py-3.5 px-3 font-bold text-center">Residentes</th>
-              <th class="py-3.5 px-3 font-bold text-center">Total Pedidas</th>
-              <th class="py-3.5 px-3 font-bold text-center">Total Autorizadas</th>
-              <th class="py-3.5 px-3 font-bold text-center">Dif. Ped–Aut</th>
-              <th class="py-3.5 px-3 font-bold text-center">Total Entregadas</th>
-              <th class="py-3.5 px-3 pr-6 font-bold text-center">Dif. Aut–Ent</th>
+              <th class="py-4 px-3 font-bold text-center">Regulares</th>
+              <th class="py-4 px-3 font-bold text-center">Excepciones</th>
+              <th class="py-4 px-3 font-bold text-center">Residentes</th>
+              <th class="py-4 px-3 font-bold text-center">Total Pedidas</th>
+              <th class="py-4 px-3 font-bold text-center">Total Autorizadas</th>
+              <th class="py-4 px-3 font-bold text-center">Dif. Ped–Aut</th>
+              <th class="py-4 px-3 font-bold text-center">Total Entregadas</th>
+              <th class="py-4 px-3 pr-6 font-bold text-center">Dif. Aut–Ent</th>
             </template>
 
             <template v-else-if="activeTab === 'requests'">
-              <th class="py-3.5 px-4 font-bold text-center">Regulares</th>
-              <th class="py-3.5 px-4 font-bold text-center">Excepciones</th>
-              <th class="py-3.5 px-4 font-bold text-center">Residentes</th>
-              <th class="py-3.5 px-4 pr-6 font-bold text-right">Total Solicitudes</th>
+              <th class="py-4 px-4 font-bold text-center">Regulares</th>
+              <th class="py-4 px-4 font-bold text-center">Excepciones</th>
+              <th class="py-4 px-4 font-bold text-center">Residentes</th>
+              <th class="py-4 px-4 pr-6 font-bold text-right">Total Solicitudes</th>
             </template>
 
             <template v-else-if="activeTab === 'authorizations'">
-              <th class="py-3.5 px-4 font-bold text-center">Total Pedidos</th>
-              <th class="py-3.5 px-4 font-bold text-center">Total Autorizados</th>
-              <th class="py-3.5 px-4 font-bold text-center">Diferencia</th>
-              <th class="py-3.5 px-4 font-bold text-center">Regulares</th>
-              <th class="py-3.5 px-4 font-bold text-center">Excepciones</th>
-              <th class="py-3.5 px-4 pr-6 font-bold text-center">Residentes</th>
+              <th class="py-4 px-4 font-bold text-center">Total Pedidos</th>
+              <th class="py-4 px-4 font-bold text-center">Total Autorizados</th>
+              <th class="py-4 px-4 font-bold text-center">Diferencia</th>
+              <th class="py-4 px-4 font-bold text-center">Regulares</th>
+              <th class="py-4 px-4 font-bold text-center">Excepciones</th>
+              <th class="py-4 px-4 pr-6 font-bold text-center">Residentes</th>
             </template>
 
             <template v-else-if="activeTab === 'deliveries'">
-              <th class="py-3.5 px-4 font-bold text-center">Total Autorizados</th>
-              <th class="py-3.5 px-4 font-bold text-center">Total Entregas</th>
-              <th class="py-3.5 px-4 font-bold text-center">Diferencia</th>
-              <th class="py-3.5 px-4 font-bold text-center">Regulares</th>
-              <th class="py-3.5 px-4 font-bold text-center">Excepciones</th>
-              <th class="py-3.5 px-4 pr-6 font-bold text-center">Residentes</th>
+              <th class="py-4 px-4 font-bold text-center">Total Autorizados</th>
+              <th class="py-4 px-4 font-bold text-center">Total Entregas</th>
+              <th class="py-4 px-4 font-bold text-center">Diferencia</th>
+              <th class="py-4 px-4 font-bold text-center">Regulares</th>
+              <th class="py-4 px-4 font-bold text-center">Excepciones</th>
+              <th class="py-4 px-4 pr-6 font-bold text-center">Residentes</th>
             </template>
           </tr>
         </thead>
@@ -111,46 +111,66 @@
               v-for="(row, index) in rows"
               :key="row.grupo"
               :style="{ '--i': index }"
-              class="hover:bg-hospital-accent/5 transition-all duration-150 group [&>td:first-child]:transition-shadow [&:hover>td:first-child]:shadow-[inset_3px_0_0_var(--accent)]"
+              class="table-row-item hover:bg-hospital-accent/5 transition-all duration-150 group [&>td:first-child]:transition-shadow [&:hover>td:first-child]:shadow-[inset_3px_0_0_var(--accent)]"
             >
               <td class="py-3.5 px-4 pl-6 font-semibold text-hospital-strong group-hover:text-hospital-accent transition-colors">
-                <span class="inline-block transition-transform duration-200 group-hover:translate-x-0.5">{{ row.grupo }}</span>
+                <span class="inline-block transition-transform duration-200 group-hover:translate-x-1">{{ row.grupo }}</span>
               </td>
 
               <template v-if="activeTab === 'comparison'">
-                <td class="py-3.5 px-3 text-center font-mono text-hospital-subtle">{{ row.regulares }}</td>
-                <td class="py-3.5 px-3 text-center font-mono text-hospital-subtle">{{ row.excepciones }}</td>
-                <td class="py-3.5 px-3 text-center font-mono text-hospital-subtle">{{ row.residentes }}</td>
-                <td class="py-3.5 px-3 text-center font-mono font-semibold text-hospital-strong">{{ row.pedidas }}</td>
-                <td class="py-3.5 px-3 text-center font-mono font-bold text-amber-400 light:text-amber-600">{{ row.autorizados }}</td>
-                <td class="py-3.5 px-3 text-center font-mono"><span :class="getDiferenciaColor(row.difAut)">{{ row.difAut }}</span></td>
-                <td class="py-3.5 px-3 text-center font-mono font-bold text-hospital-accent">{{ row.entregas }}</td>
-                <td class="py-3.5 px-3 pr-6 text-center font-mono"><span :class="getDiferenciaColor(row.difEnt)">{{ row.difEnt }}</span></td>
+                <td class="py-3.5 px-3 text-center font-mono tabular-nums text-hospital-subtle">{{ row.regulares }}</td>
+                <td class="py-3.5 px-3 text-center font-mono tabular-nums text-hospital-subtle">{{ row.excepciones }}</td>
+                <td class="py-3.5 px-3 text-center font-mono tabular-nums text-hospital-subtle">{{ row.residentes }}</td>
+                <td class="py-3.5 px-3 text-center font-mono tabular-nums font-bold text-hospital-strong">
+                  <span class="inline-block rounded-lg bg-hospital-primary/80 px-2.5 py-1 border border-hospital-border/60">{{ row.pedidas }}</span>
+                </td>
+                <td class="py-3.5 px-3 text-center font-mono tabular-nums font-bold text-amber-400 light:text-amber-600">
+                  <span class="inline-block rounded-lg bg-amber-500/10 px-2.5 py-1 border border-amber-500/25">{{ row.autorizados }}</span>
+                </td>
+                <td class="py-3.5 px-3 text-center font-mono tabular-nums">
+                  <span class="inline-block rounded-md px-2 py-0.5 text-xs" :class="getDiferenciaColor(row.difAut)">{{ row.difAut }}</span>
+                </td>
+                <td class="py-3.5 px-3 text-center font-mono tabular-nums font-bold text-hospital-accent">
+                  <span class="inline-block rounded-lg bg-hospital-soft px-2.5 py-1 border border-hospital-accent/25">{{ row.entregas }}</span>
+                </td>
+                <td class="py-3.5 px-3 pr-6 text-center font-mono tabular-nums">
+                  <span class="inline-block rounded-md px-2 py-0.5 text-xs" :class="getDiferenciaColor(row.difEnt)">{{ row.difEnt }}</span>
+                </td>
               </template>
 
               <template v-else-if="activeTab === 'requests'">
-                <td class="py-3.5 px-4 text-center font-mono text-hospital-subtle">{{ row.regulares }}</td>
-                <td class="py-3.5 px-4 text-center font-mono text-hospital-subtle">{{ row.excepciones }}</td>
-                <td class="py-3.5 px-4 text-center font-mono text-hospital-subtle">{{ row.residentes }}</td>
-                <td class="py-3.5 px-4 pr-6 text-right font-mono font-bold text-hospital-accent text-base">{{ row.total }}</td>
+                <td class="py-3.5 px-4 text-center font-mono tabular-nums text-hospital-subtle">{{ row.regulares }}</td>
+                <td class="py-3.5 px-4 text-center font-mono tabular-nums text-hospital-subtle">{{ row.excepciones }}</td>
+                <td class="py-3.5 px-4 text-center font-mono tabular-nums text-hospital-subtle">{{ row.residentes }}</td>
+                <td class="py-3.5 px-4 pr-6 text-right font-mono tabular-nums font-bold text-hospital-accent text-base">
+                  <span class="inline-block rounded-xl bg-hospital-soft px-3 py-1 border border-hospital-accent/25">{{ row.total }}</span>
+                </td>
               </template>
 
               <template v-else-if="activeTab === 'authorizations'">
-                <td class="py-3.5 px-4 text-center font-mono text-hospital-subtle">{{ row.pedidos }}</td>
-                <td class="py-3.5 px-4 text-center font-mono font-bold text-hospital-accent">{{ row.autorizados }}</td>
-                <td class="py-3.5 px-4 text-center font-mono"><span :class="getDiferenciaColor(row.diferencia)">{{ row.diferencia }}</span></td>
-                <td class="py-3.5 px-4 text-center font-mono text-hospital-subtle">{{ row.regulares }}</td>
-                <td class="py-3.5 px-4 text-center font-mono text-hospital-subtle">{{ row.excepciones }}</td>
-                <td class="py-3.5 px-4 pr-6 text-center font-mono text-hospital-subtle">{{ row.residentes }}</td>
+                <td class="py-3.5 px-4 text-center font-mono tabular-nums text-hospital-subtle">{{ row.pedidos }}</td>
+                <td class="py-3.5 px-4 text-center font-mono tabular-nums font-bold text-hospital-accent">
+                  <span class="inline-block rounded-lg bg-hospital-soft px-2.5 py-1 border border-hospital-accent/25">{{ row.autorizados }}</span>
+                </td>
+                <td class="py-3.5 px-4 text-center font-mono tabular-nums">
+                  <span class="inline-block rounded-md px-2 py-0.5 text-xs" :class="getDiferenciaColor(row.diferencia)">{{ row.diferencia }}</span>
+                </td>
+                <td class="py-3.5 px-4 text-center font-mono tabular-nums text-hospital-subtle">{{ row.regulares }}</td>
+                <td class="py-3.5 px-4 text-center font-mono tabular-nums text-hospital-subtle">{{ row.excepciones }}</td>
+                <td class="py-3.5 px-4 pr-6 text-center font-mono tabular-nums text-hospital-subtle">{{ row.residentes }}</td>
               </template>
 
               <template v-else-if="activeTab === 'deliveries'">
-                <td class="py-3.5 px-4 text-center font-mono text-hospital-subtle">{{ row.autorizados }}</td>
-                <td class="py-3.5 px-4 text-center font-mono font-bold text-hospital-accent">{{ row.entregas }}</td>
-                <td class="py-3.5 px-4 text-center font-mono"><span :class="getDiferenciaColor(row.diferencia)">{{ row.diferencia }}</span></td>
-                <td class="py-3.5 px-4 text-center font-mono text-hospital-subtle">{{ row.regulares }}</td>
-                <td class="py-3.5 px-4 text-center font-mono text-hospital-subtle">{{ row.excepciones }}</td>
-                <td class="py-3.5 px-4 pr-6 text-center font-mono text-hospital-subtle">{{ row.residentes }}</td>
+                <td class="py-3.5 px-4 text-center font-mono tabular-nums text-hospital-subtle">{{ row.autorizados }}</td>
+                <td class="py-3.5 px-4 text-center font-mono tabular-nums font-bold text-hospital-accent">
+                  <span class="inline-block rounded-lg bg-hospital-soft px-2.5 py-1 border border-hospital-accent/25">{{ row.entregas }}</span>
+                </td>
+                <td class="py-3.5 px-4 text-center font-mono tabular-nums">
+                  <span class="inline-block rounded-md px-2 py-0.5 text-xs" :class="getDiferenciaColor(row.diferencia)">{{ row.diferencia }}</span>
+                </td>
+                <td class="py-3.5 px-4 text-center font-mono tabular-nums text-hospital-subtle">{{ row.regulares }}</td>
+                <td class="py-3.5 px-4 text-center font-mono tabular-nums text-hospital-subtle">{{ row.excepciones }}</td>
+                <td class="py-3.5 px-4 pr-6 text-center font-mono tabular-nums text-hospital-subtle">{{ row.residentes }}</td>
               </template>
             </tr>
           </template>
@@ -168,50 +188,50 @@
           v-for="(row, index) in rows"
           :key="row.grupo"
           :style="{ '--i': index }"
-          class="bg-hospital-primary border border-hospital-border rounded-xl p-4 shadow-md space-y-3 relative transition-all duration-200 active:scale-[0.98] active:shadow-[0_0_0_3px_color-mix(in_srgb,var(--accent)_12%,transparent)]"
+          class="bg-hospital-primary border border-hospital-border rounded-xl p-4 shadow-md space-y-3 relative transition-all duration-200 hover:border-hospital-accent/45 active:scale-[0.98] active:shadow-[0_0_0_3px_color-mix(in_srgb,var(--accent)_12%,transparent)]"
         >
-          <div class="flex justify-between items-center border-b border-hospital-border/60 pb-2">
-            <span class="text-xs font-bold uppercase text-hospital-accent">Criterio / Grupo</span>
+          <div class="flex justify-between items-center border-b border-hospital-border/60 pb-2.5">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-hospital-accent">Criterio / Grupo</span>
             <h4 class="text-hospital-strong font-bold text-sm m-0">{{ row.grupo }}</h4>
           </div>
 
-          <div v-if="activeTab === 'comparison'" class="grid grid-cols-2 gap-2 text-xs">
-            <div><span class="text-hospital-muted block">Regulares:</span><span class="text-hospital-strong font-mono">{{ row.regulares }}</span></div>
-            <div><span class="text-hospital-muted block">Excepciones:</span><span class="text-hospital-strong font-mono">{{ row.excepciones }}</span></div>
-            <div><span class="text-hospital-muted block">Residentes:</span><span class="text-hospital-strong font-mono">{{ row.residentes }}</span></div>
-            <div><span class="text-hospital-muted block">Total Pedidas:</span><span class="text-hospital-strong font-mono font-bold">{{ row.pedidas }}</span></div>
-            <div><span class="text-hospital-muted block">Total Autorizadas:</span><span class="text-amber-400 light:text-amber-600 font-mono font-bold">{{ row.autorizados }}</span></div>
-            <div><span class="text-hospital-muted block">Dif. Ped–Aut:</span><span :class="getDiferenciaColor(row.difAut)" class="font-mono font-bold">{{ row.difAut }}</span></div>
-            <div><span class="text-hospital-muted block">Total Entregadas:</span><span class="text-hospital-accent font-mono font-bold">{{ row.entregas }}</span></div>
-            <div><span class="text-hospital-muted block">Dif. Aut–Ent:</span><span :class="getDiferenciaColor(row.difEnt)" class="font-mono font-bold">{{ row.difEnt }}</span></div>
+          <div v-if="activeTab === 'comparison'" class="grid grid-cols-2 gap-2.5 text-xs">
+            <div class="rounded-lg bg-hospital-secondary/50 p-2"><span class="text-hospital-muted block">Regulares</span><span class="text-hospital-strong font-mono tabular-nums">{{ row.regulares }}</span></div>
+            <div class="rounded-lg bg-hospital-secondary/50 p-2"><span class="text-hospital-muted block">Excepciones</span><span class="text-hospital-strong font-mono tabular-nums">{{ row.excepciones }}</span></div>
+            <div class="rounded-lg bg-hospital-secondary/50 p-2"><span class="text-hospital-muted block">Residentes</span><span class="text-hospital-strong font-mono tabular-nums">{{ row.residentes }}</span></div>
+            <div class="rounded-lg bg-hospital-secondary/50 p-2"><span class="text-hospital-muted block">Total Pedidas</span><span class="text-hospital-strong font-mono tabular-nums font-bold">{{ row.pedidas }}</span></div>
+            <div class="rounded-lg bg-hospital-secondary/50 p-2"><span class="text-hospital-muted block">Total Autorizadas</span><span class="text-amber-400 light:text-amber-600 font-mono tabular-nums font-bold">{{ row.autorizados }}</span></div>
+            <div class="rounded-lg bg-hospital-secondary/50 p-2"><span class="text-hospital-muted block">Dif. Ped–Aut</span><span :class="getDiferenciaColor(row.difAut)" class="font-mono tabular-nums font-bold">{{ row.difAut }}</span></div>
+            <div class="rounded-lg bg-hospital-secondary/50 p-2"><span class="text-hospital-muted block">Total Entregadas</span><span class="text-hospital-accent font-mono tabular-nums font-bold">{{ row.entregas }}</span></div>
+            <div class="rounded-lg bg-hospital-secondary/50 p-2"><span class="text-hospital-muted block">Dif. Aut–Ent</span><span :class="getDiferenciaColor(row.difEnt)" class="font-mono tabular-nums font-bold">{{ row.difEnt }}</span></div>
           </div>
 
-          <div v-else-if="activeTab === 'requests'" class="grid grid-cols-2 gap-2 text-xs">
-            <div><span class="text-hospital-muted block">Regulares:</span><span class="text-hospital-strong font-mono">{{ row.regulares }}</span></div>
-            <div><span class="text-hospital-muted block">Excepciones:</span><span class="text-hospital-strong font-mono">{{ row.excepciones }}</span></div>
-            <div><span class="text-hospital-muted block">Residentes:</span><span class="text-hospital-strong font-mono">{{ row.residentes }}</span></div>
-            <div class="col-span-2 pt-2 border-t border-hospital-border/40 flex justify-between items-center">
+          <div v-else-if="activeTab === 'requests'" class="grid grid-cols-2 gap-2.5 text-xs">
+            <div class="rounded-lg bg-hospital-secondary/50 p-2"><span class="text-hospital-muted block">Regulares</span><span class="text-hospital-strong font-mono tabular-nums">{{ row.regulares }}</span></div>
+            <div class="rounded-lg bg-hospital-secondary/50 p-2"><span class="text-hospital-muted block">Excepciones</span><span class="text-hospital-strong font-mono tabular-nums">{{ row.excepciones }}</span></div>
+            <div class="rounded-lg bg-hospital-secondary/50 p-2"><span class="text-hospital-muted block">Residentes</span><span class="text-hospital-strong font-mono tabular-nums">{{ row.residentes }}</span></div>
+            <div class="col-span-2 pt-2.5 border-t border-hospital-border/40 flex justify-between items-center">
               <span class="text-hospital-subtle font-bold">Total Solicitudes:</span>
-              <span class="text-hospital-accent font-mono font-bold text-base">{{ row.total }}</span>
+              <span class="text-hospital-accent font-mono tabular-nums font-bold text-base">{{ row.total }}</span>
             </div>
           </div>
 
-          <div v-else-if="activeTab === 'authorizations'" class="grid grid-cols-2 gap-2 text-xs">
-            <div><span class="text-hospital-muted block">Total Pedidos:</span><span class="text-hospital-strong font-mono">{{ row.pedidos }}</span></div>
-            <div><span class="text-hospital-muted block">Total Autorizados:</span><span class="text-hospital-accent font-mono font-bold">{{ row.autorizados }}</span></div>
-            <div><span class="text-hospital-muted block">Diferencia:</span><span :class="getDiferenciaColor(row.diferencia)" class="font-mono font-bold">{{ row.diferencia }}</span></div>
-            <div><span class="text-hospital-muted block">Regulares:</span><span class="text-hospital-strong font-mono">{{ row.regulares }}</span></div>
-            <div><span class="text-hospital-muted block">Excepciones:</span><span class="text-hospital-strong font-mono">{{ row.excepciones }}</span></div>
-            <div><span class="text-hospital-muted block">Residentes:</span><span class="text-hospital-strong font-mono">{{ row.residentes }}</span></div>
+          <div v-else-if="activeTab === 'authorizations'" class="grid grid-cols-2 gap-2.5 text-xs">
+            <div class="rounded-lg bg-hospital-secondary/50 p-2"><span class="text-hospital-muted block">Total Pedidos</span><span class="text-hospital-strong font-mono tabular-nums">{{ row.pedidos }}</span></div>
+            <div class="rounded-lg bg-hospital-secondary/50 p-2"><span class="text-hospital-muted block">Total Autorizados</span><span class="text-hospital-accent font-mono tabular-nums font-bold">{{ row.autorizados }}</span></div>
+            <div class="rounded-lg bg-hospital-secondary/50 p-2"><span class="text-hospital-muted block">Diferencia</span><span :class="getDiferenciaColor(row.diferencia)" class="font-mono tabular-nums font-bold">{{ row.diferencia }}</span></div>
+            <div class="rounded-lg bg-hospital-secondary/50 p-2"><span class="text-hospital-muted block">Regulares</span><span class="text-hospital-strong font-mono tabular-nums">{{ row.regulares }}</span></div>
+            <div class="rounded-lg bg-hospital-secondary/50 p-2"><span class="text-hospital-muted block">Excepciones</span><span class="text-hospital-strong font-mono tabular-nums">{{ row.excepciones }}</span></div>
+            <div class="rounded-lg bg-hospital-secondary/50 p-2"><span class="text-hospital-muted block">Residentes</span><span class="text-hospital-strong font-mono tabular-nums">{{ row.residentes }}</span></div>
           </div>
 
-          <div v-else-if="activeTab === 'deliveries'" class="grid grid-cols-2 gap-2 text-xs">
-            <div><span class="text-hospital-muted block">Total Autorizados:</span><span class="text-hospital-strong font-mono">{{ row.autorizados }}</span></div>
-            <div><span class="text-hospital-muted block">Total Entregas:</span><span class="text-hospital-accent font-mono font-bold">{{ row.entregas }}</span></div>
-            <div><span class="text-hospital-muted block">Diferencia:</span><span :class="getDiferenciaColor(row.diferencia)" class="font-mono font-bold">{{ row.diferencia }}</span></div>
-            <div><span class="text-hospital-muted block">Regulares:</span><span class="text-hospital-strong font-mono">{{ row.regulares }}</span></div>
-            <div><span class="text-hospital-muted block">Excepciones:</span><span class="text-hospital-strong font-mono">{{ row.excepciones }}</span></div>
-            <div><span class="text-hospital-muted block">Residentes:</span><span class="text-hospital-strong font-mono">{{ row.residentes }}</span></div>
+          <div v-else-if="activeTab === 'deliveries'" class="grid grid-cols-2 gap-2.5 text-xs">
+            <div class="rounded-lg bg-hospital-secondary/50 p-2"><span class="text-hospital-muted block">Total Autorizados</span><span class="text-hospital-strong font-mono tabular-nums">{{ row.autorizados }}</span></div>
+            <div class="rounded-lg bg-hospital-secondary/50 p-2"><span class="text-hospital-muted block">Total Entregas</span><span class="text-hospital-accent font-mono tabular-nums font-bold">{{ row.entregas }}</span></div>
+            <div class="rounded-lg bg-hospital-secondary/50 p-2"><span class="text-hospital-muted block">Diferencia</span><span :class="getDiferenciaColor(row.diferencia)" class="font-mono tabular-nums font-bold">{{ row.diferencia }}</span></div>
+            <div class="rounded-lg bg-hospital-secondary/50 p-2"><span class="text-hospital-muted block">Regulares</span><span class="text-hospital-strong font-mono tabular-nums">{{ row.regulares }}</span></div>
+            <div class="rounded-lg bg-hospital-secondary/50 p-2"><span class="text-hospital-muted block">Excepciones</span><span class="text-hospital-strong font-mono tabular-nums">{{ row.excepciones }}</span></div>
+            <div class="rounded-lg bg-hospital-secondary/50 p-2"><span class="text-hospital-muted block">Residentes</span><span class="text-hospital-strong font-mono tabular-nums">{{ row.residentes }}</span></div>
           </div>
         </div>
       </template>
@@ -387,9 +407,9 @@ const sums = computed(() => {
 
 const getDiferenciaColor = (diff) => {
   const val = Number(diff) || 0;
-  if (val < 0) return 'text-red-400 light:text-red-600 font-bold';
-  if (val > 0) return 'text-amber-400 light:text-amber-600 font-bold';
-  return 'text-emerald-400 light:text-emerald-600 font-bold';
+  if (val < 0) return 'text-red-400 light:text-red-600 font-bold bg-red-500/10 border border-red-500/20';
+  if (val > 0) return 'text-amber-400 light:text-amber-600 font-bold bg-amber-500/10 border border-amber-500/20';
+  return 'text-emerald-400 light:text-emerald-600 font-bold bg-emerald-500/10 border border-emerald-500/20';
 };
 
 const fmt = (n) => Number(n || 0).toLocaleString('es-AR');
