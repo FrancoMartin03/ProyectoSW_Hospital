@@ -27,7 +27,7 @@
             </div>
             <button
               type="button"
-              class="register-modal-close touch-target flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-hospital-border bg-hospital-primary text-hospital-muted transition-all hover:border-hospital-accent hover:text-hospital-strong cursor-pointer"
+              class="register-modal-close touch-target flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-hospital-border bg-hospital-primary text-hospital-muted transition-all hover:border-hospital-accent hover:text-hospital-strong cursor-pointer"
               :aria-label="`Cerrar ${props.title}`"
               :disabled="props.closeDisabled"
               @click="requestClose"
