@@ -159,6 +159,7 @@
 
                 <div class="flex items-center gap-2">
                   <button
+                    v-if="canReorder"
                     type="button"
                     :disabled="indice === 0"
                     class="text-hospital-accent disabled:opacity-30"
@@ -173,6 +174,7 @@
                   </button>
 
                   <button
+                    v-if="canReorder"
                     type="button"
                     :disabled="indice === item.people.length - 1"
                     class="text-hospital-accent disabled:opacity-30"
@@ -249,6 +251,10 @@ const props = defineProps({
   people: {
     type: Array,
     default: () => []
+  },
+  canReorder: {
+    type: Boolean,
+    default: true
   }
 })
 
@@ -313,4 +319,3 @@ function formatearFecha(fecha) {
   }).format(new Date(`${fecha}T00:00:00Z`))
 }
 </script>
-

@@ -185,7 +185,7 @@
         </button>
       </footer>
     </div>
-    
+
     <RequestDetailModal
     :is-open="detalleAbierto"
     :detail="requestStore.selectedRequest"
@@ -214,7 +214,7 @@ import { generalSettingsService } from '../../services/generalSettingsService'
 import { vencioCortePedido } from '../../utils/fechas'
 
 const requestStore = useRequestStore()
-const authStore = useAuthStore() 
+const authStore = useAuthStore()
 const puedeEliminar = computed(() => authStore.hasPermission('request_destroy'))
 const confirmacionAbierta = ref(false)
 const pedidoAEliminar = ref(null)
@@ -236,7 +236,14 @@ const filtros = ref({
 
 async function cargarPedidos() {
   try {
-    await requestStore.fetchRequests(filtros.value)
+    let data = await requestStore.fetchRequests(filtros.value)
+
+    if (requestStore.currentPage > requestStore.totalPages) {
+      requestStore.setPage(requestStore.totalPages)
+      data = await requestStore.fetchRequests(filtros.value)
+    }
+
+    return data
   } catch {
     // El store ya guardó el mensaje en requestStore.error.
   }

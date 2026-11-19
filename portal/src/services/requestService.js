@@ -57,9 +57,9 @@ export const requestService = {
         }
         const response = await api.put(`/requests/${id}`, payload)
         return response.data
-    }, 
+    },
     // Elimina un pedido
     async deleteRequest(id) {
         await api.delete(`/requests/${id}`);
     },
-};      
+};

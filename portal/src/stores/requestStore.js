@@ -101,7 +101,7 @@ export const useRequestStore = defineStore('request', {
     async deleteRequest(id) {
       this.loading = true
       this.error = null
-      
+
       try {
         await requestService.deleteRequest(id)
       } catch (err) {
@@ -120,4 +120,4 @@ export const useRequestStore = defineStore('request', {
       }
     }
   }
-}) 
+})

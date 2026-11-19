@@ -256,6 +256,7 @@
       :people-by-meal="personasPorComida"
       :quotas="cuposPorComida"
       :people="personasDisponibles"
+      :can-reorder="!editando"
       @remove="quitarPersona"
       @move="moverPersona"
     />
@@ -316,6 +317,7 @@
             type="button"
             :disabled="guardando || cargandoFechas || cargandoCupos
             || rangoInvalido || totalPersonas === 0
+            || fechasSeleccionadas.length === 0
             || hayFechasOcupadas || cargandoConfiguracion
             || !horarioCorte || corteEdicionVencido"
             class="mt-5 w-full rounded-xl bg-hospital-accent
@@ -388,6 +390,10 @@ const personasPorComida = reactive(
   )
 )
 
+const ordenOriginalPorComida = Object.fromEntries(
+  comidas.map(comida => [comida, []])
+)
+
 const cuposPorComida = reactive(
   Object.fromEntries(
     comidas.map(comida => [comida, 0])
@@ -418,6 +424,7 @@ const cargandoConfiguracion = ref(false)
 const errorConfiguracion = ref('')
 const ahora = ref(new Date())
 let reloj = null
+let consultaFechasVersion = 0
 
 const detalle = computed(() =>
   comidas
@@ -509,6 +516,7 @@ async function cargarPedidoParaEditar() {
 
       if (lista && !lista.includes(solicitud.dni)) {
         lista.push(solicitud.dni)
+        ordenOriginalPorComida[solicitud.tipoComida].push(solicitud.dni)
       }
     }
   } catch (error) {
@@ -566,6 +574,12 @@ async function guardarPedido() {
     return
   }
 
+  if (!editando.value && fechasSeleccionadas.value.length === 0) {
+    errorGuardado.value =
+      'Debe quedar al menos una fecha incluida en el pedido.'
+    return
+  }
+
   if (!editando.value && hayFechasOcupadas.value) {
     errorGuardado.value =
       'El período incluye fechas que ya tienen un pedido.'
@@ -605,6 +619,14 @@ async function guardarPedido() {
     if (error.response?.status === 409) {
       conflictosGuardado.value =
         error.response?.data?.detalle?.fechas || []
+
+      const conflictosConPedido = conflictosGuardado.value.filter(
+        conflicto => conflicto?.fecha && conflicto?.request_id
+      )
+
+      if (conflictosConPedido.length > 0) {
+        fechasOcupadas.value = conflictosConPedido
+      }
     }
   } finally {
     guardando.value = false
@@ -680,10 +702,12 @@ async function cargarCupos() {
   }
 }
 async function cargarFechasOcupadas() {
+  const version = ++consultaFechasVersion
   errorFechas.value = ''
 
   if (editando.value || !formulario.desde) {
     fechasOcupadas.value = []
+    cargandoFechas.value = false
     return
   }
 
@@ -691,6 +715,7 @@ async function cargarFechasOcupadas() {
 
   if (hasta < formulario.desde) {
     fechasOcupadas.value = []
+    cargandoFechas.value = false
     return
   }
 
@@ -710,17 +735,23 @@ async function cargarFechasOcupadas() {
         hasta
       )
 
+    if (version !== consultaFechasVersion) return
+
     fechasOcupadas.value = pedidos.map(item => ({
       fecha: item.pedido.fecha,
       request_id: item.pedido.pedido_id
     }))
   } catch (error) {
+    if (version !== consultaFechasVersion) return
+
     fechasOcupadas.value = []
     errorFechas.value =
       error.response?.data?.error ||
       'No se pudieron consultar las fechas ocupadas.'
   } finally {
-    cargandoFechas.value = false
+    if (version === consultaFechasVersion) {
+      cargandoFechas.value = false
+    }
   }
 }
 function moverPersona({ comida, indice, direccion }) {
@@ -740,8 +771,25 @@ function agregarPersonas({
     const lista = personasPorComida[comida]
 
     for (const dni of dnis) {
-      if (!lista.includes(dni)) {
+      if (lista.includes(dni)) continue
+
+      const ordenOriginal = ordenOriginalPorComida[comida]
+      const posicionOriginal = ordenOriginal.indexOf(dni)
+
+      if (!editando.value || posicionOriginal === -1) {
         lista.push(dni)
+        continue
+      }
+
+      const posicionInsercion = lista.findIndex(dniActual => {
+        const posicionActual = ordenOriginal.indexOf(dniActual)
+        return posicionActual === -1 || posicionActual > posicionOriginal
+      })
+
+      if (posicionInsercion === -1) {
+        lista.push(dni)
+      } else {
+        lista.splice(posicionInsercion, 0, dni)
       }
     }
   }
