@@ -138,7 +138,7 @@
             <div class="module-action"><span>Ver personal</span><i class="bi bi-arrow-right"></i></div>
           </router-link>
 
-          <!-- 6. Nuevo pedido (Solo Jefe de Servicio) -->
+          <!-- 6. Nuevo pedido (Jefe de Servicio) -->
           <router-link v-if="['Jefe de Servicio'].includes(userRole)" to="/requests/new" class="module-card module-card--featured group">
             <div class="card-glow"></div>
             <div class="flex items-center justify-between mb-4">
@@ -152,7 +152,7 @@
             <div class="module-action"><span>Crear pedido</span><i class="bi bi-arrow-right"></i></div>
           </router-link>
 
-          <!-- 7. Mis pedidos (Solo Jefe de Servicio) -->
+          <!-- 7. Pedidos del sector (Jefe de Servicio) -->
           <router-link v-if="['Jefe de Servicio'].includes(userRole)" to="/requests" class="module-card group">
             <div class="card-glow"></div>
             <div class="flex items-center justify-between mb-4">
@@ -160,7 +160,7 @@
               <span class="text-hospital-muted font-mono text-xs font-bold opacity-60">07</span>
             </div>
             <div class="grid gap-1.5 mb-5">
-              <strong class="text-hospital-strong text-base font-extrabold">Mis pedidos</strong>
+              <strong class="text-hospital-strong text-base font-extrabold">Pedidos del sector</strong>
               <small class="text-hospital-muted text-xs leading-relaxed">Seguimiento y estado histórico de pedidos realizados.</small>
             </div>
             <div class="module-action"><span>Ver pedidos</span><i class="bi bi-arrow-right"></i></div>

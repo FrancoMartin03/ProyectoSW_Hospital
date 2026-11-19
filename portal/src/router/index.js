@@ -15,6 +15,8 @@ import AuthorizationDetailView from '../modules/authorizations/AuthorizationDeta
 import ResidentLunchesView from '../modules/authorizations/ResidentLunchesView.vue';
 import QuotasView from '../modules/quotas/QuotasView.vue';
 import ListAuthMeals from '../modules/authroizedMeals/ListAuthMeals.vue';
+import RequestView from '../modules/requests/RequestView.vue'
+import RequestFormView from '../modules/requests/RequestFormView.vue'
 
 const routes = [
   {
@@ -134,6 +136,36 @@ const routes = [
           requiresAuth: true,
           title: 'Almuerzos de Residentes',
           roles: ['Servicio de Alimentación'] //!IMPORTANTE. Chequear que roles hay que agregar para este modulo.
+        }
+      },
+      {
+        path: 'requests',
+        name: 'requests',
+        component: RequestView,
+        meta: {
+          title: 'Pedidos del sector',
+          roles: ['Jefe de Servicio']
+        }
+      },
+      {
+        path: 'requests/new',
+        name: 'request-new',
+        component: RequestFormView,
+        meta: {
+          title: 'Crear pedido',
+          roles: ['Jefe de Servicio']
+        }
+      },
+      {
+        path: 'requests/:id/edit',
+        name: 'request-edit',
+        component: RequestFormView,
+        props: route => ({
+          requestId: Number(route.params.id)
+        }),
+        meta: {
+          title: 'Editar pedido',
+          roles: ['Jefe de Servicio']
         }
       }
     ]
