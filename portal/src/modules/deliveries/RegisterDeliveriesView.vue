@@ -407,6 +407,11 @@
             Todavía no hay entregas registradas hoy.
           </p>
         </div>
+        <div class="mt-5 flex flex-wrap justify-between gap-2 border-t border-hospital-border pt-4">
+          <button type="button" class="touch-target ml-auto rounded-xl border border-red-500/50 px-4 font-semibold text-red-300 hover:bg-red-950/30 cursor-pointer" @click="authStore.logout()">
+            <i class="bi bi-box-arrow-right mr-2" aria-hidden="true"></i>Cerrar sesión
+          </button>
+        </div>
       </section>
       </div>
     </Teleport>
