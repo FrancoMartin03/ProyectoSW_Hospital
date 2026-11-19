@@ -64,6 +64,9 @@ def list_deliveries():
 @token_required
 @permission_required("delivery_register_add")
 def add_delivery_to_registration():
+    """Recibe un DNI y un tipo de comida; verifica que la persona tenga autorización vigente
+       y que la comida no haya sido entregada. No registra la entrega: agrega la solicitud de la persona
+       al listado de solicitudes a entregar"""
     data = request.get_json(silent=True)
     if not isinstance(data, dict):
         return jsonify({"error": "El cuerpo debe ser un objeto JSON válido."}), HTTPStatus.BAD_REQUEST
