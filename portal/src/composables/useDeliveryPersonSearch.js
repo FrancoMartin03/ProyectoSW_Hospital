@@ -7,9 +7,13 @@ const searchDebounceDelay = 350;
 export function useDeliveryPersonSearch({ authStore, todayAsISODate, onApiConnected, onRequestError }) {
   const canSearchDni = computed(() => authStore.hasPermission('authmeals_index_detail'));
   const canSearchName = computed(() => authStore.hasPermission('authmeals_index'));
+  const canSearchSector = computed(() => authStore.hasPermission('authmeals_index'));
   const searchMode = ref(canSearchDni.value ? 'dni' : 'name');
   const dniInput = ref('');
   const nameQuery = ref('');
+  const selectedSectorId = ref('');
+  const sectors = ref([]);
+  const sectorsLoading = ref(false);
   const searching = ref(false);
   const searchPerformed = ref(false);
   const searchError = ref('');
@@ -54,9 +58,10 @@ export function useDeliveryPersonSearch({ authStore, todayAsISODate, onApiConnec
 
   /** Limpia busquedas y resultados*/
   function clearSearch(resetMode = false) {
-    window.clearTimeout(searchDebounceTimer);
     searchRequestId++;
+    window.clearTimeout(searchDebounceTimer);
     searching.value = false;
+    sectorsLoading.value = false;
     searchPerformed.value = false;
     searchError.value = '';
     searchPeople.value = [];
@@ -65,14 +70,111 @@ export function useDeliveryPersonSearch({ authStore, todayAsISODate, onApiConnec
     searchedNameQuery = '';
     dniInput.value = '';
     nameQuery.value = '';
-    if (resetMode) searchMode.value = canSearchDni.value ? 'dni' : 'name';
+    selectedSectorId.value = '';
+    if (resetMode) {
+      searchMode.value = canSearchDni.value
+        ? 'dni'
+        : canSearchName.value
+          ? 'name'
+          : 'sector';
+    }
   }
 
-  /** Cambia entre búsqueda por DNI y por nombre si el usuario tiene permiso. */
+  /** Cambia el tipo de búsqueda si el usuario tiene el permiso correspondiente. */
   function setSearchMode(mode) {
-    if ((mode === 'dni' && !canSearchDni.value) || (mode === 'name' && !canSearchName.value)) return;
+    if (
+      (mode === 'dni' && !canSearchDni.value) ||
+      (mode === 'name' && !canSearchName.value) ||
+      (mode === 'sector' && !canSearchSector.value)
+    ) return;
     searchMode.value = mode;
     clearSearch();
+    if (mode === 'sector') loadSectors();
+  }
+
+  /** Carga los sectores disponibles desde el endpoint de comidas autorizadas. */
+  async function loadSectors() {
+    if (!canSearchSector.value) return;
+
+    const requestId = ++searchRequestId;
+    sectorsLoading.value = true;
+    searchError.value = '';
+    sectors.value = [];
+
+    try {
+      const result = await authorizedMealsService.getAuthorizedMeals({
+        fecha: todayAsISODate(),
+        page: 1,
+        per_page: 25
+      });
+      if (requestId !== searchRequestId) return;
+      onApiConnected();
+      sectors.value = result.sectores || [];
+    } catch (error) {
+      if (requestId === searchRequestId) {
+        searchError.value = onRequestError(error, 'No se pudieron cargar los sectores.');
+      }
+    } finally {
+      if (requestId === searchRequestId) sectorsLoading.value = false;
+    }
+  }
+
+  watch(selectedSectorId, (sectorId) => {
+    if (searchMode.value !== 'sector' || !sectorId || !canSearchSector.value) return;
+
+    const requestId = ++searchRequestId;
+    searchPerformed.value = true;
+    searching.value = true;
+    searchError.value = '';
+    searchPeople.value = [];
+    hasMoreNameResults.value = false;
+    searchBySector(requestId, sectorId);
+  }, { flush: 'sync' });
+
+  /** Busca todas las solicitudes pendientes de un sector, leyendo cada página del endpoint. */
+  async function searchBySector(requestId, sectorId) {
+    const people = new Map();
+    let page = 1;
+    let totalPages = 1;
+
+    try {
+      do {
+        const result = await authorizedMealsService.getAuthorizedMeals({
+          fecha: todayAsISODate(),
+          sector_id: sectorId,
+          page,
+          per_page: 25
+        });
+        if (requestId !== searchRequestId) return;
+        onApiConnected();
+
+        for (const meal of result.comidas || []) {
+          if (meal.entregada) continue;
+
+          const person = people.get(meal.dni) || {
+            dni: meal.dni,
+            nombre_completo: meal.nombre_apellido,
+            meals: []
+          };
+          person.meals.push(meal);
+          people.set(meal.dni, person);
+        }
+
+        totalPages = result.pagination?.pages || 1;
+        page += 1;
+      } while (page <= totalPages);
+
+      if (requestId === searchRequestId) {
+        searchPeople.value = [...people.values()]
+          .map(person => normalizePersonMeals(person, person.meals));
+      }
+    } catch (error) {
+      if (requestId === searchRequestId) {
+        searchError.value = onRequestError(error, 'No se pudieron buscar las comidas pendientes del sector.');
+      }
+    } finally {
+      if (requestId === searchRequestId) searching.value = false;
+    }
   }
 
   /** Borra el DNI ingresado y el error asociado a la búsqueda. */
@@ -203,9 +305,13 @@ export function useDeliveryPersonSearch({ authStore, todayAsISODate, onApiConnec
   return {
     canSearchDni,
     canSearchName,
+    canSearchSector,
     searchMode,
     dniInput,
     nameQuery,
+    selectedSectorId,
+    sectors,
+    sectorsLoading,
     searching,
     searchPerformed,
     searchError,

@@ -99,11 +99,11 @@
 
           <section class="search-panel anim-rise rounded-2xl border border-hospital-border bg-hospital-secondary p-4 shadow-xl md:p-6" style="--d: 160ms" aria-labelledby="person-search-title">
             <div class="mb-4">
-              <h2 id="person-search-title" class="m-0 text-lg font-bold text-hospital-strong">Buscar persona</h2>
-              <p class="m-0 text-sm text-hospital-muted">Buscá por DNI o por nombre y apellido.</p>
+              <h2 id="person-search-title" class="m-0 text-lg font-bold text-hospital-strong">Buscar entregas</h2>
+              <p class="m-0 text-sm text-hospital-muted">Buscá por DNI, nombre y apellido, o sector.</p>
             </div>
 
-            <div class="mb-4 grid grid-cols-2 gap-2" role="group" aria-label="Tipo de búsqueda">
+            <div class="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-3" role="group" aria-label="Tipo de búsqueda">
               <button
                 v-if="canSearchDni"
                 type="button"
@@ -124,9 +124,20 @@
               >
                 <i class="bi bi-person mr-2" aria-hidden="true"></i>Nombre
               </button>
+              <button
+                v-if="canSearchSector"
+                type="button"
+                class="touch-target rounded-xl border text-base font-semibold transition-colors cursor-pointer"
+                :class="searchMode === 'sector' ? 'border-hospital-accent bg-hospital-accent text-hospital-on-accent' : 'border-hospital-border bg-hospital-primary text-hospital-subtle hover:border-hospital-accent'"
+                :aria-pressed="searchMode === 'sector'"
+                @click="setSearchMode('sector')"
+              >
+                <i class="bi bi-building mr-2" aria-hidden="true"></i>Sector
+              </button>
             </div>
 
-            <div v-if="searchMode === 'dni'" class="space-y-3">
+            <Transition name="search-mode" mode="out-in">
+            <div v-if="searchMode === 'dni'" key="dni" class="space-y-3">
               <label for="person-dni" class="block text-sm font-semibold text-hospital-subtle">DNI (7 u 8 dígitos)</label>
               <input
                 id="person-dni"
@@ -146,36 +157,16 @@
                 Ingresá 7 u 8 dígitos para buscar.
               </p>
 
-              <div v-if="kioskMode" class="grid grid-cols-4 gap-2" aria-label="Teclado numérico">
-                <button
-                  v-for="digit in keypadDigits"
-                  :key="digit"
-                  type="button"
-                  class="touch-target rounded-xl border border-hospital-border bg-hospital-primary text-xl font-bold text-hospital-strong hover:border-hospital-accent active:bg-hospital-soft cursor-pointer"
-                  :aria-label="`Ingresar ${digit}`"
-                  @click="appendDniDigit(digit)"
-                >
-                  {{ digit }}
-                </button>
-                <button
-                  type="button"
-                  class="touch-target rounded-xl border border-hospital-border bg-hospital-primary text-lg font-semibold text-hospital-subtle hover:border-hospital-accent active:bg-hospital-soft cursor-pointer"
-                  aria-label="Borrar último dígito"
-                  @click="removeDniDigit"
-                >
-                  <i class="bi bi-backspace" aria-hidden="true"></i>
-                </button>
-                <button
-                  type="button"
-                  class="touch-target rounded-xl border border-hospital-border bg-hospital-primary text-base font-semibold text-hospital-subtle hover:border-hospital-accent active:bg-hospital-soft cursor-pointer"
-                  @click="clearDni"
-                >
-                  Limpiar
-                </button>
-              </div>
+              <RegisterDeliveriesKiosk
+                v-if="kioskMode"
+                keypad
+                @digit="appendDniDigit"
+                @backspace="removeDniDigit"
+                @clear="clearDni"
+              />
             </div>
 
-            <div v-else class="space-y-3">
+            <div v-else-if="searchMode === 'name'" key="name" class="space-y-3">
               <label for="person-name" class="block text-sm font-semibold text-hospital-subtle">Nombre o apellido</label>
               <input
                 id="person-name"
@@ -190,6 +181,30 @@
               </p>
             </div>
 
+            <div v-else-if="searchMode === 'sector'" key="sector" class="space-y-3">
+              <label for="delivery-sector" class="block text-sm font-semibold text-hospital-subtle">Sector</label>
+              <select
+                id="delivery-sector"
+                v-model="selectedSectorId"
+                class="touch-target w-full rounded-xl border border-hospital-border bg-hospital-primary px-4 text-base text-hospital-strong focus:border-hospital-accent focus:outline-none"
+                :disabled="sectorsLoading"
+              >
+                <option value="" disabled>
+                  {{ sectorsLoading ? 'Cargando sectores…' : 'Seleccioná un sector' }}
+                </option>
+                <option v-for="sector in sectors" :key="sector.sector_id" :value="String(sector.sector_id)">
+                  {{ sector.nombre }}
+                </option>
+              </select>
+              <p v-if="sectorsLoading" class="m-0 text-sm text-hospital-muted" role="status">
+                Cargando sectores…
+              </p>
+              <p v-else-if="sectors.length === 0 && !searchError" class="m-0 text-sm text-hospital-muted">
+                No hay sectores disponibles.
+              </p>
+            </div>
+            </Transition>
+
             <div v-if="searchError" class="mt-4 rounded-xl border border-red-500/40 bg-red-950/30 p-3 text-sm text-red-200" role="alert">
               {{ searchError }}
             </div>
@@ -200,7 +215,7 @@
               Buscando…
             </p>
             <div v-if="searchPeople.length === 0 && !searching && !searchError" class="rounded-2xl border border-hospital-border bg-hospital-secondary p-5 text-center text-hospital-muted">
-              No se encontraron personas o comidas autorizadas para hoy.
+              {{ searchMode === 'sector' ? 'No hay comidas autorizadas pendientes para el sector seleccionado.' : 'No se encontraron personas o comidas autorizadas para hoy.' }}
             </div>
 
             <article
@@ -214,12 +229,41 @@
                   <h3 class="m-0 text-xl font-bold text-hospital-strong">{{ person.name }}</h3>
                   <p class="m-0 font-mono text-base text-hospital-subtle">DNI {{ person.dni }}</p>
                 </div>
-                <span class="rounded-full border border-hospital-border bg-hospital-primary px-3 py-2 text-sm text-hospital-subtle">
+                <span v-if="searchMode !== 'sector'" class="rounded-full border border-hospital-border bg-hospital-primary px-3 py-2 text-sm text-hospital-subtle">
                   {{ selectedMealType }}
                 </span>
               </div>
 
-              <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div v-if="searchMode === 'sector'" class="space-y-3">
+                <article
+                  v-for="(meal, mealIndex) in person.meals"
+                  :key="`${person.dni}-${meal.tipo_comida}`"
+                  class="anim-rise flex flex-col gap-3 rounded-xl border border-hospital-border bg-hospital-primary p-3 sm:flex-row sm:items-center sm:justify-between"
+                  :style="{ '--d': `${Math.min(mealIndex, 8) * 45}ms` }"
+                >
+                  <div class="min-w-0">
+                    <p class="m-0 text-lg font-bold text-hospital-strong">
+                      {{ meal.tipo_comida }} · Menú {{ meal.tipo_menu }}
+                    </p>
+                    <p class="meal-status m-0 mt-1 inline-flex w-fit items-center gap-2 rounded-full border border-amber-700 bg-amber-950/80 px-3 py-1 text-base font-semibold text-amber-400 shadow-sm light:border-amber-300 light:bg-amber-100 light:text-amber-700" role="status">
+                      <i class="bi bi-hourglass-split" aria-hidden="true"></i>
+                      Pendiente
+                    </p>
+                  </div>
+                  <button
+                    v-if="authStore.hasPermission('delivery_register_add')"
+                    type="button"
+                    class="touch-target shrink-0 rounded-xl bg-hospital-accent px-5 text-base font-bold text-hospital-on-accent hover:bg-hospital-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
+                    :disabled="!canAddMeal(person, meal.tipo_comida) || addingMealKey === mealKey(person.dni, meal.tipo_comida)"
+                    @click="addMealToRegistration(person, meal.tipo_comida)"
+                  >
+                    <i class="bi mr-2" :class="isMealQueued(person.dni, meal.tipo_comida) ? 'bi-check2' : 'bi-plus-lg'" aria-hidden="true"></i>
+                    {{ addButtonLabel(person, meal.tipo_comida) }}
+                  </button>
+                </article>
+              </div>
+
+              <div v-else class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div class="min-w-0">
                   <template v-if="mealFor(person, selectedMealType)">
                     <p class="m-0 text-lg font-bold text-hospital-strong">
@@ -543,7 +587,6 @@ import { useConfigStore } from '../../stores/configStore';
 
 const authStore = useAuthStore();
 const mealTypes = ['Desayuno', 'Almuerzo', 'Merienda', 'Cena'];
-const keypadDigits = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
 const kioskMode = ref(false);
 const now = ref(new Date());
 const selectedMealType = ref(suggestedMealForHour(now.value.getHours(), now.value.getMinutes()));
@@ -561,9 +604,13 @@ const thirdParty = reactive({ dni: '', nombre: '', apellido: '' });
 const {
   canSearchDni,
   canSearchName,
+  canSearchSector,
   searchMode,
   dniInput,
   nameQuery,
+  selectedSectorId,
+  sectors,
+  sectorsLoading,
   searching,
   searchPerformed,
   searchError,
@@ -617,7 +664,7 @@ const currentTime = computed(() => now.value.toLocaleTimeString('es-AR', {
   hour: '2-digit',
   minute: '2-digit'
 }));
-const canSearch = computed(() => canSearchDni.value || canSearchName.value);
+const canSearch = computed(() => canSearchDni.value || canSearchName.value || canSearchSector.value);
 const registrationPeople = computed(() => {
   const people = new Map();
   for (const item of registrationItems.value) {
@@ -854,6 +901,21 @@ onUnmounted(() => {
   animation-delay: var(--d, 0ms);
 }
 
+.search-mode-enter-active,
+.search-mode-leave-active {
+  transition: opacity 0.24s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.search-mode-enter-from {
+  opacity: 0;
+  transform: translateY(8px) scale(0.99);
+}
+
+.search-mode-leave-to {
+  opacity: 0;
+  transform: translateY(-6px) scale(0.99);
+}
+
 @keyframes rise {
   from { opacity: 0; transform: translateY(14px); }
   to { opacity: 1; transform: translateY(0); }
@@ -925,15 +987,6 @@ button.touch-target {
   transform: scale(0.96);
 }
 
-@media (max-width: 767px), (max-height: 699px) {
-  .kiosk-mode {
-    height: 100dvh;
-    min-height: 100dvh;
-    overflow-x: hidden;
-    overflow-y: auto;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -944,6 +997,11 @@ button.touch-target {
 
   .anim-rise {
     animation: none !important;
+  }
+
+  .search-mode-enter-active,
+  .search-mode-leave-active {
+    transition: none;
   }
 
   .options-trigger:hover .options-trigger-icon,

@@ -1,5 +1,34 @@
 <template>
+  <div v-if="keypad" class="kiosk-keypad grid grid-cols-4 gap-2" role="group" aria-label="Teclado numérico">
+    <button
+      v-for="(digit, digitIndex) in keypadDigits"
+      :key="digit"
+      type="button"
+      class="kiosk-digit touch-target rounded-xl border border-hospital-border bg-hospital-primary text-xl font-bold text-hospital-strong hover:border-hospital-accent active:bg-hospital-soft"
+      :style="{ '--digit-delay': `${digitIndex * 35}ms` }"
+      :aria-label="`Ingresar ${digit}`"
+      @click="emit('digit', digit)"
+    >
+      {{ digit }}
+    </button>
+    <button
+      type="button"
+      class="touch-target rounded-xl border border-hospital-border bg-hospital-primary text-lg font-semibold text-hospital-subtle hover:border-hospital-accent active:bg-hospital-soft"
+      aria-label="Borrar último dígito"
+      @click="emit('backspace')"
+    >
+      <i class="bi bi-backspace" aria-hidden="true"></i>
+    </button>
+    <button
+      type="button"
+      class="touch-target rounded-xl border border-hospital-border bg-hospital-primary text-base font-semibold text-hospital-subtle hover:border-hospital-accent active:bg-hospital-soft"
+      @click="emit('clear')"
+    >
+      Limpiar
+    </button>
+  </div>
   <div
+    v-else
     :class="enabled ? 'kiosk-active kiosk-layout relative isolate z-10 mx-auto flex min-h-full w-full max-w-7xl flex-col px-4 py-4 md:px-8 md:py-6' : ''"
   >
     <div
@@ -13,11 +42,37 @@
 
 <script setup>
 defineProps({
-  enabled: { type: Boolean, default: false }
+  enabled: { type: Boolean, default: false },
+  keypad: { type: Boolean, default: false }
 });
+
+const emit = defineEmits(['digit', 'backspace', 'clear']);
+const keypadDigits = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
 </script>
 
 <style scoped>
+.kiosk-keypad .touch-target {
+  min-height: 3rem;
+  min-width: 3rem;
+  cursor: pointer;
+}
+
+@media (min-width: 640px) {
+  .kiosk-keypad .touch-target {
+    min-height: 3.25rem;
+  }
+}
+
+.kiosk-digit {
+  animation: kiosk-digit-in 0.38s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: var(--digit-delay, 0ms);
+}
+
+@keyframes kiosk-digit-in {
+  from { opacity: 0; transform: translateY(9px) scale(0.88); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
 .kiosk-active {
   height: 100%;
   min-height: 0;
@@ -155,6 +210,13 @@ defineProps({
 }
 
 @media (max-width: 767px), (max-height: 699px) {
+  :global(.kiosk-mode) {
+    height: 100dvh;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
   .kiosk-active {
     height: auto;
     min-height: 100%;
@@ -168,6 +230,10 @@ defineProps({
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .kiosk-digit {
+    animation: none !important;
+  }
+
   .kiosk-active :deep(.brand-mark) {
     animation: none !important;
   }
