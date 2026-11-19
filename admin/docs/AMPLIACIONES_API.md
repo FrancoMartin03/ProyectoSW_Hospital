@@ -201,15 +201,36 @@ Lo que cambia respecto de la Etapa 1. Aclaramos qué decidimos nosotros.
 - **Entrada:** se filtra por `sector_id`. El listado no usa el parámetro `fecha`.
 - **Reglas de negocio:** cada persona tiene su sector actual (`sector_id`) en vez de una asignación vigente.
 
-## POST /api/deliveries (cambio)
-- **Rol(es):** Sector Comedor y Servicio de Alimentación (y Administrador).
-- **Entrada:** cada persona puede traer un responsable del retiro (`responsable_dni`).
-- **Errores:** 400 si ese DNI no existe.
+## POST /api/delivery (cambio)
+- **Rol(es):** Sector Comedor y Servicio de Alimentación (y Administrador para app privada).
+- **Entrada:** dni de personal con su tipo de comida solicitado (desayuno, almuerzo, etc).
+- **Errores:** 400 si falta el responsable en un retiro de varias 
+personas o si el DNI del tercero no tiene un formato válido
 - **Reglas de negocio:**
   - El tipo de menú no se recibe como dato del cliente: el sistema lo toma de la solicitud autorizada correspondiente
   - Si se incluye una sola persona, esa persona queda asignada automáticamente como responsable y no hace falta asignar un responsable manualmente
   - Si se incluyen al menos 2 personas distintas, es obligatorio seleccionar un `responsable` . Para seleccionar una de las personas incluidas en la entrega, se guarda solo su DNI (seleccionable desde un selector, no se ingresa manualmente).
-  - Para que el responsable sea un tercero no registrado, se ingresan `dni`, `nombre` y `apellido` del responsable.
+  - Para que el responsable sea un tercero no registrado, se ingresan `dni`, `nombre` y `apellido` del responsable, manualmente.
+
+  El registro ahora se realiza en dos pasos:
+
+  1. Agregar una comida al listado temporal: **POST /api/delivery/registration/add**
+    Requiere el permiso delivery_register_add. Recibe un DNI y un tipo de comida; verifica que la persona tenga autorización vigente y que la comida no haya sido entregada. No registra la entrega: devuelve los datos de la persona y el menú para agregarla al registro.
+
+  2. Confirmar el registro de entregas: **POST /api/delivery/**
+  Requiere el permiso delivery_register. Recibe el conjunto de comidas reunidas en el paso anterior y, cuando corresponda, los datos del responsable. Este paso realiza el registro efectivo de las entregas en el sistema, y devuelve 201 Created si se pudo concretar la operación
+
+  En la app privada esto también fue corregido, por los cambios en el modelo de `entrega` de la base de datos, que se debieron aplicar por lo del responsable, y para que la funcionalidad quede lo más similar posible entre app privada y pública.
+  Existen entonces los pasos equivalentes en el controlador de la app privada **deliveryController.py** (**POST /api/deliveries/register/add** y **POST /api/deliveries/**).
+
+## GET /api/auth-meals (cambio)
+- **Rol(es):** Servicio de Alimentación (y Sector Comedor, pero el cambio es para el primer rol solamente).
+- **Entrada:** Se acepta además de lo anteriormente definido en la app privada, el parámetro opcional 'formato=csv', permitiendo exportar en este formato el listado generado para los filtros recibidos
+- **Errores:** 400 si falta el rango de fechas o rango inválido (el rango de fechas es obligatorio solo para cuando se exporta con este endpoint desde el módulo de autorizaciones; si es para exportar desde el listado de authorized meals, este error se lanza si no se especifica ninguna fecha de autorización, en los filtros del listado), o el valor de formato es inválido(en este caso solo existe CSV); 403 si lo invoca un usuario sin rol Servicio de Alimentación.
+- **Reglas de negocio:** 
+  - El CSV tiene una fila por fecha y persona con las columnas apellido y nombre, DNI, sector, desayuno, almuerzo, merienda, cena y tipo de menú.
+  Agregamos la columna "fecha" junto a "persona" para poder diferenciar las comidas de distintas fechas de una misma persona, que pueden aparecer en el caso de la exportacion entre dos fechas en el módulo de autorización.
+  - Los estados en el CSV exportado son: Pendiente (de entrega), Entregada, No Solicitada y Rechazada (este último para cuando se rechaza la autorización a esa comida)
 
 ## GET /api/summaries/requests, /authorizations y /deliveries (cambio)
 - **Rol(es):** pedidos: Jefe de Servicio y Servicio de Alimentación; autorizaciones: Servicio de Alimentación; entregas: Servicio de Alimentación y Sector Comedor (y Administrador en los tres).
