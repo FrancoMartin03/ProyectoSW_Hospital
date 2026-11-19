@@ -87,7 +87,9 @@ const routes = [
         path: 'sectors',
         name: 'sectors',
         component: SectorsView,
-        meta: { title: 'Gestión de Sectores' }
+        meta: { title: 'Gestión de Sectores', 
+          roles: ['Servicio de Alimentación', 'Jefe de Servicio', 'Sector Comedor']
+        }
       },
       // Módulo de Cupos: la vista y la API comprueban los permisos por acción.
       {
@@ -104,7 +106,9 @@ const routes = [
         path: 'summaries',
         name: 'summaries',
         component: SummariesView,
-        meta: { title: 'Resúmenes y Métricas' }
+        meta: { title: 'Resúmenes y Métricas',
+          roles: ['Servicio de Alimentación', 'Jefe de Servicio', 'Sector Comedor']
+         }
       },
       // Módulo de Autorizaciones
       {

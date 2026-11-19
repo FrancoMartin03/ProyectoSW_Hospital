@@ -1,6 +1,6 @@
 <!-- src/modules/authorizations/RejectModal.vue -->
 <!-- Rechazo de un pedido confirmado: pide el motivo (obligatorio, hasta 255), confirma
-     y llama a la API. Le avisa al padre con 'rechazado' (también ante un 409, para que recargue). -->
+     con el diálogo común y llama a la API. Le avisa al padre con 'rechazado' (también ante un 409, para que recargue). -->
 <template>
   <Teleport to="body">
     <Transition name="modal-fade">
@@ -17,8 +17,7 @@
             </div>
           </div>
 
-          <template v-if="!confirmando">
-            <label class="block space-y-1.5">
+          <label class="block space-y-1.5">
               <span class="block text-[11px] font-bold uppercase tracking-wider text-hospital-subtle">Motivo del rechazo</span>
               <textarea
                 v-model="motivo"
@@ -33,29 +32,24 @@
               <span class="text-red-400 light:text-red-600">{{ error }}</span>
               <span class="text-hospital-muted">{{ motivo.length }}/255</span>
             </div>
-          </template>
-
-          <p v-else class="text-sm text-hospital-subtle">
-            El rechazo es <strong class="text-hospital-strong">definitivo</strong>: ninguna solicitud del pedido quedará autorizada. ¿Rechazar el pedido?
-          </p>
 
           <div class="flex gap-2 pt-1">
             <button
               type="button"
               class="flex-1 py-2.5 text-xs font-bold rounded-xl bg-hospital-primary border border-hospital-border text-hospital-strong hover:bg-hospital-border/50 transition-all cursor-pointer disabled:opacity-50"
               :disabled="enviando"
-              @click="confirmando ? (confirmando = false) : cerrar()"
+              @click="cerrar"
             >
-              {{ confirmando ? 'Volver' : 'Cancelar' }}
+              Cancelar
             </button>
             <button
               type="button"
               class="flex-1 py-2.5 text-xs font-bold rounded-xl bg-red-600 text-white hover:bg-red-700 transition-all cursor-pointer shadow-lg shadow-red-900/30 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
               :disabled="enviando"
-              @click="confirmando ? rechazar() : pedirConfirmacion()"
+              @click="rechazar"
             >
               <span v-if="enviando" class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
-              {{ enviando ? 'Rechazando…' : (confirmando ? 'Sí, rechazar' : 'Rechazar') }}
+              {{ enviando ? 'Rechazando…' : 'Rechazar' }}
             </button>
           </div>
         </div>
@@ -69,6 +63,7 @@ import { ref, watch } from 'vue';
 import { authorizationService } from '../../services/authorizationService';
 import { leerError } from '../../utils/apiError';
 import { formatoCorto } from '../../utils/fechas';
+import { useAvisos } from '../../stores/avisosStore';
 
 const props = defineProps({
   isOpen: Boolean,
@@ -78,15 +73,14 @@ const emit = defineEmits(['cerrar', 'rechazado', 'error']);
 
 const motivo = ref('');
 const error = ref('');
-const confirmando = ref(false);
 const enviando = ref(false);
+const avisos = useAvisos();
 
 // cada vez que se abre, arranca limpio
 watch(() => props.isOpen, (abierto) => {
   if (abierto) {
     motivo.value = '';
     error.value = '';
-    confirmando.value = false;
   }
 });
 
@@ -95,16 +89,16 @@ function cerrar() {
 }
 
 // Validación en el cliente para avisar antes; la que vale es la del backend
-function pedirConfirmacion() {
+async function rechazar() {
   error.value = '';
   if (!motivo.value.trim()) {
     error.value = 'El motivo es obligatorio.';
     return;
   }
-  confirmando.value = true;
-}
-
-async function rechazar() {
+  const ok = await avisos.confirmar('El rechazo es definitivo: ninguna solicitud del pedido quedará autorizada.', {
+    titulo: '¿Rechazar el pedido?', textoConfirmar: 'Sí, rechazar', peligro: true
+  });
+  if (!ok) return;
   enviando.value = true;
   try {
     await authorizationService.rejectRequest(props.pedido.pedido_id, {
@@ -114,12 +108,13 @@ async function rechazar() {
     emit('rechazado');
   } catch (err) {
     const e = leerError(err);
-    confirmando.value = false;
     if (e.status === 409) {
       // otro usuario lo modificó o ya no se puede rechazar: el padre avisa y recarga
       emit('error', e);
+    } else if (e.campos.motivo) {
+      error.value = e.campos.motivo;
     } else {
-      error.value = e.campos.motivo ?? e.mensaje;
+      avisos.error(e.mensaje);
     }
   } finally {
     enviando.value = false;
