@@ -89,13 +89,13 @@ def add_delivery_to_registration():
         if solicitud is None:
             raise MealNotAuthorizedError(dni)
         if solicitud.estado == EstadoSolicitud.ENTREGADA:
-            raise MealAlreadyDeliveredError(dni)
+            raise MealAlreadyDeliveredError(dni, tipo_comida)
 
     except MealNotAuthorizedError as error:
         return jsonify({"error": f"El DNI {error.dni} no posee autorización vigente para esa comida."}), HTTPStatus.UNPROCESSABLE_ENTITY
 
     except MealAlreadyDeliveredError as error:
-        return jsonify({"error": f"La comida de {error.dni} ya fue entregada o está duplicada."}), HTTPStatus.CONFLICT
+        return jsonify({"error": (f"La comida {error.tipo_comida.value} de la persona con DNI {error.dni} ""ya fue entregada o está duplicada.")}), HTTPStatus.CONFLICT
 
     except (InvalidPersonDNIError, InvalidMealTypeError) as error:
         if isinstance(error, InvalidPersonDNIError):
@@ -168,8 +168,7 @@ def register_delivery():
         }), HTTPStatus.UNPROCESSABLE_ENTITY
     except MealAlreadyDeliveredError as error:
         return jsonify({
-            "error": f"La comida de {error.dni} ya fue entregada o está duplicada."
-        }), HTTPStatus.CONFLICT
+            "error": (f"La comida {error.tipo_comida.value} de la persona con DNI {error.dni} ""ya fue entregada o está duplicada.")}), HTTPStatus.CONFLICT
     except InvalidMealTypeError as error:
         return jsonify({
             "error": f"Tipo de comida inválido para {error.dni}."
