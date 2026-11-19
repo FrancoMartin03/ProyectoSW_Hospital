@@ -180,25 +180,11 @@
             <div class="module-action"><span>Gestionar entregas</span><i class="bi bi-arrow-right"></i></div>
           </router-link>
 
-          <!-- 9. Menús (Servicio de Alimentación y Jefe de Servicio) -->
-          <router-link v-if="['Servicio de Alimentación', 'Jefe de Servicio'].includes(userRole)" to="/menus" class="module-card group">
-            <div class="card-glow"></div>
-            <div class="flex items-center justify-between mb-4">
-              <span class="module-symbol"><i class="bi bi-journal-text"></i></span>
-              <span class="text-hospital-muted font-mono text-xs font-bold opacity-60">09</span>
-            </div>
-            <div class="grid gap-1.5 mb-5">
-              <strong class="text-hospital-strong text-base font-extrabold">Menús</strong>
-              <small class="text-hospital-muted text-xs leading-relaxed">Configuración y visualización de planes de menú hospitalarios.</small>
-            </div>
-            <div class="module-action"><span>Ver menús</span><i class="bi bi-arrow-right"></i></div>
-          </router-link>
-
           <!-- Resúmenes / Reportes (Dinámico según permisos) -->
           <router-link v-if="summaryCard.visible" to="/summaries" class="module-card group">
             <div class="card-glow"></div>
             <div class="flex items-center justify-between mb-4">
-              <span class="module-symbol !bg-hospital-accent !text-hospital-on-accent"><i class="bi bi-bar-chart-line"></i></span>
+              <span class="module-symbol"><i class="bi bi-bar-chart-line"></i></span>
               <span class="text-hospital-muted font-mono text-xs font-bold opacity-60">10</span>
             </div>
             <div class="grid gap-1.5 mb-5">

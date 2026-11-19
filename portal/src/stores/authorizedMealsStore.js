@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia';
 import { authorizedMealsService } from '../services/authorizedMealsService';
+import { useConfigStore } from './configStore';
 
 export const useAuthorizedMealsStore = defineStore('authorizedMeals', {
   // Estado del listado, su paginación y la exportación CSV.
@@ -10,7 +11,7 @@ export const useAuthorizedMealsStore = defineStore('authorizedMeals', {
       total: 0,
       pages: 1,
       current_page: 1,
-      per_page: 25
+      per_page: useConfigStore().perPage || 10
     },
     loading: false,
     error: '',
@@ -53,12 +54,12 @@ export const useAuthorizedMealsStore = defineStore('authorizedMeals', {
       this.loading = false;
     },
 
-    async exportAuthorizedMealsCsv(params = {}) {
+    async exportAuthorizedMealsCsv(params = {}, filename = 'comidas_autorizadas.csv') {
       this.exporting = true;
       this.exportError = '';
 
       try {
-        await authorizedMealsService.downloadAuthorizedMealsCsv(params);
+        await authorizedMealsService.downloadAuthorizedMealsCsv(params, filename);
       } catch (requestError) {
         this.exportError = requestError.message || 'No se pudo exportar el archivo CSV.';
       } finally {

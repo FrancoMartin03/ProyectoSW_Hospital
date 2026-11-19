@@ -1,7 +1,8 @@
 from src.core.services.generalSettingsService import generalSettingsService
 from src.web.handlers.permisos import permission_required
 from flask import Blueprint, jsonify, render_template, request, session, flash, redirect, url_for, abort
-from src.web.handlers.pagination import parse_page_size
+from src.web.handlers.pagination import parse_page_size, PAGE_SIZE_OPTIONS
+from src.core.validators.configurationValidator import COMIDAS
 from src.core.modelos.configuracion.configuration import SystemConfiguration
 from src.core.excepciones.excepciones import ValidationError
 
@@ -117,7 +118,7 @@ def update_maintenance_settings():
 @generalSettings_bp.route("/order-cutoff", methods=["GET"])
 @permission_required("ver_configuracion_general")
 def order_cutoff_form():
-    """Muestra el formulario del horario de corte al Administrador."""
+    """Muestra el formulario del horario de corte, la paginación y los horarios de comidas al Administrador."""
     if session.get("role") != "Administrador":
         abort(403)
 
@@ -126,22 +127,24 @@ def order_cutoff_form():
     return render_template(
         "gralSettings/order_cutoff.html",
         horario_corte=config.horario_corte.strftime("%H:%M"),
+        config=config,
+        comidas=COMIDAS,
+        opciones_per_page=PAGE_SIZE_OPTIONS,
     )
 
 
 @generalSettings_bp.route("/order-cutoff", methods=["POST"])
 @permission_required("ver_configuracion_general")
 def update_order_cutoff():
-    """Guarda el horario de corte y redirige al formulario."""
+    """Guarda el horario de corte, la paginación y los horarios de comidas, y redirige al formulario."""
     if session.get("role") != "Administrador":
         abort(403)
 
     try:
-        generalSettingsService.update_horario_corte(
-            request.form.get("horario_corte")
-        )
-        flash("Horario de corte actualizado.", "success")
+        generalSettingsService.update_parametros_generales(request.form)
+        flash("Configuración actualizada.", "success")
     except ValidationError as error:
-        flash(error.campos.get("horario_corte", str(error)), "danger")
+        for mensaje in (error.campos or {"general": str(error)}).values():
+            flash(mensaje, "danger")
 
     return redirect(url_for("generalSettings.order_cutoff_form"))

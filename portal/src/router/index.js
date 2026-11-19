@@ -17,6 +17,8 @@ import QuotasView from '../modules/quotas/QuotasView.vue';
 import ListAuthMeals from '../modules/authroizedMeals/ListAuthMeals.vue';
 import RequestView from '../modules/requests/RequestView.vue'
 import RequestFormView from '../modules/requests/RequestFormView.vue'
+import NotFoundView from '../modules/errors/NotFoundView.vue';
+import AccessDeniedView from '../modules/errors/AccessDeniedView.vue';
 
 const routes = [
   {
@@ -87,7 +89,9 @@ const routes = [
         path: 'sectors',
         name: 'sectors',
         component: SectorsView,
-        meta: { title: 'Gestión de Sectores' }
+        meta: { title: 'Gestión de Sectores', 
+          roles: ['Servicio de Alimentación', 'Jefe de Servicio', 'Sector Comedor']
+        }
       },
       // Módulo de Cupos: la vista y la API comprueban los permisos por acción.
       {
@@ -104,7 +108,9 @@ const routes = [
         path: 'summaries',
         name: 'summaries',
         component: SummariesView,
-        meta: { title: 'Resúmenes y Métricas' }
+        meta: { title: 'Resúmenes y Métricas',
+          roles: ['Servicio de Alimentación', 'Jefe de Servicio', 'Sector Comedor']
+         }
       },
       // Módulo de Autorizaciones
       {
@@ -167,6 +173,13 @@ const routes = [
           title: 'Editar pedido',
           roles: ['Jefe de Servicio']
         }
+      },
+      //rutas de errores
+      {
+        path: 'acceso-denegado',
+        name: 'forbidden',
+        component: AccessDeniedView,
+        meta: { title: 'Acceso Denegado' }
       }
     ]
   },
@@ -176,10 +189,11 @@ const routes = [
     component: MaintenanceView,
     meta: { title: 'Sistema en Mantenimiento' }
   },
-  // Redirección por defecto para rutas no encontradas (404)
   {
     path: '/:pathMatch(.*)*',
-    redirect: '/'
+    name: 'not-found',
+    component: NotFoundView,
+    meta: { title: 'Página No Encontrada' }
   }
 ];
 
@@ -206,7 +220,7 @@ router.beforeEach((to, from, next) => {
 
   // 3. Si requiere un rol específico y el usuario no lo posee
   if (to.meta.roles && !to.meta.roles.includes(authStore.userRole)) {
-    return next({ name: 'home' });
+    return next({ name: 'forbidden' });
   }
 
   next();

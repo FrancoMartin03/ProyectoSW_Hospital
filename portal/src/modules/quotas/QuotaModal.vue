@@ -14,9 +14,6 @@
 
       <form @submit.prevent="enviar">
         <fieldset :disabled="saving" class="p-5 space-y-5">
-          <p v-if="error" role="alert" class="rounded-xl border border-hospital-border bg-hospital-primary p-3 text-sm">
-            {{ error }}
-          </p>
           <p v-if="errors.general" role="alert" class="text-sm">{{ errors.general }}</p>
 
           <div>
@@ -80,7 +77,6 @@ const props = defineProps({
   meals: { type: Array, required: true },
   useSectorCatalog: Boolean,
   saving: Boolean,
-  error: { type: String, default: '' },
   errors: { type: Object, default: () => ({}) },
 });
 const emit = defineEmits(['close', 'save']);

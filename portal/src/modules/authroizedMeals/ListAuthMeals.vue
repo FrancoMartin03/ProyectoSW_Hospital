@@ -15,14 +15,10 @@
         :aria-busy="exporting"
         @click="exportCsv"
       >
-        <i class="bi bi-file-earmark-spreadsheet text-hospital-accent" aria-hidden="true"></i>
-        {{ exporting ? 'Exportando…' : 'Exportar CSV' }}
+        <i class="bi bi-filetype-csv text-hospital-accent" aria-hidden="true"></i>
+        {{ exporting ? 'Exportando…' : 'Exportar a CSV' }}
       </button>
     </header>
-
-    <div v-if="exportError" class="rounded-xl border border-red-800 bg-red-950/50 p-4 text-sm text-red-200" role="alert">
-      {{ exportError }}
-    </div>
 
     <DeliveriesFilters
       :filters="filters"
@@ -107,8 +103,8 @@
                 <span
                   class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold"
                   :class="meal.entregada
-                    ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-400'
-                    : 'border-amber-500/50 bg-amber-500/10 text-amber-300'"
+                    ? 'inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-950/80 light:bg-emerald-100 text-emerald-400 light:text-emerald-700 border border-emerald-800 light:border-emerald-300 shadow-sm'
+                    : 'inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-950/80 light:bg-amber-100 text-amber-400 light:text-amber-700 border border-amber-700 light:border-amber-300 shadow-sm'"
                 >
                   <i class="bi" :class="meal.entregada ? 'bi-check-circle-fill' : 'bi-hourglass-split'" aria-hidden="true"></i>
                   {{ meal.entregada ? 'Entregada' : 'Pendiente de entrega' }}
@@ -170,29 +166,17 @@
         </article>
       </div>
 
-      <nav
-        v-if="!loading && !error && !dateError && pagination.pages > 1"
-        class="flex items-center justify-between gap-3 border-t border-hospital-border p-4"
+      <PaginationComponent
+        v-if="!loading && !error && !dateError && pagination.total > 0"
+        :current-page="pagination.current_page"
+        :total-pages="pagination.pages"
+        :per-page="pagination.per_page"
+        :total-items="pagination.total"
+        :disabled="loading"
         aria-label="Paginación de solicitudes autorizadas"
-      >
-        <button
-          type="button"
-          class="rounded-lg border border-hospital-border px-3 py-2 text-sm text-hospital-strong hover:border-hospital-accent/50 hover:bg-hospital-border/25 disabled:cursor-not-allowed disabled:opacity-40"
-          :disabled="pagination.current_page <= 1"
-          @click="changePage(pagination.current_page - 1)"
-        >
-          Anterior
-        </button>
-        <span class="text-xs text-hospital-muted">Página {{ pagination.current_page }} de {{ pagination.pages }}</span>
-        <button
-          type="button"
-          class="rounded-lg border border-hospital-border px-3 py-2 text-sm text-hospital-strong hover:border-hospital-accent/50 hover:bg-hospital-border/25 disabled:cursor-not-allowed disabled:opacity-40"
-          :disabled="pagination.current_page >= pagination.pages"
-          @click="changePage(pagination.current_page + 1)"
-        >
-          Siguiente
-        </button>
-      </nav>
+        @page-change="changePage"
+        @per-page-change="changePerPage"
+      />
     </section>
 
     <AuthMealsById
@@ -209,11 +193,14 @@ import { computed, onMounted, reactive, ref } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useAuthStore } from '../../stores/authStore';
 import { useAuthorizedMealsStore } from '../../stores/authorizedMealsStore';
+import PaginationComponent from '../../components/common/PaginationComponent.vue';
 import DeliveriesFilters from '../deliveries/DeliveriesFilters.vue';
 import AuthMealsById from './AuthMealsById.vue';
+import { useAvisos } from '../../stores/avisosStore';
 
 const authStore = useAuthStore();
 const authorizedMealsStore = useAuthorizedMealsStore();
+const avisos = useAvisos();
 const {
   meals,
   metadata,
@@ -241,7 +228,7 @@ const filters = reactive({
   sector_id: '',
   tipo_comida: ''
 });
-// 
+ 
 const appliedFilters = reactive({ ...filters });
 const dateError = ref('');
 const selectedPerson = ref(null);
@@ -302,22 +289,29 @@ function changePage(page) {
   loadMeals();
 }
 
+function changePerPage(perPage) {
+  pagination.value.per_page = perPage;
+  pagination.value.current_page = 1;
+  loadMeals();
+}
+
 function openPersonMeals(meal) {
   if (!canViewPersonMeals.value) return;
   selectedPerson.value = { dni: meal.dni, fecha: meal.fecha };
 }
 
-function exportCsv() {
+async function exportCsv() {
   if (!canExport.value || exporting.value || loading.value || dateError.value) return;
 
   // La exportación utiliza los mismos filtros que generaron el listado actualmente visible.
-  return authorizedMealsStore.exportAuthorizedMealsCsv({
+  await authorizedMealsStore.exportAuthorizedMealsCsv({
     fecha: appliedFilters.fecha,
     dni: appliedFilters.dni || undefined,
     nombre_apellido: appliedFilters.nombre_apellido || undefined,
     sector_id: appliedFilters.sector_id || undefined,
     tipo_comida: appliedFilters.tipo_comida || undefined
   });
+  if (exportError.value) avisos.error(exportError.value);
 }
 
 onMounted(() => {

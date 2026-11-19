@@ -334,10 +334,10 @@
         <div class="mb-4 flex items-center justify-between gap-3">
           <div>
             <h2 id="tools-title" class="m-0 text-xl font-bold text-hospital-strong">Opciones del turno</h2>
-            <p class="m-0 text-sm text-hospital-muted">Consultas disponibles sin salir del registro.</p>
+            <p class="m-0 text-sm text-hospital-muted">Seleccioná lo que desees visualizar del turno de hoy</p>
           </div>
-          <button type="button" class="touch-target rounded-xl border border-hospital-border px-3 text-hospital-subtle" aria-label="Cerrar opciones" @click="closeTools">
-            <i class="bi bi-x-lg" aria-hidden="true"></i>
+          <button type="button" class="touch-target w-9 h-9 rounded-xl bg-hospital-primary border border-hospital-border text-hospital-muted hover:text-hospital-strong hover:border-hospital-accent transition-all flex items-center justify-center cursor-pointer" aria-label="Cerrar opciones" @click="closeTools">
+            <i class="bi bi-x-lg"></i>
           </button>
         </div>
 
@@ -345,7 +345,7 @@
           <button
             v-if="authStore.hasPermission('delivery_summary')"
             type="button"
-            class="touch-target rounded-xl border text-base font-semibold transition-colors"
+            class="touch-target rounded-xl border text-base font-semibold transition-colors cursor-pointer"
             :class="activeTool === 'summary' ? 'border-hospital-accent bg-hospital-accent text-hospital-on-accent' : 'border-hospital-border bg-hospital-primary text-hospital-subtle hover:border-hospital-accent'"
             @click="openSummary"
           >
@@ -354,7 +354,7 @@
           <button
             v-if="authStore.hasPermission('delivery_index')"
             type="button"
-            class="touch-target rounded-xl border text-base font-semibold transition-colors"
+            class="touch-target rounded-xl border text-base font-semibold transition-colors cursor-pointer"
             :class="activeTool === 'recent' ? 'border-hospital-accent bg-hospital-accent text-hospital-on-accent' : 'border-hospital-border bg-hospital-primary text-hospital-subtle hover:border-hospital-accent'"
             @click="openRecentDeliveries"
           >
@@ -406,12 +406,6 @@
           <p v-else class="rounded-xl border border-hospital-border p-4 text-center text-hospital-muted">
             Todavía no hay entregas registradas hoy.
           </p>
-        </div>
-
-        <div class="mt-5 flex flex-wrap justify-between gap-2 border-t border-hospital-border pt-4">
-          <button type="button" class="touch-target ml-auto rounded-xl border border-red-500/50 px-4 font-semibold text-red-300 hover:bg-red-950/30" @click="authStore.logout()">
-            <i class="bi bi-box-arrow-right mr-2" aria-hidden="true"></i>Cerrar sesión
-          </button>
         </div>
       </section>
       </div>
@@ -509,6 +503,7 @@ import { computed, onMounted, onUnmounted, reactive, ref } from 'vue';
 import { deliveryService } from '../../services/deliveryService';
 import { authorizedMealsService } from '../../services/authorizedMealsService';
 import { useAuthStore } from '../../stores/authStore';
+import { useConfigStore } from '../../stores/configStore';
 
 const authStore = useAuthStore();
 const mealTypes = ['Desayuno', 'Almuerzo', 'Merienda', 'Cena'];
@@ -526,7 +521,7 @@ const searchError = ref('');
 const searchPeople = ref([]);
 const hasMoreNameResults = ref(false);
 const nextNamePage = ref(2);
-const selectedMealType = ref(suggestedMealForHour(new Date().getHours()));
+const selectedMealType = ref(suggestedMealForHour(now.value.getHours(), now.value.getMinutes()));
 const mealSelectionManual = ref(false);
 const registrationItems = ref([]);
 const addingMealKey = ref('');
@@ -575,11 +570,34 @@ const summaryTotals = computed(() => daySummary.value.reduce((totals, row) => ({
   delivered: totals.delivered + Number(row.total_entregados || 0)
 }), { authorized: 0, delivered: 0 }));
 
-function suggestedMealForHour(hour) {
-  if (hour >= 5 && hour < 11) return 'Desayuno';
-  if (hour >= 11 && hour < 15) return 'Almuerzo';
-  if (hour >= 15 && hour < 19) return 'Merienda';
-  return 'Cena';
+// Meal schedules come from /api/configuration; if "hasta" < "desde", the meal crosses midnight
+function suggestedMealForHour(hour, minute = 0) {
+  const toMinutes = (hhmm) => {
+    const [h, m] = hhmm.split(':').map(Number);
+    return h * 60 + m;
+  };
+  const minutes = hour * 60 + minute;
+  const meals = { desayuno: 'Desayuno', almuerzo: 'Almuerzo', merienda: 'Merienda', cena: 'Cena' };
+  const schedules = useConfigStore().horariosComidas;
+  let nextMeal = 'Cena';
+  let nextWait = Infinity;
+  for (const [key, meal] of Object.entries(meals)) {
+    if (!schedules[key]) continue;
+    const from = toMinutes(schedules[key].desde);
+    const to = toMinutes(schedules[key].hasta);
+    const inProgress = from < to
+      ? minutes >= from && minutes < to
+      : minutes >= from || minutes < to;
+    if (inProgress) return meal;
+    // Minutes until this meal starts, wrapping past midnight
+    const wait = (from - minutes + 24 * 60) % (24 * 60);
+    if (wait < nextWait) {
+      nextMeal = meal;
+      nextWait = wait;
+    }
+  }
+  // The time falls in a gap between meals: suggest the next one to start
+  return nextMeal;
 }
 
 function todayAsISODate() {
@@ -605,7 +623,7 @@ function resetToSearch() {
   dniInput.value = '';
   nameQuery.value = '';
   searchMode.value = 'dni';
-  selectedMealType.value = suggestedMealForHour(now.value.getHours());
+  selectedMealType.value = suggestedMealForHour(now.value.getHours(), now.value.getMinutes());
   mealSelectionManual.value = false;
   feedback.value = null;
   thirdParty.dni = '';
@@ -953,7 +971,7 @@ onMounted(() => {
   clockTimer = window.setInterval(() => {
     now.value = new Date();
     if (!mealSelectionManual.value) {
-      selectedMealType.value = suggestedMealForHour(now.value.getHours());
+      selectedMealType.value = suggestedMealForHour(now.value.getHours(), now.value.getMinutes());
     }
   }, 30_000);
   restartInactivityTimer();

@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia';
 import { deliveryService } from '../services/deliveryService';
+import { useConfigStore } from './configStore';
 
 export const useDeliveryStore = defineStore('deliveries', {
   // El listado y el resumen conservan su propio estado para no pisarse entre sí.
@@ -10,7 +11,7 @@ export const useDeliveryStore = defineStore('deliveries', {
       total: 0,
       pages: 1,
       current_page: 1,
-      per_page: 25
+      per_page: useConfigStore().perPage || 10
     },
     deliveriesLoading: false,
     deliveriesError: '',

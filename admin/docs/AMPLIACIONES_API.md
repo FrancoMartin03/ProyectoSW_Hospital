@@ -14,7 +14,8 @@ Lo que cambia respecto de la Etapa 1. Aclaramos qué decidimos nosotros.
   `campos` solo viene en los 400 de validación y `detalle` cuando hay datos extra. Un error inesperado da 500 con un mensaje genérico. Los 401 y 403 del token y de los permisos traen solo `error`.
 
 ## Cambios en el modelo
-- `system_configuration.horario_corte` guarda la hora límite del día anterior. Elegimos 18:00 como valor inicial, modificable por el Administrador desde Ajustes. La sección 13 de `sql/login_jp.sql` agrega la columna a las bases existentes.
+- SystemConfiguration es un modelo para administrar el modo mantenimiento, guardando el estado (activo o no) y mensaje a mostrar en el/los componentes. Solo el administrador tiene acceso a setear esos valores en su apartado perfil ("Configurar Mantenimiento").
+- Tambien, `system_configuration.horario_corte` guarda la hora límite del día anterior. Elegimos 18:00 como valor inicial, modificable por el Administrador desde Ajustes. La sección 13 de `sql/login_jp.sql` agrega la columna a las bases existentes.
 - `solicitud_comida.condicion` acepta `NULL`: los almuerzos de residentes no tienen condición.
 - Nuevos `pedido.motivo_rechazo` y `pedido.rechazado_por_id`.
 - Agregamos `sector.es_residentes` para marcar el sector Residentes (uno solo, con índice único).
@@ -181,8 +182,8 @@ Lo que cambia respecto de la Etapa 1. Aclaramos qué decidimos nosotros.
 
 ## GET /api/configuration (nuevo)
 - **Rol(es):** cualquier usuario, incluso sin iniciar sesión. No pide token.
-- **Salida (200):** `horario_corte` en formato `HH:MM`, `maintenance_mode` y `maintenance_message`.
-- **Reglas de negocio:** devuelve los valores actuales y la respuesta no se almacena en caché. La modificación del horario se realiza en Ajustes de la app privada, únicamente por el Administrador.
+- **Salida (200):** `horario_corte` en formato `HH:MM`, `maintenance_mode`, `maintenance_message`, `per_page` (registros por página: 5, 10, 15, 20 o 25) y `horarios_comidas`, con `desde` y `hasta` en `HH:MM` por comida, por ejemplo `{"desayuno": {"desde": "05:00", "hasta": "11:00"}, ...}`.
+- **Reglas de negocio:** devuelve los valores actuales y la respuesta no se almacena en caché. La modificación del horario se realiza en Ajustes de la app privada, únicamente por el Administrador. Si en un horario de comida `hasta` es menor que `desde`, la comida cruza la medianoche (por ejemplo, la cena de 19:00 a 05:00); `desde` igual a `hasta` no se acepta.
 
 ## GET /api/menu-types y GET /api/personnel-types
 - **Rol(es):** todos los roles.
@@ -210,28 +211,36 @@ Lo que cambia respecto de la Etapa 1. Aclaramos qué decidimos nosotros.
   - Si se incluyen al menos 2 personas distintas, es obligatorio seleccionar un `responsable` . Para seleccionar una de las personas incluidas en la entrega, se guarda solo su DNI (seleccionable desde un selector, no se ingresa manualmente).
   - Para que el responsable sea un tercero no registrado, se ingresan `dni`, `nombre` y `apellido` del responsable.
 
-## GET /api/summaries/request, /authorization y /delivery (cambio)
+## GET /api/summaries/requests, /authorizations y /deliveries (cambio)
 - **Rol(es):** pedidos: Jefe de Servicio y Servicio de Alimentación; autorizaciones: Servicio de Alimentación; entregas: Servicio de Alimentación y Sector Comedor (y Administrador en los tres).
-- **Entrada:** se agrega `condicion` como filtro y como `agrupamiento`. Con `formato` (`csv`, `xlsx` o `pdf`) se descarga el archivo.
+- **Entrada:** se agrega `condicion` como filtro y como `agrupamiento`. Con `formato` (`csv`, `xlsx` o `pdf`) se descarga el archivo, , estas incluyen detalle por tipo de comida y menú.
 - **Salida (200):** los totales separan regulares, excepciones y residentes. El CSV va en UTF-8 con BOM.
 - **Reglas de negocio:**
   - Para exportar, el rango de fechas es obligatorio. Mismos filtros que el JSON.
   - Solo exporta el Servicio de Alimentación.
 - **Errores:** 400 si falta el rango al exportar o un filtro es inválido. 403 si otro rol pide exportar.
 
-## Get /api/summaries/comparison (nuevo)
--**Rol(es):** Servicio de Alimentacion
--**Entrada:** filtros opcionales identicos a los otros resumenes ('agrupamiento', 'fecha_desde', 'fecha_hasta', 'sector','tipo_menu','tipo_comida','condicion'). Con `formato` (`csv`, `xlsx` o `pdf`) se descarga el archivo.
--*Salida (200):** los totales separan regulares, excepciones y residentes. Muestra totales pedidas, autorizadas y entregadas y diferencias. El CSV va en UTF-8 con BOM.
+## GET /api/summaries/comparison (nuevo)
+- **Rol(es):** Servicio de Alimentacion
+-**Entrada:** filtros opcionales identicos a los otros resumenes ('agrupamiento', 'fecha_desde', 'fecha_hasta', 'sector','tipo_menu','tipo_comida','condicion'). Con `formato` (`csv`, `xlsx` o `pdf`) se descarga el archivo, estas incluyen detalle por tipo de comida y menú.
+- **Salida (200):** los totales separan regulares, excepciones y residentes. Muestra totales pedidas, autorizadas y entregadas y diferencias. El CSV va en UTF-8 con BOM.
 - **Reglas de negocio:**
   - Para exportar, el rango de fechas es obligatorio. Mismos filtros que el JSON.
 - **Errores:** 400 si falta el rango al exportar o un filtro es inválido.
 
-## Get /api/sectors/{sector_id}/personnel (cambio)
--**Rol(es):** Jefe de Servicio, Servicio Alimentacion y Sector Comedor
--**Entrada:** id de sector. Ya no se usan los parámetros de fecha.
--**Salida (200):** listado del personal activo perteneciente al sector
--**Reglas de negocio:**
-  - Jefe de Servicio que pide un sector distinto al propoio recibe error 403
+## GET & POST /admin/src/web/controllers/settings/maintenance (nuevo)
+- **rol(es):** Administrador
+- **Entrada:** se visualiza/configura el estado del modo mantenimiento, permitiendo seguir operando solo al administrador.
+- **Reglas de negocio**
+  - El mensaje institucional no puede estar vacio
+  - Solo el usuario con rol administrador puede modificar los parametros de configuracion.
+- **Errores**  Devuelve 503 Service Unavailable para que se detecte el error en los componentes.
+
+## GET /api/sectors/{sector_id}/personnel (cambio)
+- **Rol(es):** Jefe de Servicio, Servicio Alimentacion y Sector Comedor. Y administrador en app privada
+- **Entrada:** id de sector. Ya no se usan los parámetros de fecha.
+- **Salida (200):** listado del personal activo perteneciente al sector
+- **Reglas de negocio:**
+  - Jefe de Servicio que pide un sector distinto al propio recibe error 403
 - **Errores:** 403 si Jefe de Servicio pide sector distinto al propio. 404 si sector no existe
 

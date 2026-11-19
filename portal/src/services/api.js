@@ -76,6 +76,10 @@ api.interceptors.response.use(
       console.error('Acceso denegado: No cuentas con los permisos necesarios.');
     } else if (status === 503) {
       // Modo mantenimiento activo por la API
+      const msg = error.response?.data?.error;
+      if (msg) {
+        sessionStorage.setItem('maintenance_message', msg);
+      }
       if (window.location.pathname !== '/maintenance') {
         window.location.href = '/maintenance';
       }
