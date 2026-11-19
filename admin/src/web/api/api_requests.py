@@ -1,3 +1,5 @@
+from math import ceil
+
 from flask import Blueprint, g, jsonify, request
 
 from src.core.excepciones.excepciones import ForbiddenError, ValidationError
@@ -81,7 +83,13 @@ def list_requests():
         sector, page=page, per_page=per_page, filters=filters
     )
     print(f"[API CONSOLE LOG] 200 OK: {{'message': 'Listado de pedidos obtenido con éxito.', 'status': 200}}")
-    return jsonify({'items': pedidos, 'total': total, 'page': page, 'per_page': per_page}), 200
+    return jsonify({
+        'items': pedidos,
+        'total': total,
+        'page': page,
+        'per_page': per_page,
+        'pages': max(1, ceil(total / per_page)),
+    }), 200
 
 
 @requests_api_bp.route('/<int:request_id>', methods=['DELETE'])

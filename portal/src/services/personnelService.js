@@ -68,5 +68,32 @@ export const personnelService = {
       registros_seleccionados: registrosMapeados
     });
     return response.data;
+  },
+
+  async getAllPersonnel(params = {}) {
+    const personnel = [];
+    let page = 1;
+    let pages = 1;
+
+    do {
+      const data = await this.getPersonnel({
+        ...params,
+        activo: true,
+        sort_by: 'dni',
+        page,
+        per_page: 25
+      });
+
+      personnel.push(...(data.personnel || []));
+      pages = data.pages || 1;
+      page += 1;
+    } while (page <= pages);
+
+    return personnel;
+  },
+
+  async getMetadata() {
+    const response = await api.get('/personnel/metadata');
+    return response.data;
   }
 };

@@ -190,57 +190,14 @@
           </div>
         </TransitionGroup>
 
-        <!-- PAGINACIÓN Y FOOTER -->
-        <footer class="bg-hospital-primary/70 py-3.5 px-5 border-t border-hospital-border flex flex-col sm:flex-row justify-between items-center gap-3">
-          <div class="flex items-center gap-2">
-            <label for="selectPerPage" class="text-xs text-hospital-subtle mb-0 font-medium">Mostrar:</label>
-            <select 
-              id="selectPerPage" 
-              class="bg-hospital-primary border border-hospital-border text-hospital-strong text-xs rounded-xl px-3 py-1.5 focus:outline-none focus:border-hospital-accent focus:ring-2 focus:ring-hospital-accent/20 hover:border-hospital-accent/50 transition-all cursor-pointer" 
-              v-model="personnelStore.perPage" 
-              @change="loadData"
-            >
-              <option value="5">5</option>
-              <option value="10">10</option>
-              <option value="15">15</option>
-              <option value="20">20</option>
-              <option value="25">25</option>
-            </select>
-            <span class="text-xs text-hospital-muted">registros</span>
-          </div>
-
-          <nav v-if="personnelStore.totalPages > 1" class="m-0">
-            <ul class="flex items-center gap-1.5 m-0 list-none">
-              <li>
-                <button 
-                  class="page-btn px-3 py-1.5 text-xs font-medium rounded-xl bg-hospital-primary border border-hospital-border text-hospital-strong hover:bg-hospital-border/60 disabled:opacity-40 cursor-pointer transition-all active:scale-95"
-                  :disabled="personnelStore.currentPage === 1"
-                  @click="changePage(personnelStore.currentPage - 1)"
-                >
-                  <i class="bi bi-chevron-left mr-1"></i> Anterior
-                </button>
-              </li>
-              <li v-for="page_num in personnelStore.totalPages" :key="page_num">
-                <button 
-                  class="page-btn px-3 py-1.5 text-xs font-bold rounded-xl border transition-all cursor-pointer active:scale-95"
-                  :class="page_num === personnelStore.currentPage ? 'page-active bg-hospital-accent text-hospital-on-accent border-hospital-accent shadow-sm' : 'bg-hospital-primary border-hospital-border text-hospital-strong hover:bg-hospital-border/60'"
-                  @click="changePage(page_num)"
-                >
-                  {{ page_num }}
-                </button>
-              </li>
-              <li>
-                <button 
-                  class="page-btn px-3 py-1.5 text-xs font-medium rounded-xl bg-hospital-primary border border-hospital-border text-hospital-strong hover:bg-hospital-border/60 disabled:opacity-40 cursor-pointer transition-all active:scale-95"
-                  :disabled="personnelStore.currentPage === personnelStore.totalPages"
-                  @click="changePage(personnelStore.currentPage + 1)"
-                >
-                  Siguiente <i class="bi bi-chevron-right ml-1"></i>
-                </button>
-              </li>
-            </ul>
-          </nav>
-        </footer>
+        <!-- PAGINACIÓN REUTILIZABLE -->
+        <PaginationComponent
+          :current-page="personnelStore.currentPage"
+          :total-pages="personnelStore.totalPages"
+          :per-page="personnelStore.perPage"
+          @page-change="changePage"
+          @per-page-change="handlePerPageChange"
+        />
 
       </section>
 
@@ -282,6 +239,7 @@ import PersonnelDetailModal from './PersonnelDetailModal.vue';
 import PersonnelFilters from './PersonnelFilters.vue';
 import ImportPersonnelModal from './ImportPersonnelModal.vue';
 import { useAvisos } from '../../stores/avisosStore';
+import PaginationComponent from '../../components/common/PaginationComponent.vue';
 
 const personnelStore = usePersonnelStore();
 const authStore = useAuthStore();
@@ -349,6 +307,12 @@ const debouncedFetch = () => {
 
 const changePage = (page) => {
   personnelStore.setPage(page);
+  loadData();
+};
+
+const handlePerPageChange = (newPerPage) => {
+  personnelStore.perPage = newPerPage;
+  personnelStore.currentPage = 1; // Volver a la primera página al cambiar el límite
   loadData();
 };
 
@@ -531,18 +495,6 @@ onMounted(() => {
 .card-fx { transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease; }
 .card-fx:active { transform: scale(0.98); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 12%, transparent); }
 
-/* Paginación */
-.page-btn i { display: inline-block; transition: transform 0.2s ease; }
-.page-btn:hover:not(:disabled) { transform: translateY(-2px); }
-.page-btn:hover:not(:disabled) .bi-chevron-left { transform: translateX(-3px); }
-.page-btn:hover:not(:disabled) .bi-chevron-right { transform: translateX(3px); }
-.page-active { animation: pagePop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1); }
-
-@keyframes pagePop {
-  0% { transform: scale(0.7); }
-  100% { transform: scale(1); }
-}
-
 /* Animaciones del fondo interactivo */
 @keyframes floatSlow {
   0%, 100% { transform: translate(0, 0) scale(1); }
@@ -557,10 +509,10 @@ onMounted(() => {
 
 /* Accesibilidad */
 @media (prefers-reduced-motion: reduce) {
-  .anim-rise, .row-enter-active, .card-enter-active, .page-active, .empty-row,
+  .anim-rise, .row-enter-active, .card-enter-active, .empty-row,
   .btn-fx:hover i, .icon-btn:hover i { animation: none !important; }
   .btn-fx, .icon-btn, .card-fx, .row-fx .name-cell { transition: none; }
-  .btn-fx:hover, .icon-btn:hover, .row-fx:hover .name-cell, .page-btn:hover:not(:disabled) { transform: none; }
+  .btn-fx:hover, .icon-btn:hover, .row-fx:hover .name-cell { transform: none; }
   .btn-shine::before { display: none; }
 }
 </style>
