@@ -2,17 +2,18 @@
   <Teleport to="body" :disabled="!kioskMode">
     <main
       class="registration-view min-h-screen text-hospital-text"
-      :class="kioskMode
-        ? 'fixed inset-0 z-[100] overflow-y-auto bg-hospital-primary'
-        : 'mx-auto w-full max-w-7xl p-4 md:p-6'"
+      :class="[
+        kioskMode
+          ? 'kiosk-mode fixed inset-0 z-[100] overflow-hidden bg-hospital-primary'
+          : 'mx-auto w-full max-w-7xl p-4 md:p-6'
+      ]"
       @pointerdown="restartInactivityTimer"
       @keydown="restartInactivityTimer"
     >
-      <div v-if="kioskMode" class="app-grid pointer-events-none absolute inset-0 z-0" aria-hidden="true"></div>
-      <div :class="kioskMode ? 'relative z-10 mx-auto flex min-h-full w-full max-w-7xl flex-col px-4 py-4 md:px-8 md:py-6' : ''">
-      <header class="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <RegisterDeliveriesKiosk :enabled="kioskMode">
+      <header class="kiosk-header anim-rise mb-5 flex flex-wrap items-center justify-between gap-3" style="--d: 0ms">
         <div class="flex items-center gap-3">
-          <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-hospital-accent text-2xl text-hospital-on-accent">
+          <div class="brand-mark flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-hospital-accent text-2xl text-hospital-on-accent">
             <i class="bi bi-cup-hot-fill" aria-hidden="true"></i>
           </div>
           <div>
@@ -23,8 +24,8 @@
 
         <div class="flex items-center gap-2">
           <div class="hidden text-right sm:block">
-            <p class="m-0 text-sm font-semibold text-hospital-strong">{{ currentDate }}</p>
-            <p class="m-0 text-xs text-hospital-muted">{{ currentTime }}</p>
+            <p class="m-0 text-xl font-semibold text-hospital-strong">{{ currentDate }}</p>
+            <p class="m-0 text-sm text-hospital-muted">{{ currentTime }}</p>
           </div>
           <span
             v-if="apiConnected === false"
@@ -36,32 +37,38 @@
           </span>
           <button
             type="button"
-            class="touch-target inline-flex items-center gap-2 rounded-xl border border-hospital-border bg-hospital-secondary px-3 text-sm font-semibold text-hospital-strong transition-colors hover:border-hospital-accent hover:bg-hospital-soft"
+            class="kiosk-toggle touch-target inline-flex items-center gap-2 rounded-xl border border-hospital-border bg-hospital-secondary px-3 text-sm font-semibold text-hospital-strong cursor-pointer"
             :aria-pressed="kioskMode"
             @click="toggleKioskMode"
           >
-            <i class="bi" :class="kioskMode ? 'bi-fullscreen-exit' : 'bi-fullscreen'" aria-hidden="true"></i>
-            <span>{{ kioskMode ? 'Salir del modo kiosco' : 'Habilitar modo kiosco' }}</span>
+            <i
+              class="kiosk-toggle-icon bi"
+              :class="kioskMode ? 'bi-fullscreen-exit' : 'bi-fullscreen'"
+              aria-hidden="true"
+            ></i>
+            <span :key="`kiosk-label-${kioskMode}`" class="kiosk-toggle-label">
+              {{ kioskMode ? 'Salir del modo kiosco' : 'Habilitar modo kiosco' }}
+            </span>
           </button>
           <button
             type="button"
-            class="touch-target inline-flex items-center justify-center rounded-xl border border-hospital-border bg-hospital-secondary px-4 text-hospital-strong hover:border-hospital-accent"
+            class="options-trigger touch-target inline-flex items-center justify-center rounded-xl border border-hospital-border bg-hospital-secondary px-4 text-hospital-strong hover:border-hospital-accent cursor-pointer"
             aria-label="Abrir opciones de turno"
             title="Opciones de turno"
             @click="toggleTools"
           >
-            <i class="bi bi-three-dots-vertical text-xl" aria-hidden="true"></i>
+            <i class="options-trigger-icon bi bi-three-dots-vertical text-xl" aria-hidden="true"></i>
           </button>
         </div>
       </header>
 
-      <div v-if="!canSearch" class="rounded-2xl border border-red-500/40 bg-red-950/30 p-5 text-red-200" role="alert">
+      <div v-if="!canSearch" class="anim-rise rounded-2xl border border-red-500/40 bg-red-950/30 p-5 text-red-200" style="--d: 80ms" role="alert">
         No tenés permiso para consultar comidas autorizadas.
       </div>
 
-      <div v-else class="grid flex-1 grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(320px,0.85fr)]">
-        <section class="space-y-5">
-          <section class="rounded-2xl border border-hospital-border bg-hospital-secondary p-4 shadow-xl md:p-6" aria-labelledby="meal-selector-title">
+      <div v-else class="kiosk-content grid flex-1 grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(320px,0.85fr)]">
+        <section class="kiosk-left-panel space-y-5">
+          <section class="meal-selector-panel anim-rise rounded-2xl border border-hospital-border bg-hospital-secondary p-4 shadow-xl md:p-6" style="--d: 80ms" aria-labelledby="meal-selector-title">
             <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 id="meal-selector-title" class="m-0 text-lg font-bold text-hospital-strong">Comida a entregar</h2>
@@ -78,7 +85,7 @@
                 v-for="mealType in mealTypes"
                 :key="mealType"
                 type="button"
-                class="touch-target rounded-xl border px-3 text-base font-semibold transition-colors"
+                class="touch-target rounded-xl border px-3 text-base font-semibold transition-colors cursor-pointer"
                 :class="selectedMealType === mealType
                   ? 'border-hospital-accent bg-hospital-accent text-hospital-on-accent'
                   : 'border-hospital-border bg-hospital-primary text-hospital-subtle hover:border-hospital-accent'"
@@ -90,7 +97,7 @@
             </div>
           </section>
 
-          <section class="rounded-2xl border border-hospital-border bg-hospital-secondary p-4 shadow-xl md:p-6" aria-labelledby="person-search-title">
+          <section class="search-panel anim-rise rounded-2xl border border-hospital-border bg-hospital-secondary p-4 shadow-xl md:p-6" style="--d: 160ms" aria-labelledby="person-search-title">
             <div class="mb-4">
               <h2 id="person-search-title" class="m-0 text-lg font-bold text-hospital-strong">Buscar persona</h2>
               <p class="m-0 text-sm text-hospital-muted">Buscá por DNI o por nombre y apellido.</p>
@@ -100,7 +107,7 @@
               <button
                 v-if="canSearchDni"
                 type="button"
-                class="touch-target rounded-xl border text-base font-semibold transition-colors"
+                class="touch-target rounded-xl border text-base font-semibold transition-colors cursor-pointer"
                 :class="searchMode === 'dni' ? 'border-hospital-accent bg-hospital-accent text-hospital-on-accent' : 'border-hospital-border bg-hospital-primary text-hospital-subtle hover:border-hospital-accent'"
                 :aria-pressed="searchMode === 'dni'"
                 @click="setSearchMode('dni')"
@@ -110,7 +117,7 @@
               <button
                 v-if="canSearchName"
                 type="button"
-                class="touch-target rounded-xl border text-base font-semibold transition-colors"
+                class="touch-target rounded-xl border text-base font-semibold transition-colors cursor-pointer"
                 :class="searchMode === 'name' ? 'border-hospital-accent bg-hospital-accent text-hospital-on-accent' : 'border-hospital-border bg-hospital-primary text-hospital-subtle hover:border-hospital-accent'"
                 :aria-pressed="searchMode === 'name'"
                 @click="setSearchMode('name')"
@@ -119,7 +126,7 @@
               </button>
             </div>
 
-            <form v-if="searchMode === 'dni'" class="space-y-3" @submit.prevent="searchByDni">
+            <div v-if="searchMode === 'dni'" class="space-y-3">
               <label for="person-dni" class="block text-sm font-semibold text-hospital-subtle">DNI (7 u 8 dígitos)</label>
               <input
                 id="person-dni"
@@ -135,13 +142,16 @@
                 @input="sanitizeDni"
               >
               <p v-if="kioskMode" id="dni-help" class="sr-only">Usá el teclado numérico en pantalla.</p>
+              <p v-if="dniInput.length > 0 && !isValidDni" class="m-0 text-sm text-hospital-muted" aria-live="polite">
+                Ingresá 7 u 8 dígitos para buscar.
+              </p>
 
               <div v-if="kioskMode" class="grid grid-cols-4 gap-2" aria-label="Teclado numérico">
                 <button
                   v-for="digit in keypadDigits"
                   :key="digit"
                   type="button"
-                  class="touch-target rounded-xl border border-hospital-border bg-hospital-primary text-xl font-bold text-hospital-strong hover:border-hospital-accent active:bg-hospital-soft"
+                  class="touch-target rounded-xl border border-hospital-border bg-hospital-primary text-xl font-bold text-hospital-strong hover:border-hospital-accent active:bg-hospital-soft cursor-pointer"
                   :aria-label="`Ingresar ${digit}`"
                   @click="appendDniDigit(digit)"
                 >
@@ -149,7 +159,7 @@
                 </button>
                 <button
                   type="button"
-                  class="touch-target rounded-xl border border-hospital-border bg-hospital-primary text-lg font-semibold text-hospital-subtle hover:border-hospital-accent"
+                  class="touch-target rounded-xl border border-hospital-border bg-hospital-primary text-lg font-semibold text-hospital-subtle hover:border-hospital-accent active:bg-hospital-soft cursor-pointer"
                   aria-label="Borrar último dígito"
                   @click="removeDniDigit"
                 >
@@ -157,23 +167,15 @@
                 </button>
                 <button
                   type="button"
-                  class="touch-target col-span-2 rounded-xl border border-hospital-border bg-hospital-primary text-base font-semibold text-hospital-subtle hover:border-hospital-accent"
+                  class="touch-target rounded-xl border border-hospital-border bg-hospital-primary text-base font-semibold text-hospital-subtle hover:border-hospital-accent active:bg-hospital-soft cursor-pointer"
                   @click="clearDni"
                 >
                   Limpiar
                 </button>
               </div>
-              <button
-                type="submit"
-                class="touch-target w-full rounded-xl bg-hospital-accent text-lg font-bold text-hospital-on-accent hover:bg-hospital-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
-                :disabled="searching || !isValidDni"
-              >
-                <i class="bi bi-search mr-2" aria-hidden="true"></i>
-                {{ searching ? 'Buscando…' : 'Buscar persona' }}
-              </button>
-            </form>
+            </div>
 
-            <form v-else class="space-y-3" @submit.prevent="searchByName">
+            <div v-else class="space-y-3">
               <label for="person-name" class="block text-sm font-semibold text-hospital-subtle">Nombre o apellido</label>
               <input
                 id="person-name"
@@ -183,30 +185,29 @@
                 placeholder="Ej.: María Solís"
                 class="touch-target w-full rounded-xl border border-hospital-border bg-hospital-primary px-4 text-lg text-hospital-strong placeholder:text-hospital-muted focus:border-hospital-accent focus:outline-none"
               >
-              <button
-                type="submit"
-                class="touch-target w-full rounded-xl bg-hospital-accent text-lg font-bold text-hospital-on-accent hover:bg-hospital-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
-                :disabled="searching || nameQuery.trim().length < 2"
-              >
-                <i class="bi bi-search mr-2" aria-hidden="true"></i>
-                {{ searching ? 'Buscando…' : 'Buscar personas' }}
-              </button>
-            </form>
+              <p v-if="nameQuery.trim().length > 0 && nameQuery.trim().length < 2" class="m-0 text-sm text-hospital-muted" aria-live="polite">
+                Escribí al menos 2 caracteres para buscar.
+              </p>
+            </div>
 
             <div v-if="searchError" class="mt-4 rounded-xl border border-red-500/40 bg-red-950/30 p-3 text-sm text-red-200" role="alert">
               {{ searchError }}
             </div>
           </section>
 
-          <section v-if="searchPerformed" class="space-y-3" aria-live="polite">
-            <div v-if="searchPeople.length === 0 && !searching" class="rounded-2xl border border-hospital-border bg-hospital-secondary p-5 text-center text-hospital-muted">
+          <section v-if="searchPerformed" class="results-panel space-y-3" aria-live="polite" :aria-busy="searching">
+            <p v-if="searching" class="m-0 rounded-2xl border border-hospital-border bg-hospital-secondary p-4 text-center text-hospital-muted" role="status">
+              Buscando…
+            </p>
+            <div v-if="searchPeople.length === 0 && !searching && !searchError" class="rounded-2xl border border-hospital-border bg-hospital-secondary p-5 text-center text-hospital-muted">
               No se encontraron personas o comidas autorizadas para hoy.
             </div>
 
             <article
-              v-for="person in searchPeople"
+              v-for="(person, index) in searchPeople"
               :key="person.dni"
-              class="rounded-2xl border border-hospital-border bg-hospital-secondary p-4 shadow-lg md:p-5"
+              class="anim-rise rounded-2xl border border-hospital-border bg-hospital-secondary p-4 shadow-lg md:p-5"
+              :style="{ '--d': `${Math.min(index, 6) * 50}ms` }"
             >
               <div class="mb-4 flex flex-wrap items-start justify-between gap-2 border-b border-hospital-border/70 pb-3">
                 <div>
@@ -225,18 +226,25 @@
                       {{ selectedMealType }} · Menú {{ mealFor(person, selectedMealType).tipo_menu }}
                     </p>
                     <p
-                      class="m-0 mt-1 flex items-center gap-2 text-base font-semibold"
-                      :class="mealFor(person, selectedMealType).entregada ? 'text-emerald-400' : 'text-amber-300'"
+                      class="meal-status m-0 mt-1 inline-flex w-fit items-center gap-2 rounded-full border px-3 py-1 text-base font-semibold shadow-sm"
+                      :class="mealFor(person, selectedMealType).entregada
+                        ? 'border-hospital-border bg-hospital-soft text-hospital-accent'
+                        : 'border-amber-700 bg-amber-950/80 text-amber-400 light:border-amber-300 light:bg-amber-100 light:text-amber-700'"
+                      role="status"
                     >
                       <i
                         class="bi"
-                        :class="mealFor(person, selectedMealType).entregada ? 'bi-check-circle-fill' : 'bi-hourglass-split'"
+                        :class="mealFor(person, selectedMealType).entregada ? 'bi-check2' : 'bi-hourglass-split'"
                         aria-hidden="true"
                       ></i>
-                      {{ mealFor(person, selectedMealType).entregada ? 'Entregada' : 'Autorizada pendiente' }}
+                      {{ mealFor(person, selectedMealType).entregada ? 'Entregada' : 'Pendiente' }}
                     </p>
                   </template>
-                  <p v-else class="m-0 flex items-center gap-2 text-base font-semibold text-red-300">
+                  <p
+                    v-else
+                    class="meal-status m-0 mt-1 inline-flex w-fit items-center gap-2 rounded-full border border-red-800 bg-red-950/80 px-3 py-1 text-base font-semibold text-red-400 shadow-sm light:border-red-300 light:bg-red-100 light:text-red-600"
+                    role="status"
+                  >
                     <i class="bi bi-x-circle-fill" aria-hidden="true"></i>
                     No autorizada para {{ selectedMealType }}
                   </p>
@@ -267,8 +275,8 @@
           </section>
         </section>
 
-        <aside class="space-y-5 lg:sticky lg:top-5">
-          <section class="rounded-2xl border border-hospital-border bg-hospital-secondary p-4 shadow-xl md:p-5" aria-labelledby="registration-title">
+        <aside class="kiosk-right-panel anim-rise space-y-5 lg:sticky lg:top-5" style="--d: 200ms">
+          <section class="registration-panel rounded-2xl border border-hospital-border bg-hospital-secondary p-4 shadow-xl md:p-5" aria-labelledby="registration-title">
             <div class="mb-4 flex items-center justify-between gap-3">
               <div>
                 <h2 id="registration-title" class="m-0 text-lg font-bold text-hospital-strong">Entrega en curso</h2>
@@ -279,15 +287,19 @@
               </span>
             </div>
 
-            <div v-if="registrationItems.length === 0" class="rounded-xl border border-dashed border-hospital-border p-5 text-center text-sm text-hospital-muted">
-              Buscá una persona y agregá una comida autorizada.
-            </div>
-
-            <ul v-else class="m-0 max-h-80 list-none space-y-2 overflow-y-auto p-0">
+            <TransitionGroup
+              tag="ul"
+              name="registration-item"
+              class="registration-list m-0 max-h-80 list-none space-y-2 overflow-y-auto p-0"
+              aria-live="polite"
+            >
+              <li v-if="registrationItems.length === 0" key="empty" class="rounded-xl border border-dashed border-hospital-border p-5 text-center text-sm text-hospital-muted">
+                Buscá una persona y agregá una comida autorizada.
+              </li>
               <li
                 v-for="item in registrationItems"
                 :key="mealKey(item.person_id, item.tipo_comida)"
-                class="flex items-center justify-between gap-3 rounded-xl border border-hospital-border bg-hospital-primary p-3"
+                class="anim-rise flex items-center justify-between gap-3 rounded-xl border border-hospital-border bg-hospital-primary p-3"
               >
                 <div class="min-w-0">
                   <p class="m-0 truncate font-semibold text-hospital-strong">{{ item.name }}</p>
@@ -296,19 +308,19 @@
                 </div>
                 <button
                   type="button"
-                  class="touch-target shrink-0 rounded-lg border border-hospital-border px-3 text-red-300 hover:border-red-400"
+                  class="remove-delivery-button touch-target shrink-0 rounded-lg border border-red-800 bg-red-950/30 px-3 text-red-400 light:border-red-300 light:bg-red-100 light:text-red-700 cursor-pointer"
                   :aria-label="`Quitar ${item.tipo_comida} de ${item.name}`"
                   @click="removeRegistrationItem(item)"
                 >
                   <i class="bi bi-trash3" aria-hidden="true"></i>
                 </button>
               </li>
-            </ul>
+            </TransitionGroup>
 
             <button
               v-if="registrationItems.length > 0"
               type="button"
-              class="touch-target mt-4 w-full rounded-xl bg-hospital-accent text-lg font-bold text-hospital-on-accent hover:bg-hospital-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
+              class="touch-target mt-4 w-full rounded-xl bg-hospital-accent text-lg font-bold text-hospital-on-accent hover:bg-hospital-accent-hover disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
               :disabled="!authStore.hasPermission('delivery_register')"
               @click="openConfirmation"
             >
@@ -320,60 +332,74 @@
             </p>
           </section>
 
-          <div v-if="feedback" class="rounded-2xl border p-4 text-base font-semibold" :class="feedback.type === 'success' ? 'border-emerald-500/40 bg-emerald-950/30 text-emerald-200' : 'border-red-500/40 bg-red-950/30 text-red-200'" role="status">
+          <div v-if="feedback" class="anim-rise rounded-2xl border p-4 text-base font-semibold" style="--d: 260ms" :class="feedback.type === 'success' ? 'border-emerald-500/40 bg-emerald-950/30 text-emerald-200' : 'border-red-500/40 bg-red-950/30 text-red-200'" role="status">
             <i class="bi mr-2" :class="feedback.type === 'success' ? 'bi-check-circle-fill' : 'bi-exclamation-triangle-fill'" aria-hidden="true"></i>
             {{ feedback.message }}
           </div>
         </aside>
       </div>
-    </div>
+      </RegisterDeliveriesKiosk>
 
-    <Teleport to="body">
-      <div v-if="toolsOpen" class="fixed inset-0 z-[120] flex items-center justify-center overflow-y-auto bg-black/70 p-3 sm:p-5" @click.self="closeTools">
-      <section class="max-h-[calc(100dvh-1.5rem)] w-full max-w-2xl overflow-y-auto rounded-2xl border border-hospital-border bg-hospital-secondary p-5 shadow-2xl sm:max-h-[calc(100dvh-2.5rem)] md:p-6" role="dialog" aria-modal="true" aria-labelledby="tools-title">
-        <div class="mb-4 flex items-center justify-between gap-3">
-          <div>
-            <h2 id="tools-title" class="m-0 text-xl font-bold text-hospital-strong">Opciones del turno</h2>
-            <p class="m-0 text-sm text-hospital-muted">Seleccioná lo que desees visualizar del turno de hoy</p>
-          </div>
-          <button type="button" class="touch-target w-9 h-9 rounded-xl bg-hospital-primary border border-hospital-border text-hospital-muted hover:text-hospital-strong hover:border-hospital-accent transition-all flex items-center justify-center cursor-pointer" aria-label="Cerrar opciones" @click="closeTools">
-            <i class="bi bi-x-lg"></i>
-          </button>
-        </div>
-
-        <div class="mb-4 grid grid-cols-2 gap-2">
+    <RegisterDeliveriesModal
+      :open="toolsOpen"
+      title="Opciones del turno"
+      description="Seleccioná lo que desees visualizar del turno de hoy"
+      icon="bi-grid-1x2-fill"
+      size="xl"
+      body-class="p-5 sm:p-7"
+      @close="closeTools"
+    >
+        <div class="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
           <button
             v-if="authStore.hasPermission('delivery_summary')"
             type="button"
-            class="touch-target rounded-xl border text-base font-semibold transition-colors cursor-pointer"
-            :class="activeTool === 'summary' ? 'border-hospital-accent bg-hospital-accent text-hospital-on-accent' : 'border-hospital-border bg-hospital-primary text-hospital-subtle hover:border-hospital-accent'"
+            class="tool-option touch-target flex items-center gap-3 rounded-2xl border p-3 text-left cursor-pointer"
+            :class="activeTool === 'summary' ? 'border-hospital-accent bg-hospital-soft text-hospital-strong' : 'border-hospital-border bg-hospital-primary text-hospital-subtle'"
+            :aria-pressed="activeTool === 'summary'"
             @click="openSummary"
           >
-            Resumen del día
+            <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-hospital-soft text-xl text-hospital-accent">
+              <i class="bi bi-bar-chart-line-fill" aria-hidden="true"></i>
+            </span>
+            <span class="min-w-0 flex-1">
+              <span class="block font-bold text-hospital-strong">Resumen del día</span>
+              <span class="block text-xs text-hospital-muted">Autorizadas y entregadas</span>
+            </span>
+            <i v-if="activeTool === 'summary'" class="text-hospital-accent" aria-hidden="true"></i>
           </button>
           <button
             v-if="authStore.hasPermission('delivery_index')"
             type="button"
-            class="touch-target rounded-xl border text-base font-semibold transition-colors cursor-pointer"
-            :class="activeTool === 'recent' ? 'border-hospital-accent bg-hospital-accent text-hospital-on-accent' : 'border-hospital-border bg-hospital-primary text-hospital-subtle hover:border-hospital-accent'"
+            class="tool-option touch-target flex items-center gap-3 rounded-2xl border p-3 text-left cursor-pointer"
+            :class="activeTool === 'recent' ? 'border-hospital-accent bg-hospital-soft text-hospital-strong' : 'border-hospital-border bg-hospital-primary text-hospital-subtle'"
+            :aria-pressed="activeTool === 'recent'"
             @click="openRecentDeliveries"
           >
-            Entregas recientes
+            <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-hospital-soft text-xl text-hospital-accent">
+              <i class="bi bi-clock-history" aria-hidden="true"></i>
+            </span>
+            <span class="min-w-0 flex-1">
+              <span class="block font-bold text-hospital-strong">Entregas recientes</span>
+              <span class="block text-xs text-hospital-muted">Registradas durante el día</span>
+            </span>
+            <i v-if="activeTool === 'recent'" class="text-hospital-accent" aria-hidden="true"></i>
           </button>
         </div>
 
-        <div v-if="activeTool === 'summary'">
+        <div v-if="activeTool === 'summary'" class="tools-content anim-rise" style="--d: 0ms">
           <p v-if="toolsLoading" class="py-6 text-center text-hospital-muted" role="status">Cargando resumen…</p>
-          <p v-else-if="toolsError" class="rounded-xl bg-red-950/30 p-3 text-red-200" role="alert">{{ toolsError }}</p>
+          <p v-else-if="toolsError" class="rounded-xl border border-red-500/40 bg-red-950/30 p-3 text-red-200" role="alert">{{ toolsError }}</p>
           <template v-else>
             <div class="mb-4 grid grid-cols-2 gap-3">
-              <div class="rounded-xl border border-hospital-border bg-hospital-primary p-4">
+              <div class="tools-stat rounded-2xl border border-hospital-border bg-hospital-primary p-4">
+                <i class="bi bi-shield-check text-hospital-accent" aria-hidden="true"></i>
                 <p class="m-0 text-sm text-hospital-muted">Autorizadas hoy</p>
                 <p class="m-0 text-3xl font-bold text-hospital-accent">{{ summaryTotals.authorized }}</p>
               </div>
-              <div class="rounded-xl border border-hospital-border bg-hospital-primary p-4">
+              <div class="tools-stat rounded-2xl border border-hospital-border bg-hospital-primary p-4">
+                <i class="bi bi-check2-circle text-emerald-400" aria-hidden="true"></i>
                 <p class="m-0 text-sm text-hospital-muted">Entregadas hoy</p>
-                <p class="m-0 text-3xl font-bold text-hospital-accent">{{ summaryTotals.delivered }}</p>
+                <p class="m-0 text-3xl font-bold text-emerald-400">{{ summaryTotals.delivered }}</p>
               </div>
             </div>
             <div class="space-y-2">
@@ -391,11 +417,11 @@
           </template>
         </div>
 
-        <div v-if="activeTool === 'recent'">
+        <div v-if="activeTool === 'recent'" class="tools-content anim-rise" style="--d: 0ms">
           <p v-if="toolsLoading" class="py-6 text-center text-hospital-muted" role="status">Cargando entregas…</p>
-          <p v-else-if="toolsError" class="rounded-xl bg-red-950/30 p-3 text-red-200" role="alert">{{ toolsError }}</p>
+          <p v-else-if="toolsError" class="rounded-xl border border-red-500/40 bg-red-950/30 p-3 text-red-200" role="alert">{{ toolsError }}</p>
           <ul v-else-if="recentDeliveries.length" class="m-0 list-none space-y-2 p-0">
-            <li v-for="delivery in recentDeliveries" :key="delivery.entrega_id" class="flex items-center justify-between gap-3 rounded-xl border border-hospital-border bg-hospital-primary p-3">
+            <li v-for="delivery in recentDeliveries" :key="delivery.entrega_id" class="flex items-center justify-between gap-3 rounded-2xl border border-hospital-border bg-hospital-primary p-3">
               <div>
                 <p class="m-0 font-semibold text-hospital-strong">{{ delivery.tipo_comida || 'Comida' }} · Entrega #{{ delivery.entrega_id }}</p>
                 <p class="m-0 text-sm text-hospital-muted">Responsable DNI: {{ delivery.responsable_dni || '—' }}</p>
@@ -407,22 +433,26 @@
             Todavía no hay entregas registradas hoy.
           </p>
         </div>
-        <div class="mt-5 flex flex-wrap justify-between gap-2 border-t border-hospital-border pt-4">
-          <button type="button" class="touch-target ml-auto rounded-xl border border-red-500/50 px-4 font-semibold text-red-300 hover:bg-red-950/30 cursor-pointer" @click="authStore.logout()">
+        <template #footer>
+          <button type="button" class="tool-option touch-target rounded-xl border border-red-500/40 bg-red-950/20 px-4 font-semibold text-red-300 light:text-red-700 hover:border-red-400 hover:bg-red-950/40 cursor-pointer" @click="authStore.logout()">
             <i class="bi bi-box-arrow-right mr-2" aria-hidden="true"></i>Cerrar sesión
           </button>
-        </div>
-      </section>
-      </div>
-    </Teleport>
+        </template>
+    </RegisterDeliveriesModal>
 
-    <Teleport to="body">
-      <div v-if="confirmationOpen" class="fixed inset-0 z-[130] flex items-center justify-center overflow-y-auto bg-black/75 p-3 sm:p-5" @click.self="closeConfirmation">
-      <section class="max-h-[calc(100dvh-1.5rem)] w-full max-w-xl overflow-y-auto rounded-2xl border border-hospital-border bg-hospital-secondary p-5 shadow-2xl sm:max-h-[calc(100dvh-2.5rem)] md:p-6" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
-        <h2 id="confirm-title" class="m-0 text-xl font-bold text-hospital-strong">Confirmar entrega</h2>
-        <p class="mb-4 mt-1 text-sm text-hospital-muted">Revisá las personas, comidas y menú antes de registrar.</p>
-
-        <ul class="mb-5 m-0 list-none space-y-2 p-0">
+    <RegisterDeliveriesModal
+      :open="confirmationOpen"
+      title="Confirmar entrega"
+      description="Revisá las personas, comidas y menú antes de registrar."
+      icon="bi-clipboard-check-fill"
+      size="lg"
+      :z-index="130"
+      :busy="registering"
+      :close-disabled="registering"
+      body-class="p-4 sm:p-5 md:p-6"
+      @close="closeConfirmation"
+    >
+        <ul class="confirmation-items mb-5 m-0 max-h-48 list-none space-y-2 overflow-y-auto p-0 sm:max-h-56">
           <li v-for="item in registrationItems" :key="mealKey(item.person_id, item.tipo_comida)" class="rounded-xl border border-hospital-border bg-hospital-primary p-3">
             <p class="m-0 font-semibold text-hospital-strong">{{ item.name }} · DNI {{ item.person_id }}</p>
             <p class="m-0 text-sm text-hospital-subtle">{{ item.tipo_comida }} · Menú {{ item.tipo_menu }}</p>
@@ -482,23 +512,21 @@
           {{ confirmationError }}
         </p>
 
-        <div class="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <button type="button" class="touch-target rounded-xl border border-hospital-border px-5 font-semibold text-hospital-subtle" :disabled="registering" @click="closeConfirmation">
+        <template #footer>
+          <button type="button" class="confirmation-button touch-target w-full rounded-xl border border-hospital-border bg-hospital-primary px-5 font-semibold text-hospital-subtle sm:w-auto" :disabled="registering" @click="closeConfirmation">
             Volver
           </button>
           <button
             type="button"
-            class="touch-target rounded-xl bg-hospital-accent px-5 font-bold text-hospital-on-accent hover:bg-hospital-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
+            class="confirmation-button touch-target w-full rounded-xl bg-hospital-accent px-5 font-bold text-hospital-on-accent sm:w-auto"
             :disabled="registering || !authStore.hasPermission('delivery_register')"
             @click="confirmRegistration"
           >
             <i class="bi bi-check2-circle mr-2" aria-hidden="true"></i>
             {{ registering ? 'Registrando…' : 'Confirmar entrega' }}
           </button>
-        </div>
-      </section>
-      </div>
-    </Teleport>
+        </template>
+    </RegisterDeliveriesModal>
     </main>
   </Teleport>
 </template>
@@ -506,7 +534,10 @@
 <script setup>
 import { computed, onMounted, onUnmounted, reactive, ref } from 'vue';
 import { deliveryService } from '../../services/deliveryService';
-import { authorizedMealsService } from '../../services/authorizedMealsService';
+import RegisterDeliveriesKiosk from './RegisterDeliveriesKiosk.vue';
+import RegisterDeliveriesModal from './RegisterDeliveriesModal.vue';
+import { useDeliveryPersonSearch } from '../../composables/useDeliveryPersonSearch';
+import { useDeliveryTurnTools } from '../../composables/useDeliveryTurnTools';
 import { useAuthStore } from '../../stores/authStore';
 import { useConfigStore } from '../../stores/configStore';
 
@@ -515,17 +546,6 @@ const mealTypes = ['Desayuno', 'Almuerzo', 'Merienda', 'Cena'];
 const keypadDigits = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
 const kioskMode = ref(false);
 const now = ref(new Date());
-const canSearchDni = computed(() => authStore.hasPermission('authmeals_index_detail'));
-const canSearchName = computed(() => authStore.hasPermission('authmeals_index'));
-const searchMode = ref(canSearchDni.value ? 'dni' : 'name');
-const dniInput = ref('');
-const nameQuery = ref('');
-const searching = ref(false);
-const searchPerformed = ref(false);
-const searchError = ref('');
-const searchPeople = ref([]);
-const hasMoreNameResults = ref(false);
-const nextNamePage = ref(2);
 const selectedMealType = ref(suggestedMealForHour(now.value.getHours(), now.value.getMinutes()));
 const mealSelectionManual = ref(false);
 const registrationItems = ref([]);
@@ -538,18 +558,55 @@ const registering = ref(false);
 const responsibleMode = ref('included');
 const responsiblePersonId = ref('');
 const thirdParty = reactive({ dni: '', nombre: '', apellido: '' });
-const toolsOpen = ref(false);
-const activeTool = ref('');
-const toolsLoading = ref(false);
-const toolsError = ref('');
-const daySummary = ref([]);
-const recentDeliveries = ref([]);
+const {
+  canSearchDni,
+  canSearchName,
+  searchMode,
+  dniInput,
+  nameQuery,
+  searching,
+  searchPerformed,
+  searchError,
+  searchPeople,
+  hasMoreNameResults,
+  isValidDni,
+  clearSearch,
+  setSearchMode,
+  clearDni,
+  sanitizeDni,
+  appendDniDigit,
+  removeDniDigit,
+  loadMoreNameResults,
+  mealFor
+} = useDeliveryPersonSearch({
+  authStore,
+  todayAsISODate,
+  onApiConnected: markApiConnected,
+  onRequestError: handleRequestError
+});
+const {
+  toolsOpen,
+  activeTool,
+  toolsLoading,
+  toolsError,
+  daySummary,
+  recentDeliveries,
+  summaryTotals,
+  toggleTools,
+  closeTools,
+  openSummary,
+  openRecentDeliveries
+} = useDeliveryTurnTools({
+  authStore,
+  todayAsISODate,
+  onApiConnected: markApiConnected,
+  onRequestError: handleRequestError
+});
 const inactivityTimeout = 60_000;
 let inactivityTimer;
 let returnToSearchTimer;
 let clockTimer;
 
-const isValidDni = computed(() => /^[0-9]{7,8}$/.test(dniInput.value));
 const currentDate = computed(() => now.value.toLocaleDateString('es-AR', {
   weekday: 'long',
   day: '2-digit',
@@ -570,12 +627,7 @@ const registrationPeople = computed(() => {
   }
   return [...people.values()];
 });
-const summaryTotals = computed(() => daySummary.value.reduce((totals, row) => ({
-  authorized: totals.authorized + Number(row.total_autorizados || 0),
-  delivered: totals.delivered + Number(row.total_entregados || 0)
-}), { authorized: 0, delivered: 0 }));
 
-// Meal schedules come from /api/configuration; if "hasta" < "desde", the meal crosses midnight
 function suggestedMealForHour(hour, minute = 0) {
   const toMinutes = (hhmm) => {
     const [h, m] = hhmm.split(':').map(Number);
@@ -594,14 +646,12 @@ function suggestedMealForHour(hour, minute = 0) {
       ? minutes >= from && minutes < to
       : minutes >= from || minutes < to;
     if (inProgress) return meal;
-    // Minutes until this meal starts, wrapping past midnight
     const wait = (from - minutes + 24 * 60) % (24 * 60);
     if (wait < nextWait) {
       nextMeal = meal;
       nextWait = wait;
     }
   }
-  // The time falls in a gap between meals: suggest the next one to start
   return nextMeal;
 }
 
@@ -622,12 +672,7 @@ function resetToSearch() {
   confirmationOpen.value = false;
   confirmationError.value = '';
   registrationItems.value = [];
-  searchPeople.value = [];
-  searchPerformed.value = false;
-  searchError.value = '';
-  dniInput.value = '';
-  nameQuery.value = '';
-  searchMode.value = 'dni';
+  clearSearch(true);
   selectedMealType.value = suggestedMealForHour(now.value.getHours(), now.value.getMinutes());
   mealSelectionManual.value = false;
   feedback.value = null;
@@ -637,36 +682,9 @@ function resetToSearch() {
   restartInactivityTimer();
 }
 
-function setSearchMode(mode) {
-  if ((mode === 'dni' && !canSearchDni.value) || (mode === 'name' && !canSearchName.value)) return;
-  searchMode.value = mode;
-  searchError.value = '';
-  searchPeople.value = [];
-  searchPerformed.value = false;
-  dniInput.value = '';
-  nameQuery.value = '';
-}
-
 function selectMealType(mealType) {
   selectedMealType.value = mealType;
   mealSelectionManual.value = true;
-}
-
-function appendDniDigit(digit) {
-  if (dniInput.value.length < 8) dniInput.value += digit;
-}
-
-function removeDniDigit() {
-  dniInput.value = dniInput.value.slice(0, -1);
-}
-
-function clearDni() {
-  dniInput.value = '';
-  searchError.value = '';
-}
-
-function sanitizeDni(event) {
-  dniInput.value = event.target.value.replace(/[^0-9]/g, '').slice(0, 8);
 }
 
 function markApiConnected() {
@@ -677,112 +695,6 @@ function handleRequestError(error, fallback) {
   if (!error.response) apiConnected.value = false;
   else apiConnected.value = true;
   return error.response?.data?.error || fallback;
-}
-
-function normalizePersonMeals(person, meals) {
-  return {
-    dni: person.dni,
-    name: person.nombre_completo || person.nombre_apellido || `DNI ${person.dni}`,
-    meals: meals.map(meal => ({
-      ...meal,
-      tipo_menu: meal.tipo_menu || '—',
-      entregada: Boolean(meal.entregada)
-    }))
-  };
-}
-
-async function searchByDni() {
-  if (!authStore.hasPermission('authmeals_index_detail')) {
-    searchError.value = 'No tenés permiso para consultar comidas autorizadas por persona.';
-    return;
-  }
-  if (!isValidDni.value) {
-    searchError.value = 'Ingresá un DNI válido de 7 u 8 dígitos.';
-    return;
-  }
-
-  searching.value = true;
-  searchError.value = '';
-  searchPeople.value = [];
-  searchPerformed.value = true;
-  try {
-    const result = await authorizedMealsService.getByPerson(dniInput.value, { fecha: todayAsISODate() });
-    markApiConnected();
-    searchPeople.value = [normalizePersonMeals(result.persona, result.comidas || [])];
-  } catch (error) {
-    searchError.value = handleRequestError(error, 'No se pudieron consultar las comidas autorizadas.');
-  } finally {
-    searching.value = false;
-  }
-}
-
-async function fetchNameResults(page, append) {
-  if (!authStore.hasPermission('authmeals_index')) {
-    searchError.value = 'No tenés permiso para buscar comidas autorizadas por nombre.';
-    return;
-  }
-
-  searching.value = true;
-  searchError.value = '';
-  if (!append) {
-    searchPeople.value = [];
-    searchPerformed.value = true;
-  }
-
-  try {
-    const result = await authorizedMealsService.getAuthorizedMeals({
-      fecha: todayAsISODate(),
-      nombre_apellido: nameQuery.value.trim(),
-      page,
-      per_page: 50
-    });
-    markApiConnected();
-    const pagePeople = new Map();
-    for (const meal of result.comidas || []) {
-      const person = pagePeople.get(meal.dni) || {
-        dni: meal.dni,
-        nombre_completo: meal.nombre_apellido,
-        meals: []
-      };
-      person.meals.push(meal);
-      pagePeople.set(meal.dni, person);
-    }
-    const people = [...pagePeople.values()].map(person => normalizePersonMeals(person, person.meals));
-    if (append) {
-      const existing = new Map(searchPeople.value.map(person => [person.dni, person]));
-      for (const person of people) {
-        const current = existing.get(person.dni);
-        if (current) current.meals.push(...person.meals);
-        else existing.set(person.dni, person);
-      }
-      searchPeople.value = [...existing.values()];
-    } else {
-      searchPeople.value = people;
-    }
-    hasMoreNameResults.value = result.pagination?.current_page < result.pagination?.pages;
-    nextNamePage.value = page + 1;
-  } catch (error) {
-    searchError.value = handleRequestError(error, 'No se pudieron buscar personas por nombre.');
-  } finally {
-    searching.value = false;
-  }
-}
-
-function searchByName() {
-  if (nameQuery.value.trim().length < 2) {
-    searchError.value = 'Ingresá al menos dos caracteres para buscar por nombre.';
-    return;
-  }
-  hasMoreNameResults.value = false;
-  fetchNameResults(1, false);
-}
-
-function loadMoreNameResults() {
-  fetchNameResults(nextNamePage.value, true);
-}
-
-function mealFor(person, mealType) {
-  return person.meals.find(meal => meal.tipo_comida === mealType) || null;
 }
 
 function mealKey(dni, mealType) {
@@ -886,10 +798,7 @@ async function confirmRegistration() {
     markApiConnected();
     confirmationOpen.value = false;
     registrationItems.value = [];
-    searchPeople.value = [];
-    searchPerformed.value = false;
-    dniInput.value = '';
-    nameQuery.value = '';
+    clearSearch();
     feedback.value = {
       type: 'success',
       message: result.message || 'Entrega registrada correctamente.'
@@ -900,60 +809,6 @@ async function confirmRegistration() {
     confirmationError.value = handleRequestError(error, 'No se pudo registrar la entrega.');
   } finally {
     registering.value = false;
-  }
-}
-
-function toggleTools() {
-  toolsOpen.value = !toolsOpen.value;
-  if (!toolsOpen.value) {
-    activeTool.value = '';
-    return;
-  }
-  activeTool.value = '';
-  toolsError.value = '';
-}
-
-function closeTools() {
-  toolsOpen.value = false;
-  activeTool.value = '';
-  toolsError.value = '';
-}
-
-async function openSummary() {
-  if (!authStore.hasPermission('delivery_summary')) return;
-  activeTool.value = 'summary';
-  toolsLoading.value = true;
-  toolsError.value = '';
-  try {
-    const result = await deliveryService.summary({ fecha: todayAsISODate() });
-    daySummary.value = result.summary || [];
-    markApiConnected();
-  } catch (error) {
-    toolsError.value = handleRequestError(error, 'No se pudo cargar el resumen de hoy.');
-  } finally {
-    toolsLoading.value = false;
-  }
-}
-
-async function openRecentDeliveries() {
-  if (!authStore.hasPermission('delivery_index')) return;
-  activeTool.value = 'recent';
-  toolsLoading.value = true;
-  toolsError.value = '';
-  try {
-    const today = todayAsISODate();
-    const result = await deliveryService.getDeliveries({
-      page: 1,
-      per_page: 8,
-      fecha_desde: today,
-      fecha_hasta: today
-    });
-    recentDeliveries.value = result.deliveries || [];
-    markApiConnected();
-  } catch (error) {
-    toolsError.value = handleRequestError(error, 'No se pudieron cargar las entregas recientes.');
-  } finally {
-    toolsLoading.value = false;
   }
 }
 
@@ -994,13 +849,88 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
+.anim-rise {
+  animation: rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: var(--d, 0ms);
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.registration-item-leave-active {
+  animation: registration-item-leave 0.22s ease-in forwards;
+}
+
+.registration-item-move {
+  transition: transform 0.3s ease;
+}
+
+@keyframes registration-item-leave {
+  to { opacity: 0; transform: translateY(-8px) scale(0.98); }
+}
+
+.remove-delivery-button {
+  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.remove-delivery-button i {
+  display: inline-block;
+  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.remove-delivery-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.options-trigger-icon {
+  display: inline-block;
+  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.options-trigger:hover .options-trigger-icon,
+.options-trigger:focus-visible .options-trigger-icon {
+  transform: rotate(90deg) scale(1.12);
+}
+
+button.touch-target {
+  cursor: pointer;
+}
+
 .touch-target {
   min-height: 3rem;
+  min-width: 3rem;
 }
 
 @media (min-width: 640px) {
   .touch-target {
     min-height: 3.25rem;
+  }
+}
+
+@media (hover: hover) {
+  .remove-delivery-button:hover {
+    transform: translateY(-2px) scale(1.05);
+    box-shadow: 0 6px 16px color-mix(in srgb, #ef4444 24%, transparent);
+  }
+
+  .remove-delivery-button:hover i {
+    transform: rotate(-8deg) scale(1.12);
+  }
+}
+
+.remove-delivery-button:active {
+  transform: scale(0.96);
+}
+
+@media (max-width: 767px), (max-height: 699px) {
+  .kiosk-mode {
+    height: 100dvh;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    overflow-y: auto;
   }
 }
 
@@ -1010,6 +940,18 @@ onUnmounted(() => {
   *::after {
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
+  }
+
+  .anim-rise {
+    animation: none !important;
+  }
+
+  .options-trigger:hover .options-trigger-icon,
+  .options-trigger:active .options-trigger-icon,
+  .remove-delivery-button:hover,
+  .remove-delivery-button:active,
+  .remove-delivery-button:hover i {
+    transform: none;
   }
 }
 </style>
