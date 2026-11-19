@@ -64,7 +64,7 @@
                 <button
                   v-if="authStore.hasPermission('delivery_index_detail')"
                   type="button"
-                  class="delivery-detail-button icon-btn icon-btn-edit p-2 text-hospital-accent bg-hospital-primary border border-hospital-border hover:bg-hospital-accent/10 hover:border-hospital-accent/50 rounded-xl transition-[transform,background-color,border-color,box-shadow] duration-[250ms] [transition-timing-function:cubic-bezier(0.34,1.56,0.64,1)] hover:-translate-y-0.5 hover:scale-[1.08] active:translate-y-0 active:scale-[0.88] shadow-sm cursor-pointer inline-flex items-center justify-center"
+                  class="delivery-detail-button icon-btn icon-btn-edit p-2 text-hospital-accent bg-hospital-primary border border-hospital-border hover:bg-hospital-accent/10 hover:border-hospital-accent/50 rounded-xl shadow-sm cursor-pointer inline-flex items-center justify-center"
                   @click="openDeliveryDetail(delivery.entrega_id)"
                   :aria-label="`Ver detalle de la entrega ${delivery.entrega_id}`"
                 >
@@ -95,7 +95,7 @@
             <button
               v-if="authStore.hasPermission('delivery_index_detail')"
               type="button"
-              class="delivery-detail-button icon-btn icon-btn-edit p-2 text-hospital-accent bg-hospital-primary border border-hospital-border hover:bg-hospital-accent/10 hover:border-hospital-accent/50 rounded-xl transition-[transform,background-color,border-color,box-shadow] duration-[250ms] [transition-timing-function:cubic-bezier(0.34,1.56,0.64,1)] hover:-translate-y-0.5 hover:scale-[1.08] active:translate-y-0 active:scale-[0.88] shadow-sm cursor-pointer shrink-0"
+              class="delivery-detail-button icon-btn icon-btn-edit p-2 text-hospital-accent bg-hospital-primary border border-hospital-border hover:bg-hospital-accent/10 hover:border-hospital-accent/50 rounded-xl shadow-sm cursor-pointer shrink-0"
               @click="openDeliveryDetail(delivery.entrega_id)"
               :aria-label="`Ver detalle de la entrega ${delivery.entrega_id}`"
             >
@@ -219,8 +219,20 @@ onMounted(loadDeliveries);
 </script>
 
 <style scoped>
+.delivery-detail-button {
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s, border-color 0.2s, box-shadow 0.2s;
+}
+
+.delivery-detail-button:hover:not(:disabled) {
+  transform: translateY(-2px) scale(1.08);
+}
+
+.delivery-detail-button:active:not(:disabled) {
+  transform: scale(0.88);
+}
+
 .delivery-detail-button:hover i {
-  animation: eyeBlink 0.6s ease;
+  animation: eyeBlink 0.8s ease;
 }
 
 .delivery-detail-button i {
