@@ -77,7 +77,10 @@ class RequestService:
             consulta = consulta.where(Pedido.estado == estado)
 
         #7. Ordeno por fecha de creación descendente.
-        consulta = consulta.order_by(Pedido.fechaCreacion.desc())
+        consulta = consulta.order_by(
+            Pedido.fechaCreacion.desc(),
+            Pedido.pedido_id.desc(),
+        )
         
         #8. Cuento el total para el paginado, antes del limit, así se sabe cuántas páginas hay.
         total = db.session.scalar(select(func.count()).select_from(consulta.subquery()))

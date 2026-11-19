@@ -146,7 +146,7 @@ Lo que cambia respecto de la Etapa 1. Aclaramos qué decidimos nosotros.
   - Solo se crean pedidos para sectores activos; si el sector está inactivo se responde 400.
   - Se verifica el corte del día anterior con la hora configurada y el reloj del servidor. Si alguna fecha seleccionada venció, no se registra ningún día de la carga. Las fechas excluidas no se comprueban.
   - Un residente no puede tener la misma comida y fecha asignada en otro sector o en los almuerzos generados.
-  - Las cargas diarias, semanales y mensuales crean un pedido por cada día del rango, salvo las exclusiones. Sin `hasta`, se crea para un solo día.
+  - Todas las periodicidades generan un pedido por cada día comprendido entre `desde` y `hasta`, salvo las fechas excluidas. Sin `hasta`, se crea para un solo día.
   - Las primeras personas de cada comida, hasta llenar el cupo, quedan como Regular y el resto como Excepción.
   - Si alguna fecha seleccionada ya tiene pedido, no se guarda ninguna fecha de la carga (decisión nuestra).
 - **Errores:** 400 por datos inválidos o fechas pasadas/fuera de corte (los errores de fecha incluyen `detalle.fechas`); 404 si el sector no existe; 409 si ya hay pedidos, con `detalle.fechas` que incluye `fecha` y `request_id`, o si un residente ya tiene esa comida asignada, indicando persona, fecha, comida y sector.

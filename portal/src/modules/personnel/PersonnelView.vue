@@ -239,7 +239,6 @@ import PersonnelDetailModal from './PersonnelDetailModal.vue';
 import PersonnelFilters from './PersonnelFilters.vue';
 import ImportPersonnelModal from './ImportPersonnelModal.vue';
 import { useAvisos } from '../../stores/avisosStore';
-import ConfirmationModal from './ConfirmationModal.vue';
 import PaginationComponent from '../../components/common/PaginationComponent.vue';
 
 const personnelStore = usePersonnelStore();
