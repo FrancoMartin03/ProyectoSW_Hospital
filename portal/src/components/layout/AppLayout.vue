@@ -40,7 +40,7 @@
         <hr class="hidden md:block border-hospital-border opacity-40 my-2 w-full shrink-0">
 
         <!-- ENLACES DE NAVEGACIÓN -->
-        <nav class="flex flex-row md:flex-col w-full items-center md:items-stretch gap-1.5 md:space-y-1 md:overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] md:pr-1">
+        <nav class="desktop-nav flex flex-row md:flex-col w-full items-center md:items-stretch gap-1.5 md:space-y-1.5 md:overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] md:pr-1">
           
           <!-- Inicio (Todos los roles ) -->
           <router-link 
@@ -51,7 +51,7 @@
             :title="isSidebarCollapsed ? 'Inicio' : ''"
           >
             <i class="bi bi-house-door text-xl transition-all duration-300" :class="isSidebarCollapsed ? 'md:text-2xl' : 'md:text-xl md:mr-3.5'"></i> 
-            <span class="text-[10px] md:text-sm md:font-medium mt-1 md:mt-0" :class="{ 'md:hidden': isSidebarCollapsed }">Inicio</span>
+            <span class="nav-label text-[10px] md:text-sm md:font-medium mt-1 md:mt-0" :class="{ 'md:hidden': isSidebarCollapsed }">Inicio</span>
           </router-link>
 
           <!-- Autorizaciones (Solo Servicio de Alimentación) -->
@@ -64,7 +64,7 @@
             :title="isSidebarCollapsed ? 'Autorizaciones' : ''"
           >
             <i class="bi bi-check2-square text-xl transition-all duration-300" :class="isSidebarCollapsed ? 'md:text-2xl' : 'md:text-xl md:mr-3.5'"></i> 
-            <span class="text-[10px] md:text-sm md:font-medium mt-1 md:mt-0" :class="{ 'md:hidden': isSidebarCollapsed }">Autorizaciones</span>
+            <span class="nav-label text-[10px] md:text-sm md:font-medium mt-1 md:mt-0" :class="{ 'md:hidden': isSidebarCollapsed }">Autorizaciones</span>
           </router-link>
 
           <!-- Almuerzos de residentes (Solo Servicio de Alimentación)-->
@@ -77,7 +77,7 @@
             :title="isSidebarCollapsed ? 'Residentes' : ''"
           >
             <i class="bi bi-calendar-plus text-xl transition-all duration-300" :class="isSidebarCollapsed ? 'md:text-2xl' : 'md:text-xl md:mr-3.5'"></i>
-            <span class="text-[10px] md:text-sm md:font-medium mt-1 md:mt-0" :class="{ 'md:hidden': isSidebarCollapsed }">Residentes</span>
+            <span class="nav-label text-[10px] md:text-sm md:font-medium mt-1 md:mt-0" :class="{ 'md:hidden': isSidebarCollapsed }">Residentes</span>
           </router-link>
 
           <!-- Sectores (Servicio de Alimentación y Sector Comedor) -->
@@ -90,7 +90,7 @@
             :title="isSidebarCollapsed ? 'Sectores' : ''"
           >
             <i class="bi bi-building text-xl transition-all duration-300" :class="isSidebarCollapsed ? 'md:text-2xl' : 'md:text-xl md:mr-3.5'"></i> 
-            <span class="text-[10px] md:text-sm md:font-medium mt-1 md:mt-0" :class="{ 'md:hidden': isSidebarCollapsed }">Sectores</span>
+            <span class="nav-label text-[10px] md:text-sm md:font-medium mt-1 md:mt-0" :class="{ 'md:hidden': isSidebarCollapsed }">Sectores</span>
           </router-link>
 
           <!-- Cupos (Servicio de Alimentación, Jefe de Servicio [solo lectura] y Sector Comedor) -->
@@ -103,7 +103,7 @@
             :title="isSidebarCollapsed ? 'Cupos' : ''"
           >
             <i class="bi bi-speedometer2 text-xl transition-all duration-300" :class="isSidebarCollapsed ? 'md:text-2xl' : 'md:text-xl md:mr-3.5'"></i> 
-            <span class="text-[10px] md:text-sm md:font-medium mt-1 md:mt-0" :class="{ 'md:hidden': isSidebarCollapsed }">Cupos</span>
+            <span class="nav-label text-[10px] md:text-sm md:font-medium mt-1 md:mt-0" :class="{ 'md:hidden': isSidebarCollapsed }">Cupos</span>
           </router-link>
 
           <!-- Personal (Servicio de Alimentación y Jefe de Servicio)-->
@@ -116,7 +116,7 @@
             :title="isSidebarCollapsed ? 'Personal' : ''"
           >
             <i class="bi bi-person-badge text-xl transition-all duration-300" :class="isSidebarCollapsed ? 'md:text-2xl' : 'md:text-xl md:mr-3.5'"></i> 
-            <span class="text-[10px] md:text-sm md:font-medium mt-1 md:mt-0" :class="{ 'md:hidden': isSidebarCollapsed }">Personal</span>
+            <span class="nav-label text-[10px] md:text-sm md:font-medium mt-1 md:mt-0" :class="{ 'md:hidden': isSidebarCollapsed }">Personal</span>
           </router-link>
 
           <!-- Pedidos (Desplegable exclusivo para Jefe de Servicio) -->
@@ -124,31 +124,35 @@
             <button 
               @click.stop="toggleMenu('requests')" 
               class="nav-link relative flex flex-col md:flex-row items-center justify-center md:px-3 py-2 md:py-3 text-hospital-subtle text-xs md:text-sm rounded-xl transition-all hover:bg-hospital-border/40 hover:text-hospital-strong w-full cursor-pointer min-w-[70px] md:min-w-0"
-              :class="isSidebarCollapsed ? 'md:justify-center md:px-2' : 'md:justify-between md:px-4'"
+              :class="[
+                isSidebarCollapsed ? 'md:justify-center md:px-2' : 'md:justify-between md:px-4',
+                openMenus.requests || route.path.startsWith('/requests') ? 'md:text-hospital-accent md:bg-hospital-soft/60' : ''
+              ]"
               :title="isSidebarCollapsed ? 'Pedidos' : ''"
             >
               <span class="flex flex-col md:flex-row items-center">
                 <i class="bi bi-cart text-xl transition-all duration-300" :class="[isSidebarCollapsed ? 'md:text-2xl md:mr-0' : 'md:text-xl md:mr-3.5']"></i> 
-                <span class="text-[10px] md:text-sm md:font-medium mt-1 md:mt-0" :class="{ 'md:hidden': isSidebarCollapsed }">Pedidos</span>
+                <span class="nav-label text-[10px] md:text-sm md:font-medium mt-1 md:mt-0" :class="{ 'md:hidden': isSidebarCollapsed }">Pedidos</span>
               </span>
-              <i class="bi bi-chevron-down text-xs hidden md:inline transition-transform duration-200" :class="[openMenus.requests ? 'rotate-180' : '', { 'md:hidden': isSidebarCollapsed }]"></i>
+              <i class="bi bi-chevron-down text-xs hidden md:inline transition-transform duration-300" :class="[openMenus.requests ? 'rotate-180 text-hospital-accent' : '', { 'md:hidden': isSidebarCollapsed }]"></i>
             </button>
           
             <!-- Submenú de Escritorio -->
             <Transition name="submenu">
               <div 
                 v-show="openMenus.requests" 
-                class="submenu hidden md:block z-50 space-y-1"
+                class="submenu hidden md:block z-50 space-y-1 overflow-hidden"
                 :class="isSidebarCollapsed 
-                  ? 'md:flex md:flex-col md:items-center w-full py-1.5 mt-1 bg-hospital-primary/40 rounded-xl border border-hospital-border/50' 
-                  : 'w-full pl-6 pt-1 border-l border-hospital-border ml-2'"
+                  ? 'md:flex md:flex-col md:items-center w-full py-1.5 mt-1 bg-hospital-primary/50 rounded-xl border border-hospital-border/60 shadow-inner' 
+                  : 'w-full pl-5 pt-1.5 pb-1 border-l-2 border-hospital-accent/40 ml-4'"
               >
                 <router-link 
                   to="/requests/new" 
+                  style="--i: 0"
                   @click="openMenus.requests = false"
                   class="sub-link flex items-center text-hospital-strong text-xs md:text-sm rounded-lg transition-all hover:bg-hospital-border/30 hover:text-hospital-accent font-medium px-3 py-2.5" 
                   :class="isSidebarCollapsed ? 'md:justify-center md:p-2.5 md:w-full' : ''" 
-                  active-class="sub-active text-hospital-accent font-bold bg-hospital-soft/40" 
+                  active-class="sub-active text-hospital-accent font-bold bg-hospital-soft/50" 
                 >
                   <i class="bi bi-plus-circle text-base mr-2.5" :class="isSidebarCollapsed ? 'md:text-xl md:mr-0' : ''"></i> 
                   <span :class="{ 'md:hidden': isSidebarCollapsed }">Nuevo pedido</span>
@@ -156,10 +160,11 @@
               
                 <router-link 
                   to="/requests" 
+                  style="--i: 1"
                   @click="openMenus.requests = false"
                   class="sub-link flex items-center text-hospital-strong text-xs md:text-sm rounded-lg transition-all hover:bg-hospital-border/30 hover:text-hospital-accent font-medium px-3 py-2.5" 
                   :class="isSidebarCollapsed ? 'md:justify-center md:p-2.5 md:w-full' : ''" 
-                  active-class="sub-active text-hospital-accent font-bold bg-hospital-soft/40" 
+                  active-class="sub-active text-hospital-accent font-bold bg-hospital-soft/50" 
                 >
                   <i class="bi bi-cart-check text-base mr-2.5" :class="isSidebarCollapsed ? 'md:text-xl md:mr-0' : ''"></i> 
                   <span :class="{ 'md:hidden': isSidebarCollapsed }">Pedidos del sector</span>
@@ -173,32 +178,35 @@
             <button 
               @click.stop="toggleMenu('deliveries')" 
               class="nav-link relative flex flex-col md:flex-row items-center justify-center md:px-3 py-2 md:py-3 text-hospital-subtle text-xs md:text-sm rounded-xl transition-all hover:bg-hospital-border/40 hover:text-hospital-strong w-full cursor-pointer min-w-[70px] md:min-w-0"
-              :class="isSidebarCollapsed ? 'md:justify-center md:px-2' : 'md:justify-between md:px-4'"
+              :class="[
+                isSidebarCollapsed ? 'md:justify-center md:px-2' : 'md:justify-between md:px-4',
+                openMenus.deliveries || route.path.startsWith('/deliveries') ? 'md:text-hospital-accent md:bg-hospital-soft/60' : ''
+              ]"
               :title="isSidebarCollapsed ? 'Entregas' : ''"
             >
               <span class="flex flex-col md:flex-row items-center">
                 <i class="bi bi-box-seam text-xl transition-all duration-300" :class="[isSidebarCollapsed ? 'md:text-2xl md:mr-0' : 'md:text-xl md:mr-3.5']"></i> 
-                <span class="text-[10px] md:text-sm md:font-medium mt-1 md:mt-0" :class="{ 'md:hidden': isSidebarCollapsed }">Entregas</span>
+                <span class="nav-label text-[10px] md:text-sm md:font-medium mt-1 md:mt-0" :class="{ 'md:hidden': isSidebarCollapsed }">Entregas</span>
               </span>
-              <i class="bi bi-chevron-down text-xs hidden md:inline transition-transform duration-200" :class="[openMenus.deliveries ? 'rotate-180' : '', { 'md:hidden': isSidebarCollapsed }]"></i>
+              <i class="bi bi-chevron-down text-xs hidden md:inline transition-transform duration-300" :class="[openMenus.deliveries ? 'rotate-180 text-hospital-accent' : '', { 'md:hidden': isSidebarCollapsed }]"></i>
             </button>
             <Transition name="submenu">
             <div 
               v-show="openMenus.deliveries" 
-              class="submenu hidden md:block z-50 space-y-1"
+              class="submenu hidden md:block z-50 space-y-1 overflow-hidden"
               :class="isSidebarCollapsed 
-                ? 'md:flex md:flex-col md:items-center w-full py-1.5 mt-1 bg-hospital-primary/40 rounded-xl border border-hospital-border/50' 
-                : 'w-full pl-6 pt-1 border-l border-hospital-border ml-2'"
+                ? 'md:flex md:flex-col md:items-center w-full py-1.5 mt-1 bg-hospital-primary/50 rounded-xl border border-hospital-border/60 shadow-inner' 
+                : 'w-full pl-5 pt-1.5 pb-1 border-l-2 border-hospital-accent/40 ml-4'"
             >
-              <router-link to="/deliveries" @click="openMenus.deliveries = false" class="sub-link flex items-center text-hospital-strong text-xs md:text-sm rounded-lg transition-all hover:bg-hospital-border/30 hover:text-hospital-accent font-medium px-3 py-2.5" :class="isSidebarCollapsed ? 'md:justify-center md:p-2.5 md:w-full' : ''" active-class="sub-active text-hospital-accent font-bold bg-hospital-soft/40">
+              <router-link to="/deliveries" style="--i: 0" @click="openMenus.deliveries = false" class="sub-link flex items-center text-hospital-strong text-xs md:text-sm rounded-lg transition-all hover:bg-hospital-border/30 hover:text-hospital-accent font-medium px-3 py-2.5" :class="isSidebarCollapsed ? 'md:justify-center md:p-2.5 md:w-full' : ''" active-class="sub-active text-hospital-accent font-bold bg-hospital-soft/50">
                 <i class="bi bi-boxes text-base mr-2.5" :class="isSidebarCollapsed ? 'md:text-xl md:mr-0' : ''"></i> 
                 <span :class="{ 'md:hidden': isSidebarCollapsed }">Listar Entregas</span>
               </router-link>
-              <router-link to="/deliveries/register" v-if="['Sector Comedor'].includes(userRole)" @click="openMenus.deliveries = false" class="sub-link flex items-center text-hospital-strong text-xs md:text-sm rounded-lg transition-all hover:bg-hospital-border/30 hover:text-hospital-accent font-medium px-3 py-2.5" :class="isSidebarCollapsed ? 'md:justify-center md:p-2.5 md:w-full' : ''" active-class="sub-active text-hospital-accent font-bold bg-hospital-soft/40">
+              <router-link to="/deliveries/register" style="--i: 1" v-if="['Sector Comedor'].includes(userRole)" @click="openMenus.deliveries = false" class="sub-link flex items-center text-hospital-strong text-xs md:text-sm rounded-lg transition-all hover:bg-hospital-border/30 hover:text-hospital-accent font-medium px-3 py-2.5" :class="isSidebarCollapsed ? 'md:justify-center md:p-2.5 md:w-full' : ''" active-class="sub-active text-hospital-accent font-bold bg-hospital-soft/50">
                 <i class="bi bi-person-check text-base mr-2.5" :class="isSidebarCollapsed ? 'md:text-xl md:mr-0' : ''"></i> 
                 <span :class="{ 'md:hidden': isSidebarCollapsed }">Registrar Entregas</span>
               </router-link>
-              <router-link to="/deliveries/summary" @click="openMenus.deliveries = false" class="sub-link flex items-center text-hospital-strong text-xs md:text-sm rounded-lg transition-all hover:bg-hospital-border/30 hover:text-hospital-accent font-medium px-3 py-2.5" :class="isSidebarCollapsed ? 'md:justify-center md:p-2.5 md:w-full' : ''" active-class="sub-active text-hospital-accent font-bold bg-hospital-soft/40">
+              <router-link to="/deliveries/summary" style="--i: 2" @click="openMenus.deliveries = false" class="sub-link flex items-center text-hospital-strong text-xs md:text-sm rounded-lg transition-all hover:bg-hospital-border/30 hover:text-hospital-accent font-medium px-3 py-2.5" :class="isSidebarCollapsed ? 'md:justify-center md:p-2.5 md:w-full' : ''" active-class="sub-active text-hospital-accent font-bold bg-hospital-soft/50">
                 <i class="bi bi-bar-chart-line text-base mr-2.5" :class="isSidebarCollapsed ? 'md:text-xl md:mr-0' : ''"></i> 
                 <span :class="{ 'md:hidden': isSidebarCollapsed }">Resumen</span>
               </router-link>
@@ -217,7 +225,7 @@
             :title="isSidebarCollapsed ? 'Solicitudes autorizadas' : ''"
           >
             <i class="bi bi-card-checklist text-xl transition-all duration-300" :class="isSidebarCollapsed ? 'md:text-2xl' : 'md:text-xl md:mr-3.5'"></i>
-            <span class="text-[10px] md:text-sm md:font-medium mt-1 md:mt-0 text-center md:text-left leading-tight" :class="{ 'md:hidden': isSidebarCollapsed }">Solicitudes<br class="md:hidden"> autorizadas</span>
+            <span class="nav-label text-[10px] md:text-sm md:font-medium mt-1 md:mt-0 text-center md:text-left leading-tight" :class="{ 'md:hidden': isSidebarCollapsed }">Solicitudes<br class="md:hidden"> autorizadas</span>
           </router-link>
 
           <!-- Resúmenes / Reportes (Enlace directo dinámico según permisos) -->
@@ -231,7 +239,7 @@
             >
               <span class="flex flex-col md:flex-row items-center w-full" :class="isSidebarCollapsed ? 'md:justify-center' : ''">
                 <i class="bi bi-bar-chart-line text-xl transition-all duration-300" :class="[isSidebarCollapsed ? 'md:text-2xl md:mr-0' : 'md:text-xl md:mr-3.5']"></i> 
-                <span class="text-[10px] md:text-sm md:font-medium mt-1 md:mt-0 text-center md:text-left whitespace-pre-line leading-tight" :class="{ 'md:hidden': isSidebarCollapsed }">{{ summariesMenuTitle }}</span>
+                <span class="nav-label text-[10px] md:text-sm md:font-medium mt-1 md:mt-0 text-center md:text-left whitespace-pre-line leading-tight" :class="{ 'md:hidden': isSidebarCollapsed }">{{ summariesMenuTitle }}</span>
               </span>
             </router-link>
           </div>
@@ -243,7 +251,7 @@
       <div class="hidden md:flex items-center justify-center w-full pt-2 shrink-0 border-t border-hospital-border/40 mt-2">
         <button 
           @click="isSidebarCollapsed = !isSidebarCollapsed"
-          class="w-10 h-10 rounded-xl bg-hospital-primary/40 border border-hospital-border text-hospital-muted hover:text-hospital-accent hover:border-hospital-accent/50 flex items-center justify-center transition-all cursor-pointer text-base shadow-sm"
+          class="collapse-btn w-10 h-10 rounded-xl bg-hospital-primary/50 border border-hospital-border text-hospital-muted hover:text-hospital-accent hover:border-hospital-accent/60 hover:bg-hospital-soft/50 flex items-center justify-center transition-all cursor-pointer text-base shadow-sm"
           :title="isSidebarCollapsed ? 'Expandir menú' : 'Colapsar menú'"
         >
           <i class="bi transition-transform duration-300" :class="isSidebarCollapsed ? 'bi-chevron-right' : 'bi-chevron-left'"></i>
@@ -596,10 +604,37 @@ const handleMouseMove = (e) => {
   to   { opacity: 1; transform: translateY(0); }
 }
 
-.nav-link { transition: transform 0.2s ease, background-color 0.2s ease, color 0.2s ease; }
+.nav-link { transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease, color 0.2s ease, box-shadow 0.25s ease; }
 .nav-link:active { transform: scale(0.96); }
-.nav-link .bi:not(.bi-chevron-down) { transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.nav-link .bi:not(.bi-chevron-down) { transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.2s ease; }
 .nav-link:hover .bi:not(.bi-chevron-down) { transform: translateX(2px) scale(1.18) rotate(-6deg); }
+
+@media (min-width: 768px) {
+  .desktop-nav .nav-link:hover {
+    transform: translateX(3px);
+  }
+  .desktop-nav .nav-link:active {
+    transform: translateX(1px) scale(0.97);
+  }
+  .desktop-nav .nav-link::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 24%;
+    bottom: 24%;
+    width: 3px;
+    border-radius: 9999px;
+    background: color-mix(in srgb, var(--accent) 55%, transparent);
+    transform: scaleY(0);
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .desktop-nav .nav-link:hover::after {
+    transform: scaleY(0.75);
+  }
+  .desktop-nav .nav-active:hover::after {
+    transform: scaleY(0);
+  }
+}
 
 .nav-active {
   background: var(--hospital-soft, rgba(0,0,0,0.05));
@@ -616,6 +651,7 @@ const handleMouseMove = (e) => {
     width: 3px;
     border-radius: 9999px;
     background: var(--accent);
+    box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 55%, transparent);
     animation: barY 0.35s cubic-bezier(0.22, 1, 0.36, 1);
   }
 }
@@ -624,18 +660,31 @@ const handleMouseMove = (e) => {
   to   { transform: scaleY(1); }
 }
 
-.submenu-enter-active { transition: opacity 0.22s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1); }
+.submenu-enter-active { transition: opacity 0.22s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
 .submenu-leave-active { transition: opacity 0.15s ease, transform 0.15s ease; }
 .submenu-enter-from,
 .submenu-leave-to { opacity: 0; transform: translateY(6px); }
 @media (min-width: 768px) {
   .submenu-enter-from,
   .submenu-leave-to { transform: translateY(-6px); }
+  .submenu-enter-active .sub-link {
+    animation: subItemIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    animation-delay: calc(var(--i, 0) * 45ms);
+  }
+}
+@keyframes subItemIn {
+  from { opacity: 0; transform: translateX(-8px); }
+  to   { opacity: 1; transform: translateX(0); }
 }
 
-.sub-link { transition: transform 0.2s ease, background-color 0.2s ease, color 0.2s ease; }
+.sub-link { transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease, color 0.2s ease; }
+.sub-link:hover { transform: translateX(3px); }
 .sub-link .bi { display: inline-block; transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
 .sub-link:hover .bi { transform: translateX(2px) scale(1.2); }
+
+.collapse-btn { transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease; }
+.collapse-btn:hover { transform: scale(1.08); }
+.collapse-btn:active { transform: scale(0.92); }
 
 .logo-swap-enter-active { transition: opacity 0.25s ease, transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
 .logo-swap-leave-active { transition: opacity 0.12s ease, transform 0.12s ease; }
@@ -678,9 +727,9 @@ const handleMouseMove = (e) => {
 @media (prefers-reduced-motion: reduce) {
   .app-aside, .topbar, .logo-box, .logo-caption, nav > *, .nav-active::before,
   .nav-active .bi, .submenu-enter-active .sub-link, .dropdown-enter-active .dd-item { animation: none !important; }
-  .nav-link, .sub-link, .logo-box, .user-avatar, .dd-icon,
+  .nav-link, .sub-link, .collapse-btn, .logo-box, .user-avatar, .dd-icon,
   .submenu-enter-active, .submenu-leave-active, .title-enter-active, .title-leave-active,
-  .dropdown-enter-active, .dropdown-leave-active, .page-enter-active, .page-enter-active,
+  .dropdown-enter-active, .dropdown-leave-active, .page-enter-active, .page-leave-active,
   .logo-swap-enter-active, .logo-swap-leave-active { transition: none; }
 }
 </style>

@@ -38,6 +38,7 @@ export const useAuthStore = defineStore('auth', {
       try {
         const data = await authService.login(credentials);
         this.setSession(data);
+        await this.fetchUser();
         return true;
       } catch (err) {
         this.error = err.response?.data?.error || err.response?.data?.message || 'Error al iniciar sesión';
@@ -55,6 +56,7 @@ export const useAuthStore = defineStore('auth', {
         // Llama al servicio que se comunica con el endpoint /api/auth/google del backend
         const data = await authService.loginWithGoogle({ credential });
         this.setSession(data);
+        await this.fetchUser();
         return true;
       } catch (err) {
         this.error = err.response?.data?.error || err.response?.data?.message || 'Error al autenticar con la cuenta de Google';
@@ -67,11 +69,13 @@ export const useAuthStore = defineStore('auth', {
     // Consulta el perfil usando el JWT
     async fetchUser() {
       try {
-        const userData = await authService.getMe();
+        const responseData = await authService.getMe();
+        const userData = responseData?.user || responseData;
+        if (!userData) return;
         this.user = userData;
         localStorage.setItem('user', JSON.stringify(userData));
       } catch (err) {
-        this.logout();
+        this.clearSession();
       }
     },
 
@@ -112,7 +116,6 @@ export const useAuthStore = defineStore('auth', {
         // Si falla (token vencido, sin red), igual se cierra la sesión local
       } finally {
         this.clearSession();
-        window.location.href = '/login';
       }
     }
   }

@@ -26,7 +26,7 @@ export function useUserMenu() {
 
   const handleLogout = async () => {
     await authStore.logout();
-    router.push('/login');
+    router.push({ name: 'login' });
   };
 
   // Lógica para cerrar al hacer clic afuera
