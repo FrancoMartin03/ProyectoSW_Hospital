@@ -53,43 +53,82 @@
           <p class="font-semibold text-hospital-strong mt-3">No hay cupos para mostrar</p>
           <p class="text-hospital-subtle text-sm mt-1">Probá cambiando los filtros.</p>
         </div>
-        <div v-else class="overflow-x-auto">
-          <table class="w-full text-left border-collapse">
-            <caption class="sr-only">Cupos asignados por sector y comida</caption>
-            <thead>
-              <tr class="bg-hospital-primary text-xs uppercase tracking-wider text-hospital-accent border-b border-hospital-border">
-                <th scope="col" class="py-4 px-5 font-bold">ID</th>
-                <th scope="col" class="py-4 px-5 font-bold">Sector</th>
-                <th scope="col" class="py-4 px-5 font-bold">Comida</th>
-                <th scope="col" class="py-4 px-5 font-bold text-right">Cantidad</th>
-                <th v-if="puedeEditar || puedeEliminar" scope="col" class="py-4 px-5 font-bold text-right">Acciones</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-hospital-border text-sm">
-              <tr v-for="cuota in quotaStore.quotaList" :key="cuota.id" class="hover:bg-hospital-soft transition-colors">
-                <td class="py-4 px-5 font-mono text-hospital-muted">#{{ cuota.id }}</td>
-                <td class="py-4 px-5 font-semibold text-hospital-strong">{{ nombreSector(cuota.sector_id) }}</td>
-                <td class="py-4 px-5">
-                  <span class="inline-block px-3 py-1 rounded-full bg-hospital-soft border border-hospital-border text-hospital-accent">
-                    {{ cuota.tipoComida }}
-                  </span>
-                </td>
-                <td class="py-4 px-5 text-right font-semibold text-hospital-strong tabular-nums">{{ cuota.cupo_maximo }}</td>
-                <td v-if="puedeEditar || puedeEliminar" class="py-4 px-5 text-right">
-                  <button v-if="puedeEditar" type="button" :aria-label="`Editar cupo ${cuota.id}`" @click="abrirFormulario(cuota)"
-                    :disabled="cargandoSectores || (puedeElegirSector && errorSectores)"
-                    class="rounded-xl border border-hospital-border px-3 py-2 text-hospital-accent disabled:opacity-50">Editar</button>
-                  <button v-if="puedeEliminar" type="button"
-                    :disabled="eliminando" 
-                    class="ml-2 rounded-xl border border-red-600 px-3 py-2 text-red-500 disabled:opacity-50"
-                    @click="abrirConfirmacion(cuota)">
-                    Eliminar
-                  </button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+        <template v-else>
+          <!-- Vista de tarjetas (móvil) -->
+          <div class="block md:hidden p-4 space-y-3">
+            <article
+              v-for="cuota in quotaStore.quotaList"
+              :key="cuota.id"
+              class="bg-hospital-primary border border-hospital-border rounded-xl p-4 shadow-md space-y-3"
+            >
+              <div class="flex items-start justify-between gap-3 border-b border-hospital-border/60 pb-2.5">
+                <div>
+                  <span class="font-mono text-xs text-hospital-muted">#{{ cuota.id }}</span>
+                  <h3 class="text-base font-bold text-hospital-strong m-0">{{ nombreSector(cuota.sector_id) }}</h3>
+                </div>
+                <span class="inline-block px-3 py-1 rounded-full bg-hospital-soft border border-hospital-border text-xs text-hospital-accent shrink-0">
+                  {{ cuota.tipoComida }}
+                </span>
+              </div>
+
+              <div class="flex items-center justify-between text-sm">
+                <span class="text-hospital-subtle">Cantidad</span>
+                <span class="font-semibold text-hospital-strong tabular-nums text-base">{{ cuota.cupo_maximo }}</span>
+              </div>
+
+              <div v-if="puedeEditar || puedeEliminar" class="flex flex-wrap justify-end gap-2 border-t border-hospital-border/60 pt-3">
+                <button v-if="puedeEditar" type="button" :aria-label="`Editar cupo ${cuota.id}`" @click="abrirFormulario(cuota)"
+                  :disabled="cargandoSectores || (puedeElegirSector && errorSectores)"
+                  class="rounded-xl border border-hospital-border px-3 py-2 text-xs font-semibold text-hospital-accent disabled:opacity-50">Editar</button>
+                <button v-if="puedeEliminar" type="button"
+                  :disabled="eliminando"
+                  class="rounded-xl border border-red-600 px-3 py-2 text-xs font-semibold text-red-500 disabled:opacity-50"
+                  @click="abrirConfirmacion(cuota)">
+                  Eliminar
+                </button>
+              </div>
+            </article>
+          </div>
+
+          <!-- Vista de tabla (escritorio) -->
+          <div class="hidden md:block overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <caption class="sr-only">Cupos asignados por sector y comida</caption>
+              <thead>
+                <tr class="bg-hospital-primary text-xs uppercase tracking-wider text-hospital-accent border-b border-hospital-border">
+                  <th scope="col" class="py-4 px-5 font-bold">ID</th>
+                  <th scope="col" class="py-4 px-5 font-bold">Sector</th>
+                  <th scope="col" class="py-4 px-5 font-bold">Comida</th>
+                  <th scope="col" class="py-4 px-5 font-bold text-right">Cantidad</th>
+                  <th v-if="puedeEditar || puedeEliminar" scope="col" class="py-4 px-5 font-bold text-right">Acciones</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-hospital-border text-sm">
+                <tr v-for="cuota in quotaStore.quotaList" :key="cuota.id" class="hover:bg-hospital-soft transition-colors">
+                  <td class="py-4 px-5 font-mono text-hospital-muted">#{{ cuota.id }}</td>
+                  <td class="py-4 px-5 font-semibold text-hospital-strong">{{ nombreSector(cuota.sector_id) }}</td>
+                  <td class="py-4 px-5">
+                    <span class="inline-block px-3 py-1 rounded-full bg-hospital-soft border border-hospital-border text-hospital-accent">
+                      {{ cuota.tipoComida }}
+                    </span>
+                  </td>
+                  <td class="py-4 px-5 text-right font-semibold text-hospital-strong tabular-nums">{{ cuota.cupo_maximo }}</td>
+                  <td v-if="puedeEditar || puedeEliminar" class="py-4 px-5 text-right">
+                    <button v-if="puedeEditar" type="button" :aria-label="`Editar cupo ${cuota.id}`" @click="abrirFormulario(cuota)"
+                      :disabled="cargandoSectores || (puedeElegirSector && errorSectores)"
+                      class="rounded-xl border border-hospital-border px-3 py-2 text-hospital-accent disabled:opacity-50">Editar</button>
+                    <button v-if="puedeEliminar" type="button"
+                      :disabled="eliminando" 
+                      class="ml-2 rounded-xl border border-red-600 px-3 py-2 text-red-500 disabled:opacity-50"
+                      @click="abrirConfirmacion(cuota)">
+                      Eliminar
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </template>
 
         <!-- La API informa cantidad de páginas y el store conserva la página actual. -->
         <footer class="bg-hospital-primary px-5 py-4 border-t border-hospital-border flex flex-col sm:flex-row sm:items-center justify-between gap-4">

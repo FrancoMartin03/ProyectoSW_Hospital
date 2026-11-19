@@ -40,17 +40,21 @@
           </div>
         </div>
 
-        <!-- Elemento visual decorativo del corazón -->
-        <div class="hidden md:grid relative place-items-center w-[245px] h-[210px] shrink-0 mx-[3%] ml-4" aria-hidden="true">
-          <div class="absolute w-[190px] h-[190px] rounded-full border border-dashed border-hospital-accent/30 animate-[rotate_36s_linear_infinite]"></div>
-          <div class="absolute w-[145px] h-[145px] rounded-full border border-hospital-accent/30 bg-hospital-accent/5 shadow-[0_0_55px_color-mix(in_srgb,var(--accent)_12%,transparent)]"></div>
-          <div class="z-10 grid place-items-center w-[86px] h-[86px] rounded-[27px] text-hospital-on-accent bg-hospital-accent text-4xl -rotate-7 shadow-[0_14px_35px_color-mix(in_srgb,var(--accent)_28%,transparent)]">
-            <i class="bi bi-heart-pulse-fill"></i>
+        <!-- Elemento visual decorativo del corazón en 3D -->
+        <div class="heart-stage hidden md:grid relative place-items-center w-[245px] h-[210px] shrink-0 mx-[3%] ml-4" aria-hidden="true">
+          <div class="orbit-ring orbit-ring--outer absolute w-[196px] h-[196px] rounded-full border border-dashed border-hospital-accent/40"></div>
+          <div class="orbit-ring orbit-ring--inner absolute w-[148px] h-[148px] rounded-full border border-hospital-accent/35 bg-hospital-accent/5 shadow-[0_0_55px_color-mix(in_srgb,var(--accent)_14%,transparent)]"></div>
+
+          <div class="heart-3d-wrap z-10 grid place-items-center w-[106px] h-[106px]">
+            <div class="heart-3d grid place-items-center w-full h-full rounded-[27px] text-hospital-on-accent bg-hospital-accent text-4xl shadow-[0_14px_35px_color-mix(in_srgb,var(--accent)_32%,transparent)]">
+              <i class="bi bi-heart-pulse-fill heart-pulse"></i>
+            </div>
           </div>
-          <span class="absolute top-5 right-7 z-20 grid place-items-center w-[34px] h-[34px] rounded-xl border border-hospital-border text-hospital-accent bg-hospital-primary shadow-md">
+
+          <span class="orbit-badge orbit-badge--top absolute top-5 right-7 z-20 grid place-items-center w-[34px] h-[34px] rounded-xl border border-hospital-border text-hospital-accent bg-hospital-primary shadow-md">
             <i class="bi bi-plus-lg"></i>
           </span>
-          <span class="absolute bottom-5 left-6 z-20 grid place-items-center w-[34px] h-[34px] rounded-xl border border-hospital-border text-hospital-accent bg-hospital-primary shadow-md">
+          <span class="orbit-badge orbit-badge--bottom absolute bottom-5 left-6 z-20 grid place-items-center w-[34px] h-[34px] rounded-xl border border-hospital-border text-hospital-accent bg-hospital-primary shadow-md">
             <i class="bi bi-check-lg"></i>
           </span>
         </div>
@@ -256,6 +260,92 @@ const handleMouseMove = (e) => {
 .welcome { box-shadow: var(--shadow-strong); }
 .welcome::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 4px; background: var(--accent); }
 
+.heart-stage {
+  perspective: 900px;
+  transform-style: preserve-3d;
+}
+
+.orbit-ring--outer {
+  transform-style: preserve-3d;
+  animation: ringSpin3dA 16s linear infinite;
+}
+
+.orbit-ring--inner {
+  transform-style: preserve-3d;
+  animation: ringSpin3dB 11s linear infinite reverse;
+}
+
+.heart-3d-wrap {
+  perspective: 700px;
+  transform-style: preserve-3d;
+}
+
+.heart-3d {
+  transform-style: preserve-3d;
+  animation: heartSpin3d 7.5s ease-in-out infinite;
+}
+
+.heart-pulse {
+  display: inline-block;
+  animation: heartbeatScale 1.6s ease-in-out infinite;
+}
+
+.orbit-badge--top {
+  animation: badgeFloatA 4.5s ease-in-out infinite;
+}
+
+.orbit-badge--bottom {
+  animation: badgeFloatB 5.2s ease-in-out infinite;
+}
+
+@keyframes heartSpin3d {
+  0% {
+    transform: rotateY(-28deg) rotateX(12deg) rotateZ(-6deg);
+  }
+  50% {
+    transform: rotateY(28deg) rotateX(-12deg) rotateZ(6deg);
+  }
+  100% {
+    transform: rotateY(-28deg) rotateX(12deg) rotateZ(-6deg);
+  }
+}
+
+@keyframes heartbeatScale {
+  0%, 100% { transform: scale(1); }
+  14% { transform: scale(1.16); }
+  28% { transform: scale(0.97); }
+  42% { transform: scale(1.1); }
+  70% { transform: scale(1); }
+}
+
+@keyframes ringSpin3dA {
+  0% {
+    transform: rotateX(58deg) rotateY(-18deg) rotateZ(0deg);
+  }
+  100% {
+    transform: rotateX(58deg) rotateY(-18deg) rotateZ(360deg);
+  }
+}
+
+@keyframes ringSpin3dB {
+  0% {
+    transform: rotateX(-52deg) rotateY(22deg) rotateZ(360deg);
+  }
+  100% {
+    transform: rotateX(-52deg) rotateY(22deg) rotateZ(0deg);
+  }
+}
+
+@keyframes badgeFloatA {
+  0%, 100% { transform: translate3d(0, 0, 18px) rotate(0deg); }
+  50% { transform: translate3d(-4px, -6px, 28px) rotate(8deg); }
+}
+
+@keyframes badgeFloatB {
+  0%, 100% { transform: translate3d(0, 0, 18px) rotate(0deg); }
+  50% { transform: translate3d(4px, 6px, 28px) rotate(-8deg); }
+}
+
 .module-card {
   position: relative; display: flex; flex-direction: column; justify-content: space-between; min-height: 200px; padding: 1.5rem;
   border: 1px solid var(--border-color); border-radius: 1.35rem; background-color: var(--bg-secondary);
@@ -277,5 +367,16 @@ const handleMouseMove = (e) => {
 
 .anim-rise { animation: rise .58s cubic-bezier(.22, 1, .36, 1) backwards; animation-delay: var(--d, 0ms); }
 @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
-@keyframes rotate { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .orbit-ring--outer,
+  .orbit-ring--inner,
+  .heart-3d,
+  .heart-pulse,
+  .orbit-badge--top,
+  .orbit-badge--bottom,
+  .anim-rise {
+    animation: none !important;
+  }
+}
 </style>

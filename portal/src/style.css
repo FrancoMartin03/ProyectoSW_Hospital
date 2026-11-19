@@ -26,6 +26,12 @@
   --shadow-card-hover: 0 14px 30px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(59, 244, 199, 0.15);
   --grid-line: #164e4b22;
   --spotlight: rgba(59, 244, 199, 0.07);
+
+  /* Efectos del menú lateral */
+  --sweep: rgba(59, 244, 199, 0.16);
+  --scan-line: #3bf4c7;
+  --scan-glow: rgba(59, 244, 199, 0.22);
+  --item-sheen: rgba(59, 244, 199, 0.3);
 }
 
 [data-theme="light"] {
@@ -50,6 +56,29 @@
   --shadow-card-hover: 0 14px 30px rgba(20, 38, 44, 0.12), 0 0 0 1px rgba(14, 116, 144, 0.25);
   --grid-line: #b4c3caaa;
   --spotlight: rgba(14, 116, 144, 0.08);
+
+  /* Efectos del menú lateral */
+  --sweep: rgba(255, 255, 255, 0.65);
+  --scan-line: #126981;
+  --scan-glow: rgba(18, 105, 129, 0.2);
+  --item-sheen: rgba(255, 255, 255, 0.75);
+}
+
+/* Posiciones animables de los efectos del menú (AppLayout) */
+@property --sheen-pos {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 100%;
+}
+@property --scan-pos {
+  syntax: '<length-percentage>';
+  inherits: false;
+  initial-value: -150px;
+}
+@property --beam-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
 }
 
 /* Mapeo para Tailwind  */

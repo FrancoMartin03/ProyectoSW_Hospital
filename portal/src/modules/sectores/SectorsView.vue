@@ -69,6 +69,8 @@
                   :key="sector.sector_id" 
                   :style="{ '--i': index }"
                   class="row-fx hover:bg-hospital-accent/5 transition-all duration-150 group"
+                  :class="{ 'cursor-pointer': authStore.hasPermission('sector_show') }"
+                  @click="authStore.hasPermission('sector_show') && openViewModal(sector)"
                 >
                   <td class="py-3.5 px-4 pl-6 font-mono font-bold text-hospital-strong group-hover:text-hospital-accent transition-colors">
                     #{{ sector.sector_id }}
@@ -159,6 +161,8 @@
               v-for="sector in sectorStore.sectorList" 
               :key="sector.sector_id" 
               class="bg-hospital-primary border border-hospital-border rounded-xl p-4 shadow-md space-y-3 relative active:border-hospital-accent transition-all"
+              :class="{ 'cursor-pointer': authStore.hasPermission('sector_show') }"
+              @click="authStore.hasPermission('sector_show') && openViewModal(sector)"
             >
               <div class="flex justify-between items-start gap-2">
                 <div>
