@@ -4,6 +4,7 @@ from src.core.services.authService import AuthService
 from flask import Blueprint, jsonify, g, request, current_app
 from google.oauth2 import id_token
 from google.auth.transport import requests as google_requests
+from google.auth.exceptions import GoogleAuthError
 
 import jwt
 
@@ -71,7 +72,10 @@ def google_login():
 
     # Validación del ID Token de Google (firma, emisor, expiración y audiencia)
     client_id = current_app.config.get("GOOGLE_CLIENT_ID")
-    idinfo = id_token.verify_oauth2_token(token_id, google_requests.Request(), client_id)
+    try:
+        idinfo = id_token.verify_oauth2_token(token_id, google_requests.Request(), client_id)
+    except (ValueError, GoogleAuthError) as exc:
+        raise UnauthorizedError("No autorizado: token de Google inválido o vencido.") from exc
 
     email = idinfo.get("email")
     if not email:

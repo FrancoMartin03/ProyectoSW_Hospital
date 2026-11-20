@@ -106,9 +106,9 @@
             <span class="nav-label text-[10px] md:text-sm md:font-medium mt-1 md:mt-0" :class="{ 'md:hidden': isSidebarCollapsed }">Cupos</span>
           </router-link>
 
-          <!-- Personal (Servicio de Alimentación y Jefe de Servicio)-->
+          <!-- Personal (Servicio de Alimentación, Jefe de Servicio y Sector Comedor)-->
           <router-link 
-            v-if="['Servicio de Alimentación', 'Jefe de Servicio'].includes(userRole)" 
+            v-if="['Servicio de Alimentación', 'Jefe de Servicio', 'Sector Comedor'].includes(userRole)" 
             to="/personnel" 
             class="nav-link relative flex flex-col md:flex-row items-center justify-center md:px-3 py-2 md:py-3 text-hospital-subtle text-xs md:text-sm rounded-xl no-underline transition-all hover:bg-hospital-border/40 hover:text-hospital-strong shrink-0 min-w-[70px] md:min-w-0"
             :class="isSidebarCollapsed ? 'md:justify-center md:px-2' : 'md:justify-start md:px-4'"

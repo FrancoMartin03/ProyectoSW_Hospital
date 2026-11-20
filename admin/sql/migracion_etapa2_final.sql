@@ -127,7 +127,7 @@ SELECT r.rol_id, p.permiso_id
 FROM rol r CROSS JOIN permiso p
 WHERE r.nombre = 'Sector Comedor'
   AND p."nombrePermiso" IN (
-      'delivery_register', 'delivery_register_add', 'delivery_index',
+      'delivery_register', 'delivery_register_add', 'delivery_index','listar_personal',
       'delivery_index_detail', 'delivery_summary',
       'authmeals_index', 'authmeals_index_detail',
       'quota_index', 'quota_show'

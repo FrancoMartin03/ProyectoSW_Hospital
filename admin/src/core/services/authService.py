@@ -4,7 +4,7 @@ from src.core.database import db
 from src.core.modelos.users.user import Usuario
 from src.core.modelos.users.rol import Rol, rol_permiso
 from src.core.modelos.users.permiso import Permiso
-from src.core.excepciones.excepciones import UnauthorizedError, NotFoundError
+from src.core.excepciones.excepciones import UnauthorizedError, NotFoundError, ForbiddenError
 from sqlalchemy import select
 
 class AuthService:
@@ -57,7 +57,7 @@ class AuthService:
         user = db.session.scalar(select(Usuario).filter_by(email=email))
 
         if not user:
-            raise NotFoundError("El correo electrónico no se encuentra registrado en el sistema.")
+            raise ForbiddenError("Solicita el alta al administrador")
 
         AuthService.check_can_login(user)
 

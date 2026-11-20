@@ -109,7 +109,7 @@ SELECT r.rol_id, p.permiso_id
 FROM rol r, permiso p
 WHERE r.nombre = 'Sector Comedor' 
   AND p."nombrePermiso" IN (
-      'delivery_register', 'ver_reportes', 'ver_configuracion_general',
+      'delivery_register', 'ver_reportes', 'ver_configuracion_general','listar_personal',
       'gestionar_entregas/pedidos', 'delivery_index', 'summary_deliveries_show', 'summary_index',
       'authmeals_index', 'authmeals_index_detail','quota_index', 'quota_show', 'sector_index',
       'sector_show', 'sector_personnel',

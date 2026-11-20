@@ -47,7 +47,7 @@ const routes = [
         component: PersonnelView,
         meta: { 
           title: 'Gestión de Personal',
-          roles: ['Servicio de Alimentación', 'Jefe de Servicio'] 
+          roles: ['Servicio de Alimentación', 'Jefe de Servicio', 'Sector Comedor'] 
         }
       },
       {
