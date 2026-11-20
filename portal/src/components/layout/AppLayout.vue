@@ -126,7 +126,11 @@
               class="nav-link relative flex flex-col md:flex-row items-center justify-center md:px-3 py-2 md:py-3 text-hospital-subtle text-xs md:text-sm rounded-xl transition-all hover:bg-hospital-border/40 hover:text-hospital-strong w-full cursor-pointer min-w-[70px] md:min-w-0"
               :class="[
                 isSidebarCollapsed ? 'md:justify-center md:px-2' : 'md:justify-between md:px-4',
-                openMenus.requests || route.path.startsWith('/requests') ? 'md:text-hospital-accent md:bg-hospital-soft/60' : ''
+                route.path.startsWith('/requests')
+                  ? 'nav-active bg-transparent md:bg-hospital-soft text-hospital-accent font-semibold shadow-none md:shadow-sm'
+                  : openMenus.requests
+                    ? 'md:text-hospital-accent md:bg-hospital-soft/60'
+                    : ''
               ]"
               :title="isSidebarCollapsed ? 'Pedidos' : ''"
             >
@@ -151,8 +155,9 @@
                   style="--i: 0"
                   @click="openMenus.requests = false"
                   class="sub-link flex items-center text-hospital-strong text-xs md:text-sm rounded-lg transition-all hover:bg-hospital-border/30 hover:text-hospital-accent font-medium px-3 py-2.5" 
-                  :class="isSidebarCollapsed ? 'md:justify-center md:p-2.5 md:w-full' : ''" 
-                  active-class="sub-active text-hospital-accent font-bold bg-hospital-soft/50" 
+                  :class="[isSidebarCollapsed ? 'md:justify-center md:p-2.5 md:w-full' : '', route.name === 'request-edit' ? 'sub-active' : '']"
+                  :title="isSidebarCollapsed ? 'Nuevo pedido' : ''"
+                  active-class="sub-active"
                 >
                   <i class="bi bi-plus-circle text-base mr-2.5" :class="isSidebarCollapsed ? 'md:text-xl md:mr-0' : ''"></i> 
                   <span :class="{ 'md:hidden': isSidebarCollapsed }">Nuevo pedido</span>
@@ -164,7 +169,8 @@
                   @click="openMenus.requests = false"
                   class="sub-link flex items-center text-hospital-strong text-xs md:text-sm rounded-lg transition-all hover:bg-hospital-border/30 hover:text-hospital-accent font-medium px-3 py-2.5" 
                   :class="isSidebarCollapsed ? 'md:justify-center md:p-2.5 md:w-full' : ''" 
-                  active-class="sub-active text-hospital-accent font-bold bg-hospital-soft/50" 
+                  :title="isSidebarCollapsed ? 'Pedidos del sector' : ''"
+                  active-class="sub-active"
                 >
                   <i class="bi bi-cart-check text-base mr-2.5" :class="isSidebarCollapsed ? 'md:text-xl md:mr-0' : ''"></i> 
                   <span :class="{ 'md:hidden': isSidebarCollapsed }">Pedidos del sector</span>
@@ -180,7 +186,11 @@
               class="nav-link relative flex flex-col md:flex-row items-center justify-center md:px-3 py-2 md:py-3 text-hospital-subtle text-xs md:text-sm rounded-xl transition-all hover:bg-hospital-border/40 hover:text-hospital-strong w-full cursor-pointer min-w-[70px] md:min-w-0"
               :class="[
                 isSidebarCollapsed ? 'md:justify-center md:px-2' : 'md:justify-between md:px-4',
-                openMenus.deliveries || route.path.startsWith('/deliveries') ? 'md:text-hospital-accent md:bg-hospital-soft/60' : ''
+                route.path.startsWith('/deliveries')
+                  ? 'nav-active bg-transparent md:bg-hospital-soft text-hospital-accent font-semibold shadow-none md:shadow-sm'
+                  : openMenus.deliveries
+                    ? 'md:text-hospital-accent md:bg-hospital-soft/60'
+                    : ''
               ]"
               :title="isSidebarCollapsed ? 'Entregas' : ''"
             >
@@ -198,15 +208,15 @@
                 ? 'md:flex md:flex-col md:items-center w-full py-1.5 mt-1 bg-hospital-primary/50 rounded-xl border border-hospital-border/60 shadow-inner' 
                 : 'w-full pl-5 pt-1.5 pb-1 border-l-2 border-hospital-accent/40 ml-4'"
             >
-              <router-link to="/deliveries" style="--i: 0" @click="openMenus.deliveries = false" class="sub-link flex items-center text-hospital-strong text-xs md:text-sm rounded-lg transition-all hover:bg-hospital-border/30 hover:text-hospital-accent font-medium px-3 py-2.5" :class="isSidebarCollapsed ? 'md:justify-center md:p-2.5 md:w-full' : ''" active-class="sub-active text-hospital-accent font-bold bg-hospital-soft/50">
+              <router-link to="/deliveries" style="--i: 0" @click="openMenus.deliveries = false" class="sub-link flex items-center text-hospital-strong text-xs md:text-sm rounded-lg transition-all hover:bg-hospital-border/30 hover:text-hospital-accent font-medium px-3 py-2.5" :class="isSidebarCollapsed ? 'md:justify-center md:p-2.5 md:w-full' : ''" :title="isSidebarCollapsed ? 'Listar Entregas' : ''" active-class="sub-active">
                 <i class="bi bi-boxes text-base mr-2.5" :class="isSidebarCollapsed ? 'md:text-xl md:mr-0' : ''"></i> 
                 <span :class="{ 'md:hidden': isSidebarCollapsed }">Listar Entregas</span>
               </router-link>
-              <router-link to="/deliveries/register" style="--i: 1" v-if="['Sector Comedor'].includes(userRole)" @click="openMenus.deliveries = false" class="sub-link flex items-center text-hospital-strong text-xs md:text-sm rounded-lg transition-all hover:bg-hospital-border/30 hover:text-hospital-accent font-medium px-3 py-2.5" :class="isSidebarCollapsed ? 'md:justify-center md:p-2.5 md:w-full' : ''" active-class="sub-active text-hospital-accent font-bold bg-hospital-soft/50">
+              <router-link to="/deliveries/register" style="--i: 1" v-if="['Sector Comedor'].includes(userRole)" @click="openMenus.deliveries = false" class="sub-link flex items-center text-hospital-strong text-xs md:text-sm rounded-lg transition-all hover:bg-hospital-border/30 hover:text-hospital-accent font-medium px-3 py-2.5" :class="isSidebarCollapsed ? 'md:justify-center md:p-2.5 md:w-full' : ''" :title="isSidebarCollapsed ? 'Registrar Entregas' : ''" active-class="sub-active">
                 <i class="bi bi-person-check text-base mr-2.5" :class="isSidebarCollapsed ? 'md:text-xl md:mr-0' : ''"></i> 
                 <span :class="{ 'md:hidden': isSidebarCollapsed }">Registrar Entregas</span>
               </router-link>
-              <router-link to="/deliveries/summary" style="--i: 2" @click="openMenus.deliveries = false" class="sub-link flex items-center text-hospital-strong text-xs md:text-sm rounded-lg transition-all hover:bg-hospital-border/30 hover:text-hospital-accent font-medium px-3 py-2.5" :class="isSidebarCollapsed ? 'md:justify-center md:p-2.5 md:w-full' : ''" active-class="sub-active text-hospital-accent font-bold bg-hospital-soft/50">
+              <router-link to="/deliveries/summary" style="--i: 2" @click="openMenus.deliveries = false" class="sub-link flex items-center text-hospital-strong text-xs md:text-sm rounded-lg transition-all hover:bg-hospital-border/30 hover:text-hospital-accent font-medium px-3 py-2.5" :class="isSidebarCollapsed ? 'md:justify-center md:p-2.5 md:w-full' : ''" :title="isSidebarCollapsed ? 'Resumen' : ''" active-class="sub-active">
                 <i class="bi bi-bar-chart-line text-base mr-2.5" :class="isSidebarCollapsed ? 'md:text-xl md:mr-0' : ''"></i> 
                 <span :class="{ 'md:hidden': isSidebarCollapsed }">Resumen</span>
               </router-link>
@@ -270,6 +280,8 @@
           to="/requests/new" 
           @click="openMenus.requests = false" 
           class="flex items-center text-hospital-strong text-sm rounded-xl transition-all bg-hospital-primary/60 hover:bg-hospital-border/40 hover:text-hospital-accent font-medium px-4 py-3" 
+          :class="route.name === 'request-edit' ? 'sub-active' : ''"
+          active-class="sub-active"
         >
           <i class="bi bi-plus-circle text-lg mr-3 text-hospital-accent"></i> 
           <span>Nuevo pedido</span>
@@ -278,6 +290,7 @@
           to="/requests" 
           @click="openMenus.requests = false" 
           class="flex items-center text-hospital-strong text-sm rounded-xl transition-all bg-hospital-primary/60 hover:bg-hospital-border/40 hover:text-hospital-accent font-medium px-4 py-3" 
+          active-class="sub-active"
         >
           <i class="bi bi-cart-check text-lg mr-3 text-hospital-accent"></i> 
           <span>Pedidos del sector</span>
@@ -295,6 +308,7 @@
           to="/deliveries" 
           @click="openMenus.deliveries = false" 
           class="flex items-center text-hospital-strong text-sm rounded-xl transition-all bg-hospital-primary/60 hover:bg-hospital-border/40 hover:text-hospital-accent font-medium px-4 py-3" 
+          active-class="sub-active"
         >
           <i class="bi bi-box-seam text-lg mr-3 text-hospital-accent"></i> 
           <span>Listar Entregas</span>
@@ -304,6 +318,7 @@
           v-if="['Sector Comedor'].includes(userRole)"
           @click="openMenus.deliveries = false" 
           class="flex items-center text-hospital-strong text-sm rounded-xl transition-all bg-hospital-primary/60 hover:bg-hospital-border/40 hover:text-hospital-accent font-medium px-4 py-3" 
+          active-class="sub-active"
         >
           <i class="bi bi-person-check text-lg mr-3 text-hospital-accent"></i> 
           <span>Registrar Entregas</span>
@@ -312,6 +327,7 @@
           to="/deliveries/summary" 
           @click="openMenus.deliveries = false" 
           class="flex items-center text-hospital-strong text-sm rounded-xl transition-all bg-hospital-primary/60 hover:bg-hospital-border/40 hover:text-hospital-accent font-medium px-4 py-3" 
+          active-class="sub-active"
         >
           <i class="bi bi-bar-chart-line text-lg mr-3 text-hospital-accent"></i> 
           <span>Resumen</span>
@@ -569,19 +585,7 @@ const handleMouseMove = (e) => {
 </script>
 
 <style scoped>
-.app-aside {
-  animation:
-    asideIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) backwards,
-    asideSheen 15s ease-in-out 1.2s infinite,
-    asideScan 15s ease-in-out 1.2s infinite;
-  /* Capa 1: barrida de luz · Capa 2: haz de escaneo (horizontal en celular) */
-  background-image:
-    linear-gradient(105deg, transparent 46%, var(--sweep) 50%, transparent 54%),
-    linear-gradient(90deg, transparent, var(--scan-glow) 90%, var(--scan-line) 97%, transparent 100%);
-  background-size: 300% 100%, 150px 100%;
-  background-repeat: no-repeat;
-  background-position: var(--sheen-pos) 0, var(--scan-pos) 0;
-}
+.app-aside {animation: asideIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) backwards;}
 .topbar    { animation: topbarIn 0.5s 0.1s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 
 @keyframes asideIn {
@@ -593,27 +597,12 @@ const handleMouseMove = (e) => {
   to   { opacity: 1; transform: translateY(0); }
 }
 /* --sheen-pos y --scan-pos están registradas con @property en style.css */
-@keyframes asideSheen {
-  0%        { --sheen-pos: 100%; }
-  22%, 100% { --sheen-pos: 0%; }
-}
-@keyframes asideScan {
-  0%        { --scan-pos: -150px; }
-  12%, 100% { --scan-pos: calc(100% + 150px); }
-}
 @keyframes asideInDesktop {
   from { opacity: 0; transform: translateX(-24px); }
   to   { opacity: 1; transform: translateX(0); }
 }
 @media (min-width: 768px) {
-  .app-aside {
-    animation-name: asideInDesktop, asideSheen, asideScan;
-    background-image:
-      linear-gradient(165deg, transparent 46%, var(--sweep) 50%, transparent 54%),
-      linear-gradient(180deg, transparent, var(--scan-glow) 90%, var(--scan-line) 97%, transparent 100%);
-    background-size: 100% 300%, 100% 150px;
-    background-position: 0 var(--sheen-pos), 0 var(--scan-pos);
-  }
+  .app-aside { animation-name: asideInDesktop; }
 }
 
 .dropdown-enter-active .dd-item:nth-of-type(3) { animation-delay: 0.15s; }
@@ -718,6 +707,26 @@ const handleMouseMove = (e) => {
 .sub-link:hover { transform: translateX(3px); }
 .sub-link .bi { display: inline-block; transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
 .sub-link:hover .bi { transform: translateX(2px) scale(1.2); }
+
+.sub-active {
+  position: relative;
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--border-color)) !important;
+  background: color-mix(in srgb, var(--accent) 16%, var(--bg-secondary)) !important;
+  color: var(--accent) !important;
+  font-weight: 700;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 12%, transparent), 0 2px 8px color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.sub-active::before {
+  content: '';
+  position: absolute;
+  top: 20%;
+  bottom: 20%;
+  left: 0;
+  width: 4px;
+  border-radius: 9999px;
+  background: var(--accent);
+}
+.sub-active .bi { color: var(--accent) !important; }
 
 .collapse-btn { transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease; }
 .collapse-btn:hover { transform: scale(1.08); }
