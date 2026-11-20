@@ -569,7 +569,19 @@ const handleMouseMove = (e) => {
 </script>
 
 <style scoped>
-.app-aside { animation: asideIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.app-aside {
+  animation:
+    asideIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) backwards,
+    asideSheen 15s ease-in-out 1.2s infinite,
+    asideScan 15s ease-in-out 1.2s infinite;
+  /* Capa 1: barrida de luz · Capa 2: haz de escaneo (horizontal en celular) */
+  background-image:
+    linear-gradient(105deg, transparent 46%, var(--sweep) 50%, transparent 54%),
+    linear-gradient(90deg, transparent, var(--scan-glow) 90%, var(--scan-line) 97%, transparent 100%);
+  background-size: 300% 100%, 150px 100%;
+  background-repeat: no-repeat;
+  background-position: var(--sheen-pos) 0, var(--scan-pos) 0;
+}
 .topbar    { animation: topbarIn 0.5s 0.1s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 
 @keyframes asideIn {
@@ -580,12 +592,28 @@ const handleMouseMove = (e) => {
   from { opacity: 0; transform: translateY(-100%); }
   to   { opacity: 1; transform: translateY(0); }
 }
+/* --sheen-pos y --scan-pos están registradas con @property en style.css */
+@keyframes asideSheen {
+  0%        { --sheen-pos: 100%; }
+  22%, 100% { --sheen-pos: 0%; }
+}
+@keyframes asideScan {
+  0%        { --scan-pos: -150px; }
+  12%, 100% { --scan-pos: calc(100% + 150px); }
+}
 @keyframes asideInDesktop {
   from { opacity: 0; transform: translateX(-24px); }
   to   { opacity: 1; transform: translateX(0); }
 }
 @media (min-width: 768px) {
-  .app-aside { animation-name: asideInDesktop; }
+  .app-aside {
+    animation-name: asideInDesktop, asideSheen, asideScan;
+    background-image:
+      linear-gradient(165deg, transparent 46%, var(--sweep) 50%, transparent 54%),
+      linear-gradient(180deg, transparent, var(--scan-glow) 90%, var(--scan-line) 97%, transparent 100%);
+    background-size: 100% 300%, 100% 150px;
+    background-position: 0 var(--sheen-pos), 0 var(--scan-pos);
+  }
 }
 
 .dropdown-enter-active .dd-item:nth-of-type(3) { animation-delay: 0.15s; }
@@ -640,6 +668,15 @@ const handleMouseMove = (e) => {
   background: var(--hospital-soft, rgba(0,0,0,0.05));
   color: var(--accent);
   font-weight: 600;
+  /* Brillo que cruza el ítem activo */
+  background-image: linear-gradient(100deg, transparent 35%, var(--item-sheen) 50%, transparent 65%);
+  background-size: 250% 100%;
+  background-repeat: no-repeat;
+  animation: itemSheen 3.4s ease-in-out infinite;
+}
+@keyframes itemSheen {
+  0%       { background-position: 100% 0; }
+  60%, 100% { background-position: 0 0; }
 }
 @media (min-width: 768px) {
   .nav-active::before {
@@ -725,7 +762,7 @@ const handleMouseMove = (e) => {
 .animate-float-reverse { animation: floatReverse 12s ease-in-out infinite; }
 
 @media (prefers-reduced-motion: reduce) {
-  .app-aside, .topbar, .logo-box, .logo-caption, nav > *, .nav-active::before,
+  .app-aside, .topbar, .logo-box, .logo-caption, nav > *, .nav-active, .nav-active::before,
   .nav-active .bi, .submenu-enter-active .sub-link, .dropdown-enter-active .dd-item { animation: none !important; }
   .nav-link, .sub-link, .collapse-btn, .logo-box, .user-avatar, .dd-icon,
   .submenu-enter-active, .submenu-leave-active, .title-enter-active, .title-leave-active,
