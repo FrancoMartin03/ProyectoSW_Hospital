@@ -1,16 +1,16 @@
 <template>
-  <section class="bg-hospital-secondary border border-hospital-border rounded-3xl shadow-xl overflow-hidden transition-all duration-300 hover:border-hospital-accent/30">
+  <section class="bg-hospital-secondary border border-hospital-border rounded-3xl shadow-xl overflow-hidden transition-all duration-300 hover:border-hospital-accent/30 hover:shadow-2xl">
     
     <!--Header para panel de filtros de entregas-->
     <button
       type="button"
-      class="w-full bg-hospital-bar border-0 border-b border-hospital-border py-4 px-6 flex justify-between items-center text-left cursor-pointer select-none hover:bg-hospital-border/25 transition-colors"
+      class="hdr w-full bg-hospital-bar border-0 border-b border-hospital-border py-4 px-6 flex justify-between items-center text-left cursor-pointer select-none hover:bg-hospital-border/25 transition-colors duration-200"
       :aria-expanded="isOpen"
       aria-controls="delivery-filters-panel"
       @click="isOpen = !isOpen"
     >
       <span class="flex items-center gap-3">
-        <span class="w-8 h-8 rounded-xl bg-hospital-soft border border-hospital-border text-hospital-accent flex items-center justify-center shadow-inner">
+        <span class="hdr-icon w-8 h-8 rounded-xl bg-hospital-soft border border-hospital-border text-hospital-accent flex items-center justify-center shadow-inner">
           <i class="bi bi-funnel-fill text-sm" aria-hidden="true"></i>
         </span>
         <span>
@@ -20,7 +20,7 @@
           </p>
         </span>
       </span>
-      <span class="w-8 h-8 rounded-xl bg-hospital-primary border border-hospital-border text-hospital-muted hover:text-hospital-strong hover:border-hospital-accent transition-all flex items-center justify-center">
+      <span class="chev-btn w-8 h-8 rounded-xl bg-hospital-primary border border-hospital-border text-hospital-muted hover:text-hospital-strong hover:border-hospital-accent transition-all flex items-center justify-center">
         <i
           class="bi bi-chevron-down transform transition-transform duration-300"
           :class="{ 'rotate-180': !isOpen }"
@@ -148,10 +148,13 @@
       </div>
           </div>
 
-          <div class="flex flex-col sm:flex-row justify-end items-center gap-3 pt-4 border-t border-hospital-border/50">
+          <div
+            class="filter-item flex flex-col sm:flex-row justify-end items-center gap-3 pt-4 border-t border-hospital-border/50"
+            :style="{ '--i': (dateMode === 'single' ? 3 : 4) + (includePersonFilters ? 2 : 0) }"
+          >
             <button
               type="button"
-              class="w-full sm:w-auto px-5 py-2.5 text-xs font-semibold text-hospital-subtle bg-hospital-primary border border-hospital-border rounded-xl hover:bg-hospital-border/40 hover:text-hospital-strong transition-all cursor-pointer flex items-center justify-center gap-2 active:scale-95"
+              class="btn-fx btn-reset w-full sm:w-auto px-5 py-2.5 text-xs font-semibold text-hospital-subtle bg-hospital-primary border border-hospital-border rounded-xl hover:bg-hospital-border/40 hover:text-hospital-strong transition-all cursor-pointer flex items-center justify-center gap-2 active:scale-95"
               @click="$emit('reset')"
             >
               <i class="bi bi-x-circle text-hospital-muted" aria-hidden="true"></i>
@@ -159,7 +162,7 @@
             </button>
             <button
               type="button"
-              class="w-full sm:w-auto px-6 py-2.5 text-xs font-bold text-hospital-on-accent bg-hospital-accent rounded-xl hover:bg-hospital-accent-hover cursor-pointer transition-colors flex items-center justify-center gap-2 active:scale-95"
+              class="btn-fx btn-shine btn-search relative overflow-hidden w-full sm:w-auto px-6 py-2.5 text-xs font-bold text-hospital-on-accent bg-hospital-accent rounded-xl hover:bg-hospital-accent-hover cursor-pointer transition-all flex items-center justify-center gap-2 shadow-lg shadow-hospital-accent/20 hover:shadow-hospital-accent/40 active:scale-95"
               @click="$emit('filter')"
             >
               <i class="bi bi-search" aria-hidden="true"></i>
@@ -230,14 +233,74 @@ function updateFilter(key, value) {
   to   { opacity: 1; transform: translateY(0); }
 }
 
+.hdr-icon { transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.hdr:hover .hdr-icon { animation: funnelTilt 0.7s ease; }
+@keyframes funnelTilt {
+  0%, 100% { transform: rotate(0) scale(1); }
+  30% { transform: rotate(-16deg) scale(1.15); }
+  60% { transform: rotate(12deg) scale(1.1); }
+}
+.chev-btn:hover { transform: scale(1.1); }
+.chev-btn:active { transform: scale(0.9); }
+
+.field label { transition: color 0.2s ease, transform 0.2s ease; }
+.field label i { display: inline-block; }
+.field:focus-within label { color: var(--accent); transform: translateX(2px); }
+.field:focus-within label i { animation: iconPop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1); }
+@keyframes iconPop {
+  0% { transform: scale(1) rotate(0); }
+  50% { transform: scale(1.5) rotate(-12deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+
+.btn-fx {
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s, background-color 0.2s, border-color 0.2s;
+}
+.btn-fx:hover { transform: translateY(-2px); }
+.btn-fx:active { transform: translateY(0) scale(0.95); }
+.btn-fx i { display: inline-block; }
+.btn-reset:hover i { animation: spinOnce 0.5s ease; }
+.btn-search:hover i { animation: searchSwing 0.6s ease; }
+
+.btn-shine::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(120deg, transparent 30%, rgba(255, 255, 255, 0.45) 50%, transparent 70%);
+  transform: translateX(-130%);
+  transition: transform 0.7s ease;
+  pointer-events: none;
+}
+.btn-shine:hover::before { transform: translateX(130%); }
+
+@keyframes spinOnce { to { transform: rotate(180deg) scale(1.1); } }
+@keyframes searchSwing {
+  0%, 100% { transform: rotate(0) scale(1); }
+  30% { transform: rotate(-18deg) scale(1.2); }
+  60% { transform: rotate(10deg) scale(1.15); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .collapse-grid,
   .collapse-grid.is-open {
     transition: none;
   }
 
-  .is-open .filter-item {
-    animation: none;
-  }
+  .is-open .filter-item,
+  .hdr:hover .hdr-icon,
+  .field:focus-within label i,
+  .btn-reset:hover i,
+  .btn-search:hover i { animation: none; }
+
+  .hdr-icon,
+  .chev-btn,
+  .field label,
+  .btn-fx { transition: none; }
+
+  .chev-btn:hover,
+  .chev-btn:active,
+  .btn-fx:hover { transform: none; }
+
+  .btn-shine::before { display: none; }
 }
 </style>

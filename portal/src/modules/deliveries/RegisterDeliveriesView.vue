@@ -87,7 +87,7 @@
                 type="button"
                 class="touch-target rounded-xl border px-3 text-base font-semibold transition-colors cursor-pointer"
                 :class="selectedMealType === mealType
-                  ? 'border-hospital-accent bg-hospital-accent text-hospital-on-accent'
+                  ? 'btn-shine relative overflow-hidden border-hospital-accent bg-hospital-accent text-hospital-on-accent'
                   : 'border-hospital-border bg-hospital-primary text-hospital-subtle hover:border-hospital-accent'"
                 :aria-pressed="selectedMealType === mealType"
                 @click="selectMealType(mealType)"
@@ -108,7 +108,7 @@
                 v-if="canSearchDni"
                 type="button"
                 class="touch-target rounded-xl border text-base font-semibold transition-colors cursor-pointer"
-                :class="searchMode === 'dni' ? 'border-hospital-accent bg-hospital-accent text-hospital-on-accent' : 'border-hospital-border bg-hospital-primary text-hospital-subtle hover:border-hospital-accent'"
+                :class="searchMode === 'dni' ? 'btn-shine relative overflow-hidden border-hospital-accent bg-hospital-accent text-hospital-on-accent' : 'border-hospital-border bg-hospital-primary text-hospital-subtle hover:border-hospital-accent'"
                 :aria-pressed="searchMode === 'dni'"
                 @click="setSearchMode('dni')"
               >
@@ -118,7 +118,7 @@
                 v-if="canSearchName"
                 type="button"
                 class="touch-target rounded-xl border text-base font-semibold transition-colors cursor-pointer"
-                :class="searchMode === 'name' ? 'border-hospital-accent bg-hospital-accent text-hospital-on-accent' : 'border-hospital-border bg-hospital-primary text-hospital-subtle hover:border-hospital-accent'"
+                :class="searchMode === 'name' ? 'btn-shine relative overflow-hidden border-hospital-accent bg-hospital-accent text-hospital-on-accent' : 'border-hospital-border bg-hospital-primary text-hospital-subtle hover:border-hospital-accent'"
                 :aria-pressed="searchMode === 'name'"
                 @click="setSearchMode('name')"
               >
@@ -128,7 +128,7 @@
                 v-if="canSearchSector"
                 type="button"
                 class="touch-target rounded-xl border text-base font-semibold transition-colors cursor-pointer"
-                :class="searchMode === 'sector' ? 'border-hospital-accent bg-hospital-accent text-hospital-on-accent' : 'border-hospital-border bg-hospital-primary text-hospital-subtle hover:border-hospital-accent'"
+                :class="searchMode === 'sector' ? 'btn-shine relative overflow-hidden border-hospital-accent bg-hospital-accent text-hospital-on-accent' : 'border-hospital-border bg-hospital-primary text-hospital-subtle hover:border-hospital-accent'"
                 :aria-pressed="searchMode === 'sector'"
                 @click="setSearchMode('sector')"
               >
@@ -804,6 +804,20 @@ onUnmounted(() => {
   transform: translateY(-6px) scale(0.99);
 }
 
+.btn-shine::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(120deg, transparent 30%, rgba(255, 255, 255, 0.45) 50%, transparent 70%);
+  transform: translateX(-130%);
+  transition: transform 0.7s ease;
+  pointer-events: none;
+}
+
+.btn-shine:hover::before {
+  transform: translateX(130%);
+}
+
 @keyframes rise {
   from { opacity: 0; transform: translateY(14px); }
   to { opacity: 1; transform: translateY(0); }
@@ -890,6 +904,10 @@ button.touch-target {
   .search-mode-enter-active,
   .search-mode-leave-active {
     transition: none;
+  }
+
+  .btn-shine::before {
+    display: none;
   }
 
   .options-trigger:hover .options-trigger-icon,

@@ -1,6 +1,6 @@
 <template>
   <div class="p-4 md:p-6 space-y-6 text-hospital-text">
-    <header class="bg-hospital-secondary border border-hospital-border rounded-2xl shadow-xl p-5">
+    <header class="anim-rise bg-hospital-secondary border border-hospital-border rounded-2xl shadow-xl p-5" style="--d: 0ms">
       <h4 class="text-lg font-bold uppercase tracking-wider text-hospital-strong m-0">Listado de Entregas</h4>
       <p class="text-[11px] text-hospital-muted m-0">
         Consultá las comidas entregadas y filtrá por fechas, sector o tipo de comida.
@@ -8,6 +8,8 @@
     </header>
 
     <DeliveriesFilters
+      class="anim-rise"
+      style="--d: 90ms"
       :filters="filters"
       :metadata="metadata"
       @update:filters="updateFilters"
@@ -16,13 +18,13 @@
     />
 
     <!--Listado o error/cargando-->
-    <section class="bg-hospital-secondary border border-hospital-border rounded-2xl shadow-xl overflow-hidden">
+    <section class="anim-rise bg-hospital-secondary border border-hospital-border rounded-2xl shadow-xl overflow-hidden" style="--d: 180ms">
 
-      <div v-if="loading" class="p-10 text-center text-sm text-hospital-accent" role="status">
+      <div v-if="loading" class="anim-rise p-10 text-center text-sm text-hospital-accent" role="status">
         Cargando entregas...
       </div>
 
-      <div v-else-if="error" class="m-5 p-4 rounded-xl border border-red-800 light:border-red-300 bg-red-950/50 light:bg-red-100 text-red-200 light:text-red-700 text-sm" role="alert">
+      <div v-else-if="error" class="anim-rise m-5 p-4 rounded-xl border border-red-800 light:border-red-300 bg-red-950/50 light:bg-red-100 text-red-200 light:text-red-700 text-sm" role="alert">
         {{ error }}
         <button
           type="button"
@@ -33,11 +35,11 @@
         </button>
       </div>
 
-      <div v-else-if="deliveries.length === 0" class="p-10 text-center text-sm text-hospital-muted">
+      <div v-else-if="deliveries.length === 0" class="anim-rise p-10 text-center text-sm text-hospital-muted">
         No se encontraron entregas con los filtros seleccionados.
       </div>
 
-      <div v-else class="hidden md:block overflow-x-auto">
+      <div v-else class="anim-rise hidden md:block overflow-x-auto">
         <table class="w-full text-left border-collapse">
           <thead>
             <tr class="bg-hospital-primary/80 text-xs uppercase tracking-wider text-hospital-accent border-b border-hospital-border">
@@ -48,10 +50,11 @@
               <th class="py-3.5 px-5 text-center font-bold">Detalle</th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-hospital-border/40 text-sm">
+          <TransitionGroup tag="tbody" name="delivery-row" appear class="divide-y divide-hospital-border/40 text-sm">
             <tr
-              v-for="delivery in deliveries"
+              v-for="(delivery, index) in deliveries"
               :key="delivery.entrega_id"
+              :style="{ '--i': index }"
               class="hover:bg-hospital-accent/5 transition-colors"
             >
               <td class="py-3.5 px-4 font-medium text-hospital-strong">{{ delivery.fecha_retiro }}</td>
@@ -72,15 +75,22 @@
                 </button>
               </td>
             </tr>
-          </tbody>
+          </TransitionGroup>
         </table>
       </div>
 
       <!-- Vista de tarjetas para dispositivos móviles -->
-      <div v-if="!loading && !error && deliveries.length > 0" class="block md:hidden p-4 space-y-3">
+      <TransitionGroup
+        v-if="!loading && !error && deliveries.length > 0"
+        tag="div"
+        name="delivery-card"
+        appear
+        class="block md:hidden p-4 space-y-3"
+      >
         <article
-          v-for="delivery in deliveries"
+          v-for="(delivery, index) in deliveries"
           :key="delivery.entrega_id"
+          :style="{ '--i': index }"
           class="bg-hospital-primary border border-hospital-border rounded-xl p-4 shadow-md space-y-3 transition-all active:border-hospital-accent"
         >
           <div class="flex justify-between items-start gap-2">
@@ -118,19 +128,20 @@
             </div>
           </div>
         </article>
-      </div>
+      </TransitionGroup>
 
-      <PaginationComponent
-        v-if="!loading && !error && pagination.total > 0"
-        :current-page="pagination.current_page"
-        :total-pages="pagination.pages"
-        :per-page="pagination.per_page"
-        :total-items="pagination.total"
-        :disabled="loading"
-        aria-label="Paginación de entregas"
-        @page-change="changePage"
-        @per-page-change="changePerPage"
-      />
+      <div v-if="!loading && !error && pagination.total > 0" class="anim-rise" style="--d: 260ms">
+        <PaginationComponent
+          :current-page="pagination.current_page"
+          :total-pages="pagination.pages"
+          :per-page="pagination.per_page"
+          :total-items="pagination.total"
+          :disabled="loading"
+          aria-label="Paginación de entregas"
+          @page-change="changePage"
+          @per-page-change="changePerPage"
+        />
+      </div>
     </section>
   </div>
 
@@ -219,6 +230,43 @@ onMounted(loadDeliveries);
 </script>
 
 <style scoped>
+.anim-rise {
+  animation: rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: var(--d, 0ms);
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(14px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.delivery-row-enter-active,
+.delivery-card-enter-active {
+  animation: delivery-item-in 0.48s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: calc(var(--i, 0) * 45ms);
+}
+
+.delivery-row-leave-active,
+.delivery-card-leave-active {
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.delivery-row-leave-to,
+.delivery-card-leave-to {
+  opacity: 0;
+  transform: translateY(-6px) scale(0.99);
+}
+
+.delivery-row-move,
+.delivery-card-move {
+  transition: transform 0.3s ease;
+}
+
+@keyframes delivery-item-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
 .delivery-detail-button {
   transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s, border-color 0.2s, box-shadow 0.2s;
 }
@@ -247,6 +295,19 @@ onMounted(loadDeliveries);
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .anim-rise,
+  .delivery-row-enter-active,
+  .delivery-card-enter-active {
+    animation: none !important;
+  }
+
+  .delivery-row-leave-active,
+  .delivery-card-leave-active,
+  .delivery-row-move,
+  .delivery-card-move {
+    transition: none;
+  }
+
   .delivery-detail-button:hover i {
     animation: none;
   }
