@@ -11,7 +11,7 @@
         :value="filters.sector_id"
         @change="actualizarCampo('sector_id', $event.target.value)"
         :disabled="loading || loadingSectors"
-        class="w-full bg-hospital-primary border border-hospital-border text-hospital-strong rounded-xl px-3 py-2"
+        class="w-full bg-hospital-primary border border-hospital-border text-hospital-strong rounded-xl px-3 py-2 cursor-pointer transition-colors hover:border-hospital-accent/50 disabled:opacity-50"
       >
         <option value="">Todos los sectores</option>
         <option v-for="sector in sectors" :key="sector.sector_id" :value="sector.sector_id">
@@ -27,7 +27,7 @@
         :value="filters.tipo_comida"
         @change="actualizarCampo('tipo_comida', $event.target.value)"
         :disabled="loading"
-        class="w-full bg-hospital-primary border border-hospital-border text-hospital-strong rounded-xl px-3 py-2"
+        class="w-full bg-hospital-primary border border-hospital-border text-hospital-strong rounded-xl px-3 py-2 cursor-pointer transition-colors hover:border-hospital-accent/50 disabled:opacity-50"
       >
         <option value="">Todas las comidas</option>
         <option v-for="comida in meals" :key="comida" :value="comida">{{ comida }}</option>
@@ -41,7 +41,7 @@
         :value="filters.sort"
         @change="actualizarCampo('sort', $event.target.value)"
         :disabled="loading"
-        class="w-full bg-hospital-primary border border-hospital-border text-hospital-strong rounded-xl px-3 py-2"
+        class="w-full bg-hospital-primary border border-hospital-border text-hospital-strong rounded-xl px-3 py-2 cursor-pointer transition-colors hover:border-hospital-accent/50 disabled:opacity-50"
       >
         <option value="asc">A a Z</option>
         <option value="desc">Z a A</option>
@@ -52,7 +52,7 @@
       <button
         type="submit"
         :disabled="loading"
-        class="w-full sm:w-auto px-4 py-2 rounded-xl bg-hospital-accent text-hospital-on-accent font-semibold disabled:opacity-50"
+        class="btn-fx btn-shine relative overflow-hidden w-full sm:w-auto px-4 py-2 rounded-xl bg-hospital-accent text-hospital-on-accent font-semibold cursor-pointer hover:bg-hospital-accent-hover shadow-md hover:shadow-hospital-accent/25 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
       >
         Filtrar
       </button>
@@ -60,7 +60,7 @@
         type="button"
         :disabled="loading"
         @click="emit('reset')"
-        class="w-full sm:w-auto px-4 py-2 rounded-xl border border-hospital-border text-hospital-subtle disabled:opacity-50"
+        class="btn-fx btn-shine relative overflow-hidden w-full sm:w-auto px-4 py-2 rounded-xl border border-hospital-border text-hospital-subtle bg-hospital-primary/60 hover:bg-hospital-soft hover:text-hospital-strong hover:border-hospital-accent/40 cursor-pointer active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
       >
         Limpiar
       </button>
@@ -91,3 +91,30 @@ async function actualizarCampo(campo, valor) {
   emit('filter');
 }
 </script>
+
+<style scoped>
+.btn-fx {
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s, background-color 0.2s, border-color 0.2s, color 0.2s;
+}
+.btn-fx:hover:not(:disabled) { transform: translateY(-2px); }
+.btn-fx:active:not(:disabled) { transform: translateY(0) scale(0.95); }
+
+.btn-shine::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(120deg, transparent 25%, rgba(255, 255, 255, 0.45) 50%, transparent 75%);
+  transform: translateX(-140%);
+  transition: transform 0.65s ease;
+  pointer-events: none;
+}
+.btn-shine:hover:not(:disabled)::before { transform: translateX(140%); }
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-fx, .btn-shine::before {
+    transition: none !important;
+    transform: none !important;
+  }
+  .btn-shine::before { display: none; }
+}
+</style>
