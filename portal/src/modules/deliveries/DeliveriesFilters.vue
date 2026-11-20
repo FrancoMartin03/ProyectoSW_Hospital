@@ -1,7 +1,6 @@
 <template>
   <section class="bg-hospital-secondary border border-hospital-border rounded-3xl shadow-xl overflow-hidden transition-all duration-300 hover:border-hospital-accent/30 hover:shadow-2xl">
-    
-    <!--Header para panel de filtros de entregas-->
+
     <button
       type="button"
       class="hdr w-full bg-hospital-bar border-0 border-b border-hospital-border py-4 px-6 flex justify-between items-center text-left cursor-pointer select-none hover:bg-hospital-border/25 transition-colors duration-200"
@@ -29,7 +28,6 @@
       </span>
     </button>
 
-    <!--Contenido del panel-->
     <div
       id="delivery-filters-panel"
       class="collapse-grid"
@@ -39,113 +37,113 @@
       <div class="collapse-inner">
         <div class="p-6 space-y-5">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4" :class="includePersonFilters ? 'xl:grid-cols-5' : 'xl:grid-cols-4'">
-      <div v-if="dateMode === 'single'" class="field filter-item space-y-1.5" style="--i: 0">
-        <label for="delivery-summary-date" class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-hospital-subtle">
-          <i class="bi bi-calendar-event text-hospital-accent" aria-hidden="true"></i> {{ dateLabel || 'Fecha del pedido' }}
-        </label>
-        <input
-          id="delivery-summary-date"
-          type="date"
-          :value="filters.fecha"
-          class="w-full bg-hospital-primary border border-hospital-border text-hospital-strong text-xs rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-hospital-accent focus:ring-2 focus:ring-hospital-accent/20 hover:border-hospital-accent/40 transition-all shadow-inner"
-          @input="updateFilter('fecha', $event.target.value)"
-        >
-      </div>
+            <div v-if="dateMode === 'single'" class="field filter-item space-y-1.5" style="--i: 0">
+              <label for="delivery-summary-date" class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-hospital-subtle">
+                <i class="bi bi-calendar-event text-hospital-accent" aria-hidden="true"></i> {{ dateLabel || 'Fecha del pedido' }}
+              </label>
+              <input
+                id="delivery-summary-date"
+                type="date"
+                :value="filters.fecha"
+                class="w-full bg-hospital-primary border border-hospital-border text-hospital-strong text-xs rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-hospital-accent focus:ring-2 focus:ring-hospital-accent/20 hover:border-hospital-accent/40 transition-all shadow-inner"
+                @change="applyImmediate('fecha', $event.target.value)"
+              >
+            </div>
 
-      <div v-if="includePersonFilters" class="field filter-item space-y-1.5" style="--i: 1">
-        <label for="authorized-meals-dni" class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-hospital-subtle">
-          <i class="bi bi-person-vcard text-hospital-accent" aria-hidden="true"></i> DNI
-        </label>
-        <input
-          id="authorized-meals-dni"
-          type="search"
-          inputmode="numeric"
-          autocomplete="off"
-          :value="filters.dni"
-          placeholder="Ej. 12345678"
-          class="w-full bg-hospital-primary border border-hospital-border text-hospital-strong text-xs rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-hospital-accent focus:ring-2 focus:ring-hospital-accent/20 hover:border-hospital-accent/40 transition-all shadow-inner"
-          @input="updateFilter('dni', $event.target.value.replace(/[^0-9]/g, ''))"
-        >
-      </div>
+            <div v-if="includePersonFilters" class="field filter-item space-y-1.5" style="--i: 1">
+              <label for="authorized-meals-dni" class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-hospital-subtle">
+                <i class="bi bi-person-vcard text-hospital-accent" aria-hidden="true"></i> DNI
+              </label>
+              <input
+                id="authorized-meals-dni"
+                type="search"
+                inputmode="numeric"
+                autocomplete="off"
+                :value="filters.dni"
+                placeholder="Ej. 12345678"
+                class="w-full bg-hospital-primary border border-hospital-border text-hospital-strong text-xs rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-hospital-accent focus:ring-2 focus:ring-hospital-accent/20 hover:border-hospital-accent/40 transition-all shadow-inner"
+                @input="scheduleTextFilter('dni', $event.target.value.replace(/[^0-9]/g, ''))"
+              >
+            </div>
 
-      <div v-if="includePersonFilters" class="field filter-item space-y-1.5" style="--i: 2">
-        <label for="authorized-meals-name" class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-hospital-subtle">
-          <i class="bi bi-person-lines-fill text-hospital-accent" aria-hidden="true"></i> Nombre y apellido
-        </label>
-        <input
-          id="authorized-meals-name"
-          type="search"
-          autocomplete="off"
-          :value="filters.nombre_apellido"
-          placeholder="Ej. María Pérez"
-          class="w-full bg-hospital-primary border border-hospital-border text-hospital-strong text-xs rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-hospital-accent focus:ring-2 focus:ring-hospital-accent/20 hover:border-hospital-accent/40 transition-all shadow-inner"
-          @input="updateFilter('nombre_apellido', $event.target.value.replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ ]/g, ''))"
-        >
-      </div>
+            <div v-if="includePersonFilters" class="field filter-item space-y-1.5" style="--i: 2">
+              <label for="authorized-meals-name" class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-hospital-subtle">
+                <i class="bi bi-person-lines-fill text-hospital-accent" aria-hidden="true"></i> Nombre y apellido
+              </label>
+              <input
+                id="authorized-meals-name"
+                type="search"
+                autocomplete="off"
+                :value="filters.nombre_apellido"
+                placeholder="Ej. María Pérez"
+                class="w-full bg-hospital-primary border border-hospital-border text-hospital-strong text-xs rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-hospital-accent focus:ring-2 focus:ring-hospital-accent/20 hover:border-hospital-accent/40 transition-all shadow-inner"
+                @input="scheduleTextFilter('nombre_apellido', $event.target.value.replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ ]/g, ''))"
+              >
+            </div>
 
-      <div v-if="dateMode !== 'single'" class="field filter-item space-y-1.5" style="--i: 0">
-        <label for="delivery-date-from" class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-hospital-subtle">
-          <i class="bi bi-calendar-event text-hospital-accent" aria-hidden="true"></i> Desde
-        </label>
-        <input
-          id="delivery-date-from"
-          type="date"
-          :value="filters.fecha_desde"
-          class="w-full bg-hospital-primary border border-hospital-border text-hospital-strong text-xs rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-hospital-accent focus:ring-2 focus:ring-hospital-accent/20 hover:border-hospital-accent/40 transition-all shadow-inner"
-          @input="updateFilter('fecha_desde', $event.target.value)"
-        >
-      </div>
+            <div v-if="dateMode !== 'single'" class="field filter-item space-y-1.5" style="--i: 0">
+              <label for="delivery-date-from" class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-hospital-subtle">
+                <i class="bi bi-calendar-event text-hospital-accent" aria-hidden="true"></i> Desde
+              </label>
+              <input
+                id="delivery-date-from"
+                type="date"
+                :value="filters.fecha_desde"
+                class="w-full bg-hospital-primary border border-hospital-border text-hospital-strong text-xs rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-hospital-accent focus:ring-2 focus:ring-hospital-accent/20 hover:border-hospital-accent/40 transition-all shadow-inner"
+                @change="applyImmediate('fecha_desde', $event.target.value)"
+              >
+            </div>
 
-      <div v-if="dateMode !== 'single'" class="field filter-item space-y-1.5" style="--i: 1">
-        <label for="delivery-date-to" class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-hospital-subtle">
-          <i class="bi bi-calendar-check text-hospital-accent" aria-hidden="true"></i> Hasta
-        </label>
-        <input
-          id="delivery-date-to"
-          type="date"
-          :value="filters.fecha_hasta"
-          class="w-full bg-hospital-primary border border-hospital-border text-hospital-strong text-xs rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-hospital-accent focus:ring-2 focus:ring-hospital-accent/20 hover:border-hospital-accent/40 transition-all shadow-inner"
-          @input="updateFilter('fecha_hasta', $event.target.value)"
-        >
-      </div>
+            <div v-if="dateMode !== 'single'" class="field filter-item space-y-1.5" style="--i: 1">
+              <label for="delivery-date-to" class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-hospital-subtle">
+                <i class="bi bi-calendar-check text-hospital-accent" aria-hidden="true"></i> Hasta
+              </label>
+              <input
+                id="delivery-date-to"
+                type="date"
+                :value="filters.fecha_hasta"
+                class="w-full bg-hospital-primary border border-hospital-border text-hospital-strong text-xs rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-hospital-accent focus:ring-2 focus:ring-hospital-accent/20 hover:border-hospital-accent/40 transition-all shadow-inner"
+                @change="applyImmediate('fecha_hasta', $event.target.value)"
+              >
+            </div>
 
-      <div class="field filter-item space-y-1.5" :style="{ '--i': dateMode === 'single' ? (includePersonFilters ? 3 : 1) : 2 }">
-        <label for="delivery-sector" class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-hospital-subtle">
-          <i class="bi bi-hospital text-hospital-accent" aria-hidden="true"></i> Sector
-        </label>
-        <select
-          id="delivery-sector"
-          :value="filters.sector_id"
-          class="w-full bg-hospital-primary border border-hospital-border text-hospital-strong text-xs rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-hospital-accent focus:ring-2 focus:ring-hospital-accent/20 hover:border-hospital-accent/40 transition-all shadow-inner cursor-pointer"
-          @change="updateFilter('sector_id', $event.target.value)"
-        >
-          <option value="">Todos los sectores</option>
-          <option
-            v-for="sector in metadata.sectores"
-            :key="sector.sector_id"
-            :value="sector.sector_id"
-          >
-            {{ sector.nombre }}
-          </option>
-        </select>
-      </div>
+            <div class="field filter-item space-y-1.5" :style="{ '--i': dateMode === 'single' ? (includePersonFilters ? 3 : 1) : 2 }">
+              <label for="delivery-sector" class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-hospital-subtle">
+                <i class="bi bi-hospital text-hospital-accent" aria-hidden="true"></i> Sector
+              </label>
+              <select
+                id="delivery-sector"
+                :value="filters.sector_id"
+                class="w-full bg-hospital-primary border border-hospital-border text-hospital-strong text-xs rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-hospital-accent focus:ring-2 focus:ring-hospital-accent/20 hover:border-hospital-accent/40 transition-all shadow-inner cursor-pointer"
+                @change="applyImmediate('sector_id', $event.target.value)"
+              >
+                <option value="">Todos los sectores</option>
+                <option
+                  v-for="sector in metadata.sectores"
+                  :key="sector.sector_id"
+                  :value="sector.sector_id"
+                >
+                  {{ sector.nombre }}
+                </option>
+              </select>
+            </div>
 
-      <div class="field filter-item space-y-1.5" :style="{ '--i': dateMode === 'single' ? (includePersonFilters ? 4 : 2) : 3 }">
-        <label for="delivery-meal-type" class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-hospital-subtle">
-          <i class="bi bi-cup-hot text-hospital-accent" aria-hidden="true"></i> Tipo de comida
-        </label>
-        <select
-          id="delivery-meal-type"
-          :value="filters.tipo_comida"
-          class="w-full bg-hospital-primary border border-hospital-border text-hospital-strong text-xs rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-hospital-accent focus:ring-2 focus:ring-hospital-accent/20 hover:border-hospital-accent/40 transition-all shadow-inner cursor-pointer"
-          @change="updateFilter('tipo_comida', $event.target.value)"
-        >
-          <option value="">Todos los tipos</option>
-          <option v-for="mealType in metadata.tipos_comida" :key="mealType" :value="mealType">
-            {{ mealType }}
-          </option>
-        </select>
-      </div>
+            <div class="field filter-item space-y-1.5" :style="{ '--i': dateMode === 'single' ? (includePersonFilters ? 4 : 2) : 3 }">
+              <label for="delivery-meal-type" class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-hospital-subtle">
+                <i class="bi bi-cup-hot text-hospital-accent" aria-hidden="true"></i> Tipo de comida
+              </label>
+              <select
+                id="delivery-meal-type"
+                :value="filters.tipo_comida"
+                class="w-full bg-hospital-primary border border-hospital-border text-hospital-strong text-xs rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-hospital-accent focus:ring-2 focus:ring-hospital-accent/20 hover:border-hospital-accent/40 transition-all shadow-inner cursor-pointer"
+                @change="applyImmediate('tipo_comida', $event.target.value)"
+              >
+                <option value="">Todos los tipos</option>
+                <option v-for="mealType in metadata.tipos_comida" :key="mealType" :value="mealType">
+                  {{ mealType }}
+                </option>
+              </select>
+            </div>
           </div>
 
           <div
@@ -155,18 +153,10 @@
             <button
               type="button"
               class="btn-fx btn-reset w-full sm:w-auto px-5 py-2.5 text-xs font-semibold text-hospital-subtle bg-hospital-primary border border-hospital-border rounded-xl hover:bg-hospital-border/40 hover:text-hospital-strong transition-all cursor-pointer flex items-center justify-center gap-2 active:scale-95"
-              @click="$emit('reset')"
+              @click="handleReset"
             >
               <i class="bi bi-x-circle text-hospital-muted" aria-hidden="true"></i>
               Limpiar filtros
-            </button>
-            <button
-              type="button"
-              class="btn-fx btn-shine btn-search relative overflow-hidden w-full sm:w-auto px-6 py-2.5 text-xs font-bold text-hospital-on-accent bg-hospital-accent rounded-xl hover:bg-hospital-accent-hover cursor-pointer transition-all flex items-center justify-center gap-2 shadow-lg shadow-hospital-accent/20 hover:shadow-hospital-accent/40 active:scale-95"
-              @click="$emit('filter')"
-            >
-              <i class="bi bi-search" aria-hidden="true"></i>
-              Aplicar filtros
             </button>
           </div>
         </div>
@@ -176,7 +166,7 @@
 </template>
 
 <script setup>
-import { ref } from 'vue';
+import { onBeforeUnmount, ref } from 'vue';
 
 const props = defineProps({
   filters: { type: Object, required: true },
@@ -187,15 +177,44 @@ const props = defineProps({
   description: { type: String, default: '' }
 });
 
-
 const emit = defineEmits(['update:filters', 'filter', 'reset']);
 
 const isOpen = ref(true);
+let textFilterTimer = null;
 
-//Funcion para actualizar los filtros
-function updateFilter(key, value) {
-  emit('update:filters', { ...props.filters, [key]: value });
+function emitFilters(nextFilters) {
+  emit('update:filters', nextFilters);
 }
+
+function applyImmediate(key, value) {
+  if (textFilterTimer) {
+    clearTimeout(textFilterTimer);
+    textFilterTimer = null;
+  }
+  emitFilters({ ...props.filters, [key]: value });
+  emit('filter');
+}
+
+function scheduleTextFilter(key, value) {
+  emitFilters({ ...props.filters, [key]: value });
+  if (textFilterTimer) clearTimeout(textFilterTimer);
+  textFilterTimer = setTimeout(() => {
+    textFilterTimer = null;
+    emit('filter');
+  }, 350);
+}
+
+function handleReset() {
+  if (textFilterTimer) {
+    clearTimeout(textFilterTimer);
+    textFilterTimer = null;
+  }
+  emit('reset');
+}
+
+onBeforeUnmount(() => {
+  if (textFilterTimer) clearTimeout(textFilterTimer);
+});
 </script>
 
 <style scoped>

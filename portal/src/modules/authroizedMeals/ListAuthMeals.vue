@@ -294,7 +294,9 @@ function updateFilters(updatedFilters) {
 function applyFilters() {
   pagination.value.current_page = 1;
   if (!filters.fecha) {
+    Object.assign(appliedFilters, filters);
     authorizedMealsStore.cancelAuthorizedMealsRequest();
+    meals.value = [];
     dateError.value = requiredDateMessage;
     return;
   }
@@ -305,12 +307,12 @@ function applyFilters() {
 }
 
 function resetFilters() {
-  // Restablece el formulario sin consultar; la nueva búsqueda requiere pulsar 'Aplicar filtros'.
   filters.fecha = todayAsISODate();
   filters.dni = '';
   filters.nombre_apellido = '';
   filters.sector_id = '';
   filters.tipo_comida = '';
+  applyFilters();
 }
 
 function changePage(page) {
