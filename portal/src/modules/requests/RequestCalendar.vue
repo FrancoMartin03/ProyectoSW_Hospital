@@ -1,112 +1,127 @@
 <template>
   <section
-    class="anim-rise rounded-2xl border border-hospital-border
-           bg-hospital-secondary/90 backdrop-blur-md p-5 shadow-xl
-           transition-all duration-300 hover:border-hospital-accent/30"
-    style="--d: 120ms"
+    class="rounded-2xl border border-hospital-border
+           bg-hospital-secondary/90 p-5 shadow-xl backdrop-blur-md"
   >
-    <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+    <div class="flex flex-wrap items-start justify-between gap-3">
       <div>
-        <h2 class="font-bold text-hospital-strong m-0 flex items-center gap-2">
-          <i class="bi bi-calendar3-week text-hospital-accent"></i>
-          <span>Días del pedido</span>
+        <h2 class="font-bold text-hospital-strong">
+          Días del pedido
         </h2>
 
-        <p class="mt-1 text-sm text-hospital-muted m-0">
-          Presioná una fecha seleccionada para excluirla.
+        <p class="mt-1 text-sm text-hospital-muted">
+          <template v-if="!from">
+            Elegí directamente en el calendario
+            {{ periodicity === 'Diario' ? 'el día' : 'el inicio del período' }}.
+          </template>
+          <template v-else-if="periodicity === 'Diario'">
+            Tocá otro día para cambiar la fecha del pedido.
+          </template>
+          <template v-else>
+            Tocá un día del período para excluirlo o volver a incluirlo.
+            Tocá otro período para seleccionarlo.
+          </template>
         </p>
       </div>
 
-      <div
-        v-if="dates.length > 0"
-        class="flex flex-wrap items-center gap-2 text-xs font-semibold"
+      <span
+        v-if="from"
+        class="rounded-full border border-hospital-border
+               bg-hospital-primary px-3 py-1 text-xs text-hospital-muted"
       >
-        <span class="rounded-full border border-emerald-600/40 bg-emerald-950/30 px-3 py-1 text-emerald-400">
-          {{ selectedCount }} {{ selectedCount === 1 ? 'activa' : 'activas' }}
-        </span>
-
-        <span class="rounded-full border border-hospital-border bg-hospital-primary px-3 py-1 text-hospital-muted">
-          {{ excluded.length }} {{ excluded.length === 1 ? 'excluida' : 'excluidas' }}
-        </span>
-
-        <span class="rounded-full border border-hospital-border bg-hospital-primary px-3 py-1 text-hospital-subtle">
-          {{ dates.length }} {{ dates.length === 1 ? 'día' : 'días' }}
-        </span>
-      </div>
+        {{ dates.length }} {{ dates.length === 1 ? 'día en el rango' : 'días en el rango' }}
+      </span>
     </div>
 
-    <Transition name="fade-slide" mode="out-in">
-      <div
-        v-if="!from"
-        key="no-from"
-        class="mt-4 rounded-xl border border-dashed border-hospital-border bg-hospital-primary/40 p-6 text-center text-sm text-hospital-muted"
-      >
-        <i class="bi bi-calendar-plus mb-1.5 block text-xl text-hospital-accent/80"></i>
-        <span>Elegí una fecha inicial para mostrar el calendario.</span>
-      </div>
+    <p
+      v-if="from && dates.length === 0"
+      class="mt-4 text-sm text-red-500"
+    >
+      La fecha final no puede ser anterior a la inicial.
+    </p>
 
-      <div
-        v-else-if="dates.length === 0"
-        key="invalid-range"
-        role="alert"
-        class="mt-4 rounded-xl border border-red-600/50 bg-red-950/20 p-4 text-sm text-red-400 flex items-center gap-2.5"
-      >
-        <i class="bi bi-exclamation-circle-fill shrink-0"></i>
-        <span>La fecha final no puede ser anterior a la inicial.</span>
-      </div>
-
-      <TransitionGroup
-        v-else
-        key="days-grid"
-        tag="div"
-        name="day-card"
-        class="mt-4 grid grid-cols-2 gap-3
-               sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-7"
-      >
+    <div v-else class="mt-5">
+      <div class="mb-4 flex items-center justify-between">
         <button
-          v-for="(fecha, index) in dates"
-          :key="fecha"
-          :style="{ '--i': Math.min(index, 20) }"
           type="button"
-          :disabled="estaOcupada(fecha)"
-          :aria-pressed="!estaOcupada(fecha) && !estaExcluida(fecha)"
-          :class="clasesFecha(fecha)"
-          @click="alternarFecha(fecha)"
+          class="nav-btn flex size-10 items-center justify-center rounded-xl
+                 border border-hospital-border bg-hospital-primary
+                 text-hospital-strong hover:border-hospital-accent/50"
+          title="Mes anterior"
+          aria-label="Mostrar mes anterior"
+          @click="moverMes(-1)"
         >
-          <span class="flex items-center justify-between gap-1 text-[11px] font-semibold uppercase tracking-wider opacity-80">
-            <span>{{ nombreDia(fecha) }}</span>
-            <i :class="iconoEstado(fecha)" aria-hidden="true"></i>
-          </span>
+          <i class="bi bi-chevron-left"></i>
+        </button>
 
-          <span class="mt-1.5 block text-base font-bold tracking-tight tabular-nums">
-            {{ mostrarFecha(fecha) }}
-          </span>
+        <strong class="capitalize text-hospital-strong">
+          {{ tituloMes }}
+        </strong>
+
+        <button
+          type="button"
+          class="nav-btn flex size-10 items-center justify-center rounded-xl
+                 border border-hospital-border bg-hospital-primary
+                 text-hospital-strong hover:border-hospital-accent/50"
+          title="Mes siguiente"
+          aria-label="Mostrar mes siguiente"
+          @click="moverMes(1)"
+        >
+          <i class="bi bi-chevron-right"></i>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-7 gap-1.5 text-center text-xs">
+        <span
+          v-for="(dia, indice) in DIAS"
+          :key="indice"
+          class="py-1 font-bold text-hospital-muted"
+        >
+          {{ dia }}
+        </span>
+
+        <button
+          v-for="fecha in celdas"
+          :key="fecha"
+          type="button"
+          :disabled="esAnteriorAlMinimo(fecha)"
+          :class="clasesFecha(fecha)"
+          :title="estadoFecha(fecha)"
+          @click="seleccionarFecha(fecha)"
+        >
+          <span>{{ Number(fecha.slice(8)) }}</span>
 
           <span
-            class="mt-2 inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold"
-            :class="clasesBadgeEstado(fecha)"
-          >
-            {{ estadoFecha(fecha) }}
-          </span>
+            v-if="estaExcluida(fecha)"
+            class="pointer-events-none absolute left-1/2 top-1/2 h-px w-[78%]
+                   -translate-x-1/2 -translate-y-1/2 -rotate-45
+                   bg-hospital-muted/80"
+            aria-hidden="true"
+          ></span>
+
+          <span
+            v-if="estaEnRango(fecha)"
+            class="absolute right-1.5 top-1.5 size-1.5 rounded-full"
+            :class="colorEstado(fecha)"
+            aria-hidden="true"
+          ></span>
         </button>
-      </TransitionGroup>
-    </Transition>
+      </div>
 
-    <div class="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-hospital-border/70 pt-3.5 text-xs">
-      <div class="flex flex-wrap gap-4">
-        <span class="inline-flex items-center gap-1.5 font-medium text-emerald-400">
-          <span class="h-2.5 w-2.5 rounded-full bg-emerald-400 shadow-sm shadow-emerald-400/50"></span>
-          <span>Seleccionada</span>
+      <div class="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-xs">
+        <span class="flex items-center gap-1.5 text-emerald-500">
+          <span class="size-2 rounded-full bg-emerald-500"></span>
+          Incluida
         </span>
 
-        <span class="inline-flex items-center gap-1.5 font-medium text-hospital-muted">
-          <span class="h-2.5 w-2.5 rounded-full bg-hospital-muted/70"></span>
-          <span>Excluida</span>
+        <span class="flex items-center gap-1.5 text-hospital-muted">
+          <span class="size-2 rounded-full bg-hospital-muted"></span>
+          Excluida
         </span>
 
-        <span class="inline-flex items-center gap-1.5 font-medium text-red-400">
-          <span class="h-2.5 w-2.5 rounded-full bg-red-500 shadow-sm shadow-red-500/50"></span>
-          <span>Ya tiene pedido</span>
+        <span class="flex items-center gap-1.5 text-red-500">
+          <span class="size-2 rounded-full bg-red-500"></span>
+          Ya tiene pedido · tocá para excluir
         </span>
       </div>
     </div>
@@ -114,7 +129,14 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
+import {
+  aDate,
+  aIso,
+  hoyIso,
+  lunesDe,
+  sumarDias
+} from '../../utils/fechas'
 
 const props = defineProps({
   from: {
@@ -136,43 +158,85 @@ const props = defineProps({
   occupied: {
     type: Array,
     default: () => []
+  },
+  minDate: {
+    type: String,
+    default: ''
   }
 })
 
-const emit = defineEmits(['update:excluded'])
+const emit = defineEmits([
+  'update:excluded',
+  'select-date'
+])
 
+const DIAS = ['L', 'M', 'M', 'J', 'V', 'S', 'D']
+
+// Mes visible. Prioriza la selección, después la primera fecha disponible.
+const mes = ref((props.from || props.minDate || hoyIso()).slice(0, 7))
+
+const primero = computed(() => `${mes.value}-01`)
+
+// Genera siempre seis semanas, igual que el calendario de Autorizaciones.
+const celdas = computed(() => {
+  const inicio = lunesDe(primero.value)
+
+  return Array.from(
+    { length: 42 },
+    (_, indice) => sumarDias(inicio, indice)
+  )
+})
+
+const tituloMes = computed(() =>
+  aDate(primero.value).toLocaleDateString('es-AR', {
+    month: 'long',
+    year: 'numeric'
+  })
+)
+
+// Conserva el rango completo; las exclusiones cambian su estado, no lo eliminan.
 const dates = computed(() => {
   if (!props.from) return []
 
   const final = props.to || props.from
-  const inicio = convertirFecha(props.from)
-  const fin = convertirFecha(final)
+  const inicio = aDate(props.from)
+  const fin = aDate(final)
 
   if (fin < inicio) return []
 
   const resultado = []
-  let actual = inicio
 
-  while (actual <= fin) {
-    resultado.push(actual.toISOString().slice(0, 10))
-    actual = sumarDias(actual, 1)
+  for (
+    let actual = inicio;
+    actual <= fin;
+    actual = new Date(
+      actual.getFullYear(),
+      actual.getMonth(),
+      actual.getDate() + 1
+    )
+  ) {
+    resultado.push(aIso(actual))
   }
 
   return resultado
 })
 
-const selectedCount = computed(() =>
-  dates.value.filter(
-    fecha => !estaOcupada(fecha) && !estaExcluida(fecha)
-  ).length
-)
+const fechasDelRango = computed(() => new Set(dates.value))
 
-function convertirFecha(fecha) {
-  return new Date(`${fecha}T00:00:00Z`)
+function moverMes(cantidad) {
+  const fecha = aDate(primero.value)
+
+  mes.value = aIso(
+    new Date(
+      fecha.getFullYear(),
+      fecha.getMonth() + cantidad,
+      1
+    )
+  ).slice(0, 7)
 }
 
-function sumarDias(fecha, cantidad) {
-  return new Date(fecha.getTime() + cantidad * 86400000)
+function estaEnRango(fecha) {
+  return fechasDelRango.value.has(fecha)
 }
 
 function estaOcupada(fecha) {
@@ -185,8 +249,30 @@ function estaExcluida(fecha) {
   return props.excluded.includes(fecha)
 }
 
-function alternarFecha(fecha) {
-  if (estaOcupada(fecha)) return
+function esAnteriorAlMinimo(fecha) {
+  return Boolean(props.minDate && fecha < props.minDate)
+}
+
+function seleccionarFecha(fecha) {
+  if (esAnteriorAlMinimo(fecha)) return
+
+  if (estaOcupada(fecha)) {
+    if (estaEnRango(fecha)) {
+      const nuevasExclusiones = estaExcluida(fecha)
+        ? props.excluded.filter(item => item !== fecha)
+        : [...props.excluded, fecha]
+
+      emit('update:excluded', nuevasExclusiones)
+    }
+    return
+  }
+
+  if (!estaEnRango(fecha)) {
+    emit('select-date', fecha)
+    return
+  }
+
+  if (props.periodicity === 'Diario') return
 
   const nuevasExclusiones = estaExcluida(fecha)
     ? props.excluded.filter(item => item !== fecha)
@@ -196,114 +282,84 @@ function alternarFecha(fecha) {
 }
 
 function estadoFecha(fecha) {
-  if (estaOcupada(fecha)) return 'Ocupada'
-  if (estaExcluida(fecha)) return 'Excluida'
-  return 'Seleccionada'
-}
-
-function iconoEstado(fecha) {
-  if (estaOcupada(fecha)) return 'bi bi-lock-fill'
-  if (estaExcluida(fecha)) return 'bi bi-dash-circle'
-  return 'bi bi-check-circle-fill'
-}
-
-function clasesBadgeEstado(fecha) {
-  if (estaOcupada(fecha)) {
-    return 'bg-red-950/60 text-red-400 border border-red-700/40'
-  }
-
+  if (esAnteriorAlMinimo(fecha)) return 'Fecha no disponible'
   if (estaExcluida(fecha)) {
-    return 'bg-hospital-secondary text-hospital-muted border border-hospital-border'
+    return estaOcupada(fecha)
+      ? 'Excluida · tocar para volver a incluir'
+      : 'Excluida'
   }
+  if (estaOcupada(fecha)) return 'Ya tiene pedido · tocar para excluir'
+  if (!estaEnRango(fecha)) {
+    return props.periodicity === 'Diario'
+      ? 'Elegir este día'
+      : 'Elegir este período'
+  }
+  if (estaExcluida(fecha)) return 'Excluida'
+  return 'Incluida'
+}
 
-  return 'bg-emerald-950/50 text-emerald-400 border border-emerald-600/40'
+function colorEstado(fecha) {
+  if (estaExcluida(fecha)) return 'bg-hospital-muted'
+  if (estaOcupada(fecha)) return 'bg-red-500'
+  return 'bg-emerald-500'
 }
 
 function clasesFecha(fecha) {
   const base =
-    'day-tile relative min-w-0 overflow-hidden rounded-xl border ' +
-    'p-3.5 text-left shadow-sm select-none ' +
-    'transition-all duration-200'
+    'relative min-h-12 rounded-lg border py-2 font-medium transition-all'
 
-  if (estaOcupada(fecha)) {
-    return `${base} cursor-not-allowed border-red-600/70 bg-red-950/20 ` +
-           `text-red-400 opacity-85`
+  const fueraDelMes =
+    fecha.slice(0, 7) !== mes.value
+      ? ' opacity-40'
+      : ''
+
+  if (esAnteriorAlMinimo(fecha)) {
+    return `${base}${fueraDelMes} cursor-not-allowed border-transparent
+            text-hospital-muted opacity-30`
   }
 
   if (estaExcluida(fecha)) {
-    return `${base} cursor-pointer border-hospital-border bg-hospital-primary/60 ` +
-           `text-hospital-muted opacity-75 hover:opacity-100 hover:border-hospital-accent/40 active:scale-95`
+    return `${base}${fueraDelMes} border-hospital-border
+            bg-hospital-primary text-hospital-muted
+            hover:border-hospital-accent/50`
   }
 
-  return `${base} day-tile--active cursor-pointer border-hospital-accent/80 bg-hospital-primary ` +
-         `text-hospital-strong shadow-md hover:-translate-y-0.5 hover:border-hospital-accent hover:shadow-lg active:scale-95`
+  if (estaOcupada(fecha)) {
+    return `${base}${fueraDelMes} cursor-pointer border-red-600/60
+            bg-hospital-soft font-bold text-red-500`
+  }
+
+  if (!estaEnRango(fecha)) {
+    return `${base}${fueraDelMes} cursor-pointer border-transparent
+            text-hospital-muted hover:border-hospital-accent/50
+            hover:bg-hospital-primary hover:text-hospital-strong`
+  }
+
+  return `${base}${fueraDelMes} border-hospital-border
+          bg-hospital-soft font-bold text-hospital-strong
+          hover:border-hospital-accent hover:text-hospital-accent`
 }
 
-function nombreDia(fecha) {
-  return new Intl.DateTimeFormat('es-AR', {
-    weekday: 'short',
-    timeZone: 'UTC'
-  }).format(convertirFecha(fecha))
-}
-
-function mostrarFecha(fecha) {
-  return new Intl.DateTimeFormat('es-AR', {
-    day: '2-digit',
-    month: '2-digit',
-    timeZone: 'UTC'
-  }).format(convertirFecha(fecha))
-}
+// Cuando cambia la selección o se conoce la primera fecha disponible,
+// muestra automáticamente el mes correspondiente.
+watch(
+  [() => props.from, () => props.minDate],
+  ([nuevaFecha, nuevaMinima]) => {
+    const referencia = nuevaFecha || nuevaMinima
+    if (referencia) mes.value = referencia.slice(0, 7)
+  },
+  { immediate: true }
+)
 </script>
 
 <style scoped>
-@keyframes rise {
-  from { opacity: 0; transform: translateY(16px) scale(0.985); }
-  to   { opacity: 1; transform: translateY(0) scale(1); }
-}
-.anim-rise {
-  animation: rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) backwards;
-  animation-delay: var(--d, 0ms);
+.nav-btn {
+  transition:
+    transform 0.2s ease,
+    border-color 0.2s ease;
 }
 
-.day-card-enter-active {
-  animation: dayIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) backwards;
-  animation-delay: calc(var(--i, 0) * 25ms);
-}
-.day-card-leave-active {
-  display: none;
-}
-@keyframes dayIn {
-  from { opacity: 0; transform: translateY(10px) scale(0.95); }
-  to   { opacity: 1; transform: translateY(0) scale(1); }
-}
-
-.day-tile--active::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(120deg, transparent 25%, rgba(255, 255, 255, 0.14) 50%, transparent 75%);
-  transform: translateX(-140%);
-  transition: transform 0.65s ease;
-  pointer-events: none;
-}
-.day-tile--active:hover::before {
-  transform: translateX(140%);
-}
-
-.fade-slide-enter-active,
-.fade-slide-leave-active {
-  transition: opacity 0.22s ease, transform 0.22s ease;
-}
-.fade-slide-enter-from,
-.fade-slide-leave-to {
-  opacity: 0;
-  transform: translateY(-6px);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .anim-rise, .day-card-enter-active { animation: none !important; }
-  .day-tile, .fade-slide-enter-active, .fade-slide-leave-active { transition: none; }
-  .day-tile--active:hover { transform: none; }
-  .day-tile--active::before { display: none; }
+.nav-btn:hover {
+  transform: translateY(-1px);
 }
 </style>

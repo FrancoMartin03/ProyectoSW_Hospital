@@ -47,6 +47,29 @@ def create_request():
     print(f"[API CONSOLE LOG] 201 Created: {{'message': 'Pedido creado con éxito.', 'status': 201}}")
     return jsonify(pedido), 201
 
+@requests_api_bp.route('/preview', methods = ['POST'])
+@token_required
+@permission_required('request_new')
+def preview_request():
+    """Calcula las condiciones del pedido sin guardarlo."""
+    data = request.get_json(silent=True)
+    sector = _sector_para_creacion(data)
+    preview = RequestService.preview_request(data, sector)
+    print(f"[API CONSOLE LOG] 200 OK: {{'message': 'Previsualización calculada con éxito.', 'status': 200}}")
+    return jsonify(preview), 200
+
+
+@requests_api_bp.route('/<int:request_id>/preview', methods=['POST'])
+@token_required
+@permission_required('request_update')
+def preview_request_update(request_id):
+    """Calcula las condiciones de una edición sin guardar cambios."""
+    preview = RequestService.preview_request_update(
+        request_id,
+        request.get_json(silent=True),
+        _sector_para_pedidos(),
+    )
+    return jsonify(preview), 200
 
 @requests_api_bp.route('/<int:request_id>', methods=['GET'])
 @token_required

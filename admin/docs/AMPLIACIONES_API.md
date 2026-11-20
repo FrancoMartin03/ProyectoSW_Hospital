@@ -139,6 +139,13 @@ Lo que cambia respecto de la Etapa 1. Aclaramos qué decidimos nosotros.
 - **Rol(es):** Jefe de Servicio (su sector) y Administrador. Permiso `request_show`.
 - **Salida (200):** agrega `motivo_rechazo`, que puede ser `null`, y `totales_autorizados`, separados por comida y menú. `totales` conserva las cantidades pedidas; las autorizadas cuentan solicitudes autorizadas y entregadas. Las solicitudes se devuelven en orden de incorporación. La condición puede ser `null` para almuerzos de residentes.
 
+## POST /api/requests/preview y POST /api/requests/{id}/preview (nuevo)
+- **Rol(es):** Jefe de Servicio (su sector) y Administrador. Permisos `request_new` y `request_update`, respectivamente.
+- **Entrada:** las personas y comidas que se quieren crear o guardar. En la edición también se recibe el id del pedido en la URL.
+- **Salida (200):** devuelve, por comida, el cupo disponible y cada persona con su tipo de menú y la condición Regular o Excepción que tendría al guardar.
+- **Reglas de negocio:** permite mostrar el resultado antes de confirmar sin modificar la base de datos. La condición se calcula en el servidor con las mismas reglas que se aplican al guardar.
+- **Errores:** los mismos errores de validación y permisos que corresponden a la creación o edición del pedido.
+
 ## POST /api/requests/ (cambio)
 - **Rol(es):** Jefe de Servicio (su sector) y Administrador. Permiso `request_new`.
 - **Entrada:** agrega `excluir_fechas`, lista opcional de fechas dentro de `desde` y `hasta`. No admite repetidos ni excluir todo el período.

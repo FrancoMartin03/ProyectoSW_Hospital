@@ -278,10 +278,50 @@ JOIN tipo_menu tm ON tm.tipo::text = c.tipo_menu
 WHERE u."nombreUsuario" LIKE 'jefe.%' OR u."nombreUsuario" LIKE 'alim.%'
 ON CONFLICT DO NOTHING;
 
--- 12. EJEMPLOS FORMALES DE PEDIDOS Y AUTORIZACIONES
+-- 12. CUPOS DEMO PARA PROBAR LA CARGA DE PEDIDOS
+-- Residentes queda afuera porque sus almuerzos no consumen cupo.
+-- Los valores bajos permiten comprobar fácilmente qué personas quedan como Excepción.
+INSERT INTO cuota (
+    cupo_maximo, "tipoComida", sector_id, "fechaCreacion", "ultimaModificacion"
+)
+SELECT
+    valores.cupo_maximo,
+    valores.tipo_comida::tipocomida,
+    s.sector_id,
+    CURRENT_TIMESTAMP,
+    CURRENT_TIMESTAMP
+FROM (
+    VALUES
+        ('Administración', 'DESAYUNO', 1),
+        ('Administración', 'ALMUERZO', 2),
+        ('Administración', 'MERIENDA', 1),
+        ('Administración', 'CENA', 1),
+        ('Cocina',        'DESAYUNO', 2),
+        ('Cocina',        'ALMUERZO', 3),
+        ('Cocina',        'MERIENDA', 2),
+        ('Cocina',        'CENA', 2),
+        ('Logística',     'DESAYUNO', 1),
+        ('Logística',     'ALMUERZO', 2),
+        ('Logística',     'MERIENDA', 1),
+        ('Logística',     'CENA', 1),
+        ('Mantenimiento', 'DESAYUNO', 1),
+        ('Mantenimiento', 'ALMUERZO', 2),
+        ('Mantenimiento', 'MERIENDA', 1),
+        ('Mantenimiento', 'CENA', 1),
+        ('Recepción',     'DESAYUNO', 1),
+        ('Recepción',     'ALMUERZO', 2),
+        ('Recepción',     'MERIENDA', 1),
+        ('Recepción',     'CENA', 1)
+) AS valores(sector_nombre, tipo_comida, cupo_maximo)
+JOIN sector s ON s.nombre = valores.sector_nombre
+ON CONFLICT (sector_id, "tipoComida") DO UPDATE
+SET cupo_maximo = EXCLUDED.cupo_maximo,
+    "ultimaModificacion" = CURRENT_TIMESTAMP;
+
+-- 13. EJEMPLOS FORMALES DE PEDIDOS Y AUTORIZACIONES
 -- A. Pedidos con solicitudes para probar el flujo completo de autorizaciones
 -- 5 pedidos por estado (CONFIRMADO, AUTORIZADO, RECHAZADO): uno por cada sector con jefe y personal.
--- Las fechas arrancan en CURRENT_DATE + 2 para no chocar con los pedidos de Cocina de la sección 13.
+-- Las fechas arrancan en CURRENT_DATE + 2 para no chocar con los pedidos de Cocina de la sección 14.
 INSERT INTO pedido ("Fecha", usuario_id, sector_id, estado, "fechaCreacion", "ultimaModificacion")
 SELECT
     CURRENT_DATE + e.dias,
@@ -354,7 +394,7 @@ WHERE s.nombre = 'Quirófano'
   AND u."nombreUsuario" = 'admin'
 ON CONFLICT (sector_id, "Fecha") DO NOTHING;
 
--- 13. SOLICITUDES DEMO PARA PROBAR EL REGISTRO DE ENTREGAS
+-- 14. SOLICITUDES DEMO PARA PROBAR EL REGISTRO DE ENTREGAS
 -- Crea pedidos autorizados para hoy y mañana en Cocina.
 INSERT INTO pedido ("Fecha", usuario_id, sector_id, estado, "fechaCreacion", "ultimaModificacion")
 SELECT
