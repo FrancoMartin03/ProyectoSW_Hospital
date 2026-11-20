@@ -79,8 +79,8 @@
                   <span
                     class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold"
                     :class="meal.entregada
-                      ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-400'
-                      : 'border-amber-500/50 bg-amber-500/10 text-amber-300'"
+                      ? 'inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-950/80 light:bg-emerald-100 text-emerald-400 light:text-emerald-700 border border-emerald-800 light:border-emerald-300 shadow-sm'
+                      : 'inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-950/80 light:bg-amber-100 text-amber-400 light:text-amber-700 border border-amber-700 light:border-amber-300 shadow-sm'"
                   >
                     <i class="bi" :class="meal.entregada ? 'bi-check-circle-fill' : 'bi-hourglass-split'" aria-hidden="true"></i>
                     {{ meal.entregada ? 'Entregada' : 'Pendiente de entrega' }}
