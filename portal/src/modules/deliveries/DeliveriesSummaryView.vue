@@ -1,11 +1,15 @@
 <template>
   <div class="p-4 md:p-6 space-y-6 text-hospital-text">
-    <header class="bg-hospital-secondary border border-hospital-border rounded-2xl shadow-xl p-5">
-      <h1 class="text-xl font-bold text-hospital-strong mb-1">Resumen de entregas</h1>
-      <p class="text-sm text-hospital-muted m-0">Dividido por tipo de comida y menú. Además se comparan las comidas autorizadas vs las entregadas</p>
+    <header class="anim-rise bg-hospital-secondary border border-hospital-border rounded-2xl shadow-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4" style="--d: 0ms">
+      <div class="min-w-0">
+        <h1 class="text-xl font-bold text-hospital-strong mb-1">Resumen de entregas</h1>
+        <p class="text-sm text-hospital-muted m-0">Dividido por tipo de comida y menú. Además se comparan las comidas autorizadas vs las entregadas</p>
+      </div>
     </header>
 
     <DeliveriesFilters
+      class="anim-rise"
+      style="--d: 90ms"
       :filters="filters"
       :metadata="metadata"
       date-mode="single"
@@ -15,14 +19,14 @@
     />
 
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-      <article class="bg-hospital-secondary border border-hospital-border rounded-2xl shadow-xl p-5 flex items-center justify-between gap-4">
+      <article class="anim-card bg-hospital-secondary border border-hospital-border rounded-2xl shadow-xl p-5 flex items-center justify-between gap-4" style="--i: 0">
         <div class="flex items-center gap-3">
           <i class="bi bi-check2-circle text-2xl text-hospital-accent" aria-hidden="true"></i>
           <p class="text-sm font-semibold text-hospital-subtle m-0">Comidas autorizadas</p>
         </div>
         <p class="text-3xl font-bold text-hospital-accent m-0" aria-live="polite">{{ totalAuthorized }}</p>
       </article>
-      <article class="bg-hospital-secondary border border-hospital-border rounded-2xl shadow-xl p-5 flex items-center justify-between gap-4">
+      <article class="anim-card bg-hospital-secondary border border-hospital-border rounded-2xl shadow-xl p-5 flex items-center justify-between gap-4" style="--i: 1">
         <div class="flex items-center gap-3">
           <i class="bi bi-box-seam text-2xl text-hospital-accent" aria-hidden="true"></i>
           <p class="text-sm font-semibold text-hospital-subtle m-0">Comidas entregadas</p>
@@ -31,13 +35,13 @@
       </article>
     </div>
 
-    <section class="bg-hospital-secondary border border-hospital-border rounded-2xl shadow-xl overflow-hidden" aria-label="Totales por comida y menú">
+    <section class="anim-rise bg-hospital-secondary border border-hospital-border rounded-2xl shadow-xl overflow-hidden" style="--d: 180ms" aria-label="Totales por comida y menú">
 
-      <div v-if="loading" class="p-10 text-center text-sm text-hospital-accent" role="status">
+      <div v-if="loading" class="anim-rise p-10 text-center text-sm text-hospital-accent" role="status">
         Cargando resumen...
       </div>
 
-      <div v-else-if="error" class="m-5 p-4 rounded-xl border border-red-800 light:border-red-300 bg-red-950/50 light:bg-red-100 text-red-200 light:text-red-700 text-sm" role="alert">
+      <div v-else-if="error" class="anim-rise m-5 p-4 rounded-xl border border-red-800 light:border-red-300 bg-red-950/50 light:bg-red-100 text-red-200 light:text-red-700 text-sm" role="alert">
         {{ error }}
         <button
           type="button"
@@ -48,7 +52,7 @@
         </button>
       </div>
 
-      <div v-else class="hidden md:block overflow-x-auto">
+      <div v-else class="anim-rise hidden md:block overflow-x-auto">
         <table class="w-full text-left border-collapse">
           <thead>
             <tr class="bg-hospital-primary/80 text-xs uppercase tracking-wider text-hospital-accent border-b border-hospital-border">
@@ -58,19 +62,24 @@
               <th class="py-3.5 px-5 text-center font-bold">Entregadas</th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-hospital-border/40 text-sm">
-            <tr v-for="row in summary" :key="`${row.tipo_comida}-${row.tipo_menu}`" class="hover:bg-hospital-accent/5 transition-colors">
+          <TransitionGroup tag="tbody" name="summary-row" appear class="divide-y divide-hospital-border/40 text-sm">
+            <tr
+              v-for="(row, index) in summary"
+              :key="`${row.tipo_comida}-${row.tipo_menu}`"
+              :style="{ '--i': index }"
+              class="hover:bg-hospital-accent/5 transition-colors"
+            >
               <td class="py-3.5 px-4 font-medium text-hospital-strong">{{ row.tipo_comida }}</td>
               <td class="py-3.5 px-4 font-medium text-hospital-strong">{{ row.tipo_menu }}</td>
               <td class="py-3.5 px-4 text-center font-semibold text-hospital-strong">{{ row.total_autorizados }}</td>
               <td class="py-3.5 px-4 text-center font-semibold text-hospital-strong">{{ row.total_entregados }}</td>
             </tr>
-            <tr v-if="summary.length === 0">
+            <tr v-if="summary.length === 0" key="empty">
               <td colspan="4" class="py-10 px-5 text-center text-sm text-hospital-muted">
                 No hay solicitudes autorizadas para los filtros seleccionados.
               </td>
             </tr>
-          </tbody>
+          </TransitionGroup>
         </table>
       </div>
     </section>
