@@ -25,7 +25,7 @@
         <div class="flex items-center gap-2">
           <div class="hidden text-right sm:block">
             <p class="m-0 text-xl font-semibold text-hospital-strong">{{ currentDate }}</p>
-            <p class="m-0 text-sm text-hospital-muted">{{ currentTime }}</p>
+            <p class="m-0 text-sm text-hospital-strong">{{ currentTime }}</p>
           </div>
           <span
             v-if="apiConnected === false"
@@ -135,7 +135,7 @@
                 <i class="bi bi-building mr-2" aria-hidden="true"></i>Sector
               </button>
             </div>
-
+            <!--Busqueda por DNI-->
             <Transition name="search-mode" mode="out-in">
             <div v-if="searchMode === 'dni'" key="dni" class="space-y-3">
               <label for="person-dni" class="block text-sm font-semibold text-hospital-subtle">DNI (7 u 8 dígitos)</label>
@@ -165,7 +165,7 @@
                 @clear="clearDni"
               />
             </div>
-
+            <!--Busqueda por nombre o apellido-->
             <div v-else-if="searchMode === 'name'" key="name" class="space-y-3">
               <label for="person-name" class="block text-sm font-semibold text-hospital-subtle">Nombre o apellido</label>
               <input
@@ -233,7 +233,7 @@
                   {{ selectedMealType }}
                 </span>
               </div>
-
+              <!--Busqueda por sector-->
               <div v-if="searchMode === 'sector'" class="space-y-3">
                 <article
                   v-for="(meal, mealIndex) in person.meals"
@@ -322,10 +322,7 @@
         <aside class="kiosk-right-panel anim-rise space-y-5 lg:sticky lg:top-5" style="--d: 200ms">
           <section class="registration-panel rounded-2xl border border-hospital-border bg-hospital-secondary p-4 shadow-xl md:p-5" aria-labelledby="registration-title">
             <div class="mb-4 flex items-center justify-between gap-3">
-              <div>
-                <h2 id="registration-title" class="m-0 text-lg font-bold text-hospital-strong">Entrega en curso</h2>
-                <p class="m-0 text-sm text-hospital-muted">{{ registrationItems.length }} comida(s) agregada(s)</p>
-              </div>
+              <h2 id="registration-title" class="m-0 text-lg font-bold text-hospital-strong">Entrega en curso</h2>
               <span class="flex h-11 min-w-11 items-center justify-center rounded-full bg-hospital-soft px-3 text-lg font-bold text-hospital-accent">
                 {{ registrationItems.length }}
               </span>
@@ -576,11 +573,11 @@
 </template>
 
 <script setup>
-import { computed, onMounted, onUnmounted, reactive, ref } from 'vue';
-import { deliveryService } from '../../services/deliveryService';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
 import RegisterDeliveriesKiosk from './RegisterDeliveriesKiosk.vue';
 import RegisterDeliveriesModal from './RegisterDeliveriesModal.vue';
 import { useDeliveryPersonSearch } from '../../composables/useDeliveryPersonSearch';
+import { useDeliveryRegistration } from '../../composables/useDeliveryRegistration';
 import { useDeliveryTurnTools } from '../../composables/useDeliveryTurnTools';
 import { useAuthStore } from '../../stores/authStore';
 import { useConfigStore } from '../../stores/configStore';
@@ -591,16 +588,7 @@ const kioskMode = ref(false);
 const now = ref(new Date());
 const selectedMealType = ref(suggestedMealForHour(now.value.getHours(), now.value.getMinutes()));
 const mealSelectionManual = ref(false);
-const registrationItems = ref([]);
-const addingMealKey = ref('');
-const feedback = ref(null);
 const apiConnected = ref(null);
-const confirmationOpen = ref(false);
-const confirmationError = ref('');
-const registering = ref(false);
-const responsibleMode = ref('included');
-const responsiblePersonId = ref('');
-const thirdParty = reactive({ dni: '', nombre: '', apellido: '' });
 const {
   canSearchDni,
   canSearchName,
@@ -632,6 +620,39 @@ const {
   onRequestError: handleRequestError
 });
 const {
+  registrationItems,
+  addingMealKey,
+  feedback,
+  confirmationOpen,
+  confirmationError,
+  registering,
+  responsibleMode,
+  responsiblePersonId,
+  thirdParty,
+  registrationPeople,
+  mealKey,
+  isMealQueued,
+  canAddMeal,
+  addButtonLabel,
+  addMealToRegistration,
+  removeRegistrationItem,
+  openConfirmation,
+  closeConfirmation,
+  confirmRegistration,
+  resetRegistration,
+  clearFeedback
+} = useDeliveryRegistration({
+  authStore,
+  mealFor,
+  clearSearch,
+  clearSearchError: () => {
+    searchError.value = '';
+  },
+  onApiConnected: markApiConnected,
+  onRequestError: handleRequestError,
+  onResetToSearch: resetToSearch
+});
+const {
   toolsOpen,
   activeTool,
   toolsLoading,
@@ -651,7 +672,6 @@ const {
 });
 const inactivityTimeout = 60_000;
 let inactivityTimer;
-let returnToSearchTimer;
 let clockTimer;
 
 const currentDate = computed(() => now.value.toLocaleDateString('es-AR', {
@@ -665,15 +685,6 @@ const currentTime = computed(() => now.value.toLocaleTimeString('es-AR', {
   minute: '2-digit'
 }));
 const canSearch = computed(() => canSearchDni.value || canSearchName.value || canSearchSector.value);
-const registrationPeople = computed(() => {
-  const people = new Map();
-  for (const item of registrationItems.value) {
-    if (!people.has(item.person_id)) {
-      people.set(item.person_id, { dni: item.person_id, name: item.name });
-    }
-  }
-  return [...people.values()];
-});
 
 function suggestedMealForHour(hour, minute = 0) {
   const toMinutes = (hhmm) => {
@@ -709,23 +720,16 @@ function todayAsISODate() {
 }
 
 function restartInactivityTimer() {
-  feedback.value = null;
+  clearFeedback();
   window.clearTimeout(inactivityTimer);
   inactivityTimer = window.setTimeout(resetToSearch, inactivityTimeout);
 }
 
 function resetToSearch() {
-  clearTimeout(returnToSearchTimer);
-  confirmationOpen.value = false;
-  confirmationError.value = '';
-  registrationItems.value = [];
+  resetRegistration();
   clearSearch(true);
   selectedMealType.value = suggestedMealForHour(now.value.getHours(), now.value.getMinutes());
   mealSelectionManual.value = false;
-  feedback.value = null;
-  thirdParty.dni = '';
-  thirdParty.nombre = '';
-  thirdParty.apellido = '';
   restartInactivityTimer();
 }
 
@@ -742,121 +746,6 @@ function handleRequestError(error, fallback) {
   if (!error.response) apiConnected.value = false;
   else apiConnected.value = true;
   return error.response?.data?.error || fallback;
-}
-
-function mealKey(dni, mealType) {
-  return `${dni}-${mealType}`;
-}
-
-function isMealQueued(dni, mealType) {
-  return registrationItems.value.some(item => item.person_id === dni && item.tipo_comida === mealType);
-}
-
-function canAddMeal(person, mealType) {
-  const meal = mealFor(person, mealType);
-  return Boolean(meal && !meal.entregada && !isMealQueued(person.dni, mealType));
-}
-
-function addButtonLabel(person, mealType) {
-  const meal = mealFor(person, mealType);
-  if (isMealQueued(person.dni, mealType)) return 'Agregada';
-  if (meal?.entregada) return 'Ya entregada';
-  if (!meal) return 'No autorizada';
-  return 'Agregar entrega';
-}
-
-async function addMealToRegistration(person, mealType) {
-  if (!authStore.hasPermission('delivery_register_add')) return;
-  if (!canAddMeal(person, mealType)) return;
-
-  const key = mealKey(person.dni, mealType);
-  addingMealKey.value = key;
-  searchError.value = '';
-  feedback.value = null;
-  try {
-    const result = await deliveryService.addDeliveryToRegistration({
-      dni: person.dni,
-      tipo_comida: mealType
-    });
-    markApiConnected();
-    registrationItems.value.push({
-      person_id: result.person_id,
-      tipo_comida: result.tipo_comida,
-      tipo_menu: result.tipo_menu,
-      name: person.name
-    });
-    feedback.value = { type: 'success', message: `${mealType} agregada para ${person.name}.` };
-  } catch (error) {
-    const message = handleRequestError(error, 'No se pudo agregar la comida a la entrega.');
-    feedback.value = { type: 'error', message };
-  } finally {
-    addingMealKey.value = '';
-  }
-}
-
-function removeRegistrationItem(item) {
-  registrationItems.value = registrationItems.value.filter(entry =>
-    entry.person_id !== item.person_id || entry.tipo_comida !== item.tipo_comida
-  );
-  feedback.value = {
-    type: 'success',
-    message: `${item.tipo_comida} de ${item.name} se quitó de la entrega en curso.`
-  };
-}
-
-function openConfirmation() {
-  if (!authStore.hasPermission('delivery_register')) return;
-  if (registrationItems.value.length === 0) return;
-  responsibleMode.value = 'included';
-  responsiblePersonId.value = registrationPeople.value[0]?.dni || '';
-  confirmationError.value = '';
-  confirmationOpen.value = true;
-}
-
-function closeConfirmation() {
-  if (registering.value) return;
-  confirmationOpen.value = false;
-  confirmationError.value = '';
-}
-
-async function confirmRegistration() {
-  if (!authStore.hasPermission('delivery_register')) return;
-  registering.value = true;
-  confirmationError.value = '';
-
-  const payload = {
-    personas: registrationItems.value.map(item => ({
-      person_id: item.person_id,
-      tipo_comida: item.tipo_comida
-    }))
-  };
-  if (registrationPeople.value.length > 1) {
-    payload.responsable = responsibleMode.value === 'included'
-      ? { person_id: responsiblePersonId.value }
-      : {
-          dni: thirdParty.dni.trim(),
-          nombre: thirdParty.nombre.trim(),
-          apellido: thirdParty.apellido.trim()
-        };
-  }
-
-  try {
-    const result = await deliveryService.registerDeliveries(payload);
-    markApiConnected();
-    confirmationOpen.value = false;
-    registrationItems.value = [];
-    clearSearch();
-    feedback.value = {
-      type: 'success',
-      message: result.message || 'Entrega registrada correctamente.'
-    };
-    window.clearTimeout(returnToSearchTimer);
-    returnToSearchTimer = window.setTimeout(resetToSearch, 4000);
-  } catch (error) {
-    confirmationError.value = handleRequestError(error, 'No se pudo registrar la entrega.');
-  } finally {
-    registering.value = false;
-  }
 }
 
 function toggleKioskMode() {
@@ -890,7 +779,6 @@ onUnmounted(() => {
   }));
   window.removeEventListener('offline', handleNetworkStatus);
   window.clearTimeout(inactivityTimer);
-  window.clearTimeout(returnToSearchTimer);
   window.clearInterval(clockTimer);
 });
 </script>
