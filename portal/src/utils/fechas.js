@@ -23,6 +23,14 @@ export function hoyIso() {
 export function formatoCorto(iso) {    // '2026-11-11' → 'mié 11/11/2026'
   return aDate(iso).toLocaleDateString('es-AR', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' }).replace(',', '')
 }
+export function formatoLargo(iso) {    // '2026-11-11' → 'miércoles 11 de noviembre de 2026'
+  return aDate(iso).toLocaleDateString('es-AR', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric'
+  })
+}
 
 const ZONA_HORARIA_ARGENTINA = 'America/Argentina/Buenos_Aires'
 

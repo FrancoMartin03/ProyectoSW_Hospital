@@ -21,18 +21,27 @@
                flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 transition-all duration-300 hover:border-hospital-accent/30"
         style="--d: 0ms"
       >
-        <div>
+        <div class="flex items-center gap-3">
+          <span
+            class="flex size-10 items-center justify-center rounded-xl
+                   bg-hospital-soft text-xl text-hospital-accent"
+          >
+            <i :class="editando ? 'bi bi-pencil-square' : 'bi bi-plus-square'"></i>
+          </span>
+
+          <div>
           <h1 class="text-xl font-bold text-hospital-strong m-0 tracking-tight">
-            {{ editando ? `Editar pedido #${requestId}` : 'Crear pedido' }}
+            {{ editando ? 'Modificar pedido' : 'Crear pedido' }}
           </h1>
 
           <p class="mt-1 text-sm text-hospital-muted m-0">
             {{
               editando
-                ? 'Podés agregar o quitar personas del pedido.'
+                ? `Pedido n.º ${requestId} · modificá las personas y sus comidas.`
                 : 'Seleccioná las fechas y las personas del pedido.'
             }}
           </p>
+          </div>
         </div>
 
         <RouterLink
@@ -62,95 +71,85 @@
         <!-- COLUMNA PRINCIPAL (Fechas + Calendario + Selector de Personas) -->
         <div class="space-y-6 xl:col-span-7">
           <section
+            v-if="!editando"
             class="anim-rise rounded-2xl border border-hospital-border
                    bg-hospital-secondary/90 backdrop-blur-md p-5 shadow-xl transition-all duration-300 hover:border-hospital-accent/30"
             style="--d: 70ms"
           >
-            <template v-if="!editando">
-              <h2 class="mb-4 font-bold text-hospital-strong flex items-center gap-2">
-                <i class="bi bi-calendar-range text-hospital-accent"></i>
-                <span>Fechas</span>
-              </h2>
+            <h2 class="mb-4 font-bold text-hospital-strong flex items-center gap-2">
+              <i class="bi bi-calendar-range text-hospital-accent"></i>
+              <span>Fechas</span>
+            </h2>
 
-              <div class="grid gap-4 sm:grid-cols-3">
-                <div>
+            <div class="grid gap-4 sm:grid-cols-2">
+              <div>
                   <label for="request-periodicity" class="mb-2 block text-xs font-semibold uppercase tracking-wider text-hospital-subtle">
-                    Periodicidad
+                    Período
                   </label>
 
-                  <select
-                    id="request-periodicity"
-                    v-model="formulario.periodicidad"
-                    class="w-full rounded-xl border border-hospital-border
-                           bg-hospital-primary px-3 py-2 text-sm text-hospital-strong
-                           transition-all focus:border-hospital-accent focus:outline-none focus:ring-2 focus:ring-hospital-accent/20"
-                  >
-                    <option value="Diario">Diario</option>
-                    <option value="Semanal">Semanal</option>
-                    <option value="Mensual">Mensual</option>
-                  </select>
-                </div>
+                  <div class="relative">
+                    <select
+                      id="request-periodicity"
+                      v-model="formulario.periodicidad"
+                      class="w-full appearance-none cursor-pointer rounded-xl
+                             border border-hospital-border bg-hospital-primary
+                             py-2 pl-3 pr-11 text-sm text-hospital-strong
+                             transition-all focus:border-hospital-accent
+                             focus:outline-none focus:ring-2
+                             focus:ring-hospital-accent/20"
+                    >
+                      <option value="Diario">Un día</option>
+                      <option value="Semanal">Una semana</option>
+                      <option value="Mensual">Un mes</option>
+                    </select>
 
-                <div>
-                  <label for="request-from" class="mb-2 block text-xs font-semibold uppercase tracking-wider text-hospital-subtle">
-                    Desde
-                  </label>
-
-                  <input
-                    id="request-from"
-                    v-model="formulario.desde"
-                    type="date"
-                    :min="fechaMinimaPermitida"
-                    :disabled="cargandoConfiguracion || !horarioCorte"
-                    class="w-full rounded-xl border border-hospital-border
-                           bg-hospital-primary px-3 py-2 text-sm text-hospital-strong
-                           transition-all focus:border-hospital-accent focus:outline-none focus:ring-2 focus:ring-hospital-accent/20"
-                  >
-                </div>
-
-                <div>
-                  <label for="request-to" class="mb-2 block text-xs font-semibold uppercase tracking-wider text-hospital-subtle">
-                    Hasta
-                  </label>
-
-                  <input
-                    id="request-to"
-                    v-model="formulario.hasta"
-                    type="date"
-                    :min="formulario.desde || fechaMinimaPermitida"
-                    :disabled="cargandoConfiguracion || !horarioCorte"
-                    class="w-full rounded-xl border border-hospital-border
-                           bg-hospital-primary px-3 py-2 text-sm text-hospital-strong
-                           transition-all focus:border-hospital-accent focus:outline-none focus:ring-2 focus:ring-hospital-accent/20"
-                  >
-                </div>
+                    <i
+                      class="bi bi-chevron-down pointer-events-none absolute
+                             right-4 top-1/2 -translate-y-1/2
+                             text-xs text-hospital-muted"
+                      aria-hidden="true"
+                    ></i>
+                  </div>
               </div>
 
-              <Transition name="fade-slide">
-                <p
-                  v-if="rangoInvalido"
-                  role="alert"
-                  class="mt-3 text-sm text-red-500"
-                >
-                  La fecha final no puede ser anterior a la inicial.
-                </p>
-              </Transition>
-            </template>
+              <div>
+                  <label for="request-period" class="mb-2 block text-xs font-semibold uppercase tracking-wider text-hospital-subtle">
+                    {{ etiquetaPeriodo }}
+                  </label>
 
-            <template v-else>
-              <h2 class="font-bold text-hospital-strong flex items-center gap-2">
-                <i class="bi bi-calendar-event text-hospital-accent"></i>
-                <span>Fecha del pedido</span>
-              </h2>
+                  <div class="relative">
+                    <button
+                      type="button"
+                      :disabled="cargandoConfiguracion || !horarioCorte"
+                      class="flex w-full cursor-pointer items-center justify-between
+                             rounded-xl border border-hospital-border
+                             bg-hospital-primary px-3 py-2 text-left text-sm
+                             text-hospital-strong transition-all
+                             focus:border-hospital-accent focus:outline-none
+                             focus:ring-2 focus:ring-hospital-accent/20
+                             disabled:cursor-not-allowed disabled:opacity-50"
+                      :aria-label="etiquetaPeriodo"
+                      @click="abrirCalendario(periodoInput)"
+                    >
+                      <span>{{ descripcionPeriodo || 'Elegir fecha' }}</span>
+                      <i class="bi bi-calendar3" aria-hidden="true"></i>
+                    </button>
 
-              <p class="mt-2 font-mono text-base font-semibold text-hospital-strong">
-                {{ formulario.desde }}
-              </p>
-
-              <p class="mt-1 text-sm text-hospital-muted">
-                La fecha no puede modificarse.
-              </p>
-            </template>
+                    <input
+                      ref="periodoInput"
+                      id="request-period"
+                      v-model="selectorPeriodo"
+                      :type="tipoSelectorPeriodo"
+                      tabindex="-1"
+                      :min="minimoSelectorPeriodo"
+                      :disabled="cargandoConfiguracion || !horarioCorte"
+                      class="pointer-events-none absolute inset-0 size-full opacity-0"
+                      aria-hidden="true"
+                      @change="aplicarSelectorPeriodo"
+                    >
+                  </div>
+              </div>
+            </div>
           </section>
 
           <div
@@ -170,6 +169,50 @@
           </div>
 
           <div
+            v-else-if="editando"
+            class="anim-rise rounded-2xl border border-hospital-border
+                   bg-hospital-secondary/90 p-5 shadow-xl backdrop-blur-md"
+            style="--d: 70ms"
+          >
+            <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <div class="flex items-center gap-3">
+                <span
+                  class="flex size-11 items-center justify-center rounded-xl
+                         bg-hospital-soft text-xl text-hospital-accent"
+                >
+                  <i class="bi bi-calendar-event" aria-hidden="true"></i>
+                </span>
+
+                <div>
+                  <span class="text-xs font-semibold uppercase tracking-wider text-hospital-muted">
+                    Pedido del día
+                  </span>
+                  <p class="font-bold text-hospital-strong">
+                    {{ formatoLargo(formulario.desde) }}
+                  </p>
+                </div>
+              </div>
+
+              <span
+                class="rounded-xl border px-3 py-2 text-sm"
+                :class="corteEdicionVencido
+                  ? 'border-red-600/50 bg-red-950/20 text-red-500'
+                  : 'border-hospital-border bg-hospital-soft text-hospital-muted'"
+              >
+                {{
+                  corteEdicionVencido
+                    ? 'La edición ya cerró'
+                    : `Podés modificarlo hasta las ${horarioCorte} del día anterior`
+                }}
+              </span>
+            </div>
+
+            <p class="mt-3 text-sm text-hospital-muted">
+              La fecha es fija. Para usar otro día, creá un pedido nuevo.
+            </p>
+          </div>
+
+          <div
             v-else
             class="anim-rise rounded-xl border border-hospital-border bg-hospital-soft/80 backdrop-blur-sm p-4
                    text-sm text-hospital-muted flex items-start gap-2.5"
@@ -177,15 +220,12 @@
           >
             <i class="bi bi-clock-history text-hospital-accent mt-0.5"></i>
             <div>
-              Los pedidos cierran el día anterior a las
-              <strong class="text-hospital-strong">{{ horarioCorte }}</strong>.
+              Podés crear o modificar pedidos hasta las
+              <strong class="text-hospital-strong">{{ horarioCorte }}</strong>
+              del día anterior.
 
-              <span v-if="!editando">
-                La primera fecha disponible es {{ fechaMinimaPermitida }}.
-              </span>
-
-              <span v-else-if="corteEdicionVencido" class="block text-red-500 mt-1">
-                El horario de corte de este pedido ya venció y no puede modificarse.
+              <span class="mt-1 block">
+                {{ mensajePrimerPeriodo }}
               </span>
             </div>
           </div>
@@ -194,9 +234,11 @@
             v-if="!editando"
             :from="formulario.desde"
             :to="formulario.hasta"
+            :min-date="fechaMinimaSeleccionPeriodo"
             :periodicity="formulario.periodicidad"
             v-model:excluded="formulario.excluir_fechas"
             :occupied="fechasOcupadas"
+            @select-date="seleccionarPeriodoDesdeCalendario"
           />
 
           <p
@@ -235,12 +277,13 @@
               </p>
 
               <p class="mt-1">
-                Para conservar la carga completa, elegí otro período o editá los pedidos existentes.
+                Excluí esas fechas desde el calendario o editá los pedidos
+                que ya están cargados.
               </p>
 
-              <ul class="mt-3 flex flex-wrap gap-2">
+              <ul class="mt-3 grid gap-2 sm:grid-cols-2">
                 <li
-                  v-for="pedido in fechasOcupadas"
+                  v-for="pedido in fechasOcupadasPendientes"
                   :key="pedido.request_id"
                 >
                   <RouterLink
@@ -248,9 +291,20 @@
                       name: 'request-edit',
                       params: { id: pedido.request_id }
                     }"
-                    class="font-semibold underline"
+                    class="flex items-center justify-between gap-3 rounded-xl
+                           border border-red-600/40 bg-hospital-primary px-3 py-2
+                           text-hospital-strong transition-colors
+                           hover:border-red-500"
                   >
-                    {{ pedido.fecha }} · editar pedido #{{ pedido.request_id }}
+                    <span>
+                      <span class="block text-xs text-hospital-muted">Pedido del</span>
+                      <strong>{{ formatoCorto(pedido.fecha) }}</strong>
+                    </span>
+
+                    <span class="flex items-center gap-1 text-sm text-hospital-accent">
+                      Modificar personas y comidas
+                      <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                    </span>
                   </RouterLink>
                 </li>
               </ul>
@@ -296,12 +350,16 @@
         <!-- COLUMNA LATERAL STICKY (Resumen + Confirmación) -->
         <div class="space-y-6 xl:col-span-5 xl:sticky xl:top-4">
           <RequestSummary
+            :editing="editando"
             :dates="fechasSeleccionadas"
             :meals="comidas"
             :people-by-meal="personasPorComida"
             :quotas="cuposPorComida"
             :people="personasDisponibles"
             :can-reorder="!editando"
+            :preview="solicitudesPreview"
+            :preview-loading="cargandoPreview"
+            :preview-error="errorPreview"
             @remove="quitarPersona"
             @move="moverPersona"
           />
@@ -314,7 +372,7 @@
           >
             <h2 class="font-bold text-hospital-strong flex items-center gap-2">
               <i class="bi bi-check2-circle text-hospital-accent"></i>
-              <span>Confirmar pedido</span>
+              <span>{{ editando ? 'Guardar cambios' : 'Confirmar pedido' }}</span>
             </h2>
 
             <p
@@ -333,7 +391,7 @@
                 v-for="conflicto in conflictosGuardado"
                 :key="`${conflicto.fecha}-${conflicto.request_id}`"
               >
-                {{ conflicto.fecha }} ya tiene un pedido.
+                {{ formatoCorto(conflicto.fecha) }} ya tiene un pedido.
 
                 <RouterLink
                   v-if="conflicto.request_id"
@@ -364,6 +422,7 @@
             <button
               type="button"
               :disabled="guardando || cargandoFechas || cargandoCupos
+                || cargandoPreview
                 || rangoInvalido || totalPersonas === 0
                 || fechasSeleccionadas.length === 0
                 || hayFechasOcupadas || cargandoConfiguracion
@@ -405,7 +464,12 @@ import { personnelService } from '../../services/personnelService'
 import { useAuthStore } from '../../stores/authStore'
 import { generalSettingsService } from '../../services/generalSettingsService'
 import {
+  aDate,
+  aIso,
+  formatoCorto,
+  formatoLargo,
   primeraFechaPedidoPermitida,
+  sumarDias,
   vencioCortePedido
 } from '../../utils/fechas'
 
@@ -422,6 +486,19 @@ const editando = computed(() =>
 const authStore = useAuthStore()
 const requestStore = useRequestStore()
 const router = useRouter()
+const periodoInput = ref(null)
+const selectorPeriodo = ref('')
+
+// Abre el calendario nativo al presionar cualquier parte del campo.
+function abrirCalendario(input) {
+  if (!input || input.disabled) return
+
+  if (typeof input.showPicker === 'function') {
+    input.showPicker()
+  } else {
+    input.focus()
+  }
+}
 
 const mouseX = ref(0)
 const mouseY = ref(0)
@@ -444,6 +521,36 @@ const formulario = reactive({
   excluir_fechas: []
 })
 
+const tipoSelectorPeriodo = 'date'
+
+const etiquetaPeriodo = computed(() => ({
+  Diario: 'Día del pedido',
+  Semanal: 'Semana del pedido',
+  Mensual: 'Mes del pedido'
+})[formulario.periodicidad])
+
+function finPeriodoMensual(valor) {
+  const inicio = aDate(valor)
+  const primerDiaMesSiguiente = new Date(
+    inicio.getFullYear(),
+    inicio.getMonth() + 1,
+    1
+  )
+  const ultimoDiaMesSiguiente = new Date(
+    inicio.getFullYear(),
+    inicio.getMonth() + 2,
+    0
+  ).getDate()
+  const mismoDiaMesSiguiente = new Date(
+    primerDiaMesSiguiente.getFullYear(),
+    primerDiaMesSiguiente.getMonth(),
+    Math.min(inicio.getDate(), ultimoDiaMesSiguiente)
+  )
+
+  mismoDiaMesSiguiente.setDate(mismoDiaMesSiguiente.getDate() - 1)
+  return aIso(mismoDiaMesSiguiente)
+}
+
 const personasPorComida = reactive(
   Object.fromEntries(
     comidas.map(comida => [comida, []])
@@ -462,6 +569,13 @@ const cuposPorComida = reactive(
 
 const cargandoCupos = ref(false)
 const errorCupos = ref('')
+
+// Estado de la previsualización oficial calculada por la API.
+const solicitudesPreview = ref([])
+const cargandoPreview = ref(false)
+const errorPreview = ref('')
+// Permite ignorar una respuesta antigua si el formulario cambió mientras llegaba.
+let consultaPreviewVersion = 0
 
 const cargandoFormulario = ref(false)
 const errorFormulario = ref('')
@@ -510,8 +624,14 @@ const rangoInvalido = computed(() => {
   return formulario.hasta < formulario.desde
 })
 
+const fechasOcupadasPendientes = computed(() =>
+  fechasOcupadas.value.filter(
+    pedido => !formulario.excluir_fechas.includes(pedido.fecha)
+  )
+)
+
 const hayFechasOcupadas = computed(() =>
-  fechasOcupadas.value.length > 0
+  fechasOcupadasPendientes.value.length > 0
 )
 
 const fechaMinimaPermitida = computed(() =>
@@ -519,6 +639,78 @@ const fechaMinimaPermitida = computed(() =>
     ? primeraFechaPedidoPermitida(horarioCorte.value, ahora.value)
     : ''
 )
+
+const minimoSelectorPeriodo = computed(() => {
+  const minima = fechaMinimaPermitida.value
+  if (!minima) return ''
+  return minima
+})
+
+const fechaMinimaSeleccionPeriodo = computed(() => minimoSelectorPeriodo.value)
+
+const mensajePrimerPeriodo = computed(() => {
+  const fecha = fechaMinimaSeleccionPeriodo.value
+  if (!fecha) return ''
+
+  if (formulario.periodicidad === 'Semanal') {
+    return `El primer período semanal disponible comienza el ${formatoLargo(fecha)}.`
+  }
+
+  if (formulario.periodicidad === 'Mensual') {
+    return `El primer período mensual disponible comienza el ${formatoLargo(fecha)}.`
+  }
+
+  return `La primera fecha que podés elegir es el ${formatoLargo(fecha)}.`
+})
+
+const descripcionPeriodo = computed(() => {
+  if (!formulario.desde) return ''
+
+  if (formulario.periodicidad === 'Diario') {
+    return formatoLargo(formulario.desde)
+  }
+
+  if (formulario.periodicidad === 'Semanal') {
+    return `${formatoCorto(formulario.desde)} al ${formatoCorto(formulario.hasta)}`
+  }
+
+  return `${formatoCorto(formulario.desde)} al ${formatoCorto(formulario.hasta)}`
+})
+
+function seleccionarPeriodo(valor) {
+  if (!valor) return
+
+  let desde
+  let hasta
+
+  if (formulario.periodicidad === 'Mensual') {
+    desde = valor
+    hasta = finPeriodoMensual(valor)
+  } else if (formulario.periodicidad === 'Semanal') {
+    desde = valor
+    hasta = sumarDias(desde, 6)
+  } else {
+    desde = valor
+    hasta = valor
+  }
+
+  if (desde < fechaMinimaPermitida.value) return
+
+  formulario.desde = desde
+  formulario.hasta = hasta
+  formulario.excluir_fechas = formulario.excluir_fechas.filter(
+    fecha => fecha >= desde && fecha <= hasta
+  )
+}
+
+function aplicarSelectorPeriodo() {
+  seleccionarPeriodo(selectorPeriodo.value)
+}
+
+function seleccionarPeriodoDesdeCalendario(fecha) {
+  selectorPeriodo.value = fecha
+  seleccionarPeriodo(selectorPeriodo.value)
+}
 
 const corteEdicionVencido = computed(() =>
   editando.value &&
@@ -558,6 +750,58 @@ const fechasSeleccionadas = computed(() => {
   return fechas
 })
 
+async function cargarPrevisualizacion() {
+  // Marca esta llamada como la consulta más reciente.
+  const version = ++consultaPreviewVersion
+
+  // Evita consultar mientras falten los datos mínimos del formulario.
+  if (
+    !formulario.desde ||
+    detalle.value.length === 0 ||
+    rangoInvalido.value
+  ) {
+    solicitudesPreview.value = []
+    errorPreview.value = ''
+    cargandoPreview.value = false
+    return
+  }
+
+  cargandoPreview.value = true
+  errorPreview.value = ''
+
+  try {
+    // Solicita al backend las condiciones sin guardar el pedido.
+    const resultado = await requestService.previewRequest(
+      {
+        periodicidad: formulario.periodicidad,
+        desde: formulario.desde,
+        hasta: formulario.hasta || null,
+        excluir_fechas: [...formulario.excluir_fechas],
+        detalle: detalle.value
+      },
+      editando.value ? props.requestId : null
+    )
+
+    // Una respuesta anterior no debe pisar una selección más reciente.
+    if (version !== consultaPreviewVersion) return
+
+    solicitudesPreview.value = resultado.solicitudes || []
+  } catch (error) {
+    if (version !== consultaPreviewVersion) return
+
+    // Al editar, mantenemos las condiciones guardadas del pedido si una
+    // actualización momentánea de la previsualización no puede completarse.
+    if (!editando.value) solicitudesPreview.value = []
+    errorPreview.value =
+      error.response?.data?.error ||
+      'No se pudieron calcular las condiciones.'
+  } finally {
+    if (version === consultaPreviewVersion) {
+      cargandoPreview.value = false
+    }
+  }
+}
+
 async function cargarPedidoParaEditar() {
   if (!editando.value) return
 
@@ -570,6 +814,13 @@ async function cargarPedidoParaEditar() {
     )
 
     formulario.desde = pedidoDetalle.pedido.fecha
+    solicitudesPreview.value = pedidoDetalle.solicitudes.map((solicitud) => ({
+      dni: solicitud.dni,
+      nombre: solicitud.nombre,
+      tipoComida: solicitud.tipoComida,
+      tipoMenu: solicitud.tipoMenu,
+      condicion: solicitud.condicion
+    }))
 
     for (const solicitud of pedidoDetalle.solicitudes) {
       const lista = personasPorComida[solicitud.tipoComida]
@@ -875,9 +1126,25 @@ watch(
 watch(
   () => formulario.periodicidad,
   () => {
+    if (editando.value) return
+
+    selectorPeriodo.value = ''
+    formulario.desde = ''
+    formulario.hasta = ''
     formulario.excluir_fechas = []
-    cargarFechasOcupadas()
-  }
+  },
+  { flush: 'sync' }
+)
+
+watch(
+  [
+    () => formulario.periodicidad,
+    () => formulario.desde,
+    () => formulario.hasta,
+    () => JSON.stringify(formulario.excluir_fechas),
+    () => JSON.stringify(detalle.value)
+  ],
+  cargarPrevisualizacion
 )
 
 onMounted(() => {

@@ -62,4 +62,25 @@ export const requestService = {
     async deleteRequest(id) {
         await api.delete(`/requests/${id}`);
     },
+    // Obtiene las condiciones calculadas por la API sin guardar el pedido.
+    async previewRequest(data, requestId = null) {
+        const payload = {
+            periodicidad: data.periodicidad,
+            desde: data.desde,
+            hasta: data.hasta || null,
+            excluir_fechas: data.excluir_fechas || [],
+            detalle: data.detalle
+
+        }
+
+        if (data.sector_id) {
+            payload.sector_id = Number(data.sector_id)
+        }
+
+        const ruta = requestId
+            ? `/requests/${requestId}/preview`
+            : '/requests/preview'
+        const response = await api.post(ruta, payload)
+        return response.data
+    }
 };

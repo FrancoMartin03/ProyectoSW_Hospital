@@ -8,6 +8,7 @@ from src.core.enums.pedido_enum import EstadoPedido
 from src.core.enums.periodicidad_enum import Periodicidad
 from src.web.handlers.pagination import parse_page_size
 from src.core.services.sectorService import SectorService
+from src.core.services.generalSettingsService import generalSettingsService
 from src.web.handlers.permisos import permission_required
 from src.web.handlers.api_errors import registrar_errores_api
 
@@ -28,6 +29,11 @@ def _sectores_activos():
         {'id': s.sector_id, 'nombre': s.nomb}
         for s in SectorService.get_sectors(filters={'estado': True})['sectores']
     ]
+
+
+def _horario_corte():
+    """Devuelve el horario de corte listo para utilizarlo en la interfaz."""
+    return generalSettingsService.get_system_configuration().horario_corte.strftime('%H:%M')
 
 
 @requests_view_bp.route('/', methods=['GET'])
@@ -64,6 +70,7 @@ def new():
         pedido_id=None,
         es_admin=_es_admin(),
         sectores=_sectores_activos(),
+        horario_corte=_horario_corte(),
     )
 
 
@@ -83,6 +90,7 @@ def edit(request_id):
         pedido_id=request_id,
         es_admin=_es_admin(),
         sectores=_sectores_activos(),
+        horario_corte=_horario_corte(),
     )
 
 
