@@ -224,6 +224,12 @@ class RequestService:
         return personas_validadas
 
     @staticmethod
+    def validate_person_for_request(dni, sector_usuario):
+        """Valida y devuelve una persona antes de incorporarla al formulario privado."""
+        dni = str(dni).strip()
+        return RequestService._validar_personas([dni], sector_usuario)[dni]
+
+    @staticmethod
     def _verificar_fechas_libres(sector_usuario, fechas):
         """Rechaza la carga si algún día seleccionado ya tiene pedido en el sector."""
         consulta = (

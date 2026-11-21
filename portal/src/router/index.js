@@ -153,7 +153,7 @@ const routes = [
         component: RequestView,
         meta: {
           title: 'Pedidos del sector',
-          roles: ['Servicio de Alimentación', 'Jefe de Servicio']
+          roles: ['Jefe de Servicio']
         }
       },
       {
@@ -174,7 +174,7 @@ const routes = [
         }),
         meta: {
           title: 'Editar pedido',
-          roles: ['Servicio de Alimentación', 'Jefe de Servicio']
+          roles: ['Jefe de Servicio']
         }
       },
       //rutas de errores
