@@ -27,6 +27,19 @@
     .calendario-dia.incluido { background: rgba(31, 224, 174, .16); border-color: #1fe0ae; color: #1fe0ae; font-weight: 600; }
     .calendario-dia.excluido { color: #adb5bd; border-color: #6c757d; }
     .calendario-dia.excluido::after { content: ''; position: absolute; left: 18%; right: 18%; top: 50%; border-top: 2px solid #adb5bd; transform: rotate(-35deg); }
+    /* Pantallas chicas: 1 Fechas, 2 Personas, 3 Resumen. Grandes: Fechas y Resumen a la izquierda, Personas a la derecha. */
+    .grilla-pedido { display: grid; gap: 1.5rem; grid-template-columns: minmax(0, 1fr); grid-template-areas: "fechas" "personas" "resumen"; }
+    .area-fechas { grid-area: fechas; }
+    .area-personas { grid-area: personas; }
+    .area-resumen { grid-area: resumen; }
+    @media (min-width: 992px) {
+        .grilla-pedido {
+            grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+            grid-template-rows: auto 1fr;
+            grid-template-areas: "fechas personas" "resumen personas";
+            align-items: start;
+        }
+    }
 </style>
 
 <div class="container-fluid px-0">
@@ -46,11 +59,11 @@
         </div>
     </div>
 
-    <div class="row g-4">
+    <div class="grilla-pedido">
 
-        <div class="col-12 col-lg-4">
+        <div class="area-fechas">
             {% if not pedido_id %}
-            <div id="tarjeta-fechas" class="card shadow-sm border-0 tarjeta-oscura mb-4">
+            <div id="tarjeta-fechas" class="card shadow-sm border-0 tarjeta-oscura">
                 <div class="card-header border-bottom border-secondary tarjeta-oscura">
                     <h5 class="fw-semibold m-0">
                         <span class="badge rounded-pill paso me-2">1</span> Fechas
@@ -106,7 +119,7 @@
                 </div>
             </div>
             {% else %}
-            <div id="tarjeta-fecha-edicion" class="card shadow-sm border-0 tarjeta-oscura mb-4">
+            <div id="tarjeta-fecha-edicion" class="card shadow-sm border-0 tarjeta-oscura">
                 <div class="card-header border-bottom border-secondary tarjeta-oscura">
                     <h5 class="fw-semibold m-0">
                         <span class="badge rounded-pill paso me-2">1</span> Fecha
@@ -118,31 +131,9 @@
                 </div>
             </div>
             {% endif %}
-
-            <div class="card shadow-sm border-0 tarjeta-oscura">
-                <div class="card-header border-bottom border-secondary tarjeta-oscura">
-                    <h5 class="fw-semibold m-0">
-                        <span class="badge rounded-pill paso me-2">3</span> Resumen
-                    </h5>
-                </div>
-                <div class="card-body">
-                    <ul class="list-unstyled mb-3" id="resumen-comidas">
-                        {% for t in tipos_comida %}
-                            <li class="d-flex justify-content-between py-1 border-bottom border-secondary" data-resumen="{{ t }}">
-                                <span>{{ t }}</span>
-                                <span class="text-white-50"><span class="cantidad">0</span> <span class="cupo"></span></span>
-                            </li>
-                        {% endfor %}
-                    </ul>
-                    <button type="button" id="btn-guardar" class="btn btn-mint fw-semibold w-100" disabled>
-                        <i class="bi bi-check-lg me-1"></i>
-                        {% if pedido_id %}Guardar cambios{% else %}Crear pedido{% endif %}
-                    </button>
-                </div>
-            </div>
         </div>
 
-        <div class="col-12 col-lg-8">
+        <div class="area-personas">
             <div class="card shadow-sm border-0 tarjeta-oscura">
                 <div class="card-header border-bottom border-secondary d-flex justify-content-between align-items-center tarjeta-oscura">
                     <h5 class="fw-semibold m-0">
@@ -211,10 +202,61 @@
                 </div>
             </div>
         </div>
+
+        <div class="area-resumen">
+            <div class="card shadow-sm border-0 tarjeta-oscura">
+                <div class="card-header border-bottom border-secondary tarjeta-oscura">
+                    <h5 class="fw-semibold m-0">
+                        <span class="badge rounded-pill paso me-2">3</span> Resumen
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <ul class="list-unstyled mb-3" id="resumen-comidas">
+                        {% for t in tipos_comida %}
+                            <li class="d-flex justify-content-between py-1 border-bottom border-secondary" data-resumen="{{ t }}">
+                                <span>{{ t }}</span>
+                                <span class="text-white-50"><span class="cantidad">0</span> <span class="cupo"></span></span>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                    <button type="button" id="btn-guardar" class="btn btn-mint fw-semibold w-100">
+                        <i class="bi bi-check-lg me-1"></i>
+                        {% if pedido_id %}Guardar cambios{% else %}Crear pedido{% endif %}
+                    </button>
+                </div>
+            </div>
+        </div>
     </div>
 </div>
 
 <script>
+    function mostrarAlertaGlobal(mensaje, tipo = 'info') {
+        document.getElementById('alerta-pedido')?.remove();
+
+        const colores = {
+            success: 'alert-success',
+            warning: 'alert-warning',
+            danger: 'alert-danger',
+            info: 'alert-info',
+        };
+        const alerta = document.createElement('div');
+        alerta.id = 'alerta-pedido';
+        alerta.className = `alert ${colores[tipo] || colores.info} alert-dismissible fade show position-fixed top-0 start-50 translate-middle-x mt-3 shadow`;
+        alerta.style.zIndex = '2000';
+        alerta.style.maxWidth = 'min(36rem, calc(100vw - 2rem))';
+        alerta.setAttribute('role', tipo === 'danger' ? 'alert' : 'status');
+
+        const texto = document.createElement('span');
+        texto.textContent = mensaje;
+        const cerrar = document.createElement('button');
+        cerrar.type = 'button';
+        cerrar.className = 'btn-close';
+        cerrar.setAttribute('aria-label', 'Cerrar');
+        cerrar.addEventListener('click', () => alerta.remove());
+        alerta.append(texto, cerrar);
+        document.body.appendChild(alerta);
+    }
+
     // El decorador privado puede redirigir al login o al inicio.
     async function fetchPrivado(url, opciones = {}) {
         const respuesta = await fetch(url, opciones);
@@ -227,6 +269,7 @@
 
     const API_PEDIDOS = "{{ url_for('requests_view.list_requests_private') }}";
     const API_CUPOS = "{{ url_for('quotas_view.list_quotas_private') }}";
+    const API_VALIDAR_PERSONA = "{{ url_for('requests_view.validate_person_private', dni='__DNI__') }}";
     const URL_LISTADO = "{{ url_for('requests_view.index') }}";
     const PEDIDO_ID = {{ pedido_id | tojson }};
     const COMIDAS = {{ tipos_comida | tojson }};
@@ -504,7 +547,7 @@
     function renderResumen() {
         const total = totalPersonas();
         document.getElementById('contador-total').textContent = `${total} persona${total === 1 ? '' : 's'}`;
-        document.getElementById('btn-guardar').disabled = !sePuedeGuardar || total === 0;
+        document.getElementById('btn-guardar').disabled = !sePuedeGuardar;
 
         for (const comida of COMIDAS) {
             const fila = document.querySelector(`[data-resumen="${comida}"]`);
@@ -524,7 +567,7 @@
         bootstrap.Collapse.getOrCreateInstance(panel, { toggle: false }).show();
     }
 
-    function agregarPersona(evento) {
+    async function agregarPersona(evento) {
         evento.preventDefault();
         mostrarErrorPersona('');
 
@@ -545,6 +588,24 @@
         const repetidas = comidasElegidas.filter(c => personasPorComida[c].includes(dni));
         if (repetidas.length) {
             mostrarErrorPersona(`El DNI ${dni} ya está en: ${repetidas.join(', ')}.`);
+            return;
+        }
+
+        let urlValidacion = API_VALIDAR_PERSONA.replace('__DNI__', encodeURIComponent(dni));
+        if (ES_ADMIN) {
+            const sector = document.getElementById('pedido-sector').value;
+            if (!sector) {
+                mostrarErrorPersona('Elegí primero el sector del pedido.');
+                document.getElementById('pedido-sector').focus();
+                return;
+            }
+            urlValidacion += `?sector_id=${encodeURIComponent(sector)}`;
+        }
+
+        const respuesta = await fetchPrivado(urlValidacion);
+        const resultado = await leerRespuesta(respuesta);
+        if (!respuesta.ok) {
+            mostrarErrorPersona(resultado.error || 'La persona no puede incorporarse al pedido.');
             return;
         }
 
@@ -647,7 +708,7 @@
             });
             resultado = await leerRespuesta(respuesta);
         } finally {
-            boton.disabled = !sePuedeGuardar || totalPersonas() === 0;
+            boton.disabled = !sePuedeGuardar;
         }
 
         if (!respuesta.ok) {

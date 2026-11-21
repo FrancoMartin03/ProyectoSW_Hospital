@@ -344,6 +344,12 @@ JOIN usuario u ON u."nombreUsuario" = j.jefe_usuario
 JOIN sector sec ON sec.nombre = j.sector_nombre
 ON CONFLICT (sector_id, "Fecha") DO NOTHING;
 
+-- El motivo de rechazo es obligatorio y se muestra en el detalle del pedido.
+UPDATE pedido
+SET motivo_rechazo = 'Pedido de prueba rechazado por el Servicio de Alimentación.'
+WHERE estado = 'RECHAZADO'::estadopedido
+  AND motivo_rechazo IS NULL;
+
 -- Autorizaciones correspondientes a los pedidos autorizados y rechazados anteriores
 INSERT INTO autorizacion (resultado, fechahora, usuario_id, pedido_id)
 SELECT
@@ -357,6 +363,8 @@ ON CONFLICT (pedido_id) DO NOTHING;
 
 -- Solicitudes de cada pedido: una por persona activa del sector y por menú del jefe que coincida con su tipo de menú.
 -- Igual que AuthorizationService: AUTORIZADA queda ligada a la autorización y RECHAZADA sin autorización.
+-- Igual que RequestService: por pedido y comida, las primeras personas hasta llenar el cupo
+-- del sector quedan Regular y el resto Excepción (sin cupo cargado, todas son Excepción).
 INSERT INTO solicitud_comida (
     pedido_id, persona_dni, menu_id, "tipoMenu_id", autorizacion_id, condicion, estado
 )
@@ -366,7 +374,11 @@ SELECT
     m.menu_id,
     m."tipoMenu_id",
     CASE WHEN p.estado = 'AUTORIZADO' THEN a.autorizacion_id END,
-    'REGULAR'::condicionsolicitud,
+    (CASE
+        WHEN ROW_NUMBER() OVER (PARTITION BY p.pedido_id, m."tipoComida" ORDER BY per.dni)
+             <= COALESCE(c.cupo_maximo, 0)
+        THEN 'REGULAR' ELSE 'EXCEPCION'
+    END)::condicionsolicitud,
     CASE p.estado
         WHEN 'CONFIRMADO' THEN 'PENDIENTE'::estadosolicitud
         WHEN 'AUTORIZADO' THEN 'AUTORIZADA'::estadosolicitud
@@ -375,11 +387,58 @@ SELECT
 FROM pedido p
 JOIN persona per ON per.sector_id = p.sector_id AND per.activo = TRUE
 JOIN menu m ON m.usuario_id = p.usuario_id AND m."tipoMenu_id" = per."tipoMenu_id"
+LEFT JOIN cuota c ON c.sector_id = p.sector_id AND c."tipoComida" = m."tipoComida"
 LEFT JOIN autorizacion a ON a.pedido_id = p.pedido_id
 WHERE p."Fecha" BETWEEN CURRENT_DATE + 2 AND CURRENT_DATE + 4
 ON CONFLICT (pedido_id, persona_dni, menu_id) DO NOTHING;
 
--- B. Pedido para Quirófano (permite testear la desactivación lógica al borrar el sector)
+-- B. Pedidos confirmados semanales para probar el listado y la edición durante el mes siguiente.
+-- Al ejecutarse en noviembre, por ejemplo, genera fechas hasta el 31 de diciembre.
+INSERT INTO pedido ("Fecha", usuario_id, sector_id, estado, "fechaCreacion", "ultimaModificacion")
+SELECT
+    fechas.fecha::date,
+    jefe.user_id,
+    s.sector_id,
+    'CONFIRMADO'::estadopedido,
+    CURRENT_TIMESTAMP,
+    CURRENT_TIMESTAMP
+FROM generate_series(
+    CURRENT_DATE + 7,
+    (date_trunc('month', CURRENT_DATE) + INTERVAL '2 months - 1 day')::date,
+    INTERVAL '7 days'
+) AS fechas(fecha)
+JOIN sector s ON s.nombre = 'Administración'
+JOIN usuario jefe ON jefe."nombreUsuario" = 'jefe.admin'
+ON CONFLICT (sector_id, "Fecha") DO NOTHING;
+
+-- Cada pedido semanal incluye al personal activo de Administración en las comidas
+-- disponibles para su tipo de menú.
+INSERT INTO solicitud_comida (
+    pedido_id, persona_dni, menu_id, "tipoMenu_id", autorizacion_id, condicion, estado
+)
+SELECT
+    p.pedido_id,
+    per.dni,
+    m.menu_id,
+    m."tipoMenu_id",
+    NULL,
+    (CASE
+        WHEN ROW_NUMBER() OVER (PARTITION BY p.pedido_id, m."tipoComida" ORDER BY per.dni)
+             <= COALESCE(c.cupo_maximo, 0)
+        THEN 'REGULAR' ELSE 'EXCEPCION'
+    END)::condicionsolicitud,
+    'PENDIENTE'::estadosolicitud
+FROM pedido p
+JOIN sector s ON s.sector_id = p.sector_id AND s.nombre = 'Administración'
+JOIN persona per ON per.sector_id = s.sector_id AND per.activo = TRUE
+JOIN menu m ON m.usuario_id = p.usuario_id AND m."tipoMenu_id" = per."tipoMenu_id"
+LEFT JOIN cuota c ON c.sector_id = p.sector_id AND c."tipoComida" = m."tipoComida"
+WHERE p.estado = 'CONFIRMADO'::estadopedido
+  AND p."Fecha" BETWEEN CURRENT_DATE + 7
+      AND (date_trunc('month', CURRENT_DATE) + INTERVAL '2 months - 1 day')::date
+ON CONFLICT (pedido_id, persona_dni, menu_id) DO NOTHING;
+
+-- C. Pedido para Quirófano (permite testear la desactivación lógica al borrar el sector)
 INSERT INTO pedido ("Fecha", usuario_id, sector_id, estado, "fechaCreacion", "ultimaModificacion")
 SELECT 
     CURRENT_DATE,

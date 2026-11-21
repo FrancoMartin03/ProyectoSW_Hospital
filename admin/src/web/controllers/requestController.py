@@ -167,6 +167,26 @@ def create_request_private():
     return jsonify(RequestService.create_request(data, sector, g.user.user_id)), 201
 
 
+@requests_view_bp.route('/api/personas/<string:dni>', methods=['GET'])
+@permission_required('request_new')
+def validate_person_private(dni):
+    """Comprueba que una persona pueda incorporarse al pedido del sector."""
+    _cargar_usuario_de_sesion()
+    if _es_admin():
+        sector_id = request.args.get('sector_id', type=int)
+        sector = _sector_para_creacion({'sector_id': sector_id})
+    else:
+        sector = _sector_para_pedidos()
+
+    persona = RequestService.validate_person_for_request(dni, sector)
+    return jsonify({
+        'dni': persona.dni,
+        'nombre': persona.nombreCompleto,
+        'tipo_persona': persona.tipo.TipoPersona,
+        'tipo_menu': persona.tipoMenu.nombre if persona.tipoMenu else None,
+    }), 200
+
+
 @requests_view_bp.route('/api/<int:request_id>', methods=['PUT'])
 @permission_required('request_update')
 def update_request_private(request_id):
