@@ -167,3 +167,18 @@ def import_confirm():
         "message": f"¡Importación exitosa! Se registraron {importados} personas correctamente.",
         "importados": importados
     }), HTTPStatus.OK
+
+@personnel_api_bp.get("/<id>")
+@token_required
+@permission_required("listar_personal")
+def get_person(id):
+    """Obtiene el detalle de una persona por su identificador (DNI)."""
+    user_role = g.user.rol.nombre if g.user and g.user.rol else None
+    user_sector_id = g.user.sector_id if g.user else None
+
+    person = PersonnelService.get_person_by_dni(
+        id,
+        user_role=user_role,
+        user_sector_id=user_sector_id,
+    )
+    return jsonify(person_to_dict(person)), HTTPStatus.OK

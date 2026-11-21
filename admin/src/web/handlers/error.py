@@ -7,6 +7,14 @@ class Error:
     message: str
     description: str
 
+def error_400(error):
+    if request.path.startswith("/api/"):
+        return jsonify({"status": 400, "error": "La solicitud no es válida."}), 400
+    error = Error(code=400,
+                  message='Solicitud invalida',
+                  description='La solicitud que realizaste no es válida. Por favor, verifica los datos e intenta nuevamente.')
+    return render_template('error.html', error=error), 400
+
 def error_404(error):
     if request.path.startswith("/api/"):
         return jsonify({"status": 404, "error": "El recurso solicitado no existe."}), 404

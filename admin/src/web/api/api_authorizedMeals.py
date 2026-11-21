@@ -10,6 +10,7 @@ from .decorators import token_required, permission_required
 meals_api_bp = Blueprint("meals_api", __name__, url_prefix="/api/auth-meals")
 
 CSV_HEADERS = [
+    "Fecha",
     "Apellido y nombre",
     "DNI",
     "Sector",
@@ -26,31 +27,38 @@ def _build_csv_rows(meals):
     meal_types = [meal_type.value for meal_type in TipoComida]
 
     for meal in meals:
+        group_key = (meal["dni"], meal["fecha"])
         person = grouped_meals.setdefault(
-            meal["dni"],
+            group_key,
             {
+                "fecha": meal["fecha"],
                 "nombre_apellido": meal["nombre_apellido"],
                 "sector": meal["sector"],
                 "comidas": {},
                 "tipos_menu": [],
             },
         )
-        person["comidas"].setdefault(
-            meal["tipo_comida"],
-            "Entregada" if meal["entregada"] else "Pendiente",
-        )
+        if meal["estado_solicitud"] == "Rechazada":
+            meal_status = "Rechazada"
+        else:
+            meal_status = "Entregada" if meal["entregada"] else "Pendiente"
+        person["comidas"].setdefault(meal["tipo_comida"], meal_status)
         if meal["tipo_menu"] not in person["tipos_menu"]:
             person["tipos_menu"].append(meal["tipo_menu"])
 
     return [
         [
+            person["fecha"],
             person["nombre_apellido"],
             dni,
             person["sector"],
-            *(person["comidas"].get(meal_type, "") for meal_type in meal_types),
+            *(
+                person["comidas"].get(meal_type, "No Solicitada")
+                for meal_type in meal_types
+            ),
             ", ".join(person["tipos_menu"]),
         ]
-        for dni, person in grouped_meals.items()
+        for (dni, _fecha), person in grouped_meals.items()
     ]
 
 
@@ -87,14 +95,32 @@ def index():
         "tipo_comida": request.args.get("tipo_comida", "").strip(),
     }
 
-    if not filters["fecha"]:
-        return jsonify({
-            "error": "Se debe especificar obligatoriamente la fecha de autorizacion."
-        }), HTTPStatus.BAD_REQUEST
-
     if formato == "csv":
+        csv_filters = {
+            **filters,
+            "fecha_desde": request.args.get("fecha_desde", "").strip(),
+            "fecha_hasta": request.args.get("fecha_hasta", "").strip(),
+            "tipo_menu": request.args.get("tipo_menu", "").strip(),
+            "condicion": request.args.get("condicion", "").strip(),
+            "estado": request.args.get("estado", "").strip(),
+            "include_rejected": (
+                request.args.get("include_rejected", "").strip().lower() == "true"
+            ),
+        }
+        has_period = bool(csv_filters["fecha_desde"] or csv_filters["fecha_hasta"])
+        if has_period and (not csv_filters["fecha_desde"] or not csv_filters["fecha_hasta"]):
+            return jsonify({
+                "error": "Se deben especificar ambas fechas del período."
+            }), HTTPStatus.BAD_REQUEST
+        if not filters["fecha"] and not (
+            csv_filters["fecha_desde"] and csv_filters["fecha_hasta"]
+        ):
+            return jsonify({
+                "error": "Se debe especificar una fecha o un período para exportar las comidas autorizadas."
+            }), HTTPStatus.BAD_REQUEST
+
         try:
-            comidas = MealsService.get_all_meals(filters=filters)
+            comidas = MealsService.get_all_meals(filters=csv_filters)
         except ValueError as exception:
             return jsonify({"error": str(exception)}), HTTPStatus.BAD_REQUEST
 
@@ -103,6 +129,11 @@ def index():
             CSV_HEADERS,
             "comidas_autorizadas.csv",
         )
+
+    if not filters["fecha"]:
+        return jsonify({
+            "error": "Se debe especificar obligatoriamente la fecha de autorizacion."
+        }), HTTPStatus.BAD_REQUEST
 
     page = max(request.args.get("page", 1, type=int), 1)
     per_page = parse_page_size(request.args.get("per_page", 25))

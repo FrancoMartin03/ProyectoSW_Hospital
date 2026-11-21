@@ -163,7 +163,7 @@ class SectorService:
             # Permite letras (con tildes y ñ/Ñ), dígitos, espacios, puntos y paréntesis con ese patrón
             if not re.match(r'^[a-zA-ZáéíóúÁÉÍÓÚñÑ0-9\s().]+$', nombre_limpio):
                 raise ValidationError("El nombre del sector solo puede contener letras, números, espacios, puntos y paréntesis.")
-            consulta = consulta.where(func.lower(Sector.nombre) == nombre_limpio.lower())
+            consulta = consulta.where(func.lower(Sector.nombre).startswith(nombre_limpio.lower(), autoescape=True))
 
         jefe_id = filters.get("jefe_id")
         if jefe_id is not None: #valido que el id de jefe exista y que el

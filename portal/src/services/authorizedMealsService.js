@@ -13,7 +13,7 @@ export const authorizedMealsService = {
         return response.data;
     },
 
-    async downloadAuthorizedMealsCsv(params = {}) {
+    async downloadAuthorizedMealsCsv(params = {}, filename = 'comidas_autorizadas.csv') {
         try {
             const response = await api.get('/auth-meals/', {
                 params: { ...params, formato: 'csv' },
@@ -23,7 +23,7 @@ export const authorizedMealsService = {
             const url = window.URL.createObjectURL(blob);
             const link = document.createElement('a');
             link.href = url;
-            link.download = 'comidas_autorizadas.csv';
+            link.download = filename;
             document.body.appendChild(link);
             link.click();
             link.remove();

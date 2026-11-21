@@ -1,6 +1,7 @@
 from flask import Flask, redirect, url_for, session, render_template, request, jsonify
 from flask_cors import CORS
 from flask_session import Session
+from src.web.handlers.error import error_400
 from src.core.database import db, init_app as init_db
 from src.web.config import config  
 import os
@@ -67,12 +68,13 @@ def create_app(env_name='production', env=None, **kwargs):
     init_db(app)
 
     from src.web.handlers.error import error_401, error_403, error_404, error_500
+    app.register_error_handler(400, error_400)
     app.register_error_handler(401, error_401)
     app.register_error_handler(403, error_403)
     app.register_error_handler(404, error_404)
     app.register_error_handler(500, error_500)
 
-    from web.handlers.csrf import init_csrf
+    from src.web.handlers.csrf import init_csrf
     init_csrf(app)
     
     # Cargar modelos y crear las tablas automáticamente si no existen
@@ -181,8 +183,23 @@ def create_app(env_name='production', env=None, **kwargs):
         if request.endpoint and request.endpoint.startswith('static'):
             return
 
-        # Permitir que el Administrador acceda al endpoint del formulario/POST para poder desactivarlo
-        if request.path.startswith('/settings/maintenance'):
+        ruta = request.path.rstrip('/') or '/'
+
+        # Permitir el acceso a mantenimiento para desactivarlo
+        if ruta.startswith('/settings/maintenance'):
+            return
+
+        # Permitir login/logout/refresh de la app privada y de la API, más /api/configuration
+        rutas_permitidas = {
+            '/auth/login',
+            '/auth/logout',
+            '/api/auth/login',
+            '/api/auth/google',
+            '/api/auth/refresh',
+            '/api/auth/logout',
+            '/api/configuration',
+        }
+        if ruta in rutas_permitidas:
             return
 
         try:
@@ -193,10 +210,10 @@ def create_app(env_name='production', env=None, **kwargs):
                     return
 
                 mensaje = config_sys.maintenance_message
-                
+
                 if request.path.startswith('/api/'):
                     return jsonify({"error": mensaje, "status": 503}), 503
-                
+
                 # Renderizar la plantilla de mantenimiento con el mensaje actual
                 return render_template('mantenimiento.html', mensaje=mensaje), 503
         except Exception:

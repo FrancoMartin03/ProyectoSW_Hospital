@@ -32,17 +32,26 @@
             
             <!-- Nombre del Sector -->
             <div class="field filter-item space-y-1.5" style="--i: 0">
-              <label for="nombre" class="block text-[11px] font-bold uppercase tracking-wider text-hospital-subtle flex items-center gap-1.5">
+              <label for="filter_nombre" class="block text-[11px] font-bold uppercase tracking-wider text-hospital-subtle flex items-center gap-1.5">
                 <i class="bi bi-hospital text-hospital-accent"></i> Nombre del Sector
               </label>
               <input 
                 type="text" 
-                id="nombre" 
-                :value="filters.nombre" 
-                @input="$emit('update:filters', { ...filters, nombre: $event.target.value }); debouncedFetch()" 
+                id="filter_nombre" 
+                v-model="localNombre"
+                @input="handleNombreInput" 
                 placeholder="Ej: Quirófano, Guardia..."
+                :style="nombreError ? 'border-color: #ef4444 !important;' : ''"
                 class="w-full bg-hospital-primary border border-hospital-border text-hospital-strong text-xs rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-hospital-accent focus:ring-2 focus:ring-hospital-accent/20 hover:border-hospital-accent/40 placeholder:text-hospital-muted/50 transition-all shadow-inner"
               >
+              <p 
+                v-if="nombreError" 
+                style="color: #f87171;" 
+                class="text-[11px] font-semibold flex items-center gap-1 pl-1 pt-0.5 m-0"
+              >
+                <i class="bi bi-exclamation-circle-fill"></i>
+                <span>{{ nombreError }}</span>
+              </p>
             </div>
 
             <!-- Jefe de Servicio -->
@@ -53,7 +62,7 @@
               <select 
                 id="jefe_id" 
                 :value="filters.jefe_id" 
-                @change="$emit('update:filters', { ...filters, jefe_id: $event.target.value }); $emit('filter')"
+                @change="handleSelectChange('jefe_id', $event.target.value)"
                 class="w-full bg-hospital-primary border border-hospital-border text-hospital-strong text-xs rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-hospital-accent focus:ring-2 focus:ring-hospital-accent/20 hover:border-hospital-accent/40 transition-all cursor-pointer shadow-inner"
               >
                 <option value="">Todos los Jefes</option>
@@ -75,7 +84,7 @@
               <select 
                 id="estado" 
                 :value="filters.estado" 
-                @change="$emit('update:filters', { ...filters, estado: $event.target.value }); $emit('filter')"
+                @change="handleSelectChange('estado', $event.target.value)"
                 class="w-full bg-hospital-primary border border-hospital-border text-hospital-strong text-xs rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-hospital-accent focus:ring-2 focus:ring-hospital-accent/20 hover:border-hospital-accent/40 transition-all cursor-pointer shadow-inner"
               >
                 <option value="activo">Solo Activos</option>
@@ -91,7 +100,7 @@
             <button 
               type="button" 
               class="btn-fx btn-reset w-full sm:w-auto px-5 py-2.5 text-xs font-semibold text-hospital-subtle bg-hospital-primary border border-hospital-border rounded-xl hover:bg-hospital-border/40 hover:text-hospital-strong transition-all cursor-pointer flex items-center justify-center gap-2 active:scale-95" 
-              @click="$emit('reset')"
+              @click="handleReset"
             >
               <i class="bi bi-x-circle text-hospital-muted"></i> Limpiar Filtros
             </button>
@@ -104,9 +113,9 @@
 </template>
 
 <script setup>
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
 
-defineProps({
+const props = defineProps({
   filters: { type: Object, required: true },
   metadata: { type: Object, required: true }
 });
@@ -114,6 +123,34 @@ defineProps({
 const emit = defineEmits(['update:filters', 'filter', 'reset', 'debounced-fetch']);
 
 const isOpen = ref(true);
+const localNombre = ref(props.filters.nombre || '');
+const nombreError = ref('');
+
+watch(() => props.filters.nombre, (newVal) => {
+  if (newVal !== localNombre.value) {
+    localNombre.value = newVal || '';
+  }
+});
+
+const NOMBRE_REGEX = /^[a-zA-ZáéíóúÁÉÍÓÚñÑ0-9\s().]+$/;
+
+const validateNombreFilter = (valor) => {
+  const limpio = (valor || '').trim();
+  if (!limpio) {
+    nombreError.value = '';
+    return true;
+  }
+  if (limpio.length > 100) {
+    nombreError.value = 'El nombre no puede superar los 100 caracteres.';
+    return false;
+  }
+  if (!NOMBRE_REGEX.test(limpio)) {
+    nombreError.value = 'Solo se permiten letras, números, espacios, puntos y paréntesis.';
+    return false;
+  }
+  nombreError.value = '';
+  return true;
+};
 
 let timeoutId = null;
 const debouncedFetch = () => {
@@ -121,6 +158,30 @@ const debouncedFetch = () => {
   timeoutId = setTimeout(() => {
     emit('debounced-fetch');
   }, 300);
+};
+
+const handleNombreInput = () => {
+  const valor = localNombre.value;
+  emit('update:filters', { ...props.filters, nombre: valor });
+  clearTimeout(timeoutId);
+
+  if (validateNombreFilter(valor)) {
+    debouncedFetch();
+  }
+};
+
+const handleSelectChange = (campo, valor) => {
+  emit('update:filters', { ...props.filters, [campo]: valor });
+  if (validateNombreFilter(localNombre.value)) {
+    emit('filter');
+  }
+};
+
+const handleReset = () => {
+  clearTimeout(timeoutId);
+  localNombre.value = '';
+  nombreError.value = '';
+  emit('reset');
 };
 </script>
 

@@ -20,6 +20,7 @@ from src.core.enums.tipoComida_enum import TipoComida
 from datetime import date, datetime, timedelta
 from src.core.utils.time import today_local, now_local
 from src.core.services.generalSettingsService import generalSettingsService
+from calendar import monthrange
 
 from sqlalchemy import select
 from sqlalchemy.sql import func
@@ -77,7 +78,10 @@ class RequestService:
             consulta = consulta.where(Pedido.estado == estado)
 
         #7. Ordeno por fecha de creación descendente.
-        consulta = consulta.order_by(Pedido.fechaCreacion.desc())
+        consulta = consulta.order_by(
+            Pedido.fechaCreacion.desc(),
+            Pedido.pedido_id.desc(),
+        )
         
         #8. Cuento el total para el paginado, antes del limit, así se sabe cuántas páginas hay.
         total = db.session.scalar(select(func.count()).select_from(consulta.subquery()))
@@ -93,14 +97,33 @@ class RequestService:
     @staticmethod
     def _generar_fechas(periodicidad, desde, hasta=None, excluir_fechas=None):
         """Genera cada día del rango excepto los excluidos, con datos ya validados."""
-        # La periodicidad identifica la selección de la interfaz; no salta días.
         if periodicidad not in {p.value for p in Periodicidad}:
             raise ValidationError("Periodicidad no válida")
 
-        # Sin fecha final, se solicita únicamente la fecha inicial.
-        hasta = hasta or desde
-        if hasta < desde:
-            raise ValidationError("La fecha de fin debe ser mayor que la fecha de inicio")
+        # Cada periodicidad representa un período completo y genera un pedido por día.
+        if periodicidad == Periodicidad.DIARIO.value:
+            fin_esperado = desde
+        elif periodicidad == Periodicidad.SEMANAL.value:
+            fin_esperado = desde + timedelta(days=6)
+        else:
+            mes_siguiente = 1 if desde.month == 12 else desde.month + 1
+            anio_siguiente = desde.year + 1 if desde.month == 12 else desde.year
+            dia_siguiente = min(
+                desde.day,
+                monthrange(anio_siguiente, mes_siguiente)[1],
+            )
+            fin_esperado = date(
+                anio_siguiente,
+                mes_siguiente,
+                dia_siguiente,
+            ) - timedelta(days=1)
+
+        if hasta is not None and hasta != fin_esperado:
+            raise ValidationError(
+                "Las fechas no coinciden con la periodicidad seleccionada."
+            )
+
+        hasta = fin_esperado
 
         # Las exclusiones llegan como textos ISO normalizados por el validator.
         excluidas = {date.fromisoformat(fecha) for fecha in (excluir_fechas or [])}
@@ -199,6 +222,12 @@ class RequestService:
             personas_validadas[dni] = persona
 
         return personas_validadas
+
+    @staticmethod
+    def validate_person_for_request(dni, sector_usuario):
+        """Valida y devuelve una persona antes de incorporarla al formulario privado."""
+        dni = str(dni).strip()
+        return RequestService._validar_personas([dni], sector_usuario)[dni]
 
     @staticmethod
     def _verificar_fechas_libres(sector_usuario, fechas):
@@ -378,6 +407,82 @@ class RequestService:
         if pedido is None:
             raise NotFoundError("Pedido no encontrado.")
         return pedido
+
+    @staticmethod
+    def _armar_preview(detalle, sector_usuario):
+        """Arma las condiciones de un detalle validado sin guardar información."""
+        # Reúne los DNIs sin repetir para validarlos con una sola búsqueda por persona.
+        todos_los_dnis = {
+            dni for item in detalle
+            for dni in item["personas"]
+        }
+
+        # Comprueba que el sector exista y esté habilitado para cargar pedidos.
+        RequestService._validar_sector_activo(sector_usuario)
+
+        # Comprueba que las personas existan, estén activas y pertenezcan al sector,
+        # salvo los residentes, que pueden incorporarse desde cualquier sector.
+        personas_validadas = RequestService._validar_personas(
+            todos_los_dnis, sector_usuario
+        )
+
+        # Usa los cupos vigentes para determinar quién queda Regular o Excepción.
+        condiciones = RequestService._calcular_condiciones(detalle, sector_usuario)
+
+        # Prepara una respuesta serializable, sin crear objetos ni hacer commit.
+        solicitudes = []
+
+        # Conserva el orden de las comidas y de las personas enviado por el cliente.
+        for item in detalle:
+            tipo_comida = item["tipoComida"]
+
+            for dni in item["personas"]:
+                persona = personas_validadas[dni]
+
+                # Devuelve los datos necesarios para que Vue muestre el resumen oficial.
+                solicitudes.append({
+                    "dni": dni,
+                    "nombre": persona.nombreCompleto,
+                    "tipoComida": tipo_comida,
+                    "tipoMenu": persona.tipoMenu.tipo.value,
+                    "condicion": condiciones[(tipo_comida, dni)].value
+                })
+
+        # No se guarda nada: la respuesta contiene únicamente la previsualización.
+        return {"solicitudes": solicitudes}
+
+    @staticmethod
+    def preview_request(data, sector_usuario):
+        """Calcula las condiciones de un pedido nuevo sin guardar información."""
+
+        # La creación incluye fechas, periodicidad, exclusiones y detalle.
+        data, errores = validar_crear_pedido(data)
+        if errores:
+            raise ValidationError("Datos inválidos.", campos=errores)
+
+        return RequestService._armar_preview(data["detalle"], sector_usuario)
+
+    @staticmethod
+    def preview_request_update(request_id, data, sector_usuario):
+        """Calcula las condiciones de una edición sin modificar el pedido."""
+        pedido = db.session.get(Pedido, request_id)
+
+        if pedido is None:
+            raise NotFoundError("Pedido no encontrado.")
+
+        if sector_usuario is not None and sector_usuario != pedido.sector_id:
+            raise ForbiddenError("No tiene permisos para acceder a este pedido")
+
+        if pedido.estado != EstadoPedido.CONFIRMADO:
+            raise ConflictError("El pedido ya fue autorizado o rechazado")
+
+        # En una edición solo cambia el detalle; no se deben exigir nuevamente
+        # las fechas ni la periodicidad que pertenecen al alta del pedido.
+        data, errores = validar_actualizar_pedido(data)
+        if errores:
+            raise ValidationError("Datos inválidos.", campos=errores)
+
+        return RequestService._armar_preview(data["detalle"], pedido.sector_id)
 
     @staticmethod
     def update_request(request_id, data, sector_usuario ):

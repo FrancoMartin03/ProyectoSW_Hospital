@@ -6,7 +6,7 @@ from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from openpyxl.utils import get_column_letter
 
 
-def responder_xlsx(filas, encabezados, nombre_archivo="exportacion.xlsx", titulo="Reporte de Resúmenes"):
+def responder_xlsx(filas, encabezados, nombre_archivo="exportacion.xlsx", titulo="Reporte de Resúmenes", secciones_extra=None):
     """Genera un Response de Flask con un archivo XLSX estilizado con la paleta del sistema."""
     wb = Workbook()
     ws = wb.active
@@ -124,6 +124,72 @@ def responder_xlsx(filas, encabezados, nombre_archivo="exportacion.xlsx", titulo
             celda_sum.alignment = Alignment(horizontal="right", vertical="center")
             celda_sum.number_format = "#,##0"
             celda_sum.border = borde_total
+        # 5b. Secciones extra (Detalle por Tipo de Comida y Tipo de Menú)
+    if secciones_extra:
+        fila_actual += 2
+        for titulo_sec, sec in secciones_extra:
+            sec_headers = sec.get("encabezados", [])
+            sec_filas = sec.get("filas", [])
+            if not sec_headers:
+                continue
+
+            sec_last_col = get_column_letter(len(sec_headers))
+            ws.merge_cells(f"A{fila_actual}:{sec_last_col}{fila_actual}")
+            c_sec = ws.cell(row=fila_actual, column=1, value=titulo_sec.upper())
+            c_sec.font = Font(name="Calibri", size=11, bold=True, color="FFFFFF")
+            c_sec.fill = PatternFill(start_color=COLOR_HEADER_BG, end_color=COLOR_HEADER_BG, fill_type="solid")
+            c_sec.alignment = Alignment(horizontal="left", vertical="center", indent=1)
+            ws.row_dimensions[fila_actual].height = 24
+            fila_actual += 1
+
+            sec_header_row = fila_actual
+            ws.row_dimensions[sec_header_row].height = 22
+            for col_idx, texto_h in enumerate(sec_headers, start=1):
+                c_h = ws.cell(row=sec_header_row, column=col_idx, value=texto_h)
+                c_h.font = font_header
+                c_h.fill = fill_header
+                c_h.alignment = Alignment(horizontal="center" if col_idx > 1 else "left", vertical="center")
+                c_h.border = borde_celda
+            fila_actual += 1
+
+            for idx_s, f_s in enumerate(sec_filas):
+                vals = list(f_s._mapping.values()) if hasattr(f_s, "_mapping") else list(f_s)
+                ws.row_dimensions[fila_actual].height = 20
+                for col_idx, val in enumerate(vals, start=1):
+                    celda = ws.cell(row=fila_actual, column=col_idx, value=val)
+                    celda.font = font_dato
+                    celda.fill = fill_zebra if (idx_s % 2 == 1) else fill_blanco
+                    celda.border = borde_celda
+                    if isinstance(val, (int, float)):
+                        celda.alignment = Alignment(horizontal="right", vertical="center")
+                        celda.number_format = "#,##0"
+                    else:
+                        celda.alignment = Alignment(horizontal="left", vertical="center")
+                fila_actual += 1
+
+            if sec_filas:
+                ws.row_dimensions[fila_actual].height = 22
+                fill_total = PatternFill(start_color=COLOR_TOTAL_BG, end_color=COLOR_TOTAL_BG, fill_type="solid")
+                font_total = Font(name="Calibri", size=10, bold=True, color=COLOR_TEXT_DARK)
+                c_lbl = ws.cell(row=fila_actual, column=1, value="TOTAL")
+                c_lbl.font = font_total
+                c_lbl.fill = fill_total
+                c_lbl.alignment = Alignment(horizontal="left", vertical="center")
+                c_lbl.border = borde_total
+
+                for col_idx in range(2, len(sec_headers) + 1):
+                    col_letra = get_column_letter(col_idx)
+                    c_sum = ws.cell(
+                        row=fila_actual,
+                        column=col_idx,
+                        value=f"=SUM({col_letra}{sec_header_row + 1}:{col_letra}{fila_actual - 1})"
+                    )
+                    c_sum.font = font_total
+                    c_sum.fill = fill_total
+                    c_sum.alignment = Alignment(horizontal="right", vertical="center")
+                    c_sum.number_format = "#,##0"
+                    c_sum.border = borde_total
+                fila_actual += 2
 
     # 6. Autoajuste de ancho de columnas y congelar encabezados
     for col_idx in range(1, num_cols + 1):

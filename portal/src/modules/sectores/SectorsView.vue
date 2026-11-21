@@ -69,6 +69,8 @@
                   :key="sector.sector_id" 
                   :style="{ '--i': index }"
                   class="row-fx hover:bg-hospital-accent/5 transition-all duration-150 group"
+                  :class="{ 'cursor-pointer': authStore.hasPermission('sector_show') }"
+                  @click="authStore.hasPermission('sector_show') && openViewModal(sector)"
                 >
                   <td class="py-3.5 px-4 pl-6 font-mono font-bold text-hospital-strong group-hover:text-hospital-accent transition-colors">
                     #{{ sector.sector_id }}
@@ -159,6 +161,8 @@
               v-for="sector in sectorStore.sectorList" 
               :key="sector.sector_id" 
               class="bg-hospital-primary border border-hospital-border rounded-xl p-4 shadow-md space-y-3 relative active:border-hospital-accent transition-all"
+              :class="{ 'cursor-pointer': authStore.hasPermission('sector_show') }"
+              @click="authStore.hasPermission('sector_show') && openViewModal(sector)"
             >
               <div class="flex justify-between items-start gap-2">
                 <div>
@@ -233,57 +237,17 @@
           </template>
         </div>
 
-        <!-- PAGINACIÓN Y FOOTER -->
-        <footer class="bg-hospital-primary/70 py-3.5 px-5 border-t border-hospital-border flex flex-col sm:flex-row justify-between items-center gap-3">
-          <div class="flex items-center gap-2">
-            <label for="selectPerPage" class="text-xs text-hospital-subtle mb-0 font-medium">Mostrar:</label>
-            <select 
-              id="selectPerPage" 
-              class="bg-hospital-primary border border-hospital-border text-hospital-strong text-xs rounded-xl px-3 py-1.5 focus:outline-none focus:border-hospital-accent cursor-pointer transition-all" 
-              v-model="sectorStore.perPage" 
-              @change="loadData"
-            >
-              <option value="5">5</option>
-              <option value="10">10</option>
-              <option value="15">15</option>
-              <option value="20">20</option>
-              <option value="25">25</option>
-            </select>
-            <span class="text-xs text-hospital-muted">registros</span>
-          </div>
-
-          <nav v-if="sectorStore.totalPages > 1" class="m-0">
-            <ul class="flex items-center gap-1.5 m-0 list-none">
-              <li>
-                <button 
-                  class="page-btn px-3 py-1.5 text-xs font-medium rounded-xl bg-hospital-primary border border-hospital-border text-hospital-strong hover:bg-hospital-border/60 disabled:opacity-40 cursor-pointer transition-all active:scale-95"
-                  :disabled="sectorStore.currentPage === 1"
-                  @click="changePage(sectorStore.currentPage - 1)"
-                >
-                  <i class="bi bi-chevron-left mr-1"></i> Anterior
-                </button>
-              </li>
-              <li v-for="page_num in sectorStore.totalPages" :key="page_num">
-                <button 
-                  class="page-btn px-3 py-1.5 text-xs font-bold rounded-xl border transition-all cursor-pointer active:scale-95"
-                  :class="page_num === sectorStore.currentPage ? 'page-active bg-hospital-accent text-hospital-on-accent border-hospital-accent shadow-sm' : 'bg-hospital-primary border-hospital-border text-hospital-strong hover:bg-hospital-border/60'"
-                  @click="changePage(page_num)"
-                >
-                  {{ page_num }}
-                </button>
-              </li>
-              <li>
-                <button 
-                  class="page-btn px-3 py-1.5 text-xs font-medium rounded-xl bg-hospital-primary border border-hospital-border text-hospital-strong hover:bg-hospital-border/60 disabled:opacity-40 cursor-pointer transition-all active:scale-95"
-                  :disabled="sectorStore.currentPage === sectorStore.totalPages"
-                  @click="changePage(sectorStore.currentPage + 1)"
-                >
-                  Siguiente <i class="bi bi-chevron-right ml-1"></i>
-                </button>
-              </li>
-            </ul>
-          </nav>
-        </footer>
+        <!-- PAGINACIÓN -->
+        <PaginationComponent
+          v-if="sectorStore.sectorList.length > 0"
+          :current-page="sectorStore.currentPage"
+          :total-pages="sectorStore.totalPages"
+          :per-page="sectorStore.perPage"
+          :total-items="sectorStore.totalItems || sectorStore.sectorList.length"
+          aria-label="Paginación de sectores"
+          @page-change="changePage"
+          @per-page-change="changePerPage"
+        />
 
       </section>
 
@@ -304,14 +268,6 @@
       :sector="selectedSector" 
       @close="isDetailModalOpen = false"
     />
-
-    <ConfirmationModal 
-      :is-open="isConfirmationModalOpen" 
-      :title="confirmationTitle" 
-      :message="confirmationMessage" 
-      :is-error="confirmationIsError"
-      @close="isConfirmationModalOpen = false"
-    />
   </div>
 </template>
 
@@ -324,7 +280,8 @@ import { sectorService } from '../../services/sectorService';
 import SectorModal from './SectorModal.vue';
 import SectorDetailModal from './SectorDetailModal.vue';
 import SectorFilters from './SectorFilters.vue';
-import ConfirmationModal from './ConfirmationModal.vue';
+import { useAvisos } from '../../stores/avisosStore';
+import PaginationComponent from '../../components/common/PaginationComponent.vue';
 
 const sectorStore = useSectorStore();
 const authStore = useAuthStore();
@@ -344,10 +301,7 @@ const isDetailModalOpen = ref(false);
 const modalMode = ref('create');
 const selectedSector = ref(null);
 
-const isConfirmationModalOpen = ref(false);
-const confirmationTitle = ref('');
-const confirmationMessage = ref('');
-const confirmationIsError = ref(false);
+const avisos = useAvisos();
 
 const mouseX = ref(0);
 const mouseY = ref(0);
@@ -355,13 +309,6 @@ const mouseY = ref(0);
 const handleMouseMove = (e) => {
   mouseX.value = e.clientX;
   mouseY.value = e.clientY;
-};
-
-const showConfirmation = (title, message, isError = false) => {
-  confirmationTitle.value = title;
-  confirmationMessage.value = message;
-  confirmationIsError.value = isError;
-  isConfirmationModalOpen.value = true;
 };
 
 const loadData = async () => {
@@ -386,6 +333,12 @@ const debouncedFetch = () => {
 
 const changePage = (page) => {
   sectorStore.setPage(page);
+  loadData();
+};
+
+const changePerPage = (perPage) => {
+  sectorStore.perPage = perPage;
+  sectorStore.currentPage = 1;
   loadData();
 };
 
@@ -425,19 +378,19 @@ const handleSaveSector = async ({ mode, data }) => {
   try {
     if (mode === 'create') {
       const res = await sectorService.create(data);
-      showConfirmation('¡Sector Creado!', res.message || 'El sector ha sido registrado con éxito.');
+      avisos.exito(res.message || 'El sector ha sido registrado con éxito.');
     } else if (mode === 'edit') {
       const res = await sectorService.update(selectedSector.value.sector_id, data);
-      showConfirmation('¡Modificación Exitosa!', res.message || 'Los datos del sector se actualizaron correctamente.');
+      avisos.exito(res.message || 'Los datos del sector se actualizaron correctamente.');
     } else if (mode === 'delete') {
       const res = await sectorService.remove(selectedSector.value.sector_id);
-      showConfirmation('¡Operación Exitosa!', res.message || 'El sector ha sido procesado correctamente.');
+      avisos.exito(res.message || 'El sector ha sido procesado correctamente.');
     }
     isSectorModalOpen.value = false;
     loadData();
   } catch (error) {
     const errorMsg = error.response?.data?.error || 'Ocurrió un error al procesar la solicitud del sector.';
-    showConfirmation('Error en la Operación', errorMsg, true);
+    avisos.error(errorMsg);
   }
 };
 
@@ -487,8 +440,6 @@ onMounted(() => {
 
 .row-fx td:first-child { transition: box-shadow 0.25s ease; }
 .row-fx:hover td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
-
-.page-btn:hover:not(:disabled) { transform: translateY(-2px); }
 
 @keyframes floatSlow {
   0%, 100% { transform: translate(0, 0) scale(1); }

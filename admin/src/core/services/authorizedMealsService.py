@@ -5,8 +5,9 @@ from sqlalchemy import func, or_, select
 
 from src.core.database import db
 from src.core.enums.pedido_enum import EstadoPedido
-from src.core.enums.solicitud_enum import EstadoSolicitud
+from src.core.enums.solicitud_enum import CondicionSolicitud, EstadoSolicitud
 from src.core.enums.tipoComida_enum import TipoComida
+from src.core.enums.tipoMenu_enum import TipoMenuEnum
 from src.core.modelos.entregas.entrega import Entrega
 from src.core.modelos.pedidos.pedido import Pedido
 from src.core.modelos.personas.persona import Persona
@@ -23,17 +24,38 @@ class MealsService:
         """Construye la consulta de comidas autorizadas y valida sus filtros."""
         filters = filters or {}
         fecha = filters.get("fecha") or filters.get("fecha_autorizada")
+        fecha_desde = (filters.get("fecha_desde") or "").strip()
+        fecha_hasta = (filters.get("fecha_hasta") or "").strip()
         dni = (filters.get("dni") or "").strip()
         nombre_apellido = (
             filters.get("nombre_apellido") or filters.get("nya") or ""
         ).strip()
         sector = filters.get("sector")
         tipo_comida = (filters.get("tipo_comida") or "").strip()
+        tipo_menu = (filters.get("tipo_menu") or "").strip()
+        condicion = (filters.get("condicion") or "").strip()
+        estado = (filters.get("estado") or "").strip()
+        include_rejected = filters.get("include_rejected", False)
 
         if sector == "":
             sector = None
 
-        if not any((fecha, dni, nombre_apellido, sector is not None, tipo_comida)):
+        if bool(fecha_desde) != bool(fecha_hasta):
+            raise ValueError("Se deben especificar ambas fechas del período.")
+        if fecha and (fecha_desde or fecha_hasta):
+            raise ValueError("No se puede combinar una fecha única con un período.")
+
+        if not any((
+            fecha,
+            fecha_desde,
+            dni,
+            nombre_apellido,
+            sector is not None,
+            tipo_comida,
+            tipo_menu,
+            condicion,
+            estado,
+        )):
             raise ValueError("Debe especificar al menos un filtro para consultar las comidas autorizadas.")
 
         if fecha:
@@ -41,6 +63,15 @@ class MealsService:
                 fecha = date.fromisoformat(fecha)
             except (TypeError, ValueError) as error:
                 raise ValueError("La fecha debe tener el formato AAAA-MM-DD.") from error
+
+        if fecha_desde:
+            try:
+                fecha_desde = date.fromisoformat(fecha_desde)
+                fecha_hasta = date.fromisoformat(fecha_hasta)
+            except (TypeError, ValueError) as error:
+                raise ValueError("Las fechas deben tener el formato AAAA-MM-DD.") from error
+            if fecha_desde > fecha_hasta:
+                raise ValueError("La fecha desde no puede ser posterior a la fecha hasta.")
 
         if sector is not None:
             try:
@@ -56,6 +87,24 @@ class MealsService:
             except (TypeError, ValueError) as error:
                 raise ValueError("El tipo de comida seleccionado no es válido.") from error
 
+        if tipo_menu:
+            try:
+                tipo_menu = TipoMenuEnum(tipo_menu)
+            except (TypeError, ValueError) as error:
+                raise ValueError("El tipo de menú seleccionado no es válido.") from error
+
+        if condicion:
+            try:
+                condicion = CondicionSolicitud(condicion)
+            except (TypeError, ValueError) as error:
+                raise ValueError("La condición seleccionada no es válida.") from error
+
+        if estado:
+            try:
+                estado = EstadoPedido(estado)
+            except (TypeError, ValueError) as error:
+                raise ValueError("El estado seleccionado no es válido.") from error
+
         entrega_vinculada = select(Entrega.entrega_id).where(
             or_(
                 Entrega.solicitud_id == SolicitudComida.solicitud_id,
@@ -67,6 +116,12 @@ class MealsService:
             )
         ).exists()
 
+        request_states = [EstadoSolicitud.AUTORIZADA, EstadoSolicitud.ENTREGADA]
+        order_states = [EstadoPedido.AUTORIZADO]
+        if include_rejected:
+            request_states.append(EstadoSolicitud.RECHAZADA)
+            order_states.append(EstadoPedido.RECHAZADO)
+
         stmt = (
             select(
                 SolicitudComida.solicitud_id.label("solicitud_id"),
@@ -76,6 +131,7 @@ class MealsService:
                 Pedido.Fecha.label("fecha"),
                 Menu.tipoComida.label("tipo_comida"),
                 TipoMenu.tipo.label("tipo_menu"),
+                SolicitudComida.estado.label("estado_solicitud"),
                 or_(
                     SolicitudComida.estado == EstadoSolicitud.ENTREGADA,
                     entrega_vinculada,
@@ -83,21 +139,21 @@ class MealsService:
             )
             .select_from(SolicitudComida)
             .join(SolicitudComida.pedido)
-            .join(SolicitudComida.autorizacion)
+            .join(SolicitudComida.autorizacion, isouter=include_rejected)
             .join(SolicitudComida.persona)
             .join(SolicitudComida.menu)
             .join(SolicitudComida.tipoMenu)
             .join(Pedido.sector)
             .where(
-                Pedido.estado == EstadoPedido.AUTORIZADO,
-                SolicitudComida.estado.in_(
-                    [EstadoSolicitud.AUTORIZADA, EstadoSolicitud.ENTREGADA]
-                ),
+                Pedido.estado.in_(order_states),
+                SolicitudComida.estado.in_(request_states),
             )
         )
 
         if fecha:
             stmt = stmt.where(Pedido.Fecha == fecha)
+        elif fecha_desde:
+            stmt = stmt.where(Pedido.Fecha.between(fecha_desde, fecha_hasta))
         if dni:
             stmt = stmt.where(Persona.dni == dni)
         if nombre_apellido:
@@ -106,21 +162,33 @@ class MealsService:
             stmt = stmt.where(Pedido.sector_id == sector)
         if tipo_comida:
             stmt = stmt.where(Menu.tipoComida == tipo_comida)
+        if tipo_menu:
+            stmt = stmt.where(TipoMenu.tipo == tipo_menu)
+        if condicion:
+            stmt = stmt.where(SolicitudComida.condicion == condicion)
+        if estado:
+            stmt = stmt.where(Pedido.estado == estado)
 
         return stmt
 
     @staticmethod
-    def _serialize_meals(items):
-        return [
-            {
-                **dict(item),
+    def _serialize_meals(items, include_status=False):
+        meals = []
+        for item in items:
+            serialized_item = dict(item)
+            if not include_status:
+                serialized_item.pop("estado_solicitud", None)
+            meal = {
+                **serialized_item,
                 "fecha": item["fecha"].isoformat(),
                 "tipo_comida": item["tipo_comida"].value,
                 "tipo_menu": item["tipo_menu"].value,
                 "entregada": bool(item["entregada"]),
             }
-            for item in items
-        ]
+            if include_status:
+                meal["estado_solicitud"] = item["estado_solicitud"].value
+            meals.append(meal)
+        return meals
 
     @staticmethod
     def get_paginated_meals(page=1, per_page=25, filters=None):
@@ -156,7 +224,7 @@ class MealsService:
                 SolicitudComida.solicitud_id,
             )
         ).mappings().all()
-        return MealsService._serialize_meals(items)
+        return MealsService._serialize_meals(items, include_status=True)
 
     @staticmethod
     def get_sectors():

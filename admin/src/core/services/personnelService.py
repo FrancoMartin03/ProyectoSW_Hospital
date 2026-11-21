@@ -4,7 +4,7 @@ from src.core.modelos.personas.tipoPersona import TipoPersona
 from src.core.modelos.sectores.sector import Sector
 from src.core.modelos.solicitudes.tipoMenu import TipoMenu
 from src.core.modelos.historiales.historialSector import HistorialSector
-from src.core.excepciones.excepciones import ValidationError, NotFoundError, ConflictError
+from src.core.excepciones.excepciones import ValidationError, NotFoundError, ConflictError, ForbiddenError
 from datetime import datetime
 from sqlalchemy import select, func, or_
 from sqlalchemy.exc import IntegrityError
@@ -89,9 +89,19 @@ class PersonnelService:
         }
 
     @staticmethod
-    def get_person_by_dni(dni: str):
+    def get_person_by_dni(dni: str, user_role=None, user_sector_id=None):
         """Obtiene una persona por su DNI (Clave Primaria)."""
-        return db.session.get(Persona, dni)
+        person = db.session.get(Persona, str(dni).strip())
+        if not person:
+            raise NotFoundError("La persona solicitada no existe.")
+
+        if user_role == 'Jefe de Servicio':
+            tipo_obj = db.session.get(TipoPersona, person.tipo_id)
+            es_residente = bool(tipo_obj and "residente" in tipo_obj.TipoPersona.lower())
+            if not es_residente and person.sector_id != user_sector_id:
+                raise ForbiddenError("No tiene permisos para ver personal de otro sector.")
+
+        return person
 
     @staticmethod
     def create_person(data: dict, user_role=None, user_sector_id=None):
@@ -184,9 +194,9 @@ class PersonnelService:
         if user_role == 'Jefe de Servicio':
             tipo_obj = db.session.get(TipoPersona, person.tipo_id)
             if tipo_obj and "residente" in tipo_obj.TipoPersona.lower():
-                raise ValidationError("No cuenta con permisos para modificar personal de tipo Residente.")
+                raise ForbiddenError("No cuenta con permisos para modificar personal de tipo Residente.")
             if person.sector_id != user_sector_id:
-                raise ValidationError("No puede modificar personal perteneciente a otro sector.")
+                raise ForbiddenError("No puede modificar personal perteneciente a otro sector.")
 
         nuevo_nombre = data.get('nombreCompleto')
         if nuevo_nombre:
@@ -270,10 +280,10 @@ class PersonnelService:
 
         if user_role == 'Jefe de Servicio':
             if person.sector_id != user_sector_id:
-                raise ValidationError("No puede operar sobre personal de otro sector.")
+                raise ForbiddenError("No puede operar sobre personal de otro sector.")
             tipo_obj = db.session.get(TipoPersona, person.tipo_id)
             if tipo_obj and "residente" in tipo_obj.TipoPersona.lower():
-                raise ValidationError("No puede modificar ni eliminar personal residente.")
+                raise ForbiddenError("No puede modificar ni eliminar personal residente.")
 
         try:
             has_relations = len(person.solicitudes) > 0 or len(person.entregas) > 0

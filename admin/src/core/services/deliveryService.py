@@ -287,10 +287,10 @@ class DeliveryService:
                     raise MealNotAuthorizedError(dni)
 
                 if solicitud.estado == EstadoSolicitud.ENTREGADA:
-                    raise MealAlreadyDeliveredError(dni)
+                    raise MealAlreadyDeliveredError(dni, tipo_comida)
 
                 if solicitud.solicitud_id in solicitudes_procesadas:
-                    raise MealAlreadyDeliveredError(dni)
+                    raise MealAlreadyDeliveredError(dni, tipo_comida)
 
                 solicitudes_procesadas.add(solicitud.solicitud_id)
 
@@ -411,8 +411,9 @@ class MealNotAuthorizedError(Exception):
 
 # Comida ya entregada
 class MealAlreadyDeliveredError(Exception):
-    def __init__(self, dni):
+    def __init__(self, dni, tipo_comida=None):
         self.dni = dni
+        self.tipo_comida = tipo_comida
 
 # Tipo de comida inválido
 class InvalidMealTypeError(Exception):

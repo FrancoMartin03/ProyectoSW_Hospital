@@ -109,7 +109,7 @@ SELECT r.rol_id, p.permiso_id
 FROM rol r, permiso p
 WHERE r.nombre = 'Sector Comedor' 
   AND p."nombrePermiso" IN (
-      'delivery_register', 'ver_reportes', 'ver_configuracion_general',
+      'delivery_register', 'ver_reportes', 'ver_configuracion_general','listar_personal',
       'gestionar_entregas/pedidos', 'delivery_index', 'summary_deliveries_show', 'summary_index',
       'authmeals_index', 'authmeals_index_detail','quota_index', 'quota_show', 'sector_index',
       'sector_show', 'sector_personnel',
@@ -278,10 +278,50 @@ JOIN tipo_menu tm ON tm.tipo::text = c.tipo_menu
 WHERE u."nombreUsuario" LIKE 'jefe.%' OR u."nombreUsuario" LIKE 'alim.%'
 ON CONFLICT DO NOTHING;
 
--- 12. EJEMPLOS FORMALES DE PEDIDOS Y AUTORIZACIONES
+-- 12. CUPOS DEMO PARA PROBAR LA CARGA DE PEDIDOS
+-- Residentes queda afuera porque sus almuerzos no consumen cupo.
+-- Los valores bajos permiten comprobar fácilmente qué personas quedan como Excepción.
+INSERT INTO cuota (
+    cupo_maximo, "tipoComida", sector_id, "fechaCreacion", "ultimaModificacion"
+)
+SELECT
+    valores.cupo_maximo,
+    valores.tipo_comida::tipocomida,
+    s.sector_id,
+    CURRENT_TIMESTAMP,
+    CURRENT_TIMESTAMP
+FROM (
+    VALUES
+        ('Administración', 'DESAYUNO', 1),
+        ('Administración', 'ALMUERZO', 2),
+        ('Administración', 'MERIENDA', 1),
+        ('Administración', 'CENA', 1),
+        ('Cocina',        'DESAYUNO', 2),
+        ('Cocina',        'ALMUERZO', 3),
+        ('Cocina',        'MERIENDA', 2),
+        ('Cocina',        'CENA', 2),
+        ('Logística',     'DESAYUNO', 1),
+        ('Logística',     'ALMUERZO', 2),
+        ('Logística',     'MERIENDA', 1),
+        ('Logística',     'CENA', 1),
+        ('Mantenimiento', 'DESAYUNO', 1),
+        ('Mantenimiento', 'ALMUERZO', 2),
+        ('Mantenimiento', 'MERIENDA', 1),
+        ('Mantenimiento', 'CENA', 1),
+        ('Recepción',     'DESAYUNO', 1),
+        ('Recepción',     'ALMUERZO', 2),
+        ('Recepción',     'MERIENDA', 1),
+        ('Recepción',     'CENA', 1)
+) AS valores(sector_nombre, tipo_comida, cupo_maximo)
+JOIN sector s ON s.nombre = valores.sector_nombre
+ON CONFLICT (sector_id, "tipoComida") DO UPDATE
+SET cupo_maximo = EXCLUDED.cupo_maximo,
+    "ultimaModificacion" = CURRENT_TIMESTAMP;
+
+-- 13. EJEMPLOS FORMALES DE PEDIDOS Y AUTORIZACIONES
 -- A. Pedidos con solicitudes para probar el flujo completo de autorizaciones
 -- 5 pedidos por estado (CONFIRMADO, AUTORIZADO, RECHAZADO): uno por cada sector con jefe y personal.
--- Las fechas arrancan en CURRENT_DATE + 2 para no chocar con los pedidos de Cocina de la sección 13.
+-- Las fechas arrancan en CURRENT_DATE + 2 para no chocar con los pedidos de Cocina de la sección 14.
 INSERT INTO pedido ("Fecha", usuario_id, sector_id, estado, "fechaCreacion", "ultimaModificacion")
 SELECT
     CURRENT_DATE + e.dias,
@@ -304,6 +344,12 @@ JOIN usuario u ON u."nombreUsuario" = j.jefe_usuario
 JOIN sector sec ON sec.nombre = j.sector_nombre
 ON CONFLICT (sector_id, "Fecha") DO NOTHING;
 
+-- El motivo de rechazo es obligatorio y se muestra en el detalle del pedido.
+UPDATE pedido
+SET motivo_rechazo = 'Pedido de prueba rechazado por el Servicio de Alimentación.'
+WHERE estado = 'RECHAZADO'::estadopedido
+  AND motivo_rechazo IS NULL;
+
 -- Autorizaciones correspondientes a los pedidos autorizados y rechazados anteriores
 INSERT INTO autorizacion (resultado, fechahora, usuario_id, pedido_id)
 SELECT
@@ -317,6 +363,8 @@ ON CONFLICT (pedido_id) DO NOTHING;
 
 -- Solicitudes de cada pedido: una por persona activa del sector y por menú del jefe que coincida con su tipo de menú.
 -- Igual que AuthorizationService: AUTORIZADA queda ligada a la autorización y RECHAZADA sin autorización.
+-- Igual que RequestService: por pedido y comida, las primeras personas hasta llenar el cupo
+-- del sector quedan Regular y el resto Excepción (sin cupo cargado, todas son Excepción).
 INSERT INTO solicitud_comida (
     pedido_id, persona_dni, menu_id, "tipoMenu_id", autorizacion_id, condicion, estado
 )
@@ -326,7 +374,11 @@ SELECT
     m.menu_id,
     m."tipoMenu_id",
     CASE WHEN p.estado = 'AUTORIZADO' THEN a.autorizacion_id END,
-    'REGULAR'::condicionsolicitud,
+    (CASE
+        WHEN ROW_NUMBER() OVER (PARTITION BY p.pedido_id, m."tipoComida" ORDER BY per.dni)
+             <= COALESCE(c.cupo_maximo, 0)
+        THEN 'REGULAR' ELSE 'EXCEPCION'
+    END)::condicionsolicitud,
     CASE p.estado
         WHEN 'CONFIRMADO' THEN 'PENDIENTE'::estadosolicitud
         WHEN 'AUTORIZADO' THEN 'AUTORIZADA'::estadosolicitud
@@ -335,11 +387,58 @@ SELECT
 FROM pedido p
 JOIN persona per ON per.sector_id = p.sector_id AND per.activo = TRUE
 JOIN menu m ON m.usuario_id = p.usuario_id AND m."tipoMenu_id" = per."tipoMenu_id"
+LEFT JOIN cuota c ON c.sector_id = p.sector_id AND c."tipoComida" = m."tipoComida"
 LEFT JOIN autorizacion a ON a.pedido_id = p.pedido_id
 WHERE p."Fecha" BETWEEN CURRENT_DATE + 2 AND CURRENT_DATE + 4
 ON CONFLICT (pedido_id, persona_dni, menu_id) DO NOTHING;
 
--- B. Pedido para Quirófano (permite testear la desactivación lógica al borrar el sector)
+-- B. Pedidos confirmados semanales para probar el listado y la edición durante el mes siguiente.
+-- Al ejecutarse en noviembre, por ejemplo, genera fechas hasta el 31 de diciembre.
+INSERT INTO pedido ("Fecha", usuario_id, sector_id, estado, "fechaCreacion", "ultimaModificacion")
+SELECT
+    fechas.fecha::date,
+    jefe.user_id,
+    s.sector_id,
+    'CONFIRMADO'::estadopedido,
+    CURRENT_TIMESTAMP,
+    CURRENT_TIMESTAMP
+FROM generate_series(
+    CURRENT_DATE + 7,
+    (date_trunc('month', CURRENT_DATE) + INTERVAL '2 months - 1 day')::date,
+    INTERVAL '7 days'
+) AS fechas(fecha)
+JOIN sector s ON s.nombre = 'Administración'
+JOIN usuario jefe ON jefe."nombreUsuario" = 'jefe.admin'
+ON CONFLICT (sector_id, "Fecha") DO NOTHING;
+
+-- Cada pedido semanal incluye al personal activo de Administración en las comidas
+-- disponibles para su tipo de menú.
+INSERT INTO solicitud_comida (
+    pedido_id, persona_dni, menu_id, "tipoMenu_id", autorizacion_id, condicion, estado
+)
+SELECT
+    p.pedido_id,
+    per.dni,
+    m.menu_id,
+    m."tipoMenu_id",
+    NULL,
+    (CASE
+        WHEN ROW_NUMBER() OVER (PARTITION BY p.pedido_id, m."tipoComida" ORDER BY per.dni)
+             <= COALESCE(c.cupo_maximo, 0)
+        THEN 'REGULAR' ELSE 'EXCEPCION'
+    END)::condicionsolicitud,
+    'PENDIENTE'::estadosolicitud
+FROM pedido p
+JOIN sector s ON s.sector_id = p.sector_id AND s.nombre = 'Administración'
+JOIN persona per ON per.sector_id = s.sector_id AND per.activo = TRUE
+JOIN menu m ON m.usuario_id = p.usuario_id AND m."tipoMenu_id" = per."tipoMenu_id"
+LEFT JOIN cuota c ON c.sector_id = p.sector_id AND c."tipoComida" = m."tipoComida"
+WHERE p.estado = 'CONFIRMADO'::estadopedido
+  AND p."Fecha" BETWEEN CURRENT_DATE + 7
+      AND (date_trunc('month', CURRENT_DATE) + INTERVAL '2 months - 1 day')::date
+ON CONFLICT (pedido_id, persona_dni, menu_id) DO NOTHING;
+
+-- C. Pedido para Quirófano (permite testear la desactivación lógica al borrar el sector)
 INSERT INTO pedido ("Fecha", usuario_id, sector_id, estado, "fechaCreacion", "ultimaModificacion")
 SELECT 
     CURRENT_DATE,
@@ -354,7 +453,7 @@ WHERE s.nombre = 'Quirófano'
   AND u."nombreUsuario" = 'admin'
 ON CONFLICT (sector_id, "Fecha") DO NOTHING;
 
--- 13. SOLICITUDES DEMO PARA PROBAR EL REGISTRO DE ENTREGAS
+-- 14. SOLICITUDES DEMO PARA PROBAR EL REGISTRO DE ENTREGAS
 -- Crea pedidos autorizados para hoy y mañana en Cocina.
 INSERT INTO pedido ("Fecha", usuario_id, sector_id, estado, "fechaCreacion", "ultimaModificacion")
 SELECT

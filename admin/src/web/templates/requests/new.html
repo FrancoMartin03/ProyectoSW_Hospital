@@ -17,6 +17,29 @@
     .accordion-comida .accordion-button::after { filter: invert(1); }
     .accordion-comida .accordion-item { background-color: #23272d; border-color: #3a4048; }
     .fila-error td { box-shadow: inset 0 0 0 9999px rgba(255, 107, 107, 0.2); color: #ff8a8a; }
+    .calendario-pedido { border: 1px solid #495057; border-radius: .75rem; padding: .75rem; background: #202428; }
+    .calendario-semana, .calendario-grilla { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .25rem; }
+    .calendario-semana span { color: #adb5bd; font-size: .72rem; text-align: center; text-transform: uppercase; }
+    .calendario-dia { position: relative; min-height: 2.35rem; border: 1px solid transparent; border-radius: .5rem; background: transparent; color: #dee2e6; }
+    .calendario-dia:hover:not(:disabled) { border-color: #1fe0ae; }
+    .calendario-dia.fuera { color: #6c757d; }
+    .calendario-dia:disabled { color: #5c636a; cursor: not-allowed; }
+    .calendario-dia.incluido { background: rgba(31, 224, 174, .16); border-color: #1fe0ae; color: #1fe0ae; font-weight: 600; }
+    .calendario-dia.excluido { color: #adb5bd; border-color: #6c757d; }
+    .calendario-dia.excluido::after { content: ''; position: absolute; left: 18%; right: 18%; top: 50%; border-top: 2px solid #adb5bd; transform: rotate(-35deg); }
+    /* Pantallas chicas: 1 Fechas, 2 Personas, 3 Resumen. Grandes: Fechas y Resumen a la izquierda, Personas a la derecha. */
+    .grilla-pedido { display: grid; gap: 1.5rem; grid-template-columns: minmax(0, 1fr); grid-template-areas: "fechas" "personas" "resumen"; }
+    .area-fechas { grid-area: fechas; }
+    .area-personas { grid-area: personas; }
+    .area-resumen { grid-area: resumen; }
+    @media (min-width: 992px) {
+        .grilla-pedido {
+            grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+            grid-template-rows: auto 1fr;
+            grid-template-areas: "fechas personas" "resumen personas";
+            align-items: start;
+        }
+    }
 </style>
 
 <div class="container-fluid px-0">
@@ -36,11 +59,11 @@
         </div>
     </div>
 
-    <div class="row g-4">
+    <div class="grilla-pedido">
 
-        <div class="col-12 col-lg-4">
+        <div class="area-fechas">
             {% if not pedido_id %}
-            <div id="tarjeta-fechas" class="card shadow-sm border-0 tarjeta-oscura mb-4">
+            <div id="tarjeta-fechas" class="card shadow-sm border-0 tarjeta-oscura">
                 <div class="card-header border-bottom border-secondary tarjeta-oscura">
                     <h5 class="fw-semibold m-0">
                         <span class="badge rounded-pill paso me-2">1</span> Fechas
@@ -61,26 +84,42 @@
                     <div class="mb-3">
                         <label for="pedido-periodicidad" class="form-label">Periodicidad</label>
                         <select id="pedido-periodicidad" class="form-select bg-dark text-white border-secondary">
-                            {% for p in periodicidades %}
-                                <option value="{{ p }}">{{ p }}</option>
-                            {% endfor %}
+                            <option value="Diario">Un día</option>
+                            <option value="Semanal">Una semana</option>
+                            <option value="Mensual">Un mes</option>
                         </select>
-                        <div class="form-text text-white-50">Si completás Hasta, se crea un pedido por cada fecha del período.</div>
+                        <div class="form-text text-white-50">Se crea un pedido por cada día incluido.</div>
                     </div>
                     <div class="mb-3">
-                        <label for="pedido-desde" class="form-label">Desde</label>
+                        <label for="pedido-desde" id="etiqueta-fecha-inicio" class="form-label">Día del pedido</label>
                         <input type="date" id="pedido-desde" class="form-control bg-dark text-white border-secondary">
                     </div>
-                    <div>
-                        <label for="pedido-hasta" class="form-label">
-                            Hasta <span class="text-white-50 small">(opcional)</span>
-                        </label>
-                        <input type="date" id="pedido-hasta" class="form-control bg-dark text-white border-secondary">
+                    <input type="hidden" id="pedido-hasta">
+                    <div id="calendario-pedido" class="calendario-pedido mt-3">
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <button type="button" id="calendario-anterior" class="btn btn-sm btn-outline-secondary" aria-label="Mes anterior">
+                                <i class="bi bi-chevron-left"></i>
+                            </button>
+                            <strong id="calendario-titulo"></strong>
+                            <button type="button" id="calendario-siguiente" class="btn btn-sm btn-outline-secondary" aria-label="Mes siguiente">
+                                <i class="bi bi-chevron-right"></i>
+                            </button>
+                        </div>
+                        <div class="calendario-semana mb-1" aria-hidden="true">
+                            <span>lun</span><span>mar</span><span>mié</span><span>jue</span><span>vie</span><span>sáb</span><span>dom</span>
+                        </div>
+                        <div id="calendario-grilla" class="calendario-grilla"></div>
+                    </div>
+                    <div id="resumen-periodo" class="small text-white-50 d-none"></div>
+                    <div id="dias-periodo" class="mt-3 d-none">
+                        <p class="small fw-semibold mb-2">Días incluidos</p>
+                        <div id="lista-dias-periodo" class="d-flex flex-wrap gap-2"></div>
+                        <div class="form-text text-white-50">Desmarcá un día para excluirlo.</div>
                     </div>
                 </div>
             </div>
             {% else %}
-            <div id="tarjeta-fecha-edicion" class="card shadow-sm border-0 tarjeta-oscura mb-4">
+            <div id="tarjeta-fecha-edicion" class="card shadow-sm border-0 tarjeta-oscura">
                 <div class="card-header border-bottom border-secondary tarjeta-oscura">
                     <h5 class="fw-semibold m-0">
                         <span class="badge rounded-pill paso me-2">1</span> Fecha
@@ -92,31 +131,9 @@
                 </div>
             </div>
             {% endif %}
-
-            <div class="card shadow-sm border-0 tarjeta-oscura">
-                <div class="card-header border-bottom border-secondary tarjeta-oscura">
-                    <h5 class="fw-semibold m-0">
-                        <span class="badge rounded-pill paso me-2">3</span> Resumen
-                    </h5>
-                </div>
-                <div class="card-body">
-                    <ul class="list-unstyled mb-3" id="resumen-comidas">
-                        {% for t in tipos_comida %}
-                            <li class="d-flex justify-content-between py-1 border-bottom border-secondary" data-resumen="{{ t }}">
-                                <span>{{ t }}</span>
-                                <span class="text-white-50"><span class="cantidad">0</span> <span class="cupo"></span></span>
-                            </li>
-                        {% endfor %}
-                    </ul>
-                    <button type="button" id="btn-guardar" class="btn btn-mint fw-semibold w-100" disabled>
-                        <i class="bi bi-check-lg me-1"></i>
-                        {% if pedido_id %}Guardar cambios{% else %}Crear pedido{% endif %}
-                    </button>
-                </div>
-            </div>
         </div>
 
-        <div class="col-12 col-lg-8">
+        <div class="area-personas">
             <div class="card shadow-sm border-0 tarjeta-oscura">
                 <div class="card-header border-bottom border-secondary d-flex justify-content-between align-items-center tarjeta-oscura">
                     <h5 class="fw-semibold m-0">
@@ -185,10 +202,61 @@
                 </div>
             </div>
         </div>
+
+        <div class="area-resumen">
+            <div class="card shadow-sm border-0 tarjeta-oscura">
+                <div class="card-header border-bottom border-secondary tarjeta-oscura">
+                    <h5 class="fw-semibold m-0">
+                        <span class="badge rounded-pill paso me-2">3</span> Resumen
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <ul class="list-unstyled mb-3" id="resumen-comidas">
+                        {% for t in tipos_comida %}
+                            <li class="d-flex justify-content-between py-1 border-bottom border-secondary" data-resumen="{{ t }}">
+                                <span>{{ t }}</span>
+                                <span class="text-white-50"><span class="cantidad">0</span> <span class="cupo"></span></span>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                    <button type="button" id="btn-guardar" class="btn btn-mint fw-semibold w-100">
+                        <i class="bi bi-check-lg me-1"></i>
+                        {% if pedido_id %}Guardar cambios{% else %}Crear pedido{% endif %}
+                    </button>
+                </div>
+            </div>
+        </div>
     </div>
 </div>
 
 <script>
+    function mostrarAlertaGlobal(mensaje, tipo = 'info') {
+        document.getElementById('alerta-pedido')?.remove();
+
+        const colores = {
+            success: 'alert-success',
+            warning: 'alert-warning',
+            danger: 'alert-danger',
+            info: 'alert-info',
+        };
+        const alerta = document.createElement('div');
+        alerta.id = 'alerta-pedido';
+        alerta.className = `alert ${colores[tipo] || colores.info} alert-dismissible fade show position-fixed top-0 start-50 translate-middle-x mt-3 shadow`;
+        alerta.style.zIndex = '2000';
+        alerta.style.maxWidth = 'min(36rem, calc(100vw - 2rem))';
+        alerta.setAttribute('role', tipo === 'danger' ? 'alert' : 'status');
+
+        const texto = document.createElement('span');
+        texto.textContent = mensaje;
+        const cerrar = document.createElement('button');
+        cerrar.type = 'button';
+        cerrar.className = 'btn-close';
+        cerrar.setAttribute('aria-label', 'Cerrar');
+        cerrar.addEventListener('click', () => alerta.remove());
+        alerta.append(texto, cerrar);
+        document.body.appendChild(alerta);
+    }
+
     // El decorador privado puede redirigir al login o al inicio.
     async function fetchPrivado(url, opciones = {}) {
         const respuesta = await fetch(url, opciones);
@@ -201,14 +269,193 @@
 
     const API_PEDIDOS = "{{ url_for('requests_view.list_requests_private') }}";
     const API_CUPOS = "{{ url_for('quotas_view.list_quotas_private') }}";
+    const API_VALIDAR_PERSONA = "{{ url_for('requests_view.validate_person_private', dni='__DNI__') }}";
     const URL_LISTADO = "{{ url_for('requests_view.index') }}";
     const PEDIDO_ID = {{ pedido_id | tojson }};
     const COMIDAS = {{ tipos_comida | tojson }};
     const ES_ADMIN = {{ es_admin | tojson }};
+    const HORARIO_CORTE = {{ horario_corte | tojson }};
 
     const personasPorComida = Object.fromEntries(COMIDAS.map(c => [c, []]));
     const cupos = {};
+    const fechasExcluidas = new Set();
     let sePuedeGuardar = true;
+    let mesCalendario = null;
+
+    function fechaLocal(iso) {
+        const [anio, mes, dia] = iso.split('-').map(Number);
+        return new Date(anio, mes - 1, dia);
+    }
+
+    function fechaIso(fecha) {
+        const dos = valor => String(valor).padStart(2, '0');
+        return `${fecha.getFullYear()}-${dos(fecha.getMonth() + 1)}-${dos(fecha.getDate())}`;
+    }
+
+    function sumarDias(iso, cantidad) {
+        const fecha = fechaLocal(iso);
+        fecha.setDate(fecha.getDate() + cantidad);
+        return fechaIso(fecha);
+    }
+
+    function finPeriodo(periodicidad, desde) {
+        if (periodicidad === 'Diario') return desde;
+        if (periodicidad === 'Semanal') return sumarDias(desde, 6);
+
+        const inicio = fechaLocal(desde);
+        const primerDiaSiguiente = new Date(inicio.getFullYear(), inicio.getMonth() + 1, 1);
+        const ultimoDiaSiguiente = new Date(inicio.getFullYear(), inicio.getMonth() + 2, 0).getDate();
+        const mismaFechaSiguiente = new Date(
+            primerDiaSiguiente.getFullYear(),
+            primerDiaSiguiente.getMonth(),
+            Math.min(inicio.getDate(), ultimoDiaSiguiente)
+        );
+        mismaFechaSiguiente.setDate(mismaFechaSiguiente.getDate() - 1);
+        return fechaIso(mismaFechaSiguiente);
+    }
+
+    function fechasDelPeriodo(desde, hasta) {
+        const fechas = [];
+        for (let actual = desde; actual <= hasta; actual = sumarDias(actual, 1)) fechas.push(actual);
+        return fechas;
+    }
+
+    function primeraFechaPermitida() {
+        let fecha = fechaIso(new Date());
+        const ahora = new Date();
+        const [hora, minuto] = HORARIO_CORTE.split(':').map(Number);
+
+        while (true) {
+            const limite = fechaLocal(fecha);
+            limite.setDate(limite.getDate() - 1);
+            limite.setHours(hora, minuto, 0, 0);
+            if (ahora <= limite) return fecha;
+            fecha = sumarDias(fecha, 1);
+        }
+    }
+
+    function cambiarMesCalendario(cantidad) {
+        mesCalendario.setMonth(mesCalendario.getMonth() + cantidad, 1);
+        renderCalendario();
+    }
+
+    function seleccionarFechaCalendario(iso) {
+        const desdeInput = document.getElementById('pedido-desde');
+        const periodicidad = document.getElementById('pedido-periodicidad').value;
+        const desde = desdeInput.value;
+        const hasta = desde ? finPeriodo(periodicidad, desde) : '';
+
+        if (periodicidad !== 'Diario' && desde && iso >= desde && iso <= hasta) {
+            if (fechasExcluidas.has(iso)) fechasExcluidas.delete(iso);
+            else fechasExcluidas.add(iso);
+        } else {
+            desdeInput.value = iso;
+            fechasExcluidas.clear();
+        }
+        renderPeriodo();
+    }
+
+    function renderCalendario() {
+        if (PEDIDO_ID) return;
+        const grilla = document.getElementById('calendario-grilla');
+        const titulo = document.getElementById('calendario-titulo');
+        if (!grilla || !titulo) return;
+
+        const minimo = primeraFechaPermitida();
+        const desde = document.getElementById('pedido-desde').value;
+        const periodicidad = document.getElementById('pedido-periodicidad').value;
+        const hasta = desde ? finPeriodo(periodicidad, desde) : '';
+        if (!mesCalendario) {
+            const base = fechaLocal(desde || minimo);
+            mesCalendario = new Date(base.getFullYear(), base.getMonth(), 1);
+        }
+
+        titulo.textContent = new Intl.DateTimeFormat('es-AR', { month: 'long', year: 'numeric' }).format(mesCalendario);
+        grilla.replaceChildren();
+        const primerDia = new Date(mesCalendario.getFullYear(), mesCalendario.getMonth(), 1);
+        const desplazamiento = (primerDia.getDay() + 6) % 7;
+        const inicio = new Date(primerDia);
+        inicio.setDate(inicio.getDate() - desplazamiento);
+
+        for (let indice = 0; indice < 42; indice += 1) {
+            const fecha = new Date(inicio);
+            fecha.setDate(inicio.getDate() + indice);
+            const iso = fechaIso(fecha);
+            const boton = document.createElement('button');
+            boton.type = 'button';
+            boton.className = 'calendario-dia';
+            boton.textContent = fecha.getDate();
+            boton.title = formatearFecha(iso);
+            boton.disabled = iso < minimo;
+            if (fecha.getMonth() !== mesCalendario.getMonth()) boton.classList.add('fuera');
+            if (desde && iso >= desde && iso <= hasta) {
+                boton.classList.add(fechasExcluidas.has(iso) ? 'excluido' : 'incluido');
+            }
+            boton.addEventListener('click', () => seleccionarFechaCalendario(iso));
+            grilla.appendChild(boton);
+        }
+    }
+
+    function renderPeriodo() {
+        if (PEDIDO_ID) return;
+
+        const periodicidad = document.getElementById('pedido-periodicidad').value;
+        const desde = document.getElementById('pedido-desde').value;
+        const hastaInput = document.getElementById('pedido-hasta');
+        const resumen = document.getElementById('resumen-periodo');
+        const contenedor = document.getElementById('dias-periodo');
+        const lista = document.getElementById('lista-dias-periodo');
+        const etiqueta = document.getElementById('etiqueta-fecha-inicio');
+
+        etiqueta.textContent = {
+            Diario: 'Día del pedido',
+            Semanal: 'Inicio de la semana',
+            Mensual: 'Inicio del mes'
+        }[periodicidad];
+
+        if (!desde) {
+            hastaInput.value = '';
+            resumen.classList.add('d-none');
+            contenedor.classList.add('d-none');
+            lista.replaceChildren();
+            fechasExcluidas.clear();
+            renderCalendario();
+            return;
+        }
+
+        const hasta = finPeriodo(periodicidad, desde);
+        hastaInput.value = hasta;
+        const fechas = fechasDelPeriodo(desde, hasta);
+        for (const excluida of [...fechasExcluidas]) {
+            if (!fechas.includes(excluida)) fechasExcluidas.delete(excluida);
+        }
+
+        resumen.textContent = periodicidad === 'Diario'
+            ? formatearFecha(desde)
+            : `${formatearFecha(desde)} al ${formatearFecha(hasta)}`;
+        resumen.classList.remove('d-none');
+        contenedor.classList.remove('d-none');
+        lista.replaceChildren();
+
+        for (const fecha of fechas) {
+            const etiquetaDia = document.createElement('label');
+            etiquetaDia.className = 'btn btn-sm btn-outline-secondary d-flex align-items-center gap-2';
+            const check = document.createElement('input');
+            check.type = 'checkbox';
+            check.checked = !fechasExcluidas.has(fecha);
+            check.disabled = periodicidad === 'Diario';
+            check.addEventListener('change', () => {
+                if (check.checked) fechasExcluidas.delete(fecha);
+                else fechasExcluidas.add(fecha);
+                renderCalendario();
+            });
+            const texto = document.createElement('span');
+            texto.textContent = formatearFecha(fecha);
+            etiquetaDia.append(check, texto);
+            lista.appendChild(etiquetaDia);
+        }
+        renderCalendario();
+    }
 
     function mostrarErrorPersona(texto) {
         const error = document.getElementById('error-persona');
@@ -300,7 +547,7 @@
     function renderResumen() {
         const total = totalPersonas();
         document.getElementById('contador-total').textContent = `${total} persona${total === 1 ? '' : 's'}`;
-        document.getElementById('btn-guardar').disabled = !sePuedeGuardar || total === 0;
+        document.getElementById('btn-guardar').disabled = !sePuedeGuardar;
 
         for (const comida of COMIDAS) {
             const fila = document.querySelector(`[data-resumen="${comida}"]`);
@@ -320,7 +567,7 @@
         bootstrap.Collapse.getOrCreateInstance(panel, { toggle: false }).show();
     }
 
-    function agregarPersona(evento) {
+    async function agregarPersona(evento) {
         evento.preventDefault();
         mostrarErrorPersona('');
 
@@ -341,6 +588,24 @@
         const repetidas = comidasElegidas.filter(c => personasPorComida[c].includes(dni));
         if (repetidas.length) {
             mostrarErrorPersona(`El DNI ${dni} ya está en: ${repetidas.join(', ')}.`);
+            return;
+        }
+
+        let urlValidacion = API_VALIDAR_PERSONA.replace('__DNI__', encodeURIComponent(dni));
+        if (ES_ADMIN) {
+            const sector = document.getElementById('pedido-sector').value;
+            if (!sector) {
+                mostrarErrorPersona('Elegí primero el sector del pedido.');
+                document.getElementById('pedido-sector').focus();
+                return;
+            }
+            urlValidacion += `?sector_id=${encodeURIComponent(sector)}`;
+        }
+
+        const respuesta = await fetchPrivado(urlValidacion);
+        const resultado = await leerRespuesta(respuesta);
+        if (!respuesta.ok) {
+            mostrarErrorPersona(resultado.error || 'La persona no puede incorporarse al pedido.');
             return;
         }
 
@@ -412,7 +677,14 @@
             datos.periodicidad = document.getElementById('pedido-periodicidad').value;
             datos.desde = desde;
             const hasta = document.getElementById('pedido-hasta').value;
-            if (hasta) datos.hasta = hasta;
+            datos.hasta = hasta || desde;
+            datos.excluir_fechas = [...fechasExcluidas];
+
+            const cantidadDias = fechasDelPeriodo(desde, datos.hasta).length;
+            if (fechasExcluidas.size >= cantidadDias) {
+                mostrarAlertaGlobal('Debe quedar al menos un día incluido en el pedido.', 'danger');
+                return;
+            }
 
             if (ES_ADMIN) {
                 const sector = document.getElementById('pedido-sector').value;
@@ -436,7 +708,7 @@
             });
             resultado = await leerRespuesta(respuesta);
         } finally {
-            boton.disabled = !sePuedeGuardar || totalPersonas() === 0;
+            boton.disabled = !sePuedeGuardar;
         }
 
         if (!respuesta.ok) {
@@ -459,6 +731,8 @@
         COMIDAS.forEach(c => personasPorComida[c].length = 0);
         document.getElementById('pedido-desde').value = '';
         document.getElementById('pedido-hasta').value = '';
+        fechasExcluidas.clear();
+        renderPeriodo();
         renderTodo();
     }
 
@@ -523,9 +797,21 @@
         } else {
             cargarCupos();
         }
-        const hoy = new Date().toLocaleDateString('en-CA');
-        if (!PEDIDO_ID) document.getElementById('pedido-desde').min = hoy;
-        if (!PEDIDO_ID) document.getElementById('pedido-hasta').min = hoy;
+        if (!PEDIDO_ID) {
+            const desde = document.getElementById('pedido-desde');
+            desde.min = primeraFechaPermitida();
+            desde.addEventListener('change', () => {
+                fechasExcluidas.clear();
+                renderPeriodo();
+            });
+            document.getElementById('pedido-periodicidad').addEventListener('change', () => {
+                fechasExcluidas.clear();
+                renderPeriodo();
+            });
+            document.getElementById('calendario-anterior').addEventListener('click', () => cambiarMesCalendario(-1));
+            document.getElementById('calendario-siguiente').addEventListener('click', () => cambiarMesCalendario(1));
+            renderPeriodo();
+        }
         document.getElementById('pedido-sector')?.addEventListener('change', e => cargarCupos(e.target.value));
     });
 </script>

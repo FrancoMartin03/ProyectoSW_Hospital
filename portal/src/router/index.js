@@ -15,6 +15,10 @@ import AuthorizationDetailView from '../modules/authorizations/AuthorizationDeta
 import ResidentLunchesView from '../modules/authorizations/ResidentLunchesView.vue';
 import QuotasView from '../modules/quotas/QuotasView.vue';
 import ListAuthMeals from '../modules/authroizedMeals/ListAuthMeals.vue';
+import RequestView from '../modules/requests/RequestView.vue'
+import RequestFormView from '../modules/requests/RequestFormView.vue'
+import NotFoundView from '../modules/errors/NotFoundView.vue';
+import AccessDeniedView from '../modules/errors/AccessDeniedView.vue';
 
 const routes = [
   {
@@ -32,7 +36,10 @@ const routes = [
         path: '',
         name: 'home',
         component: HomeView, 
-        meta: { title: 'Tablero General' }
+        meta: {
+          title: 'Tablero General',
+          rol: ['Servicio de Alimentación', 'Jefe de Servicio', 'Sector Comedor']
+        }
       },
       {
         path: 'personnel',
@@ -40,7 +47,7 @@ const routes = [
         component: PersonnelView,
         meta: { 
           title: 'Gestión de Personal',
-          roles: ['Servicio de Alimentación', 'Jefe de Servicio'] 
+          roles: ['Servicio de Alimentación', 'Jefe de Servicio', 'Sector Comedor'] 
         }
       },
       {
@@ -85,7 +92,9 @@ const routes = [
         path: 'sectors',
         name: 'sectors',
         component: SectorsView,
-        meta: { title: 'Gestión de Sectores' }
+        meta: { title: 'Gestión de Sectores', 
+          roles: ['Servicio de Alimentación', 'Sector Comedor']
+        }
       },
       // Módulo de Cupos: la vista y la API comprueban los permisos por acción.
       {
@@ -102,7 +111,9 @@ const routes = [
         path: 'summaries',
         name: 'summaries',
         component: SummariesView,
-        meta: { title: 'Resúmenes y Métricas' }
+        meta: { title: 'Resúmenes y Métricas',
+          roles: ['Servicio de Alimentación', 'Jefe de Servicio', 'Sector Comedor']
+         }
       },
       // Módulo de Autorizaciones
       {
@@ -112,7 +123,7 @@ const routes = [
         meta: {
           requiresAuth: true,
           title: 'Autorización de Pedidos',
-          roles: ['Servicio de Alimentación'] //!IMPORTANTE. Chequear que roles hay que agregar para este modulo.
+          roles: ['Servicio de Alimentación', 'Jefe de Servicio', 'Sector Comedor'] 
         }
       },
       {
@@ -123,7 +134,7 @@ const routes = [
         meta: { 
           requiresAuth: true,
           title: 'Detalle de Autorización',
-          roles: ['Servicio de Alimentación'] }, 
+          roles: ['Servicio de Alimentación', 'Jefe de Servicio'] }, 
       },
       // Almuerzos de Residentes
       {
@@ -133,7 +144,46 @@ const routes = [
         meta: {
           requiresAuth: true,
           title: 'Almuerzos de Residentes',
-          roles: ['Servicio de Alimentación'] //!IMPORTANTE. Chequear que roles hay que agregar para este modulo.
+          roles: ['Servicio de Alimentación', 'Jefe de Servicio'] 
+        }
+      },
+      {
+        path: 'requests',
+        name: 'requests',
+        component: RequestView,
+        meta: {
+          title: 'Pedidos del sector',
+          roles: ['Jefe de Servicio']
+        }
+      },
+      {
+        path: 'requests/new',
+        name: 'request-new',
+        component: RequestFormView,
+        meta: {
+          title: 'Crear pedido',
+          roles: ['Jefe de Servicio']
+        }
+      },
+      {
+        path: 'requests/:id/edit',
+        name: 'request-edit',
+        component: RequestFormView,
+        props: route => ({
+          requestId: Number(route.params.id)
+        }),
+        meta: {
+          title: 'Editar pedido',
+          roles: ['Jefe de Servicio']
+        }
+      },
+      //rutas de errores
+      {
+        path: 'acceso-denegado',
+        name: 'forbidden',
+        component: AccessDeniedView,
+        meta: { title: 'Acceso Denegado' ,
+          rol: ['Servicio de Alimentación', 'Jefe de Servicio', 'Sector Comedor']
         }
       }
     ]
@@ -144,10 +194,11 @@ const routes = [
     component: MaintenanceView,
     meta: { title: 'Sistema en Mantenimiento' }
   },
-  // Redirección por defecto para rutas no encontradas (404)
   {
     path: '/:pathMatch(.*)*',
-    redirect: '/'
+    name: 'not-found',
+    component: NotFoundView,
+    meta: { title: 'Página No Encontrada' }
   }
 ];
 
@@ -163,7 +214,7 @@ router.beforeEach((to, from, next) => {
   document.title = `${to.meta.title || 'Gestión Hospital'} - Hospital`;
 
   // 1. Si la ruta requiere autenticación y el usuario NO está logueado
-  if (to.meta.requiresAuth && !authStore.isAuthenticated) {
+  if (to.matched.some((record) => record.meta.requiresAuth) && !authStore.isAuthenticated) {
     return next({ name: 'login', query: { redirect: to.fullPath } });
   }
 
@@ -173,8 +224,9 @@ router.beforeEach((to, from, next) => {
   }
 
   // 3. Si requiere un rol específico y el usuario no lo posee
-  if (to.meta.roles && !to.meta.roles.includes(authStore.userRole)) {
-    return next({ name: 'home' });
+  const allowedRoles = to.meta.rol || to.meta.roles;
+  if (allowedRoles && !allowedRoles.includes(authStore.userRole)) {
+    return next({ name: 'forbidden' });
   }
 
   next();

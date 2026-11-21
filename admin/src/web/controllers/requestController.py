@@ -8,6 +8,7 @@ from src.core.enums.pedido_enum import EstadoPedido
 from src.core.enums.periodicidad_enum import Periodicidad
 from src.web.handlers.pagination import parse_page_size
 from src.core.services.sectorService import SectorService
+from src.core.services.generalSettingsService import generalSettingsService
 from src.web.handlers.permisos import permission_required
 from src.web.handlers.api_errors import registrar_errores_api
 
@@ -28,6 +29,11 @@ def _sectores_activos():
         {'id': s.sector_id, 'nombre': s.nomb}
         for s in SectorService.get_sectors(filters={'estado': True})['sectores']
     ]
+
+
+def _horario_corte():
+    """Devuelve el horario de corte listo para utilizarlo en la interfaz."""
+    return generalSettingsService.get_system_configuration().horario_corte.strftime('%H:%M')
 
 
 @requests_view_bp.route('/', methods=['GET'])
@@ -64,6 +70,7 @@ def new():
         pedido_id=None,
         es_admin=_es_admin(),
         sectores=_sectores_activos(),
+        horario_corte=_horario_corte(),
     )
 
 
@@ -83,6 +90,7 @@ def edit(request_id):
         pedido_id=request_id,
         es_admin=_es_admin(),
         sectores=_sectores_activos(),
+        horario_corte=_horario_corte(),
     )
 
 
@@ -157,6 +165,26 @@ def create_request_private():
     data = request.get_json(silent=True)
     sector = _sector_para_creacion(data)
     return jsonify(RequestService.create_request(data, sector, g.user.user_id)), 201
+
+
+@requests_view_bp.route('/api/personas/<string:dni>', methods=['GET'])
+@permission_required('request_new')
+def validate_person_private(dni):
+    """Comprueba que una persona pueda incorporarse al pedido del sector."""
+    _cargar_usuario_de_sesion()
+    if _es_admin():
+        sector_id = request.args.get('sector_id', type=int)
+        sector = _sector_para_creacion({'sector_id': sector_id})
+    else:
+        sector = _sector_para_pedidos()
+
+    persona = RequestService.validate_person_for_request(dni, sector)
+    return jsonify({
+        'dni': persona.dni,
+        'nombre': persona.nombreCompleto,
+        'tipo_persona': persona.tipo.TipoPersona,
+        'tipo_menu': persona.tipoMenu.nombre if persona.tipoMenu else None,
+    }), 200
 
 
 @requests_view_bp.route('/api/<int:request_id>', methods=['PUT'])

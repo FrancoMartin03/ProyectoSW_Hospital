@@ -42,17 +42,19 @@
 
         <!-- Elemento visual decorativo del corazón -->
         <div class="hidden md:grid relative place-items-center w-[245px] h-[210px] shrink-0 mx-[3%] ml-4" aria-hidden="true">
-          <div class="absolute w-[190px] h-[190px] rounded-full border border-dashed border-hospital-accent/30 animate-[rotate_36s_linear_infinite]"></div>
+          <div class="absolute w-[190px] h-[190px] rounded-full border border-dashed border-hospital-accent/30 heart-ring"></div>
           <div class="absolute w-[145px] h-[145px] rounded-full border border-hospital-accent/30 bg-hospital-accent/5 shadow-[0_0_55px_color-mix(in_srgb,var(--accent)_12%,transparent)]"></div>
-          <div class="z-10 grid place-items-center w-[86px] h-[86px] rounded-[27px] text-hospital-on-accent bg-hospital-accent text-4xl -rotate-7 shadow-[0_14px_35px_color-mix(in_srgb,var(--accent)_28%,transparent)]">
+          <div class="heart-tile relative z-10 grid place-items-center w-[86px] h-[86px] rounded-[27px] text-hospital-on-accent bg-hospital-accent text-4xl -rotate-7 shadow-[0_14px_35px_color-mix(in_srgb,var(--accent)_28%,transparent)]">
             <i class="bi bi-heart-pulse-fill"></i>
           </div>
-          <span class="absolute top-5 right-7 z-20 grid place-items-center w-[34px] h-[34px] rounded-xl border border-hospital-border text-hospital-accent bg-hospital-primary shadow-md">
-            <i class="bi bi-plus-lg"></i>
-          </span>
-          <span class="absolute bottom-5 left-6 z-20 grid place-items-center w-[34px] h-[34px] rounded-xl border border-hospital-border text-hospital-accent bg-hospital-primary shadow-md">
-            <i class="bi bi-check-lg"></i>
-          </span>
+          <div class="heart-orbit absolute z-20 w-[190px] h-[190px]">
+            <span class="orbit-sat orbit-sat--a grid place-items-center w-[34px] h-[34px] rounded-xl border border-hospital-border text-hospital-accent bg-hospital-primary shadow-md">
+              <i class="bi bi-plus-lg"></i>
+            </span>
+            <span class="orbit-sat orbit-sat--b grid place-items-center w-[34px] h-[34px] rounded-xl border border-hospital-border text-hospital-accent bg-hospital-primary shadow-md">
+              <i class="bi bi-check-lg"></i>
+            </span>
+          </div>
         </div>
       </header>
 
@@ -138,7 +140,7 @@
             <div class="module-action"><span>Ver personal</span><i class="bi bi-arrow-right"></i></div>
           </router-link>
 
-          <!-- 6. Nuevo pedido (Solo Jefe de Servicio) -->
+          <!-- 6. Nuevo pedido (Jefe de Servicio) -->
           <router-link v-if="['Jefe de Servicio'].includes(userRole)" to="/requests/new" class="module-card module-card--featured group">
             <div class="card-glow"></div>
             <div class="flex items-center justify-between mb-4">
@@ -152,7 +154,7 @@
             <div class="module-action"><span>Crear pedido</span><i class="bi bi-arrow-right"></i></div>
           </router-link>
 
-          <!-- 7. Mis pedidos (Solo Jefe de Servicio) -->
+          <!-- 7. Pedidos del sector (Jefe de Servicio) -->
           <router-link v-if="['Jefe de Servicio'].includes(userRole)" to="/requests" class="module-card group">
             <div class="card-glow"></div>
             <div class="flex items-center justify-between mb-4">
@@ -160,7 +162,7 @@
               <span class="text-hospital-muted font-mono text-xs font-bold opacity-60">07</span>
             </div>
             <div class="grid gap-1.5 mb-5">
-              <strong class="text-hospital-strong text-base font-extrabold">Mis pedidos</strong>
+              <strong class="text-hospital-strong text-base font-extrabold">Pedidos del sector</strong>
               <small class="text-hospital-muted text-xs leading-relaxed">Seguimiento y estado histórico de pedidos realizados.</small>
             </div>
             <div class="module-action"><span>Ver pedidos</span><i class="bi bi-arrow-right"></i></div>
@@ -268,8 +270,51 @@ const handleMouseMove = (e) => {
 .card-glow { position: absolute; top: -50px; right: -50px; width: 140px; height: 140px; background: radial-gradient(circle, color-mix(in srgb, var(--accent) 18%, transparent), transparent 70%); opacity: 0; transition: opacity .3s ease; pointer-events: none; }
 .module-card:hover .card-glow { opacity: 1; }
 
-.module-symbol { display: grid; place-items: center; width: 48px; height: 48px; border: 1px solid color-mix(in srgb, var(--accent) 20%, var(--border-color)); border-radius: 14px; color: var(--accent); background: var(--accent-soft); font-size: 1.35rem; transition: transform .25s ease, background .25s ease, color .25s ease; }
+.module-symbol { position: relative; overflow: hidden; display: grid; place-items: center; width: 48px; height: 48px; border: 1px solid color-mix(in srgb, var(--accent) 20%, var(--border-color)); border-radius: 14px; color: var(--accent); background: var(--accent-soft); font-size: 1.35rem; transition: transform .25s ease, background .25s ease, color .25s ease; }
 .module-card:hover .module-symbol { color: var(--accent-contrast); background: var(--accent); transform: scale(1.08) rotate(-4deg); }
+
+/* ===== Efectos de los íconos de las tarjetas ===== */
+/* Desfase por tarjeta (--k) para que el brillo corra como una ola por la grilla */
+.module-card:nth-child(2)  { --k: 1; }
+.module-card:nth-child(3)  { --k: 2; }
+.module-card:nth-child(4)  { --k: 3; }
+.module-card:nth-child(5)  { --k: 4; }
+.module-card:nth-child(6)  { --k: 5; }
+.module-card:nth-child(7)  { --k: 6; }
+.module-card:nth-child(8)  { --k: 7; }
+.module-card:nth-child(9)  { --k: 8; }
+.module-card:nth-child(10) { --k: 9; }
+
+/* Brillo diagonal que cruza el ícono cada 5 s */
+.module-symbol::before {
+  content: ''; position: absolute; top: -10%; bottom: -10%; left: 0; width: 45%; z-index: 1; pointer-events: none;
+  background: linear-gradient(100deg, transparent, var(--glint), transparent);
+  transform: translateX(-150%) skewX(-20deg);
+  animation: symbolGlint 5s ease-in-out infinite;
+  animation-delay: calc(var(--k, 0) * .7s);
+}
+@keyframes symbolGlint {
+  0%        { transform: translateX(-150%) skewX(-20deg); }
+  24%, 100% { transform: translateX(330%) skewX(-20deg); }
+}
+
+/* Haz de luz que recorre el borde del ícono (--beam-angle se registra en style.css) */
+.module-symbol::after {
+  content: ''; position: absolute; inset: 0; padding: 2px; border-radius: inherit; pointer-events: none;
+  background: conic-gradient(from var(--beam-angle), transparent 0 68%, color-mix(in srgb, var(--accent) 40%, transparent) 88%, var(--accent) 98%, transparent 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: symbolBeam 5s linear infinite;
+  animation-delay: calc(var(--k, 0) * -1.2s);
+  transition: opacity .25s ease;
+}
+.module-card:hover .module-symbol::after { opacity: 0; }
+@keyframes symbolBeam { to { --beam-angle: 360deg; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .module-symbol::before, .module-symbol::after { animation: none !important; display: none; }
+}
 
 .module-action { display: inline-flex; align-items: center; justify-content: space-between; padding-top: .85rem; border-top: 1px solid color-mix(in srgb, var(--border-color) 50%, transparent); color: var(--accent); font-size: .75rem; font-weight: 800; }
 .module-action i { font-size: .95rem; transition: transform .2s ease; }
@@ -278,4 +323,42 @@ const handleMouseMove = (e) => {
 .anim-rise { animation: rise .58s cubic-bezier(.22, 1, .36, 1) backwards; animation-delay: var(--d, 0ms); }
 @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes rotate { to { transform: rotate(360deg); } }
+/* ===== Corazón de bienvenida ===== */
+.heart-ring { animation: rotate 36s linear infinite; }
+
+/* Giro 3D (cada 7 s) + latido de dos golpes. -rotate-7 usa la propiedad `rotate`
+   y el latido usa `scale`, así que las tres animaciones se componen sin pisarse. */
+.heart-tile { animation: heartSpin 7s ease-in-out 1s infinite, heartBeat 1.8s ease-in-out infinite; }
+.heart-tile::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit;
+  border: 2px solid var(--accent); opacity: 0; pointer-events: none;
+  animation: heartRipple 1.8s ease-out infinite;
+}
+@keyframes heartSpin {
+  0%        { transform: perspective(500px) rotateY(0deg); }
+  22%, 100% { transform: perspective(500px) rotateY(360deg); }
+}
+@keyframes heartBeat {
+  0%, 56%, 100% { scale: 1; }
+  14%           { scale: 1.12; }
+  28%           { scale: 1; }
+  42%           { scale: 1.08; }
+}
+@keyframes heartRipple {
+  0%        { opacity: .55; transform: scale(1); }
+  70%, 100% { opacity: 0; transform: scale(1.75); }
+}
+
+/* Satélites que recorren el anillo sin quedar de cabeza (parten de las posiciones originales) */
+.heart-orbit { transform: rotate(49deg); animation: heartOrbit 26s linear infinite; }
+.orbit-sat { position: absolute; left: 50%; margin-left: -17px; transform: rotate(-49deg); animation: heartOrbitInv 26s linear infinite; }
+.orbit-sat--a { top: -17px; }
+.orbit-sat--b { bottom: -17px; }
+@keyframes heartOrbit    { from { transform: rotate(49deg); }  to { transform: rotate(409deg); } }
+@keyframes heartOrbitInv { from { transform: rotate(-49deg); } to { transform: rotate(-409deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .heart-ring, .heart-tile, .heart-tile::after, .heart-orbit, .orbit-sat { animation: none !important; }
+  .heart-tile::after { display: none; }
+}
 </style>

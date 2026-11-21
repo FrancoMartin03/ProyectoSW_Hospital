@@ -6,23 +6,22 @@
         <p class="m-0 text-[11px] text-hospital-muted">
           Consultá las soliciudes de comida autorizadas y verificá cuáles ya fueron entregadas.
         </p>
+        <p class="m-0 text-[11px] text-hospital-muted">
+          También visualiza las comidas autorizadas por persona, haciendo click en una solicitud del lisado.
+        </p>
       </div>
       <button
         v-if="canExport"
         type="button"
-        class="flex w-full items-center justify-center gap-2 rounded-xl border border-hospital-border bg-hospital-primary px-4 py-2 text-xs font-semibold text-hospital-strong shadow-sm transition-all hover:border-hospital-accent/50 hover:bg-hospital-border/50 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+        class="flex w-full items-center justify-center gap-2 rounded-xl border border-hospital-border bg-hospital-primary px-4 py-2 text-xs font-semibold text-hospital-strong shadow-sm transition-all hover:border-hospital-accent/50 hover:bg-hospital-border/50 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto cursor-pointer"
         :disabled="exporting || loading || Boolean(dateError)"
         :aria-busy="exporting"
         @click="exportCsv"
       >
-        <i class="bi bi-file-earmark-spreadsheet text-hospital-accent" aria-hidden="true"></i>
-        {{ exporting ? 'Exportando…' : 'Exportar CSV' }}
+        <i class="bi bi-filetype-csv text-hospital-accent" aria-hidden="true"></i>
+        {{ exporting ? 'Exportando…' : 'Exportar a CSV' }}
       </button>
     </header>
-
-    <div v-if="exportError" class="rounded-xl border border-red-800 bg-red-950/50 p-4 text-sm text-red-200" role="alert">
-      {{ exportError }}
-    </div>
 
     <DeliveriesFilters
       :filters="filters"
@@ -37,14 +36,7 @@
     />
 
     <section class="overflow-hidden rounded-2xl border border-hospital-border bg-hospital-secondary shadow-xl" aria-label="Solicitudes de comida autorizadas">
-      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-hospital-border px-5 py-4">
-        <h2 class="m-0 text-base font-bold text-hospital-strong">Solicitudes</h2>
-        <span v-if="!loading && !error && !dateError" class="text-sm text-hospital-muted">
-          {{ pagination.total }} resultado(s)
-        </span>
-      </div>
-
-      <div v-if="!canList" class="p-8 text-center text-sm text-red-300" role="alert">
+        <div v-if="!canList" class="p-8 text-center text-sm text-red-300" role="alert">
         No tenés permiso para consultar las solicitudes de comida autorizadas.
       </div>
 
@@ -84,22 +76,38 @@
               <th class="px-4 py-3.5 font-bold">Estado</th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-hospital-border/40 text-sm">
-            <tr v-for="meal in meals" :key="meal.solicitud_id" class="transition-colors hover:bg-hospital-accent/5">
+          <TransitionGroup
+            tag="tbody"
+            name="auth-meal-row"
+            appear
+            class="divide-y divide-hospital-border/40 text-sm"
+          >
+            <tr
+              v-for="(meal, index) in meals"
+              :key="meal.solicitud_id"
+              :style="{ '--d': `${Math.min(index, 12) * 45}ms` }"
+              :class="canViewPersonMeals
+                ? 'group cursor-pointer transition-all duration-150 hover:bg-hospital-accent/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-hospital-accent'
+                : 'transition-colors hover:bg-hospital-accent/5'"
+              :tabindex="canViewPersonMeals ? 0 : undefined"
+              :aria-label="canViewPersonMeals ? `Ver solicitudes de ${meal.nombre_apellido}` : undefined"
+              @click="openPersonMeals(meal)"
+              @keydown.enter.prevent="openPersonMeals(meal)"
+              @keydown.space.prevent="openPersonMeals(meal)"
+            >
               <td class="px-4 py-3.5 font-medium text-hospital-strong">{{ meal.fecha }}</td>
-              <td class="px-4 py-3.5 font-mono text-hospital-subtle">
-                <button
-                  v-if="canViewPersonMeals"
-                  type="button"
-                  class="font-mono font-semibold cursor-pointer text-hospital-accent underline underline-offset-2 hover:text-hospital-accent-hover"
-                  :aria-label="`Ver solicitudes de ${meal.nombre_apellido}`"
-                  @click="openPersonMeals(meal)"
-                >
-                  {{ meal.dni }}
-                </button>
-                <span v-else>{{ meal.dni }}</span>
+              <td
+                class="px-4 py-3.5 font-mono font-semibold transition-colors"
+                :class="canViewPersonMeals ? 'text-hospital-subtle group-hover:text-hospital-accent' : 'text-hospital-subtle'"
+              >
+                {{ meal.dni }}
               </td>
-              <td class="px-4 py-3.5 font-medium text-hospital-strong">{{ meal.nombre_apellido }}</td>
+              <td
+                class="px-4 py-3.5 font-medium text-hospital-strong transition-colors"
+                :class="canViewPersonMeals ? 'group-hover:text-hospital-accent' : ''"
+              >
+                {{ meal.nombre_apellido }}
+              </td>
               <td class="px-4 py-3.5 text-hospital-subtle">{{ meal.sector }}</td>
               <td class="px-4 py-3.5 text-hospital-subtle">{{ meal.tipo_comida }}</td>
               <td class="px-4 py-3.5 text-hospital-subtle">{{ meal.tipo_menu }}</td>
@@ -107,37 +115,54 @@
                 <span
                   class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold"
                   :class="meal.entregada
-                    ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-400'
-                    : 'border-amber-500/50 bg-amber-500/10 text-amber-300'"
+                    ? 'inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-950/80 light:bg-emerald-100 text-emerald-400 light:text-emerald-700 border border-emerald-800 light:border-emerald-300 shadow-sm'
+                    : 'inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-950/80 light:bg-amber-100 text-amber-400 light:text-amber-700 border border-amber-700 light:border-amber-300 shadow-sm'"
                 >
                   <i class="bi" :class="meal.entregada ? 'bi-check-circle-fill' : 'bi-hourglass-split'" aria-hidden="true"></i>
                   {{ meal.entregada ? 'Entregada' : 'Pendiente de entrega' }}
                 </span>
               </td>
             </tr>
-          </tbody>
+          </TransitionGroup>
         </table>
       </div>
 
-      <div v-if="!loading && !error && !dateError && meals.length > 0" class="space-y-3 p-4 md:hidden">
+      <TransitionGroup
+        v-if="!loading && !error && !dateError && meals.length > 0"
+        tag="div"
+        name="auth-meal-card"
+        appear
+        class="space-y-3 p-4 md:hidden"
+      >
         <article
-          v-for="meal in meals"
+          v-for="(meal, index) in meals"
           :key="meal.solicitud_id"
-          class="space-y-3 rounded-xl border border-hospital-border bg-hospital-primary p-4 shadow-md"
+          :style="{ '--d': `${Math.min(index, 12) * 45}ms` }"
+          class="group space-y-3 rounded-xl border border-hospital-border bg-hospital-primary p-4 shadow-md transition-all duration-150"
+          :class="canViewPersonMeals
+            ? 'cursor-pointer hover:border-hospital-accent/60 hover:bg-hospital-accent/5 hover:shadow-lg active:scale-[0.99] focus-visible:outline focus-visible:outline-2 focus-visible:outline-hospital-accent'
+            : ''"
+          :tabindex="canViewPersonMeals ? 0 : undefined"
+          :role="canViewPersonMeals ? 'button' : undefined"
+          :aria-label="canViewPersonMeals ? `Ver solicitudes de ${meal.nombre_apellido}` : undefined"
+          @click="openPersonMeals(meal)"
+          @keydown.enter.prevent="openPersonMeals(meal)"
+          @keydown.space.prevent="openPersonMeals(meal)"
         >
           <div class="flex items-start justify-between gap-3">
             <div class="min-w-0">
-              <h3 class="m-0 truncate text-base font-bold text-hospital-strong">{{ meal.nombre_apellido }}</h3>
-              <button
-                v-if="canViewPersonMeals"
-                type="button"
-                class="m-0 block font-mono text-sm text-hospital-accent underline underline-offset-2 hover:text-hospital-accent-hover"
-                :aria-label="`Ver solicitudes de ${meal.nombre_apellido}`"
-                @click="openPersonMeals(meal)"
+              <h3
+                class="m-0 truncate text-base font-bold text-hospital-strong transition-colors"
+                :class="canViewPersonMeals ? 'group-hover:text-hospital-accent' : ''"
+              >
+                {{ meal.nombre_apellido }}
+              </h3>
+              <p
+                class="m-0 block font-mono text-sm"
+                :class="canViewPersonMeals ? 'text-hospital-accent' : 'text-hospital-subtle'"
               >
                 DNI {{ meal.dni }}
-              </button>
-              <p v-else class="m-0 font-mono text-sm text-hospital-subtle">DNI {{ meal.dni }}</p>
+              </p>
             </div>
             <span
               class="inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold"
@@ -168,31 +193,19 @@
             </div>
           </div>
         </article>
-      </div>
+      </TransitionGroup>
 
-      <nav
-        v-if="!loading && !error && !dateError && pagination.pages > 1"
-        class="flex items-center justify-between gap-3 border-t border-hospital-border p-4"
+      <PaginationComponent
+        v-if="!loading && !error && !dateError && pagination.total > 0"
+        :current-page="pagination.current_page"
+        :total-pages="pagination.pages"
+        :per-page="pagination.per_page"
+        :total-items="pagination.total"
+        :disabled="loading"
         aria-label="Paginación de solicitudes autorizadas"
-      >
-        <button
-          type="button"
-          class="rounded-lg border border-hospital-border px-3 py-2 text-sm text-hospital-strong hover:border-hospital-accent/50 hover:bg-hospital-border/25 disabled:cursor-not-allowed disabled:opacity-40"
-          :disabled="pagination.current_page <= 1"
-          @click="changePage(pagination.current_page - 1)"
-        >
-          Anterior
-        </button>
-        <span class="text-xs text-hospital-muted">Página {{ pagination.current_page }} de {{ pagination.pages }}</span>
-        <button
-          type="button"
-          class="rounded-lg border border-hospital-border px-3 py-2 text-sm text-hospital-strong hover:border-hospital-accent/50 hover:bg-hospital-border/25 disabled:cursor-not-allowed disabled:opacity-40"
-          :disabled="pagination.current_page >= pagination.pages"
-          @click="changePage(pagination.current_page + 1)"
-        >
-          Siguiente
-        </button>
-      </nav>
+        @page-change="changePage"
+        @per-page-change="changePerPage"
+      />
     </section>
 
     <AuthMealsById
@@ -209,11 +222,14 @@ import { computed, onMounted, reactive, ref } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useAuthStore } from '../../stores/authStore';
 import { useAuthorizedMealsStore } from '../../stores/authorizedMealsStore';
+import PaginationComponent from '../../components/common/PaginationComponent.vue';
 import DeliveriesFilters from '../deliveries/DeliveriesFilters.vue';
 import AuthMealsById from './AuthMealsById.vue';
+import { useAvisos } from '../../stores/avisosStore';
 
 const authStore = useAuthStore();
 const authorizedMealsStore = useAuthorizedMealsStore();
+const avisos = useAvisos();
 const {
   meals,
   metadata,
@@ -241,7 +257,7 @@ const filters = reactive({
   sector_id: '',
   tipo_comida: ''
 });
-// 
+ 
 const appliedFilters = reactive({ ...filters });
 const dateError = ref('');
 const selectedPerson = ref(null);
@@ -278,7 +294,9 @@ function updateFilters(updatedFilters) {
 function applyFilters() {
   pagination.value.current_page = 1;
   if (!filters.fecha) {
+    Object.assign(appliedFilters, filters);
     authorizedMealsStore.cancelAuthorizedMealsRequest();
+    meals.value = [];
     dateError.value = requiredDateMessage;
     return;
   }
@@ -289,16 +307,22 @@ function applyFilters() {
 }
 
 function resetFilters() {
-  // Restablece el formulario sin consultar; la nueva búsqueda requiere pulsar 'Aplicar filtros'.
   filters.fecha = todayAsISODate();
   filters.dni = '';
   filters.nombre_apellido = '';
   filters.sector_id = '';
   filters.tipo_comida = '';
+  applyFilters();
 }
 
 function changePage(page) {
   pagination.value.current_page = page;
+  loadMeals();
+}
+
+function changePerPage(perPage) {
+  pagination.value.per_page = perPage;
+  pagination.value.current_page = 1;
   loadMeals();
 }
 
@@ -307,17 +331,18 @@ function openPersonMeals(meal) {
   selectedPerson.value = { dni: meal.dni, fecha: meal.fecha };
 }
 
-function exportCsv() {
+async function exportCsv() {
   if (!canExport.value || exporting.value || loading.value || dateError.value) return;
 
   // La exportación utiliza los mismos filtros que generaron el listado actualmente visible.
-  return authorizedMealsStore.exportAuthorizedMealsCsv({
+  await authorizedMealsStore.exportAuthorizedMealsCsv({
     fecha: appliedFilters.fecha,
     dni: appliedFilters.dni || undefined,
     nombre_apellido: appliedFilters.nombre_apellido || undefined,
     sector_id: appliedFilters.sector_id || undefined,
     tipo_comida: appliedFilters.tipo_comida || undefined
   });
+  if (exportError.value) avisos.error(exportError.value);
 }
 
 onMounted(() => {
@@ -326,3 +351,33 @@ onMounted(() => {
   loadMeals();
 });
 </script>
+
+<style scoped>
+.auth-meal-row-enter-active,
+.auth-meal-row-appear-active,
+.auth-meal-card-enter-active,
+.auth-meal-card-appear-active {
+  animation: auth-meal-rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: var(--d, 0ms);
+}
+
+@keyframes auth-meal-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-meal-row-enter-active,
+  .auth-meal-row-appear-active,
+  .auth-meal-card-enter-active,
+  .auth-meal-card-appear-active {
+    animation: none;
+  }
+}
+</style>

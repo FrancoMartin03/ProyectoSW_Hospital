@@ -64,6 +64,9 @@ def list_deliveries():
 @token_required
 @permission_required("delivery_register_add")
 def add_delivery_to_registration():
+    """Recibe un DNI y un tipo de comida; verifica que la persona tenga autorización vigente
+       y que la comida no haya sido entregada. No registra la entrega: agrega la solicitud de la persona
+       al listado de solicitudes a entregar"""
     data = request.get_json(silent=True)
     if not isinstance(data, dict):
         return jsonify({"error": "El cuerpo debe ser un objeto JSON válido."}), HTTPStatus.BAD_REQUEST
@@ -89,13 +92,13 @@ def add_delivery_to_registration():
         if solicitud is None:
             raise MealNotAuthorizedError(dni)
         if solicitud.estado == EstadoSolicitud.ENTREGADA:
-            raise MealAlreadyDeliveredError(dni)
+            raise MealAlreadyDeliveredError(dni, tipo_comida)
 
     except MealNotAuthorizedError as error:
         return jsonify({"error": f"El DNI {error.dni} no posee autorización vigente para esa comida."}), HTTPStatus.UNPROCESSABLE_ENTITY
 
     except MealAlreadyDeliveredError as error:
-        return jsonify({"error": f"La comida de {error.dni} ya fue entregada o está duplicada."}), HTTPStatus.CONFLICT
+        return jsonify({"error": (f"La comida {error.tipo_comida.value} de la persona con DNI {error.dni} ""ya fue entregada o está duplicada.")}), HTTPStatus.CONFLICT
 
     except (InvalidPersonDNIError, InvalidMealTypeError) as error:
         if isinstance(error, InvalidPersonDNIError):
@@ -168,8 +171,7 @@ def register_delivery():
         }), HTTPStatus.UNPROCESSABLE_ENTITY
     except MealAlreadyDeliveredError as error:
         return jsonify({
-            "error": f"La comida de {error.dni} ya fue entregada o está duplicada."
-        }), HTTPStatus.CONFLICT
+            "error": (f"La comida {error.tipo_comida.value} de la persona con DNI {error.dni} ""ya fue entregada o está duplicada.")}), HTTPStatus.CONFLICT
     except InvalidMealTypeError as error:
         return jsonify({
             "error": f"Tipo de comida inválido para {error.dni}."

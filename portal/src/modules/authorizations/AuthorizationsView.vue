@@ -21,12 +21,15 @@
           <i class="bi bi-filetype-csv text-hospital-accent"></i> Totales por sector
         </button>
         <button
+          v-if="canExportAuthorizedMeals"
           type="button"
-          class="px-4 py-2 text-xs md:text-sm font-medium text-hospital-muted bg-hospital-primary border border-hospital-border rounded-xl flex items-center gap-2 opacity-50 cursor-not-allowed"
-          disabled
-          title="Disponible próximamente"
+          class="btn-fx px-4 py-2 text-xs md:text-sm font-medium text-hospital-strong bg-hospital-primary border border-hospital-border rounded-xl hover:bg-hospital-border/50 hover:border-hospital-accent/50 flex items-center gap-2 cursor-pointer shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+          :disabled="exportando || exportandoComidas"
+          title="Personas autorizadas en el período y con los filtros aplicados"
+          @click="exportarPersonasAutorizadas"
         >
-          <i class="bi bi-filetype-csv"></i> Personas autorizadas
+          <i class="bi bi-filetype-csv text-hospital-accent"></i>
+          {{ exportandoComidas ? 'Exportando…' : 'Personas autorizadas' }}
         </button>
       </div>
     </header>
@@ -231,68 +234,55 @@
           </template>
 
           <!-- PAGINACIÓN -->
-          <footer class="bg-hospital-primary/70 py-3.5 px-5 border-t border-hospital-border flex flex-col sm:flex-row justify-between items-center gap-3">
-            <span class="text-xs text-hospital-muted">{{ paginacion.total }} pedido(s)</span>
-            <nav v-if="paginacion.pages > 1" class="m-0 max-w-full overflow-x-auto">
-              <ul class="flex items-center gap-1.5 m-0 list-none p-0">
-                <li>
-                  <button class="page-btn px-3 py-1.5 text-xs font-medium rounded-xl bg-hospital-primary border border-hospital-border text-hospital-strong hover:bg-hospital-border/60 disabled:opacity-40 cursor-pointer" :disabled="paginacion.current_page === 1" @click="page = paginacion.current_page - 1">
-                    <i class="bi bi-chevron-left"></i>
-                  </button>
-                </li>
-                <li v-for="n in paginacion.pages" :key="n">
-                  <button
-                    class="page-btn px-3 py-1.5 text-xs font-bold rounded-xl border cursor-pointer"
-                    :class="n === paginacion.current_page ? 'bg-hospital-accent text-hospital-on-accent border-hospital-accent shadow-sm' : 'bg-hospital-primary border-hospital-border text-hospital-strong hover:bg-hospital-border/60'"
-                    @click="page = n"
-                  >
-                    {{ n }}
-                  </button>
-                </li>
-                <li>
-                  <button class="page-btn px-3 py-1.5 text-xs font-medium rounded-xl bg-hospital-primary border border-hospital-border text-hospital-strong hover:bg-hospital-border/60 disabled:opacity-40 cursor-pointer" :disabled="paginacion.current_page === paginacion.pages" @click="page = paginacion.current_page + 1">
-                    <i class="bi bi-chevron-right"></i>
-                  </button>
-                </li>
-              </ul>
-            </nav>
-          </footer>
+          <p class="m-0 px-5 pt-3 text-xs text-hospital-muted">{{ paginacion.total }} pedido(s)</p>
+          <PaginationComponent
+            v-if="paginacion.total > 0"
+            :current-page="paginacion.current_page"
+            :total-pages="paginacion.pages"
+            :per-page="perPage"
+            :total-items="paginacion.total"
+            :disabled="cargando"
+            aria-label="Paginación de pedidos"
+            @page-change="page = $event"
+            @per-page-change="perPage = $event"
+          />
         </section>
       </div>
     </div>
-
-    <ConfirmationModal
-      :is-open="modal.abierto"
-      :title="modal.titulo"
-      :message="modal.mensaje"
-      :is-error="true"
-      @close="modal.abierto = false"
-    />
   </div>
 </template>
 
 <script setup>
-import { ref, reactive, computed, watch, onMounted } from 'vue';
+import { ref, computed, watch, onMounted } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useRouter } from 'vue-router';
 import { authorizationService } from '../../services/authorizationService';
 import { sectorService } from '../../services/sectorService';
 import { generalSettingsService } from '../../services/generalSettingsService';
+import { useAuthStore } from '../../stores/authStore';
+import { useAuthorizedMealsStore } from '../../stores/authorizedMealsStore';
 import { useAuthorizationStore } from '../../stores/authorizationStore';
 import { lunesDe, sumarDias, formatoCorto, hoyIso } from '../../utils/fechas';
 import { leerError, esReintentable } from '../../utils/apiError';
 import CalendarMonth from './CalendarMonth.vue';
 import EstadoBadge from './EstadoBadge.vue';
-import ConfirmationModal from '../summaries/ConfirmationModal.vue';
+import { useAvisos } from '../../stores/avisosStore';
+import PaginationComponent from '../../components/common/PaginationComponent.vue';
 
 const INPUT = 'w-full bg-hospital-primary border border-hospital-border text-hospital-strong text-xs rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-hospital-accent focus:ring-2 focus:ring-hospital-accent/20 hover:border-hospital-accent/40 transition-all cursor-pointer shadow-inner';
 const MODOS = [{ valor: 'dia', texto: 'Día' }, { valor: 'semana', texto: 'Semana' }];
 const TIPOS_COMIDA = ['Desayuno', 'Almuerzo', 'Merienda', 'Cena'];
-const POR_PAGINA = 25;
 
 const router = useRouter();
+const authStore = useAuthStore();
+const authorizedMealsStore = useAuthorizedMealsStore();
+const { exporting: exportandoComidas } = storeToRefs(authorizedMealsStore);
 const store = useAuthorizationStore();
-const { modo, fecha, filtros, page } = storeToRefs(store); // conservan la reactividad
+const { modo, fecha, filtros, page, perPage } = storeToRefs(store); // conservan la reactividad
+const canExportAuthorizedMeals = computed(() =>
+  authStore.hasPermission('authmeals_index') &&
+  authStore.userRole === 'Servicio de Alimentación'
+);
 
 const pedidos = ref([]);
 const paginacion = ref({ total: 0, pages: 1, current_page: 1 });
@@ -304,7 +294,7 @@ const exportando = ref(false);
 const aviso = ref('');
 const erroresCampos = ref({});
 const reintentable = ref(false);
-const modal = reactive({ abierto: false, titulo: '', mensaje: '' });
+const avisos = useAvisos();
 
 // Rango que se le pide a la API según el modo
 const rango = computed(() => {
@@ -337,7 +327,7 @@ async function cargar() {
         fecha_desde: rango.value.desde,
         fecha_hasta: rango.value.hasta,
         page: page.value,
-        per_page: POR_PAGINA
+        per_page: perPage.value
       }),
       authorizationService.dates({
         fecha_desde: rango.value.desde,
@@ -373,9 +363,9 @@ async function cargarCatalogos() {
   if (menus.status === 'fulfilled') tiposMenu.value = menus.value ?? [];
 }
 
-// Si cambia el período o un filtro, vuelvo a la página 1 (y eso recarga);
+// Si cambia el período, un filtro o la cantidad por página, vuelvo a la página 1 (y eso recarga);
 // si ya estaba en la 1, recargo directo para no pedir dos veces.
-watch([modo, fecha, filtros], () => {
+watch([modo, fecha, filtros, perPage], () => {
   if (page.value !== 1) page.value = 1;
   else cargar();
 }, { deep: true });
@@ -408,9 +398,26 @@ async function exportarTotales() {
       `totales_por_sector_${rango.value.desde}_${rango.value.hasta}.csv`
     );
   } catch (err) {
-    Object.assign(modal, { abierto: true, titulo: 'Error de Exportación', mensaje: leerError(err).mensaje });
+    avisos.error(`Error de exportación: ${leerError(err).mensaje}`);
   } finally {
     exportando.value = false;
+  }
+}
+
+async function exportarPersonasAutorizadas() {
+  if (!canExportAuthorizedMeals.value || exportandoComidas.value) return;
+
+  await authorizedMealsStore.exportAuthorizedMealsCsv(
+    {
+      ...filtros.value,
+      fecha_desde: rango.value.desde,
+      fecha_hasta: rango.value.hasta,
+      include_rejected: true,
+    },
+    `personas_autorizadas_${rango.value.desde}_${rango.value.hasta}.csv`
+  );
+  if (authorizedMealsStore.exportError) {
+    avisos.error(`Error de exportación: ${authorizedMealsStore.exportError}`);
   }
 }
 </script>

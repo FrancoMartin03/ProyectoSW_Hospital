@@ -139,6 +139,13 @@ Lo que cambia respecto de la Etapa 1. Aclaramos qué decidimos nosotros.
 - **Rol(es):** Jefe de Servicio (su sector) y Administrador. Permiso `request_show`.
 - **Salida (200):** agrega `motivo_rechazo`, que puede ser `null`, y `totales_autorizados`, separados por comida y menú. `totales` conserva las cantidades pedidas; las autorizadas cuentan solicitudes autorizadas y entregadas. Las solicitudes se devuelven en orden de incorporación. La condición puede ser `null` para almuerzos de residentes.
 
+## POST /api/requests/preview y POST /api/requests/{id}/preview (nuevo)
+- **Rol(es):** Jefe de Servicio (su sector) y Administrador. Permisos `request_new` y `request_update`, respectivamente.
+- **Entrada:** las personas y comidas que se quieren crear o guardar. En la edición también se recibe el id del pedido en la URL.
+- **Salida (200):** devuelve, por comida, el cupo disponible y cada persona con su tipo de menú y la condición Regular o Excepción que tendría al guardar.
+- **Reglas de negocio:** permite mostrar el resultado antes de confirmar sin modificar la base de datos. La condición se calcula en el servidor con las mismas reglas que se aplican al guardar.
+- **Errores:** los mismos errores de validación y permisos que corresponden a la creación o edición del pedido.
+
 ## POST /api/requests/ (cambio)
 - **Rol(es):** Jefe de Servicio (su sector) y Administrador. Permiso `request_new`.
 - **Entrada:** agrega `excluir_fechas`, lista opcional de fechas dentro de `desde` y `hasta`. No admite repetidos ni excluir todo el período.
@@ -146,7 +153,7 @@ Lo que cambia respecto de la Etapa 1. Aclaramos qué decidimos nosotros.
   - Solo se crean pedidos para sectores activos; si el sector está inactivo se responde 400.
   - Se verifica el corte del día anterior con la hora configurada y el reloj del servidor. Si alguna fecha seleccionada venció, no se registra ningún día de la carga. Las fechas excluidas no se comprueban.
   - Un residente no puede tener la misma comida y fecha asignada en otro sector o en los almuerzos generados.
-  - Las cargas diarias, semanales y mensuales crean un pedido por cada día del rango, salvo las exclusiones. Sin `hasta`, se crea para un solo día.
+  - Todas las periodicidades generan un pedido por cada día comprendido entre `desde` y `hasta`, salvo las fechas excluidas. Sin `hasta`, se crea para un solo día.
   - Las primeras personas de cada comida, hasta llenar el cupo, quedan como Regular y el resto como Excepción.
   - Si alguna fecha seleccionada ya tiene pedido, no se guarda ninguna fecha de la carga (decisión nuestra).
 - **Errores:** 400 por datos inválidos o fechas pasadas/fuera de corte (los errores de fecha incluyen `detalle.fechas`); 404 si el sector no existe; 409 si ya hay pedidos, con `detalle.fechas` que incluye `fecha` y `request_id`, o si un residente ya tiene esa comida asignada, indicando persona, fecha, comida y sector.
@@ -182,8 +189,8 @@ Lo que cambia respecto de la Etapa 1. Aclaramos qué decidimos nosotros.
 
 ## GET /api/configuration (nuevo)
 - **Rol(es):** cualquier usuario, incluso sin iniciar sesión. No pide token.
-- **Salida (200):** `horario_corte` en formato `HH:MM`, `maintenance_mode` y `maintenance_message`.
-- **Reglas de negocio:** devuelve los valores actuales y la respuesta no se almacena en caché. La modificación del horario se realiza en Ajustes de la app privada, únicamente por el Administrador.
+- **Salida (200):** `horario_corte` en formato `HH:MM`, `maintenance_mode`, `maintenance_message`, `per_page` (registros por página: 5, 10, 15, 20 o 25) y `horarios_comidas`, con `desde` y `hasta` en `HH:MM` por comida, por ejemplo `{"desayuno": {"desde": "05:00", "hasta": "11:00"}, ...}`.
+- **Reglas de negocio:** devuelve los valores actuales y la respuesta no se almacena en caché. La modificación del horario se realiza en Ajustes de la app privada, únicamente por el Administrador. Si en un horario de comida `hasta` es menor que `desde`, la comida cruza la medianoche (por ejemplo, la cena de 19:00 a 05:00); `desde` igual a `hasta` no se acepta.
 
 ## GET /api/menu-types y GET /api/personnel-types
 - **Rol(es):** todos los roles.
@@ -201,29 +208,50 @@ Lo que cambia respecto de la Etapa 1. Aclaramos qué decidimos nosotros.
 - **Entrada:** se filtra por `sector_id`. El listado no usa el parámetro `fecha`.
 - **Reglas de negocio:** cada persona tiene su sector actual (`sector_id`) en vez de una asignación vigente.
 
-## POST /api/deliveries (cambio)
-- **Rol(es):** Sector Comedor y Servicio de Alimentación (y Administrador).
-- **Entrada:** cada persona puede traer un responsable del retiro (`responsable_dni`).
-- **Errores:** 400 si ese DNI no existe.
+## POST /api/delivery (cambio)
+- **Rol(es):** Sector Comedor y Servicio de Alimentación (y Administrador para app privada).
+- **Entrada:** dni de personal con su tipo de comida solicitado (desayuno, almuerzo, etc).
+- **Errores:** 400 si falta el responsable en un retiro de varias 
+personas o si el DNI del tercero no tiene un formato válido
 - **Reglas de negocio:**
   - El tipo de menú no se recibe como dato del cliente: el sistema lo toma de la solicitud autorizada correspondiente
   - Si se incluye una sola persona, esa persona queda asignada automáticamente como responsable y no hace falta asignar un responsable manualmente
   - Si se incluyen al menos 2 personas distintas, es obligatorio seleccionar un `responsable` . Para seleccionar una de las personas incluidas en la entrega, se guarda solo su DNI (seleccionable desde un selector, no se ingresa manualmente).
-  - Para que el responsable sea un tercero no registrado, se ingresan `dni`, `nombre` y `apellido` del responsable.
+  - Para que el responsable sea un tercero no registrado, se ingresan `dni`, `nombre` y `apellido` del responsable, manualmente.
 
-## GET /api/summaries/request, /authorization y /delivery (cambio)
+  El registro ahora se realiza en dos pasos:
+
+  1. Agregar una comida al listado temporal: **POST /api/delivery/registration/add**
+    Requiere el permiso delivery_register_add. Recibe un DNI y un tipo de comida; verifica que la persona tenga autorización vigente y que la comida no haya sido entregada. No registra la entrega: devuelve los datos de la persona y el menú para agregarla al registro.
+
+  2. Confirmar el registro de entregas: **POST /api/delivery/**
+  Requiere el permiso delivery_register. Recibe el conjunto de comidas reunidas en el paso anterior y, cuando corresponda, los datos del responsable. Este paso realiza el registro efectivo de las entregas en el sistema, y devuelve 201 Created si se pudo concretar la operación
+
+  En la app privada esto también fue corregido, por los cambios en el modelo de `entrega` de la base de datos, que se debieron aplicar por lo del responsable, y para que la funcionalidad quede lo más similar posible entre app privada y pública.
+  Existen entonces los pasos equivalentes en el controlador de la app privada **deliveryController.py** (**POST /api/deliveries/register/add** y **POST /api/deliveries/**).
+
+## GET /api/auth-meals (cambio)
+- **Rol(es):** Servicio de Alimentación (y Sector Comedor, pero el cambio es para el primer rol solamente).
+- **Entrada:** Se acepta además de lo anteriormente definido en la app privada, el parámetro opcional 'formato=csv', permitiendo exportar en este formato el listado generado para los filtros recibidos
+- **Errores:** 400 si falta el rango de fechas o rango inválido (el rango de fechas es obligatorio solo para cuando se exporta con este endpoint desde el módulo de autorizaciones; si es para exportar desde el listado de authorized meals, este error se lanza si no se especifica ninguna fecha de autorización, en los filtros del listado), o el valor de formato es inválido(en este caso solo existe CSV); 403 si lo invoca un usuario sin rol Servicio de Alimentación.
+- **Reglas de negocio:** 
+  - El CSV tiene una fila por fecha y persona con las columnas apellido y nombre, DNI, sector, desayuno, almuerzo, merienda, cena y tipo de menú.
+  Agregamos la columna "fecha" junto a "persona" para poder diferenciar las comidas de distintas fechas de una misma persona, que pueden aparecer en el caso de la exportacion entre dos fechas en el módulo de autorización.
+  - Los estados en el CSV exportado son: Pendiente (de entrega), Entregada, No Solicitada y Rechazada (este último para cuando se rechaza la autorización a esa comida)
+
+## GET /api/summaries/requests, /authorizations y /deliveries (cambio)
 - **Rol(es):** pedidos: Jefe de Servicio y Servicio de Alimentación; autorizaciones: Servicio de Alimentación; entregas: Servicio de Alimentación y Sector Comedor (y Administrador en los tres).
-- **Entrada:** se agrega `condicion` como filtro y como `agrupamiento`. Con `formato` (`csv`, `xlsx` o `pdf`) se descarga el archivo.
+- **Entrada:** se agrega `condicion` como filtro y como `agrupamiento`. Con `formato` (`csv`, `xlsx` o `pdf`) se descarga el archivo, , estas incluyen detalle por tipo de comida y menú.
 - **Salida (200):** los totales separan regulares, excepciones y residentes. El CSV va en UTF-8 con BOM.
 - **Reglas de negocio:**
   - Para exportar, el rango de fechas es obligatorio. Mismos filtros que el JSON.
   - Solo exporta el Servicio de Alimentación.
 - **Errores:** 400 si falta el rango al exportar o un filtro es inválido. 403 si otro rol pide exportar.
 
-## Get /api/summaries/comparison (nuevo)
--**Rol(es):** Servicio de Alimentacion
--**Entrada:** filtros opcionales identicos a los otros resumenes ('agrupamiento', 'fecha_desde', 'fecha_hasta', 'sector','tipo_menu','tipo_comida','condicion'). Con `formato` (`csv`, `xlsx` o `pdf`) se descarga el archivo.
--*Salida (200):** los totales separan regulares, excepciones y residentes. Muestra totales pedidas, autorizadas y entregadas y diferencias. El CSV va en UTF-8 con BOM.
+## GET /api/summaries/comparison (nuevo)
+- **Rol(es):** Servicio de Alimentacion
+-**Entrada:** filtros opcionales identicos a los otros resumenes ('agrupamiento', 'fecha_desde', 'fecha_hasta', 'sector','tipo_menu','tipo_comida','condicion'). Con `formato` (`csv`, `xlsx` o `pdf`) se descarga el archivo, estas incluyen detalle por tipo de comida y menú.
+- **Salida (200):** los totales separan regulares, excepciones y residentes. Muestra totales pedidas, autorizadas y entregadas y diferencias. El CSV va en UTF-8 con BOM.
 - **Reglas de negocio:**
   - Para exportar, el rango de fechas es obligatorio. Mismos filtros que el JSON.
 - **Errores:** 400 si falta el rango al exportar o un filtro es inválido.
@@ -236,11 +264,11 @@ Lo que cambia respecto de la Etapa 1. Aclaramos qué decidimos nosotros.
   - Solo el usuario con rol administrador puede modificar los parametros de configuracion.
 - **Errores**  Devuelve 503 Service Unavailable para que se detecte el error en los componentes.
 
-## Get /api/sectors/{sector_id}/personnel (cambio)
--**Rol(es):** Jefe de Servicio, Servicio Alimentacion y Sector Comedor
--**Entrada:** id de sector. Ya no se usan los parámetros de fecha.
--**Salida (200):** listado del personal activo perteneciente al sector
--**Reglas de negocio:**
-  - Jefe de Servicio que pide un sector distinto al propoio recibe error 403
+## GET /api/sectors/{sector_id}/personnel (cambio)
+- **Rol(es):** Jefe de Servicio, Servicio Alimentacion y Sector Comedor. Y administrador en app privada
+- **Entrada:** id de sector. Ya no se usan los parámetros de fecha.
+- **Salida (200):** listado del personal activo perteneciente al sector
+- **Reglas de negocio:**
+  - Jefe de Servicio que pide un sector distinto al propio recibe error 403
 - **Errores:** 403 si Jefe de Servicio pide sector distinto al propio. 404 si sector no existe
 

@@ -25,3 +25,19 @@ En cada endpoint agregar el decorador "@token_required" que asegura cada ruta co
 - **Textos:** `text-hospital-text` (principal) y `text-hospital-muted` (secundario).
 - **Acentos:** `text-hospital-accent` o `bg-hospital-accent` para botones e íconos.
 - **Ver de ejemplo:** el modulo completo de "personnel" o componentes de la carpeta "layout"
+
+----------------------------------------------------------------------------------------------
+## Usuarios de prueba
+- Servicio Alimentacion: 
+    - Mail: jorge.perez@hospital.com
+    - Contraseña: User_123!
+- Sector Comedor:
+    - Mail: lucia.acuna@hospital.com
+    - Contraseña: User_123!
+- Jefe de Servicio (Sector Administración):
+    - Mail: carlos.gomez@hospital.com
+    - Contraseña: User_123!
+- Administrador (solo en app privada):
+    - Mail: admin@hospital.com
+    - Contraseña: admin123
+
