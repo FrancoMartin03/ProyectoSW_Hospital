@@ -161,10 +161,9 @@
                 class="w-full bg-hospital-primary border border-hospital-border text-hospital-strong text-xs rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-hospital-accent focus:ring-2 focus:ring-hospital-accent/20 hover:border-hospital-accent/40 transition-all cursor-pointer shadow-inner"
               >
                 <option value="">Todos los estados</option>
-                <option value="PENDIENTE">Pendiente</option>
-                <option value="AUTORIZADA">Autorizada</option>
-                <option value="RECHAZADA">Rechazada</option>
-                <option value="ENTREGADA">Entregada</option>
+                <option v-for="est in availableEstados" :key="est.value" :value="est.value">
+                  {{ est.label }}
+                </option>
               </select>
             </div>
 
@@ -205,11 +204,12 @@
 </template>
 
 <script setup>
-import { ref } from 'vue';
+import { ref, computed } from 'vue';
 
 const props = defineProps({
   filters: { type: Object, required: true },
   metadata: { type: Object, required: true },
+  activeTab: { type: String, default: 'comparison' },
   lockSector: { type: Boolean, default: false },
   lockedSectorName: { type: String, default: '' }
 });
@@ -217,6 +217,20 @@ const props = defineProps({
 const emit = defineEmits(['update:filters', 'filter', 'reset']);
 
 const isOpen = ref(true);
+
+const ALL_ESTADOS = [
+  { value: 'PENDIENTE', label: 'Pendiente' },
+  { value: 'AUTORIZADA', label: 'Autorizada' },
+  { value: 'RECHAZADA', label: 'Rechazada' },
+  { value: 'ENTREGADA', label: 'Entregada' }
+];
+
+const availableEstados = computed(() => {
+  if (props.activeTab === 'deliveries') {
+    return ALL_ESTADOS.filter((e) => ['AUTORIZADA', 'ENTREGADA'].includes(e.value));
+  }
+  return ALL_ESTADOS;
+});
 
 const onDateChange = (key, val) => {
   const updatedFilters = { ...props.filters, [key]: val };

@@ -132,6 +132,7 @@
         style="--d: 120ms"
         v-model:filters="filters" 
         :metadata="metadata"
+        :active-tab="activeTab"
         :lock-sector="isSectorLocked"
         :locked-sector-name="userSectorName"
         @filter="loadData" 
@@ -188,6 +189,8 @@ import PaginationComponent from '../../components/common/PaginationComponent.vue
 
 const summaryStore = useSummaryStore();
 const authStore = useAuthStore();
+
+const DELIVERY_ALLOWED_STATES = ['AUTORIZADA', 'ENTREGADA'];
 
 // Permisos reactivos
 const canViewRequests = computed(() => authStore.hasPermission('summary_requests_show'));
@@ -371,6 +374,9 @@ watch(
 
     if (allowedTabs.length > 0 && !allowedTabs.includes(activeTab.value)) {
       activeTab.value = allowedTabs[0];
+      if (activeTab.value === 'deliveries' && filters.estado && !DELIVERY_ALLOWED_STATES.includes(filters.estado)) {
+        filters.estado = '';
+      }
       summaryStore.currentPage = 1;
       loadData();
     }
@@ -380,6 +386,9 @@ watch(
 
 const changeTab = (tab) => {
   activeTab.value = tab;
+  if (tab === 'deliveries' && filters.estado && !DELIVERY_ALLOWED_STATES.includes(filters.estado)) {
+    filters.estado = '';
+  }
   summaryStore.currentPage = 1;
   loadData();
 };
