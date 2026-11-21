@@ -140,7 +140,7 @@
           </div>
 
           <!-- Botón de Google Login  -->
-          <div class="in-item relative w-full group" style="--d: 7">
+          <div ref="googleWrapperRef" class="in-item relative w-full group" style="--d: 7">
             <div class="w-full bg-hospital-primary/90 border border-hospital-border text-hospital-strong font-medium py-3.5 px-6 rounded-2xl text-sm sm:text-base transition-all duration-300 group-hover:bg-hospital-border/40 group-hover:border-hospital-accent/50 group-active:scale-[0.98] flex items-center justify-center gap-3 shadow-md">
               <i class="bi bi-google text-hospital-accent text-lg group-hover:scale-110 transition-transform"></i>
               <span>Iniciar sesión con Google</span>
@@ -148,7 +148,7 @@
 
             <div 
               ref="googleButtonRef" 
-              class="absolute inset-0 opacity-0 overflow-hidden rounded-2xl cursor-pointer [&>div]:w-full [&>div]:h-full [&_iframe]:!w-full [&_iframe]:!h-full"
+              class="absolute inset-0 z-10 opacity-0 overflow-hidden rounded-2xl cursor-pointer [&>div]:!w-full [&>div]:!h-full [&_iframe]:!w-full [&_iframe]:!h-full"
             ></div>
           </div>
 
@@ -174,7 +174,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { useAuthStore } from '../../stores/authStore';
 import CredentialHelpModal from './CredentialHelpModal.vue';
@@ -198,10 +198,14 @@ const email = ref('');
 const password = ref('');
 const showPassword = ref(false);
 const errorMessage = ref('');
+const googleWrapperRef = ref(null);
 const googleButtonRef = ref(null);
 const showHelpModal = ref(false);
 const mouseX = ref(0);
 const mouseY = ref(0);
+
+let gsiRetryTimer = null;
+let gsiAttempts = 0;
 
 // Sincronización automática del logo animado según el tema activo (light/dark)
 const currentHospitalLogo = computed(() => {
@@ -219,24 +223,46 @@ const clearError = () => {
   errorMessage.value = '';
 };
 
-onMounted(() => {
-  if (window.google) {
-    window.google.accounts.id.initialize({
-      client_id: import.meta.env.VITE_GOOGLE_CLIENT_ID,
-      callback: handleCredentialResponse
-    });
+const initGoogleLogin = () => {
+  const gsi = window.google?.accounts?.id;
+  const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
 
-    if (googleButtonRef.value) {
-      window.google.accounts.id.renderButton(
-        googleButtonRef.value,
-        { 
-          theme: 'filled_black', 
-          size: 'large', 
-          width: 400,
-          text: 'continue_with'
-        }
-      );
+  if (!gsi || !clientId) {
+    gsiAttempts += 1;
+    if (gsiAttempts < 40) {
+      gsiRetryTimer = window.setTimeout(initGoogleLogin, 150);
     }
+    return;
+  }
+
+  gsi.initialize({
+    client_id: clientId,
+    callback: handleCredentialResponse
+  });
+
+  if (googleButtonRef.value) {
+    googleButtonRef.value.innerHTML = '';
+    const width = Math.min(
+      Math.max(Math.floor(googleWrapperRef.value?.clientWidth || 360), 200),
+      400
+    );
+
+    gsi.renderButton(googleButtonRef.value, {
+      theme: 'filled_black',
+      size: 'large',
+      width,
+      text: 'continue_with'
+    });
+  }
+};
+
+onMounted(() => {
+  initGoogleLogin();
+});
+
+onBeforeUnmount(() => {
+  if (gsiRetryTimer !== null) {
+    window.clearTimeout(gsiRetryTimer);
   }
 });
 
